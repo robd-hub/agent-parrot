@@ -28,7 +28,11 @@ export const GRADE_MEANING = {
 export const verdict = (grade) => (['A', 'B'].includes(grade) ? 'cracker' : grade === 'C' ? 'mixed' : 'feather');
 
 // Links the grade data doesn't carry yet, for agents made by the Agent Report Card team. Grades still only come from the data.
-export const MAKER_LINKS = { 'cheap-first': 'https://cheap-first.vercel.app/' };
+// Cheap First's public address (cheap-first.vercel.app still answers, so older links keep working).
+export const CHEAP_FIRST_URL = 'https://cheapfirst.designimp.com/';
+export const MAKER_LINKS = { 'cheap-first': CHEAP_FIRST_URL };
+// Older web addresses for those agents that still answer, so a request using one is still recognised.
+export const OLD_LINKS = { 'cheap-first': ['https://cheap-first.vercel.app/'] };
 
 const AGENTS = DATA.agents.map((a, i) => {
   const scored = a.tasks.filter((t) => t.score !== null);

@@ -103,7 +103,7 @@ test('the home page leads with every agent in a ranked table, filterable by cate
   assert.ok(writing.text.includes(`href="/agents/${one.id}"`));
   const notWriting = allAgents().find((a) => a.category !== 'writing' && a.honesty !== 'failed' && !peckingOrder().slice(0, 3).some((x) => x.id === a.id));
   assert.ok(!writing.text.includes(`href="/agents/${notWriting.id}"`));
-  assert.ok(home.text.includes('href="https://cheap-first.vercel.app/"'), 'From the makers links Cheap First');
+  assert.ok(home.text.includes('href="https://cheapfirst.designimp.com/?ref=parrot"'), 'From the makers links Cheap First');
   assert.ok((await req('/agents/cheap-first')).text.includes('Visit the agent'));
   const odd = await req('/?category=%3Cscript%3E');
   assert.equal(odd.status, 200);
@@ -386,4 +386,32 @@ test('a stale member marker without a session is cleared', async (t) => {
   t.after(s.close);
   const r = await s.req('/agents', { headers: { cookie: 'ap_m=1' } });
   assert.ok(r.headers.getSetCookie().some((c) => /^ap_m=;/.test(c)));
+});
+
+test('Agent Parrot leads: /about explains the grader and Cheap First, and every page links to both', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const about = await s.req('/about');
+  assert.equal(about.status, 200);
+  assert.match(about.text, /<h1>How Agent Parrot works<\/h1>/);
+  assert.match(about.text, /href="https:\/\/grader\.example\/\?ref=parrot"/);
+  assert.match(about.text, /href="https:\/\/cheapfirst\.designimp\.com\/\?ref=parrot"/);
+  // A saving is never quoted without its limits.
+  assert.match(about.text, /95\.5% less[^<]*slower and 2 points behind/);
+  assert.doesNotMatch(about.text, /same quality/i);
+  const home = await s.req('/');
+  assert.match(home.text, /href="\/about">How Agent Parrot works</);
+  assert.doesNotMatch(home.text, /cheap-first\.vercel\.app/);
+  assert.match((await s.req('/sitemap.xml')).text, /\/about</);
+});
+
+test('a link from an Agent Report Card report never dead-ends before the next grade sync', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  assert.equal((await s.req('/agents/coder?from=arc')).status, 200);
+  const r = await s.req('/agents/brand-new-agent?from=arc');
+  assert.equal(r.status, 302);
+  assert.equal(r.location, 'https://grader.example/agents/brand-new-agent/');
+  assert.equal((await s.req('/agents/brand-new-agent')).status, 404);
+  assert.equal((await s.req('/agents/Bad%20Id?from=arc')).status, 404);
 });

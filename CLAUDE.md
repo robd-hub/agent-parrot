@@ -26,7 +26,7 @@ Postgres via `pg` on Vercel (Neon), PGlite locally and in tests (`./.data/pg`). 
 ```bash
 npm install         # once
 npm run dev         # http://localhost:3000, reloads on save, reads .env if present
-npm test            # node --test, every file in test/ (101 tests)
+npm test            # node --test, every file in test/ (103 tests)
 npm run sync-grades # copy grades from ../agent-report-card/data into data/ (both repos side by side)
 npm start           # what Vercel runs
 ```
@@ -49,10 +49,10 @@ npm start           # what Vercel runs
 | --- | --- |
 | `src/index.js` | Reads env vars into `config`, connects the database, exports the app |
 | `src/routes.js` | All routes |
-| `src/views.js` | Layout, nav, most pages. `BRAND`, `TAGLINE`, `SLOGAN` |
+| `src/views.js` | Layout, nav, most pages. `BRAND`, `TAGLINE`, `SLOGAN`. `/about` explains how Agent Parrot (the front door), Agent Report Card (the grader) and Cheap First (our own agent) fit together |
 | `src/admin-views.js` | Admin pages |
 | `src/db.js` | Tables and every query |
-| `src/agents.js` | Loads `data/agents.json`: directory, Pecking Order, stats |
+| `src/agents.js` | Loads `data/agents.json`: directory, Pecking Order, stats. `CHEAP_FIRST_URL` and `OLD_LINKS` (older addresses still recognised) |
 | `src/hallucination.js` | Daily satire and the "Polly Tested" fact box |
 | `src/game.js` | Spot the Hallucination rounds |
 | `src/articles.js` | Articles (hand-written HTML) |

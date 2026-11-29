@@ -13,7 +13,7 @@
 // state comes from the public GitHub issue the grader opened (open = being tested, closed = graded).
 import express from 'express';
 import { randomBytes } from 'node:crypto';
-import { allAgents, agentById } from './agents.js';
+import { allAgents, agentById, OLD_LINKS } from './agents.js';
 import { claimable } from './claims.js';
 import { requestPage, requestStatusPage, myRequestsBlock } from './test-request-views.js';
 import { pageNotFound } from './views.js';
@@ -128,7 +128,8 @@ export function testedFor(link) {
   if (!l) return null;
   const mp = /^\d{1,7}$/.test(l) ? Number(l) : /openserv/i.test(l) ? Number((/agents?\/(\d{1,7})(?!\d)/i.exec(l) ?? [])[1]) : NaN;
   const same = (a, b) => String(a ?? '').replace(/\/+$/, '').toLowerCase() === b.replace(/\/+$/, '').toLowerCase();
-  return allAgents().find((a) => (Number.isFinite(mp) && a.marketplaceId === mp) || (a.endpoint && same(a.endpoint, l)) || (a.url && same(a.url, l))) ?? null;
+  return allAgents().find((a) => (Number.isFinite(mp) && a.marketplaceId === mp) || (a.endpoint && same(a.endpoint, l)) || (a.url && same(a.url, l))
+    || (OLD_LINKS[a.id] ?? []).some((u) => same(u, l))) ?? null;
 }
 
 // What the form starts with when someone comes from an agent's page (?ref=) or an older link (?agent=).

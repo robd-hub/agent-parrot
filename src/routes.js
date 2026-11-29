@@ -174,6 +174,11 @@ export function createRoutes({
 
   app.get('/agents/:id', async (req, res) => {
     const agent = agentById(req.params.id);
+    // A link from an Agent Report Card report can arrive before the next grade sync copies a new agent here:
+    // send it back to that report instead of a dead end.
+    if (!agent && req.query.from === 'arc' && /^[a-z0-9][a-z0-9-]{0,80}$/.test(req.params.id)) {
+      return res.redirect(302, `${config.graderUrl}/agents/${req.params.id}/`);
+    }
     if (!agent) return res.status(404).send(views.pageNotFound());
     const order = peckingOrder();
     const rows = await db.listed.forTested(agent.id);
@@ -249,6 +254,7 @@ export function createRoutes({
     res.send(views.articlePage({ article, more: ARTICLES.filter((x) => x !== article).slice(0, 3) }));
   });
 
+  app.get('/about', (req, res) => res.send(views.aboutPage({ cheapFirst: agentById('cheap-first') })));
   app.get('/privacy', (req, res) => res.send(views.privacyPage({ contactEmail: config.contactEmail })));
 
   // ----- Signing in -----
@@ -507,7 +513,7 @@ export function createRoutes({
 
   app.get('/sitemap.xml', async (req, res) => {
     const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const urls = ['/', '/agents', '/listed', '/pecking-order', '/news', '/game', '/articles', '/get-polly-tested', '/request', '/feed', '/squawk', '/digest', '/privacy'].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/listed', '/pecking-order', '/news', '/game', '/articles', '/get-polly-tested', '/request', '/feed', '/squawk', '/digest', '/about', '/privacy'].map((p) => ({ loc: p }));
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
     for (const x of ARTICLES) urls.push({ loc: `/articles/${x.slug}`, lastmod: x.date });
     for (const w of await db.digest.weeks()) urls.push({ loc: `/digest/${w}` });

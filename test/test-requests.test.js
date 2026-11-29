@@ -105,6 +105,9 @@ test('a request goes to the grader, gets a status page, and shows the grade requ
     // Checking a tested agent at another address says why it costs $10, and which address is the $5 retest.
     const other = await s.req('/request', { form: { ...good, payment: '', agent: 'https://cheap-first.vercel.app/', intent: 'check' } });
     assert.match(other.text, /priced as a new test/);
+    // Its new web address is recognised too.
+    const newer = await s.req('/request', { form: { ...good, payment: '', agent: 'https://cheapfirst.designimp.com/', intent: 'check' } });
+    assert.match(newer.text, /priced as a new test/);
     assert.match(other.text, /<code>https:\/\/cheap-first\.vercel\.app\/api\/ask<\/code>/);
     const locked = await s.req('/request', { form: { ...good, payment: '', agent: 'https://locked.example/mcp', intent: 'check' } });
     assert.equal(locked.status, 400);

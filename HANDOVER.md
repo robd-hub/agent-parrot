@@ -52,6 +52,14 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   `API_DEVELOPER_LINK` and `API_BUSINESS_LINK` (Stripe Payment Links) and `X402_PAY_TO` (wallet). Plans are switched
   on by hand at `/admin/api`; automatic Stripe billing is not built.
 
+## Leading with Agent Parrot (29 Nov 2026)
+
+- Rob wants Agent Parrot to be the main service. Agent Parrot is public at https://parrot.designimp.com.
+  PR #40 here adds `/about` (how Agent Parrot, Agent Report Card and Cheap First fit together). The grader (PR #71)
+  and Cheap First (PR #46) link here with a banner, using one `PARROT_URL` constant each.
+- When agentparrot.ai is bought: set `BASE_URL` in Vercel, change `PARROT_URL` in both other repos, and keep
+  parrot.designimp.com answering.
+
 ## Waiting on Rob
 
 1. Buy the domains agentparrot.ai and agentparrots.com (about $170, Rob buys them on Cloudflare himself).

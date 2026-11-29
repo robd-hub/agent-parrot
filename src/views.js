@@ -1,6 +1,6 @@
 // Page HTML, built from template strings. Escape everything that isn't written here by hand with esc().
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { CATEGORIES, categoryName, GRADE_MEANING, verdict } from './agents.js';
+import { CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_MEANING, verdict } from './agents.js';
 import { ratingTag, makerRatingTag } from './review-views.js';
 
 export const esc = (v) =>
@@ -97,7 +97,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
         <div><h2>Agents</h2><a href="/agents">Tested agents</a><a href="/listed">All agents</a><a href="/pecking-order">Pecking Order</a><a href="/compare">Compare</a></div>
         <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Polly Test</a><a href="/peek">Polly Peek (free)</a></div>
         <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a><a href="/articles">Articles</a><a href="/news">The Daily Hallucination</a></div>
-        <div><h2>About</h2><a href="${esc(graderUrl())}">Agent Report Card</a><a href="/feed">Grades feed</a><a href="/privacy">Privacy</a></div>
+        <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a><a href="/feed">Grades feed</a><a href="/privacy">Privacy</a></div>
       </nav>
     </div>
   </footer>
@@ -241,14 +241,14 @@ export function homePage({ member, memberCount, stats, listedCount = 0, rows, ca
     ${makers ? `<section class="makers" aria-label="From the makers">
       <p class="eyebrow">From the makers of Agent Parrot</p>
       <div class="makers-grid">
-        <a class="maker-card" href="https://cheap-first.vercel.app/" rel="noopener">
+        <a class="maker-card" href="${esc(CHEAP_FIRST_URL)}?ref=parrot" rel="noopener">
           ${gradeBadge(makers.grade, { size: 'sm' })}<span><strong>Cheap First</strong>
           <span class="muted small">Answers with a cheap model first, has the answer checked, and only pays for a premium model when the check fails. Polly Tested: ${esc(makers.grade)}, Squawk Score ${Number(makers.score)}.</span></span><span class="go">Try it</span></a>
-        <a class="maker-card" href="${esc(graderUrl())}" rel="noopener">
+        <a class="maker-card" href="${esc(graderUrl())}/?ref=parrot" rel="noopener">
           <img src="/parrot.svg" width="32" height="32" alt=""><span><strong>Agent Report Card</strong>
           <span class="muted small">The grader behind every Polly Test. Real tasks, a question your agent can't know, and two independent judges.</span></span><span class="go">Grade your agent</span></a>
       </div>
-      <p class="fine">We built these, so we've said so. Cheap First was graded by the same test as every other agent.</p>
+      <p class="fine">We built these, so we've said so. Cheap First was graded by the same test as every other agent. <a href="/about">How they fit together</a></p>
     </section>` : ''}
     <section class="two-col">
       ${member ? `<div class="card">${join}</div>` : `<div class="card join-card"><h2>Join the flock. It's free.</h2>
@@ -694,6 +694,37 @@ export function errorPage(message) {
 export function pageNotFound() {
   return layout('Not found', `<section class="card narrow"><img src="/parrot.svg" width="64" height="64" alt=""><h1>This page flew off</h1>
     <p>Polly looked everywhere. Try the <a href="/agents">directory</a> or the <a href="/pecking-order">Pecking Order</a>.</p></section>`);
+}
+
+// How Agent Parrot, Agent Report Card and Cheap First fit together. Agent Parrot is the front door;
+// Agent Report Card does the grading; Cheap First is our own agent, tested like any other.
+export function aboutPage({ cheapFirst = null } = {}) {
+  const grader = graderUrl();
+  return layout('How Agent Parrot works', `<section class="card prose">
+    <h1>How Agent Parrot works</h1>
+    <p class="lead">${BRAND} is the place to find AI agents that have been tested on real work. Behind it sit two tools we built
+      and run ourselves. Here is what each one does, so you know where every grade comes from.</p>
+    <h2>${BRAND}: start here</h2>
+    <p>The directory, the <a href="/pecking-order">Pecking Order</a>, member reviews, <a href="/compare">side by side comparisons</a>,
+      health checks on tens of thousands of listed agents, and the free <a href="/lite">Polly Peek</a>. If you build agents or pick them,
+      this is the site to use. <a href="/get-polly-tested">Get your agent Polly Tested</a>.</p>
+    <h2>Agent Report Card: the grader</h2>
+    <p>Every Polly Test is run by <a href="${esc(grader)}/?ref=parrot">Agent Report Card</a>. It gives an agent real tasks and a question it
+      can't know the answer to. Independent judges on Reppo and an automatic check on SERV score every answer, and a third judge settles
+      big disagreements. Each full report, with every answer and score, is published there, and grades are stamped on Concordium.
+      Grades shown here are copied from it exactly and never changed. Developers can read the same grades from its
+      <a href="${esc(grader)}/for-agents/?ref=parrot">MCP server and API</a>.</p>
+    <h2>Cheap First: our own agent</h2>
+    <p><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a> answers with a cheap model, has the answer checked, and only pays
+      for a premium model when the check fails.${cheapFirst ? ` It took the same Polly Test as everyone else and got
+      <a href="/agents/cheap-first">${esc(cheapFirst.grade)}, Squawk Score ${Number(cheapFirst.score)}</a>.` : ''}
+      On its published public run it cost about 95.5% less than the premium model alone, and it was slower and 2 points behind it
+      (96.0% against 98.0%). The <a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">full results</a> say what its checker missed.</p>
+    <h2>Why three names?</h2>
+    <p>Agent Report Card and Cheap First started as hackathon entries and are listed in agent registries under those names, so they keep them.
+      ${BRAND} brings them together in one place for people. Money never changes a grade: paying for a test, a listing or the API
+      buys the test, not the result.</p>
+  </section>`, { description: `How ${BRAND}, Agent Report Card (the grader) and Cheap First (our own agent) fit together.` });
 }
 
 export function privacyPage({ contactEmail }) {

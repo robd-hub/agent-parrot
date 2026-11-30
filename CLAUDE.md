@@ -2,13 +2,14 @@
 
 Guidance for any AI coding agent working in this repo (Claude Code, Google Antigravity or another).
 Read this file and `HANDOVER.md` before starting: this one is the rules, `HANDOVER.md` is where things stand.
+`AGENTS.md` only points here, for tools that look for that name.
 
 ## What this is
 
 **Agent Parrot** ("Every agent here has been Polly Tested.") is a community site for people who build and use
 AI agents. Built from the Bullwhip codebase (robd-hub/supply-chain-talent), same stack and conventions.
-Main domain: **agentparrot.app** (Rob owns it; added to Vercel and verified 30 Nov 2026). parrot.designimp.com
-stays as a second address for now. Every link the site makes (canonical, sitemap, robots, preview cards, badges,
+Main domain: **agentparrot.app** (live with `BASE_URL` set since 30 Nov 2026). parrot.designimp.com
+stays as a second address for now (GitHub sign-in only works on agentparrot.app). Every link the site makes (canonical, sitemap, robots, preview cards, badges,
 sign-in callbacks) comes from `BASE_URL`, so never hardcode a domain. Don't buy domains; Rob does that himself.
 
 ## Who you're working with
@@ -20,15 +21,16 @@ secret into chat; env values never go in the repo, a PR or chat.
 ## Stack
 
 Node 24, ES modules, Express 5, HTML from template strings in `src/*views.js`, no framework or build step.
-Postgres via `pg` on Vercel (Neon), PGlite locally and in tests (`./.data/pg`). Vercel Cron calls
-`/api/cron/hallucination` at 06:00 UTC, `/api/cron/directories` at 05:00 UTC and `/api/cron/health` at 01:00 and 13:00 UTC, and `/api/cron/digest` on Mondays at 07:00 UTC. Claude API writes The Daily Hallucination (`src/hallucination.js`).
+Postgres via `pg` on Vercel (Neon), PGlite locally and in tests (`./.data/pg`). Vercel Cron (UTC) calls
+`/api/cron/health` at 01:00 and 13:00, `/api/cron/directories` at 05:00, `/api/cron/webhooks` at 05:30,
+`/api/cron/hallucination` at 06:00 and `/api/cron/digest` on Mondays at 07:00. Claude API writes The Daily Hallucination (`src/hallucination.js`).
 
 ## Commands
 
 ```bash
 npm install         # once
 npm run dev         # http://localhost:3000, reloads on save, reads .env if present
-npm test            # node --test, every file in test/ (104 tests)
+npm test            # node --test, every file in test/ (104 tests; one lite-checks test fails on main, see HANDOVER.md)
 npm run sync-grades # copy grades from ../agent-report-card/data into data/ (both repos side by side)
 npm start           # what Vercel runs
 ```
@@ -39,10 +41,9 @@ npm start           # what Vercel runs
 
 ## Deploying
 
-- Vercel project `agent-parrot` on team designimp-projects, production branch `main`. Every merge to `main`
+- Vercel project `agent-parrot` on team designimp-projects (Pro plan), production branch `main`. Every merge to `main`
   deploys on its own to https://agentparrot.app (main) and https://parrot.designimp.com; every PR gets a preview link.
 - https://agent-parrot.vercel.app is behind Vercel's login (team default), so only team members see it.
-- The switch to agentparrot.app as the address the site uses for its own links is in `HANDOVER.md` ("The domain").
 - Neon Postgres is connected through Vercel (`DATABASE_URL`). Env values are set in Vercel by Rob, never in files.
 - Crons are in `vercel.json`. They only check `CRON_SECRET` once it is set in Vercel.
 
@@ -73,16 +74,24 @@ npm start           # what Vercel runs
 | `src/reviews.js`, `src/review-views.js` | Member reviews and ratings: one per member per agent (tested id or listed `source:id`), rate limits, reports, `/admin/reviews`, a maker's reviews put together on their page. Kept apart from grades and the reputation score |
 | `src/agent-reports.js`, `src/agent-report-views.js` | "Report this agent" (scam, broken, misleading, unsafe permissions, other): one open report per member per agent, 5 a day, `/admin/reports` to confirm or dismiss. Only confirmed reports show, as community flags in Security, on `/compare` and as a `/listed` card tag. Never hides an agent |
 | `src/claims.js`, `src/claim-views.js` | Claim your listing: `/claim?ref=<ref>` (prove ownership by GitHub sign-in or a code in a file), the "Claimed by its maker" tick, the free basic check, the badge `/badge.svg?ref=<ref>`, `/admin/claims`. Never changes a grade |
-| `src/digest.js`, `src/digest-views.js` | Weekly top-movers digest: `/digest`, `/digest/<monday>`, `/admin/digest` (LinkedIn text to copy; never auto-posted), weekly cron |
+| `src/digest.js`, `src/digest-views.js` | Weekly top-movers digest: `/digest`, `/digest/<monday>`, `/admin/digest` (text to copy and post by hand; never auto-posted), weekly cron |
 | `src/test-requests.js`, `src/test-request-views.js`, `public/request.js` | Request a Polly Test here: `/request` (prefilled with `?ref=<ref>` from agent, listing and claim pages), sent to the grader's `POST <GRADER_URL>/api/request/`; status page `/request/<id>` reads the grade request's GitHub issue. Wallet button pays USDC on Base in the browser. "Check it first" asks the grader to check the agent (and connect to an MCP server) before paying |
 | `src/findings.js` | Full findings report for paid Polly Tests: `/agents/<id>/findings` (only the member who claimed the agent), `/admin/findings/<id>`. Every task that lost points, worst first, with what full marks needed, the judges' note, the answer and how much fixing it could add. Reads grade data only |
-| `src/lite-checks.js`, `src/lite-check-views.js`, `public/lite.js` | Free Polly Peek (the grader calls it Lite Check): `/lite` form (`/peek` redirects there), `/lite/<id>` result (private to its member), `/admin/lite` (run one, spend, open to members, pause). The grader runs it at `POST <GRADER_URL>/api/lite/` with `LITE_SECRET`. Limits: one per agent per 30 days, 3 per member a month, 30 a day, `LITE_MONTHLY_USD` (default $15) a month. Results (`lite_checks`) never touch grades, rankings, the digest or reputation. Off for members until Rob ticks "Open to members" |
+| `src/lite-checks.js`, `src/lite-check-views.js`, `public/lite.js` | Free Polly Peek (the grader calls it Lite Check): `/lite` form (`/peek` redirects there), `/lite/<id>` result (private to its member), `/admin/lite` (run one, spend, open to members, pause). The grader runs it at `POST <GRADER_URL>/api/lite/` with `LITE_SECRET`. Limits: one per agent per 30 days, 3 per member a month, 30 a day, `LITE_MONTHLY_USD` (default $15) a month. Results (`lite_checks`) never touch grades, rankings, the digest or reputation. Members can use it only while "Open to members" is ticked (on since 23 Nov 2026) |
 | `data/agent-facts.json` | Hand-kept facts the grade data lacks (maker, website, pricing). Only confirmed facts; leave blanks blank |
 | `src/feed.js` | Public grades feed: `/api/grades.json`, `/api/grades/<id>.json`, `/api/grades/lookup`, and the `/feed` page |
 | `src/api-keys.js`, `src/api-key-views.js` | Grades API plans: keys (`/api-keys`, hash stored only, shown once), Starter (free, 1,000 a day), Developer ($29) and Business ($99) with grade history `/api/grades/<id>/history.json` and daily grade webhooks (`/api/cron/webhooks`, 05:30 UTC, signed `X-Signature-256`), `/api/account`, pay-per-call history over x402 (`X402_PAY_TO`), `/admin/api` where Rob sets a key's plan after a Stripe payment. The keyless feed stays free. Never changes grades |
 | `data/listed-on.json` | Hand-kept: where our own tested agents are registered, and entries never shown as untested |
 | `scripts/sync-grades.mjs` | Copies grades from the Agent Report Card repo into `data/`, including every past run's score (`history`) for the grade history chart |
-| `public/` | `style.css`, `parrot.svg` (Polly, the signature parrot), `game.js`, icons |
+| `src/claim-views.js` + `public/badge.js` | Badge style picker (dark/light card, maker colour) on the claim page |
+| `public/` | `style.css`, `parrot.svg` (Polly, the signature parrot), `game.js`, `request.js`, `lite.js`, `badge.js`, icons |
+
+## Sibling repos
+
+- `robd-hub/agent-report-card`: the grader (`GRADER_URL`, default https://grader.designimp.com). Source of every grade
+  (`npm run sync-grades`), runs paid Polly Tests and Polly Peek (shares `LITE_SECRET`).
+- `robd-hub/cheap-first`: Rob's own agent, https://cheap-first.vercel.app/.
+- Both link back here through one `PARROT_URL` constant each.
 
 ## Conventions
 
@@ -91,6 +100,7 @@ npm start           # what Vercel runs
 - Escape everything in HTML with `esc()`. Forms that change things are POSTs and same-origin checked.
 - Add or update a test in `test/` for each change; keep `npm test` green.
 - Grades shown must match Agent Report Card exactly; never edit `data/agents.json` by hand.
+- Don't suggest LinkedIn for posts or outreach; Rob doesn't use it.
 - Branches `claude/<something>` (or `antigravity/<something>` from Antigravity), a PR for every change,
   never push to `main` directly. Rob merges; never merge without his OK.
 - Pull `main` before starting: Claude Code and Antigravity may both be working on the repo.

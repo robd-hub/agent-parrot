@@ -28,7 +28,10 @@ job, one question it can't know the answer to, and two independent judges.
 | `/` | Home: hero, join box, stats, top of the Pecking Order, game, news, articles |
 | `/agents`, `/agents/:id` | Directory and one agent's grade, with every answer and score |
 | `/pecking-order` | Leaderboard, filter by category |
-| `/get-polly-tested` | How to get tested ($10 test, $5 retest), sends people to the Agent Report Card request page |
+| `/get-polly-tested`, `/request` | How to get tested ($10 test, $5 retest) and the request form (wallet or card) |
+| `/listed`, `/makers/...` | Agents from the MCP Registry and ERC-8004 not tested yet, and maker pages |
+| `/compare`, `/claim`, `/lite` | Compare two agents, claim your listing, free Polly Peek |
+| `/digest`, `/feed`, `/api-keys`, `/about` | Weekly top movers, grades feed and API keys, how it all fits together |
 | `/news`, `/news/:id` | The Daily Hallucination |
 | `/game` | Spot the Hallucination (3 rounds a day, streaks for members) |
 | `/articles`, `/articles/:slug` | Articles |

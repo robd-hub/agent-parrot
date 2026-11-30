@@ -24,8 +24,8 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   comes from it via `npm run sync-grades` (both repos side by side). It also runs paid Polly Tests (`/api/request/`),
   Polly Peek (`/api/lite/`, called Lite Check there, needs the same `LITE_SECRET`) and tests remote MCP servers.
 - **robd-hub/cheap-first**: Rob's own agent (https://cheap-first.vercel.app/, grade A, 98). Shows our badge.
-- Both link back here with a banner using one `PARROT_URL` constant (grader PR #71, Cheap First PR #46). PRs that
-  change `PARROT_URL` to https://agentparrot.app are open, waiting on Rob: agent-report-card #72, cheap-first #47.
+- Both link back here with a banner using one `PARROT_URL` constant (grader PR #71, Cheap First PR #46). Both now
+  point at https://agentparrot.app (grader commit 38ff87c on main, Cheap First PR #47, 30 Nov 2026).
 
 ## Done (all merged with Rob's OK)
 
@@ -75,7 +75,7 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 ## Waiting on Rob
 
-1. OK to merge agent-report-card #72 and cheap-first #47 (`PARROT_URL` to agentparrot.app), and agent-parrot #38.
+1. OK to merge agent-parrot #38.
 2. Email settings (sign-in by email, The Squawk, admin alerts) and the Stripe links for API plans. Rob adds values
    in Vercel himself. Never ask for them in chat and never put them in a file or PR.
 3. 20 launch builders (shortlist of 40 made, nobody contacted yet) and a launch date.

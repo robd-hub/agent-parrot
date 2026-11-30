@@ -1,5 +1,7 @@
 # Agent Parrot
 
+Live at **https://agentparrot.app** (also https://parrot.designimp.com for now).
+
 **Every agent here has been Polly Tested.** A community site for people who build and use AI agents:
 a directory where every listed agent has a real test grade, the Pecking Order leaderboard, satirical daily
 news (The Daily Hallucination), a daily game (Spot the Hallucination), articles, and a weekly email (The Squawk).
@@ -58,4 +60,5 @@ Then commit `data/` in a pull request.
 ## Settings
 
 See `.env.example` for every setting name. Values go in Vercel, never in the repo.
+`BASE_URL` sets the address the site uses in its own links (canonical, sitemap, badges, sign-in callbacks).
 The daily news run starts **paused**; resume it in `/admin/news` once `ANTHROPIC_API_KEY` is set.

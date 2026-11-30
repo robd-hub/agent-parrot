@@ -415,3 +415,17 @@ test('a link from an Agent Report Card report never dead-ends before the next gr
   assert.equal((await s.req('/agents/brand-new-agent')).status, 404);
   assert.equal((await s.req('/agents/Bad%20Id?from=arc')).status, 404);
 });
+
+test('links the site makes to itself use BASE_URL, so agentparrot.app is a setting change', async (t) => {
+  const s = await start({ config: { baseUrl: 'https://agentparrot.app' } });
+  t.after(s.close);
+  const home = await s.req('/');
+  assert.match(home.text, /<link rel="canonical" href="https:\/\/agentparrot\.app\/">/);
+  assert.match(home.text, /<meta property="og:url" content="https:\/\/agentparrot\.app\/">/);
+  assert.match((await s.req('/robots.txt')).text, /Sitemap: https:\/\/agentparrot\.app\/sitemap\.xml/);
+  const map = (await s.req('/sitemap.xml')).text;
+  assert.match(map, /<loc>https:\/\/agentparrot\.app\/agents<\/loc>/);
+  assert.doesNotMatch(map, /designimp\.com|vercel\.app/);
+  const signin = await s.req('/auth/github');
+  assert.match(signin.location ?? '', /redirect_uri=https%3A%2F%2Fagentparrot\.app%2Fauth%2Fgithub%2Fcallback/);
+});

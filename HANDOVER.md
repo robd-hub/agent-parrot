@@ -1,14 +1,14 @@
-# Agent Parrot handover (22 Nov 2026)
+# Agent Parrot handover (30 Nov 2026)
 
 Where the project stands, for whoever picks it up next (Claude Code, Antigravity or a person).
 Rules and commands are in `CLAUDE.md`. Update this file when something below changes.
 
 ## Live now
 
-- Repo `robd-hub/agent-parrot`, default branch `main`. `npm test`: 85 tests, all passing.
+- Repo `robd-hub/agent-parrot`, default branch `main`. `npm test`: 104 tests.
 - Vercel project `agent-parrot` (team designimp-projects, Hobby plan), linked to the repo, deploys `main`
-  automatically: https://agent-parrot.vercel.app. Behind Vercel's login until a custom domain is added,
-  so the public can't see it yet.
+  automatically. Public at https://agentparrot.app (main domain, verified 30 Nov 2026) and
+  https://parrot.designimp.com (second address for now). https://agent-parrot.vercel.app stays behind Vercel's login.
 - Neon Postgres connected through Vercel. Set in Vercel by Rob so far: `SESSION_SECRET`, `DATABASE_URL`,
   `ADMIN_PASSWORD`, `GRAPH_API_KEY`, `GITHUB_TOKEN`, `ANTHROPIC_API_KEY`, and Google, GitHub and LinkedIn sign-in keys.
 - Daily crons: `/api/cron/directories` 05:00 UTC, `/api/cron/hallucination` 06:00 UTC, `/api/cron/health` 01:00 and 13:00 UTC.
@@ -57,13 +57,30 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 - Rob wants Agent Parrot to be the main service. Agent Parrot is public at https://parrot.designimp.com.
   PR #40 here adds `/about` (how Agent Parrot, Agent Report Card and Cheap First fit together). The grader (PR #71)
   and Cheap First (PR #46) link here with a banner, using one `PARROT_URL` constant each.
-- When agentparrot.ai is bought: set `BASE_URL` in Vercel, change `PARROT_URL` in both other repos, and keep
-  parrot.designimp.com answering.
+- Main domain is now agentparrot.app (see "The domain" below). Still to do after the switch: change `PARROT_URL`
+  in the grader and Cheap First repos to https://agentparrot.app, and keep parrot.designimp.com answering.
+
+## The domain (30 Nov 2026)
+
+- Rob owns **agentparrot.app**. It is added to the Vercel project and verified, so it already serves the site.
+  parrot.designimp.com stays as a second address for now. The agentparrot.ai and agentparrots.com plan is dropped.
+- The site builds every link to itself from `BASE_URL` (canonical tags, preview cards, `robots.txt`, `sitemap.xml`,
+  badge and embed snippets, digest links, sign-in callbacks `/auth/<provider>/callback`). Nothing in the code names
+  the domain, so the switch is a setting change only. Until it happens, `BASE_URL` stays https://parrot.designimp.com.
+- Switch-over steps, in this order (Rob does them; sign-in breaks if step 2 comes before step 1):
+  1. Add these callback URLs in each sign-in app, keeping the parrot.designimp.com ones too:
+     GitHub OAuth app `https://agentparrot.app/auth/github/callback`, Google Cloud OAuth client
+     `https://agentparrot.app/auth/google/callback`, LinkedIn app `https://agentparrot.app/auth/linkedin/callback`.
+  2. In Vercel > agent-parrot > Settings > Environment Variables, set `BASE_URL` to `https://agentparrot.app`
+     (Production).
+  3. Redeploy the latest production deployment (Deployments > ... > Redeploy) so the new value is used.
+  4. Check: sign in with each of the three, and open https://agentparrot.app/robots.txt (the Sitemap line should say
+     agentparrot.app). People who visit parrot.designimp.com still see the site, but its pages point search
+     engines to agentparrot.app.
 
 ## Waiting on Rob
 
-1. Buy the domains agentparrot.ai and agentparrots.com (about $170, Rob buys them on Cloudflare himself).
-   Adding one to Vercel is what makes the site public.
+1. Switch to agentparrot.app: add the three sign-in callbacks, set `BASE_URL`, redeploy (steps in "The domain").
 2. Email settings in `.env.example` (for sign-in by email and The Squawk). Google, GitHub and LinkedIn sign-in and the Claude API key are set in Vercel (22 Nov 2026), so members can sign in and review now.
    Rob adds the values in Vercel himself. Never ask for them in chat and never put them in a file or PR.
 3. Move to Vercel Pro (about $20 a month) once the site takes money.
@@ -82,10 +99,9 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   every 10 minutes), a badge `/badge.svg?ref=<ref>` (Claimed / Up / Down, or the grade for Polly Tested agents; links
   back with `?from=badge`; `&style=dark|light` gives a card look and `&accent=<hex>` the maker's own colour, picked on the claim page with a live preview, `public/badge.js`) and a Polly Test nudge. `/me` lists listings under the member's GitHub login to claim.
   Not built yet: wallet signatures for ERC-8004, editing description/logo, "your agent is down" emails, claims
-  lapsing after 30 days, moving a claim when a listing gets matched to a tested agent. Badges only show to the
-  public once the custom domain is live. Never email addresses taken from GitHub or open automated GitHub issues.
+  lapsing after 30 days, moving a claim when a listing gets matched to a tested agent. Badges and the feed use `BASE_URL`, so
+  snippets made before the switch keep pointing at parrot.designimp.com (which keeps working). Never email addresses taken from GitHub or open automated GitHub issues.
 - The SealKeeper-style badge idea was dropped.
-- Publishing the grades feed to outsiders only works once a custom domain is live.
 
 ## Things to know
 

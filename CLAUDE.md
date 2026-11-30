@@ -7,7 +7,9 @@ Read this file and `HANDOVER.md` before starting: this one is the rules, `HANDOV
 
 **Agent Parrot** ("Every agent here has been Polly Tested.") is a community site for people who build and use
 AI agents. Built from the Bullwhip codebase (robd-hub/supply-chain-talent), same stack and conventions.
-Planned domains: agentparrot.ai and agentparrots.com (Rob buys them himself; don't buy anything).
+Main domain: **agentparrot.app** (Rob owns it; added to Vercel and verified 30 Nov 2026). parrot.designimp.com
+stays as a second address for now. Every link the site makes (canonical, sitemap, robots, preview cards, badges,
+sign-in callbacks) comes from `BASE_URL`, so never hardcode a domain. Don't buy domains; Rob does that himself.
 
 ## Who you're working with
 
@@ -26,7 +28,7 @@ Postgres via `pg` on Vercel (Neon), PGlite locally and in tests (`./.data/pg`). 
 ```bash
 npm install         # once
 npm run dev         # http://localhost:3000, reloads on save, reads .env if present
-npm test            # node --test, every file in test/ (103 tests)
+npm test            # node --test, every file in test/ (104 tests)
 npm run sync-grades # copy grades from ../agent-report-card/data into data/ (both repos side by side)
 npm start           # what Vercel runs
 ```
@@ -38,8 +40,9 @@ npm start           # what Vercel runs
 ## Deploying
 
 - Vercel project `agent-parrot` on team designimp-projects, production branch `main`. Every merge to `main`
-  deploys to https://agent-parrot.vercel.app on its own; every PR gets a preview link.
-- That address is behind Vercel's login (team default) until a custom domain is added, so only team members see it.
+  deploys on its own to https://agentparrot.app (main) and https://parrot.designimp.com; every PR gets a preview link.
+- https://agent-parrot.vercel.app is behind Vercel's login (team default), so only team members see it.
+- The switch to agentparrot.app as the address the site uses for its own links is in `HANDOVER.md` ("The domain").
 - Neon Postgres is connected through Vercel (`DATABASE_URL`). Env values are set in Vercel by Rob, never in files.
 - Crons are in `vercel.json`. They only check `CRON_SECRET` once it is set in Vercel.
 

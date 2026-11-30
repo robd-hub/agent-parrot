@@ -47,7 +47,7 @@ export function parseFeed(xml, source) {
 
 export async function fetchFeed({ url, source }) {
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'AgentParrot/1.0 (+https://agentparrot.ai/news)', Accept: 'application/rss+xml, application/xml, text/xml' },
+    headers: { 'User-Agent': 'AgentParrot/1.0 (+https://agentparrot.app/news)', Accept: 'application/rss+xml, application/xml, text/xml' },
     signal: AbortSignal.timeout(6000),
   });
   if (!res.ok) throw new Error(`${source} feed returned ${res.status}`);

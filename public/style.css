@@ -80,7 +80,7 @@ code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); flex-shrink: 0; }
 .logo { font: 800 1.35rem/1 var(--head); letter-spacing: -.02em; }
 .logo b { color: var(--green); }
-.topbar nav { display: flex; align-items: center; gap: 2px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
+.topbar nav { display: flex; align-items: center; gap: 4px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
 .topbar nav::-webkit-scrollbar { display: none; }
 .topbar nav a { color: var(--ink); text-decoration: none; font-weight: 600; font-size: .88rem; padding: 8px 8px; border-radius: 999px; white-space: nowrap; }
 .topbar nav a:hover, .topbar nav a[aria-current="page"] { background: var(--surface-2); }
@@ -91,7 +91,9 @@ code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
 .theme-toggle .icon-sun, :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
 :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
 .switch-mode { margin-top: 16px; font-weight: 600; }
-@media (max-width: 860px) {
+/* Below 1200px the full menu no longer fits beside the logo and buttons, so it moves to its own row
+   (it used to stay inline and silently cut off the last items between 860px and 1200px). */
+@media (max-width: 1200px) {
   .topbar-inner { flex-wrap: wrap; gap: 6px 12px; }
   .topbar-actions { margin-left: auto; }
   /* One row that scrolls sideways on phones, so the menu never takes half the screen. */

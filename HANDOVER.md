@@ -92,8 +92,10 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 - The Daily Hallucination run is paused on purpose (Rob, 22 Nov 2026). The Claude key is set; resume it at
   `/admin/news` before launch.
-- Claim your listing extras, not built yet: wallet signatures for ERC-8004, editing description/logo, "your agent is down"
-  emails, claims lapsing after 30 days, moving a claim when a listing gets matched to a tested agent.
+- Claim your listing extras, not built yet: wallet signatures for ERC-8004, editing description/logo,
+  claims lapsing after 30 days, moving a claim when a listing gets matched to a tested agent.
+  "Your agent is down" emails are built: the twice-daily health run emails owners (alerts on, confirmed email) when a
+  claimed agent goes down or comes back, at most once a day per agent and 40 per run; owners switch them off on the claim page.
   Never email addresses taken from GitHub or open automated GitHub issues.
   The public page at `/claim` (no listing chosen, or a ref Polly doesn't know) is live, so outreach links to it work for logged-out makers. A chosen listing still uses `/claim?ref=<ref>`.
 - Claim-your-listing growth plan parked until 21 Dec 2026.

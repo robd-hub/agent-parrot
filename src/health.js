@@ -204,11 +204,12 @@ export async function checkAgent(row, { fetchFn = fetch, lookup = dnsLookup } = 
 }
 
 // One health run: checks the agents that were checked longest ago (never-checked first), several at a time,
-// until the time budget runs out. Returns how many were checked and how many answered.
+// until the time budget runs out. Returns how many were checked, how many answered, and which went down or came back.
 export async function checkHealth({ db, fetchFn = fetch, lookup = dnsLookup, budgetMs = 200000, concurrency = 40, batch = 400 }) {
   const started = Date.now();
   let checked = 0;
   let up = 0;
+  const changes = []; // agents that went down or came back since their last check, for the owners' emails
   while (Date.now() - started < budgetMs) {
     const due = await db.listed.dueForCheck(batch);
     if (!due.length) break;
@@ -222,9 +223,15 @@ export async function checkHealth({ db, fetchFn = fetch, lookup = dnsLookup, bud
     };
     await Promise.all(Array.from({ length: Math.min(concurrency, due.length) }, worker));
     await db.listed.saveHealth(results);
+    for (const r of results) {
+      const row = due.find((d) => d.source === r.source && d.source_id === r.source_id);
+      if (row && row.was_up != null && Boolean(row.was_up) !== Boolean(r.up)) {
+        changes.push({ ref: row.tested_id || `${row.source}:${row.source_id}`, name: row.name, up: Boolean(r.up), note: r.note ?? null });
+      }
+    }
     checked += results.length;
     up += results.filter((r) => r.up).length;
     if (due.length < batch) break;
   }
-  return { checked, up };
+  return { checked, up, changes };
 }

@@ -12,7 +12,7 @@
 //   Repo file: the same code in agent-parrot.txt at the root of the code repo the listing names.
 // One owner per agent. Rob can remove a claim at /admin/claims.
 import express from 'express';
-import { createHmac } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { agentById, allAgents } from './agents.js';
 import { SOURCES } from './directories.js';
@@ -21,7 +21,8 @@ import { listedPath, listedRef, mainRow } from './directory-views.js';
 import { parseRef } from './compare.js';
 import { publicUrl, checkAgent } from './health.js';
 import { pageNotFound } from './views.js';
-import { claimPage, claimLandingPage, adminClaimsPage, badgeSvg, badgeStyle, CLAIM_NOTICES } from './claim-views.js';
+import { claimPage, claimLandingPage, adminClaimsPage, badgeSvg, badgeStyle, CLAIM_NOTICES, claimAlertEmail, stopAlertsPage } from './claim-views.js';
+import { messagePage } from './views.js';
 
 export const CHECK_EVERY_MINUTES = 10; // an owner can run the free check this often
 const FETCH_MS = 8000;
@@ -167,6 +168,42 @@ export async function listingsForClaim(db, query) {
   return { hits: [...tested, ...listed], listedTotal: total, moreListed: total > rows.length };
 }
 
+// "Your agent is down" emails. The health run reports which agents went down or came back since their last check;
+// each owner who has alerts on and a confirmed email hears about it, at most once a day per agent. These go to people
+// who claimed the agent here, never to addresses found anywhere else. `max` keeps a bad night inside the email plan.
+export const ALERTS_PER_RUN = 40;
+export const alertStopToken = (secret, memberId, ref) =>
+  createHmac('sha256', String(secret)).update(`claim-alerts|${memberId}|${ref}`).digest('base64url').slice(0, 32);
+const validStop = (secret, memberId, ref, token = '') => {
+  const a = Buffer.from(alertStopToken(secret, memberId, ref));
+  const b = Buffer.from(String(token));
+  return a.length === b.length && timingSafeEqual(a, b);
+};
+const stopUrl = (config, memberId, ref) =>
+  `${config.baseUrl}/claim/alerts/stop?ref=${encodeURIComponent(ref)}&m=${encodeURIComponent(memberId)}&t=${alertStopToken(config.sessionSecret, memberId, ref)}`;
+
+export async function sendClaimAlerts({ db, config, sendEmail, changes = [], max = ALERTS_PER_RUN }) {
+  if (!sendEmail || !changes.length) return { sent: 0 };
+  const byRef = new Map(changes.map((c) => [c.ref, c]));
+  const owners = await db.claims.forAlerts([...byRef.keys()]);
+  let sent = 0;
+  for (const o of owners.slice(0, max)) {
+    const c = byRef.get(o.agent_ref);
+    const name = agentById(c.ref)?.name ?? c.name ?? c.ref;
+    try {
+      await sendEmail(claimAlertEmail({
+        to: o.email, firstName: o.first_name || null, agentName: name, up: c.up, note: c.note,
+        claimUrl: `${config.baseUrl}/claim?ref=${encodeURIComponent(c.ref)}`, stopUrl: stopUrl(config, o.member_id, c.ref),
+      }));
+      await db.claims.markAlerted(c.ref);
+      sent++;
+    } catch (err) {
+      console.error(`Down alert for ${c.ref} failed:`, err);
+    }
+  }
+  return { sent, skipped: Math.max(0, owners.length - max) };
+}
+
 export function claimRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = dnsLookup }) {
   const app = express.Router();
   const back = (res, ref, code) => res.redirect(303, `/claim?ref=${encodeURIComponent(ref)}&claim=${code}`);
@@ -237,6 +274,35 @@ export function claimRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = d
     const result = await checkAgent(agent.row, { fetchFn, lookup });
     await db.listed.saveHealth([{ source: agent.row.source, source_id: agent.row.source_id, ...result }]);
     back(res, agent.ref, 'checked');
+  });
+
+  // The owner switches down alerts on or off for one agent.
+  app.post('/claim/alerts', member, async (req, res) => {
+    const ref = String(req.body.ref ?? '');
+    const claim = await db.claims.get(ref);
+    if (claim?.member_id !== req.member.id) return back(res, ref, 'notyours');
+    const on = req.body.on === 'yes';
+    await db.claims.setAlerts(ref, req.member.id, on);
+    back(res, ref, on ? 'alertson' : 'alertsoff');
+  });
+
+  // "Stop these emails" from an alert. The link opens a page with one button; mail apps' one-click unsubscribe posts.
+  const stopLink = (req) => {
+    const { ref, m, t } = req.query;
+    return typeof ref === 'string' && typeof m === 'string' && validStop(config.sessionSecret, m, ref, t) ? { ref, m } : null;
+  };
+  app.get('/claim/alerts/stop', async (req, res) => {
+    const s = stopLink(req);
+    if (!s) return res.status(400).send(messagePage({ title: 'That link did not work', text: 'The link looks incomplete. Sign in and switch alerts off on the claim page instead.' }));
+    const agent = await claimable(db, s.ref);
+    res.set('Cache-Control', 'private, no-store');
+    res.send(stopAlertsPage({ action: req.originalUrl, agentName: agent?.name ?? s.ref }));
+  });
+  app.post('/claim/alerts/stop', async (req, res) => {
+    const s = stopLink(req);
+    if (!s) return res.status(400).send('Bad link');
+    await db.claims.setAlerts(s.ref, s.m, false);
+    res.send(messagePage({ title: 'Alerts stopped', text: "We won't email you about this agent going down. You can switch alerts back on from its claim page." }));
   });
 
   app.post('/claim/release', member, async (req, res) => {

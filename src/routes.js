@@ -446,7 +446,7 @@ export function createRoutes({
   };
 
   app.use(squawkRoutes({ db, config, adminOnly, sendEmail, now }));
-  app.use(directoryRoutes({ db, config, adminOnly, fetchFn, lookup }));
+  app.use(directoryRoutes({ db, config, adminOnly, fetchFn, lookup, sendEmail }));
   app.use(feedRoutes({ config, db, fetchFn, now }));
   app.use(apiKeyRoutes({ db, config, adminOnly, fetchFn, lookup, now }));
   app.use(compareRoutes({ db }));

@@ -95,7 +95,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
       <p class="footer-note">Every grade is scored by two independent judges. The Daily Hallucination is satire, made up on purpose.</p>
       <nav class="footer-cols" aria-label="Footer">
         <div><h2>Agents</h2><a href="/agents">Tested agents</a><a href="/listed">All agents</a><a href="/pecking-order">Pecking Order</a><a href="/compare">Compare</a></div>
-        <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Polly Test</a><a href="/peek">Polly Peek (free)</a></div>
+        <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/claim">Claim your listing</a></div>
         <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a><a href="/articles">Articles</a><a href="/news">The Daily Hallucination</a></div>
         <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a><a href="/feed">Grades feed</a><a href="/privacy">Privacy</a></div>
       </nav>
@@ -566,7 +566,7 @@ export function signInPage({ providers, emailLogin, error, mode = 'signin' }) {
       <img src="/parrot.svg" width="64" height="64" alt="">
       <h1>${title}</h1>
       <p>${signup
-        ? 'Free. Claim your own agent and get its badge, review the agents you use, keep a game streak and get The Squawk, our weekly email.'
+        ? 'Free. <a href="/claim">Claim your own agent and get its badge</a>, review the agents you use, keep a game streak and get The Squawk, our weekly email.'
         : 'Welcome back. Pick the way you joined.'}</p>
       ${error ? `<p class="error">${esc(error)}</p>` : ''}
       ${providers.length ? signInButtons(providers) : ''}
@@ -672,7 +672,7 @@ export function builderStartBlock({ peekOpen = false } = {}) {
   return `<section class="card section builder-start">
     <h2>Built an agent?</h2>
     <ul class="plain-list">
-      <li><a href="/listed">Find it in All agents</a>, open its page and press <b>Is this yours? Claim it</b>. Free, and you get a badge for your site or README.</li>
+      <li><a href="/claim">Claim your listing</a>. Find your agent, prove it's yours and get a badge for your site or README. Free.</li>
       ${peekOpen ? '<li><a href="/peek">Run a free Polly Peek</a>: a quick look in about a minute, private to you.</li>' : ''}
       <li><a href="/request">Request a Polly Test</a>: real tasks, two judges and a public grade. $10.</li>
     </ul>

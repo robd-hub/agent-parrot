@@ -1,6 +1,8 @@
 // Claim your listing: a builder proves they own an agent listed here, and gets a "Claimed by its maker" tick, a free
 // basic check (does it answer, what tools, how fast) and a badge for their README or website that links back here.
-// Claiming never changes a grade: only the paid Polly Test does that, and every claimed page nudges towards it.
+// /claim with no listing (or a ref Polly doesn't know) is the public landing page makers are sent to. A real
+// ?ref= still opens that one agent's claim page. Claiming never changes a grade: only the paid Polly Test does
+// that, and every claimed page nudges towards it.
 //
 // How a builder proves it (we never judge who is telling the truth ourselves):
 //   GitHub: they signed in with the GitHub account the registry already checked (MCP names io.github.<login>/…),
@@ -12,14 +14,14 @@
 import express from 'express';
 import { createHmac } from 'node:crypto';
 import { lookup as dnsLookup } from 'node:dns/promises';
-import { agentById } from './agents.js';
+import { agentById, allAgents } from './agents.js';
 import { SOURCES } from './directories.js';
 import { testedDetails, factsFor } from './makers.js';
 import { listedPath, listedRef, mainRow } from './directory-views.js';
 import { parseRef } from './compare.js';
 import { publicUrl, checkAgent } from './health.js';
 import { pageNotFound } from './views.js';
-import { claimPage, adminClaimsPage, badgeSvg, badgeStyle, CLAIM_NOTICES } from './claim-views.js';
+import { claimPage, claimLandingPage, adminClaimsPage, badgeSvg, badgeStyle, CLAIM_NOTICES } from './claim-views.js';
 
 export const CHECK_EVERY_MINUTES = 10; // an owner can run the free check this often
 const FETCH_MS = 8000;
@@ -142,6 +144,26 @@ export async function claimInfo(db, ref) {
   return { ref, claim: (await db.claims.get(ref)) ?? null };
 }
 
+// How many matches the landing page shows. The directory search (/listed) is the full list.
+const LANDING_TESTED = 8;
+const LANDING_LISTED = 12;
+
+// Search the tested agents and the directory copy, for the "find your listing" box on /claim.
+// The directory search is the same one /listed uses (name or description, untested listings only).
+export async function listingsForClaim(db, query) {
+  const q = query.toLowerCase();
+  const tested = allAgents()
+    .filter((a) => a.name.toLowerCase().includes(q) || String(a.description ?? '').toLowerCase().includes(q))
+    .slice(0, LANDING_TESTED)
+    .map((a) => ({ ref: a.id, name: a.name, grade: a.grade, note: `Polly Tested · Squawk Score ${Number(a.score)}` }));
+  const { rows, total } = await db.listed.search({ query, limit: LANDING_LISTED });
+  const listed = rows.map((r) => ({
+    ref: listedRef(r), name: r.name, grade: null,
+    note: `${SOURCES[r.source]?.name ?? 'Listed'}${r.maker_name ? ` · by ${r.maker_name}` : ''} · not Polly Tested yet`,
+  }));
+  return { hits: [...tested, ...listed], listedTotal: total, moreListed: total > rows.length };
+}
+
 export function claimRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = dnsLookup }) {
   const app = express.Router();
   const back = (res, ref, code) => res.redirect(303, `/claim?ref=${encodeURIComponent(ref)}&claim=${code}`);
@@ -154,8 +176,19 @@ export function claimRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = d
   };
 
   app.get('/claim', async (req, res) => {
-    const agent = await claimable(db, req.query.ref);
-    if (!agent) return res.status(404).send(pageNotFound());
+    const refText = String(req.query.ref ?? '').trim();
+    const agent = refText ? await claimable(db, refText) : null;
+    if (!agent) {
+      const query = String(req.query.q ?? '').trim().slice(0, 80);
+      const m = await memberOf(req);
+      const [search, claims] = await Promise.all([
+        query ? listingsForClaim(db, query) : { hits: [], listedTotal: 0, moreListed: false },
+        m ? claimsForMember(db, m) : { mine: [], found: [] },
+      ]);
+      // Logged-out visitors all see the same page, so it can be cached. A signed-in member's copy is forced private.
+      res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
+      return res.send(claimLandingPage({ query, ...search, missingRef: Boolean(refText), member: m, claims }));
+    }
     const m = await memberOf(req);
     const claim = (await db.claims.get(agent.ref)) ?? null;
     res.set('Cache-Control', 'private, no-store');

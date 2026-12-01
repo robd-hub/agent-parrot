@@ -26,6 +26,7 @@ import { publicUrl, checkAgent } from './health.js';
 import { pageNotFound } from './views.js';
 import { claimPage, claimLandingPage, adminClaimsPage, badgeSvg, badgeStyle, CLAIM_NOTICES, claimAlertEmail, stopAlertsPage, claimLapseEmail } from './claim-views.js';
 import { messagePage } from './views.js';
+import { ownerPeeksBlock } from './peek-badge-views.js';
 
 export const CHECK_EVERY_MINUTES = 10; // an owner can run the free check this often
 const FETCH_MS = 8000;
@@ -359,10 +360,14 @@ export function claimRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = d
     }
     const m = await memberOf(req);
     const claim = (await db.claims.get(agent.ref)) ?? null;
+    const mine = Boolean(m && claim?.member_id === m.id);
+    // The owner decides whether Peeks of their agent show a "Peeked by Polly" badge (src/peek-badges.js).
+    const peeks = mine ? ownerPeeksBlock({ rows: await db.liteChecks.forRefs([agent.ref, agent.row ? listedRef(agent.row) : null].filter(Boolean)), ownerId: m.id, ref: agent.name }) : '';
     res.set('Cache-Control', 'private, no-store');
     res.send(claimPage({
+      peeks,
       agent, claim, member: m, joined: Boolean(m?.consent_at),
-      mine: Boolean(m && claim?.member_id === m.id),
+      mine,
       byGithub: ownsByGithub(m, agent.targets),
       token: m ? claimToken(config.sessionSecret, m.id, agent.ref) : null,
       walletMessage: m ? walletMessage(agent.ref, m.id, claimToken(config.sessionSecret, m.id, agent.ref)) : null,

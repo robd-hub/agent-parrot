@@ -249,7 +249,7 @@ export function adminDirectoriesPage({ counts, state, hasGraphKey, hasGithubToke
 }
 
 // One listed agent's page, with everything its directory says about it.
-export function listedAgentPage({ r, rep, more = [], reviews = null, report = null, claim = '', makerRating = null, costCheck = '', peek = false }) {
+export function listedAgentPage({ r, rep, more = [], reviews = null, report = null, claim = '', makerRating = null, costCheck = '', peek = false, peeked = '' }) {
   const d = r.details ?? {};
   const isMcp = r.source === 'mcp';
   const kind = MAKER_KINDS[String(r.maker_key).split(':')[0]];
@@ -275,6 +275,7 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
         ${r.owner_edited ? '<p class="muted small">Description and links from its maker.</p>' : ''}
         <p class="meaning">Polly hasn't checked this agent's work, so it has no grade. The details below are what ${r.owner_edited ? 'its maker and its directory say' : 'its directory says'}.</p>
         ${reviews ? `<div class="facts">${ratingFact(reviews.summary)}</div>` : ''}
+        ${peeked}
         <div class="hero-actions">
           ${r.url || r.endpoint ? `<a class="btn" href="${esc(r.url || r.endpoint)}" target="_blank" rel="noopener nofollow">Visit the agent</a>` : ''}
           <a class="btn ghost" href="/request?ref=${encodeURIComponent(listedRef(r))}">Test this agent</a>

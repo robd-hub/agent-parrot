@@ -363,7 +363,7 @@ export function historyBlock(agent) {
   </section>`;
 }
 
-export function agentPage({ agent, place, total, listed = '', details = '', rating = '', reviews = '', claim = '', costCheck = '', peek = false }) {
+export function agentPage({ agent, place, total, listed = '', details = '', rating = '', reviews = '', claim = '', costCheck = '', peek = false, peeked = '' }) {
   const tasks = agent.tasks.map((t) => `
       <article class="task">
         <div class="task-head"><span class="task-score score-${t.score === null ? 'none' : t.score >= 70 ? 'ok' : 'bad'}">${t.score === null ? '…' : Number(t.score)}</span>
@@ -389,6 +389,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
           ${rating}
         </div>
         ${listed}
+        ${peeked}
         <div class="hero-actions">
           ${agent.url ? `<a class="btn" href="${esc(agent.url)}" target="_blank" rel="noopener">Visit the agent</a>` : ''}
           <a class="btn ghost" href="${esc(report)}" target="_blank" rel="noopener">Full report card</a>

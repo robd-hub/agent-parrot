@@ -15,6 +15,7 @@ import { claimable } from './claims.js';
 import { prefill, testedFor } from './test-requests.js';
 import { litePage, liteResultPage, adminLitePage, myLiteBlock } from './lite-check-views.js';
 import { pageNotFound } from './views.js';
+import { shareSection } from './peek-badges.js';
 
 export const LIMITS = {
   perAgentDays: 30, // one check per agent address in this many days
@@ -134,7 +135,7 @@ export function tidyResult(r) {
 }
 
 // Runs a queued check: takes it (only once), calls the grader, saves the result.
-export async function runCheck(db, grader, id) {
+export async function runCheck(db, grader, id, at = new Date()) {
   await db.liteChecks.expire();
   const row = await db.liteChecks.start(id);
   if (!row) return db.liteChecks.get(id);
@@ -143,7 +144,7 @@ export async function runCheck(db, grader, id) {
     await db.liteChecks.fail(id, clean(reply.error ?? 'The check could not run.', 300));
   } else {
     const result = tidyResult(reply);
-    await db.liteChecks.finish(id, { band: result.band, result, estUsd: result.estUsd });
+    await db.liteChecks.finish(id, { band: result.band, result, estUsd: result.estUsd, finishedAt: at.toISOString() });
   }
   return db.liteChecks.get(id);
 }
@@ -189,7 +190,8 @@ export function liteCheckRoutes({ db, config, adminOnly, fetchFn = fetch, now = 
     if (bad) return again(400, bad.error, bad.field);
     const may = await mayStart(db, { memberId: m.id, link: f.agent, now: now(), budgetUsd });
     if (!may.ok) return again(409, may.error, null, { existing: may.existing?.member_id === m.id ? may.existing : null, retest: may.retest });
-    const ref = agentRef && (await claimable(db, agentRef).catch(() => null)) ? agentRef : null;
+    // Kept as the agent's own ref (a listing that has since been Polly Tested becomes the tested id), so its owner finds it.
+    const ref = agentRef ? ((await claimable(db, agentRef).catch(() => null))?.ref ?? null) : null;
     const row = await db.liteChecks.create({ id: newId(), memberId: m.id, agentRef: ref, agentKey: agentKey(f.agent), agent: f.agent, model: f.model, whatItDoes: f.whatItDoes, task: f.task, name: f.name || testedFor(f.agent)?.name || '', createdAt: now().toISOString() });
     res.redirect(303, `/lite/${encodeURIComponent(row.id)}`);
   });
@@ -206,13 +208,13 @@ export function liteCheckRoutes({ db, config, adminOnly, fetchFn = fetch, now = 
     const row = await ownRow(req);
     if (!row) return res.status(404).send(pageNotFound());
     res.set('Cache-Control', 'private, no-store');
-    res.send(liteResultPage({ row, runUrl: `/lite/${encodeURIComponent(row.id)}/run` }));
+    res.send(liteResultPage({ row, runUrl: `/lite/${encodeURIComponent(row.id)}/run`, share: await shareSection(db, row, await member(req), now()) }));
   });
 
   app.post('/lite/:id/run', async (req, res) => {
     const row = await ownRow(req);
     if (!row) return res.status(404).json({ status: 'missing' });
-    const done = await runCheck(db, grader, row.id);
+    const done = await runCheck(db, grader, row.id, now());
     reply(req, res, done, `/lite/${encodeURIComponent(row.id)}`);
   });
 
@@ -255,7 +257,7 @@ export function liteCheckRoutes({ db, config, adminOnly, fetchFn = fetch, now = 
   app.post('/admin/lite/:id/run', adminOnly, async (req, res) => {
     const row = validId(req.params.id) ? await db.liteChecks.get(req.params.id) : null;
     if (!row) return res.status(404).json({ status: 'missing' });
-    const done = await runCheck(db, grader, row.id);
+    const done = await runCheck(db, grader, row.id, now());
     reply(req, res, done, `/admin/lite/${encodeURIComponent(row.id)}`);
   });
 

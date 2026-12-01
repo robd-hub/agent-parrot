@@ -250,6 +250,13 @@ const SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS lite_checks_agent ON lite_checks (agent_key, created_at);
   CREATE INDEX IF NOT EXISTS lite_checks_member ON lite_checks (member_id, created_at);
+  -- The optional "Peeked by Polly" badge (src/peek-badges.js). Off unless the member who ran the Peek, or the agent's
+  -- verified owner, switches it on. shared_ref is the agent it was shared for; shared_as says who shared it (maker or
+  -- member). It never shows the band, and it never touches grades, rankings, the digest or reputation.
+  ALTER TABLE lite_checks ADD COLUMN IF NOT EXISTS shared_at TIMESTAMPTZ;
+  ALTER TABLE lite_checks ADD COLUMN IF NOT EXISTS shared_ref TEXT;
+  ALTER TABLE lite_checks ADD COLUMN IF NOT EXISTS shared_as TEXT;
+  CREATE INDEX IF NOT EXISTS lite_checks_shared ON lite_checks (shared_ref, finished_at) WHERE shared_at IS NOT NULL;
   -- Cost Check orders (src/cost-checks.js): a builder's own questions, run on their model and on Cheap First by hand.
   -- questions and system_prompt are private: only /admin/cost-checks shows them, and they are wiped 30 days after the
   -- order (or sooner from the admin page). summary is the card Rob writes after the run; it shows on the agent's page
@@ -949,8 +956,9 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       },
       // Takes a queued check for running. Only one caller wins, so a double click can't pay twice.
       start: (id) => one("UPDATE lite_checks SET status = 'running', started_at = now() WHERE id = $1 AND status = 'queued' RETURNING *", [id]),
-      finish: (id, { band, result, estUsd }) =>
-        q("UPDATE lite_checks SET status = 'done', band = $2, result = $3, est_usd = $4, finished_at = now() WHERE id = $1", [id, band, JSON.stringify(result), estUsd]),
+      // finishedAt comes from the app's clock too: the Peeked badge goes out of date a set time after it.
+      finish: (id, { band, result, estUsd, finishedAt = null }) =>
+        q("UPDATE lite_checks SET status = 'done', band = $2, result = $3, est_usd = $4, finished_at = coalesce($5::timestamptz, now()) WHERE id = $1", [id, band, JSON.stringify(result), estUsd, finishedAt]),
       fail: (id, error) => q("UPDATE lite_checks SET status = 'failed', error = $2, finished_at = now() WHERE id = $1", [id, error]),
       // A run that never came back (the page was closed mid-run) is given up after a few minutes.
       expire: (minutes = 5) => q(`UPDATE lite_checks SET status = 'failed', error = 'The check took too long and was stopped.', finished_at = now()
@@ -965,6 +973,18 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       spendSince: async (since) => Number((await one('SELECT coalesce(sum(est_usd), 0) AS usd FROM lite_checks WHERE created_at >= $1', [since])).usd),
       mine: (memberId) => q('SELECT * FROM lite_checks WHERE member_id = $1 ORDER BY created_at DESC LIMIT 20', [memberId]),
       forAdmin: () => q(`SELECT l.*, m.name AS member_name FROM lite_checks l LEFT JOIN members m ON m.id = l.member_id ORDER BY l.created_at DESC LIMIT 200`),
+      // The "Peeked by Polly" badge (src/peek-badges.js): switched on and off by the member who ran it or the agent's owner.
+      share: (id, { ref, as, at }) => q('UPDATE lite_checks SET shared_at = $2, shared_ref = $3, shared_as = $4 WHERE id = $1', [id, at, ref, as]),
+      unshare: (id) => q('UPDATE lite_checks SET shared_at = NULL, shared_ref = NULL, shared_as = NULL WHERE id = $1', [id]),
+      // The newest shared Peek of an agent finished since a date, for the line on its page. Never the band.
+      sharedFor: (ref, since) => one(`SELECT id, name, shared_ref, shared_as, finished_at FROM lite_checks
+                                      WHERE shared_ref = $1 AND shared_at IS NOT NULL AND status = 'done' AND finished_at >= $2
+                                      ORDER BY finished_at DESC LIMIT 1`, [ref, since]),
+      // Finished Peeks of an agent (any of its refs), for its owner's claim page. The band is left out on purpose:
+      // a Peek someone else ran stays private to them.
+      forRefs: (refs) => q(`SELECT id, member_id, name, agent_ref, finished_at, shared_at, shared_as FROM lite_checks
+                            WHERE agent_ref = ANY($1) AND status = 'done' AND coalesce(band, '') <> 'couldnt-check'
+                            ORDER BY finished_at DESC LIMIT 10`, [refs]),
     },
 
     game: {

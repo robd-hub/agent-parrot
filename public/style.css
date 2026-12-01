@@ -654,3 +654,9 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 
 /* A claimed listing's logo, from its owner (src/claims.js). */
 .agent-logo { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; vertical-align: middle; border: 1px solid var(--line); background: var(--surface); }
+
+/* "Peeked by Polly" (src/peek-badge-views.js): the owner's switches and the small line on an agent's page */
+.inline-form { display: inline; margin: 0 0 0 8px; }
+.peeked-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 12px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.peeked-line img { flex: none; }
+#owner-peeks code { word-break: break-all; }

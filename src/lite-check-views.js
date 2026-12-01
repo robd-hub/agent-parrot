@@ -13,6 +13,25 @@ export const LITE_NOTE = 'A Polly Peek uses 3 tasks and one AI judge. A full Pol
 
 const requestLink = (row) => `/request?${row.agent_ref ? `ref=${encodeURIComponent(row.agent_ref)}` : `agent=${encodeURIComponent(row.agent)}&name=${encodeURIComponent(row.name || '')}`}`;
 
+const costCheckLink = (row) => `/cost-check${row.agent_ref ? `?ref=${encodeURIComponent(row.agent_ref)}` : ''}`;
+
+// After a Peek: the two paid next steps. The Peek is a quick look, not a grade, and this says so.
+export function nextSteps(row) {
+  // A tested agent's ref is its bare id (listed ones are source:id), and Polly has graded it before: that's a $5 retest.
+  const retest = Boolean(row.agent_ref) && !row.agent_ref.includes(':');
+  return `<section class="card section" id="peek-next"><h2>What next?</h2>
+      <p>This Polly Peek is a quick look, not a grade. It never changes a grade, a Squawk Score or a place in the rankings, and nobody else sees it.</p>
+      <div class="next-steps">
+        <div><h3>Get a real grade</h3>
+          <p>A full Polly Test runs 10 tasks with two independent judges. It's the only way to get a grade, a Squawk Score and a place in the Pecking Order.</p>
+          <a class="btn" href="${esc(requestLink(row))}">${retest ? 'Request a retest ($5)' : 'Get a Polly Test ($10)'}</a></div>
+        <div><h3>See what you could save</h3>
+          <p>Paying for an expensive model? A Cost Check runs your own questions on a cheaper one and shows the savings, with the quality and speed beside them.</p>
+          <a class="btn ghost" href="${esc(costCheckLink(row))}">Cost Check ($19)</a></div>
+      </div>
+      <p class="muted small">${esc(LITE_NOTE)}</p></section>`;
+}
+
 function field({ name, label, help = '', value = '', bad, textarea = false, required = false, max, rows = 3, placeholder = '' }) {
   const attrs = `name="${name}" id="lite-${name}"${required ? ' required' : ''}${max ? ` maxlength="${max}"` : ''} placeholder="${esc(placeholder)}"${bad ? ' aria-invalid="true" autofocus' : ''}`;
   return `<label class="${bad ? 'field-bad' : ''}" for="lite-${name}"><span>${esc(label)}${required ? ' <span class="muted">(needed)</span>' : ''}</span>
@@ -97,9 +116,7 @@ export function liteResultPage({ row, runUrl, admin = false }) {
     <section class="card section"><h2>What Polly checked</h2>
       <ul class="plain-list lite-list">${(r.checks ?? []).map((c) => `<li><span class="lite-mark lite-${esc(c.status)}" aria-label="${esc(c.status)}">${MARK[c.status] ?? '–'}</span> <b>${esc(c.label)}:</b> ${esc(c.detail)}</li>`).join('')}
         ${(r.tasks ?? []).map((t) => `<li><span class="lite-mark">◆</span> <b>${esc(t.label)} task:</b> ${esc(t.summary)}</li>`).join('')}</ul></section>
-    <section class="card section"><h2>Want a real grade?</h2>
-      <p>${esc(LITE_NOTE)}</p>
-      <p><a class="button" href="${esc(requestLink(row))}">Get the full Polly Test ($10)</a></p></section>`);
+    ${nextSteps(row)}`);
 }
 
 export function adminLitePage({ rows, spend, today, budgetUsd, open, paused, switchedOn, limits, error }) {

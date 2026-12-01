@@ -19,7 +19,7 @@ import { pageNotFound } from './views.js';
 export const LIMITS = {
   perAgentDays: 30, // one check per agent address in this many days
   perMemberMonth: 3, // checks a member can start in a calendar month
-  perDay: 30, // checks across the whole site in a UTC day
+  perDay: 100, // checks across the whole site in a UTC day (Rob, 1 Dec 2026)
   monthlyUsd: 15, // estimated AI spend in a calendar month (LITE_MONTHLY_USD overrides)
   testedDays: 60, // an agent Polly Tested this recently gets pointed to a retest instead
 };

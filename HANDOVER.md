@@ -70,6 +70,8 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   Rob creates the $19 and $25 Stripe links and sets `COST_CHECK_LINK` / `COST_CHECK_BUNDLE_LINK` in Vercel.
   Phase 2 (automatic runs) only after 3 paid orders.
 
+- Peeked by Polly badge (1 Dec 2026, PR waiting on Rob): opt-in badge and agent-page line after a Polly Peek. See `src/peek-badges.js`.
+
 - PR #38: fill in missing maker, links and version on older listings. Waiting on Rob.
 
 ## The domain (done 30 Nov 2026)

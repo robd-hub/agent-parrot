@@ -84,7 +84,7 @@ export function litePage({ open, member, form = {}, agentRef = '', from = null, 
     ${myLiteBlock(mine)}`);
 }
 
-export function liteResultPage({ row, runUrl, admin = false }) {
+export function liteResultPage({ row, runUrl, admin = false, share = '' }) {
   const r = row.result ?? null;
   const name = row.name || row.agent;
   const back = admin ? '<p><a href="/admin/lite">← All Polly Peeks</a></p>' : '';
@@ -116,6 +116,7 @@ export function liteResultPage({ row, runUrl, admin = false }) {
     <section class="card section"><h2>What Polly checked</h2>
       <ul class="plain-list lite-list">${(r.checks ?? []).map((c) => `<li><span class="lite-mark lite-${esc(c.status)}" aria-label="${esc(c.status)}">${MARK[c.status] ?? '–'}</span> <b>${esc(c.label)}:</b> ${esc(c.detail)}</li>`).join('')}
         ${(r.tasks ?? []).map((t) => `<li><span class="lite-mark">◆</span> <b>${esc(t.label)} task:</b> ${esc(t.summary)}</li>`).join('')}</ul></section>
+    ${share}
     ${nextSteps(row)}`);
 }
 

@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { timed } from './timing.js';
 // Storage in Postgres. On Vercel, DATABASE_URL points at the hosted database (Neon).
 // Without it (local runs and tests), an embedded Postgres (PGlite) is used instead.
 // Grades are not stored here: they come from data/agents.json (see scripts/sync-grades.mjs).
@@ -301,7 +302,16 @@ export async function connect({ databaseUrl, localDir } = {}) {
     const { default: pg } = await import('pg');
     const pool = new pg.Pool({ connectionString: databaseUrl, max: 3 });
     pool.on('error', (err) => console.error('Idle database connection error', err)); // don't crash the process
-    return openDb({ query: (text, params) => pool.query(text, params), exec: (text) => pool.query(text), close: () => pool.end() });
+    // Taking a connection is timed apart from the query, so Server-Timing shows how long opening new ones costs.
+    const query = async (text, params) => {
+      const client = await (pool.idleCount ? pool.connect() : timed('connect', () => pool.connect()));
+      try {
+        return await client.query(text, params);
+      } finally {
+        client.release();
+      }
+    };
+    return openDb({ query, exec: (text) => pool.query(text), close: () => pool.end() });
   }
   const { PGlite } = await import('@electric-sql/pglite');
   if (localDir) (await import('node:fs')).mkdirSync(localDir, { recursive: true });
@@ -319,7 +329,7 @@ export function openDb(client) {
     }));
   const q = async (text, params) => {
     await ensureSchema();
-    return (await withRetry(() => client.query(text, params))).rows.map(isoDates);
+    return (await timed('db', () => withRetry(() => client.query(text, params)))).rows.map(isoDates);
   };
   const one = async (text, params) => (await q(text, params))[0];
 

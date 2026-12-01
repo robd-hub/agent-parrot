@@ -32,6 +32,7 @@ import { claimTag, memberClaimsBlock } from './claim-views.js';
 import { testRequestRoutes, myRequestsBlock } from './test-requests.js';
 import { liteCheckRoutes, myLiteBlock } from './lite-checks.js';
 import { cronGuard } from './cron-auth.js';
+import { serverTiming } from './timing.js';
 
 // A complete app around the routes, used by tests.
 export function createApp(options) {
@@ -60,6 +61,7 @@ export function createRoutes({
   const agentsBrief = allAgents().map((a) => ({ id: a.id, name: a.name, description: a.description }));
   const agentFor = (id) => (id ? agentById(id) : null);
 
+  app.use(serverTiming);
   app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
   app.use(express.urlencoded({ extended: false, limit: '10kb' }));
   app.use(express.json({ limit: '2kb' }));

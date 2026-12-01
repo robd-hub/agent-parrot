@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
-import { proofTargets, githubRepo, claimToken, badgeFor, findToken } from '../src/claims.js';
+import { proofTargets, githubRepo, claimToken, badgeFor, findToken, sendClaimAlerts } from '../src/claims.js';
 import { badgeSvg, badgeStyle } from '../src/claim-views.js';
 import { fromMcp, prepare } from '../src/directories.js';
 import { agentById } from '../src/agents.js';
@@ -296,4 +296,43 @@ test('only the member who claimed a tested agent (and admin) can open its findin
   assert.match((await visitor.req('/admin/findings/coder', { headers: admin })).text, /Findings report/);
   assert.equal((await visitor.req('/agents/nobody/findings')).status, 404);
   assert.match((await visitor.req('/agents/cheap-first')).text, /See your findings report/);
+});
+
+test('owners get one email when their claimed agent goes down, and can switch it off', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const ref = 'mcp:io.github.ada/weather';
+  const ada = await s.member('ada');
+  await ada.req('/claim', { method: 'POST', form: { ref, method: 'github' } });
+  let page = await ada.req(`/claim?ref=${encodeURIComponent(ref)}`);
+  assert.match(page.text, /Down alerts/);
+  assert.match(page.text, /ada@example\.com/);
+
+  const sent = [];
+  const sendEmail = async (msg) => sent.push(msg);
+  const down = [{ ref, name: 'weather', up: false, note: 'Answered 503' }, { ref: 'mcp:com.acme/search', name: 'search', up: false }];
+  assert.deepEqual(await sendClaimAlerts({ db: s.db, config, sendEmail, changes: down }), { sent: 1, skipped: 0 }, 'only claimed agents');
+  assert.equal(sent[0].to, 'ada@example.com');
+  assert.match(sent[0].subject, /stopped answering/);
+  assert.match(sent[0].text, /Answered 503/);
+  assert.ok(sent[0].headers['List-Unsubscribe']);
+  assert.deepEqual(await sendClaimAlerts({ db: s.db, config, sendEmail, changes: down }), { sent: 0, skipped: 0 }, 'at most one a day');
+  assert.deepEqual(await sendClaimAlerts({ db: s.db, config, sendEmail: null, changes: down }), { sent: 0 }, 'no email set up, nothing sent');
+
+  // The stop link: a page with one button, then off.
+  const stop = new URL(/Stop these emails: (\S+)/.exec(sent[0].text)[1]);
+  const visitor = s.client();
+  assert.equal((await visitor.req(`/claim/alerts/stop?ref=${encodeURIComponent(ref)}&m=github:ada&t=wrong`)).status, 400);
+  page = await visitor.req(stop.pathname + stop.search);
+  assert.match(page.text, /Yes, stop these emails/);
+  page = await visitor.req(stop.pathname + stop.search, { method: 'POST' });
+  assert.match(page.text, /Alerts stopped/);
+  assert.equal((await s.db.claims.get(ref)).alerts, false);
+
+  // The owner switches them back on; nobody else can.
+  const bob = await s.member('bob');
+  assert.match((await bob.req('/claim/alerts', { method: 'POST', form: { ref, on: 'yes' } })).location, /claim=notyours/);
+  assert.equal((await s.db.claims.get(ref)).alerts, false);
+  assert.match((await ada.req('/claim/alerts', { method: 'POST', form: { ref, on: 'yes' } })).location, /claim=alertson/);
+  assert.equal((await s.db.claims.get(ref)).alerts, true);
 });

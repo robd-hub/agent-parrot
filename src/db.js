@@ -197,6 +197,9 @@ const SCHEMA = `
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   );
   CREATE INDEX IF NOT EXISTS claims_member ON claims (member_id);
+  -- "Your agent is down" emails (src/claims.js): on unless the owner switches them off; alerted_at keeps it to one a day.
+  ALTER TABLE claims ADD COLUMN IF NOT EXISTS alerts BOOLEAN NOT NULL DEFAULT true;
+  ALTER TABLE claims ADD COLUMN IF NOT EXISTS alerted_at TIMESTAMPTZ;
   -- Polly Test requests sent from /request (src/test-requests.js). The grader opens the real request as a GitHub
   -- issue; we keep its link so the buyer has a status page here. member_id is empty for visitors who weren't signed in.
   CREATE TABLE IF NOT EXISTS test_requests (
@@ -615,7 +618,8 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       forTested: (id) => q('SELECT * FROM listed_agents WHERE tested_id = $1 ORDER BY source, source_id', [id]),
       // Agents due a health check: Polly Tested and claimed agents first (there are tens of thousands of others),
       // then never checked, then the longest ago. Each is checked at most once a day.
-      dueForCheck: (limit) => q(`SELECT source, source_id, endpoint, details, x402 FROM listed_agents l
+      // was_up is the last result, so a run can tell when an agent goes down or comes back.
+      dueForCheck: (limit) => q(`SELECT source, source_id, name, tested_id, endpoint, details, x402, up AS was_up FROM listed_agents l
         WHERE endpoint IS NOT NULL AND (checked_at IS NULL OR checked_at < now() - interval '20 hours')
         ORDER BY (tested_id IS NOT NULL OR EXISTS (SELECT 1 FROM claims c WHERE c.agent_ref = l.source || ':' || l.source_id)) DESC,
           checked_at NULLS FIRST LIMIT $1`, [limit]),
@@ -810,6 +814,14 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
            ORDER BY lower(l.name) LIMIT $2`, [makerKey, limit]),
       release: (ref, memberId) => q('DELETE FROM claims WHERE agent_ref = $1 AND member_id = $2', [ref, memberId]),
       remove: (ref) => q('DELETE FROM claims WHERE agent_ref = $1', [ref]),
+      // Owners to email about a change: alerts on, a verified email, and not emailed about this agent in the last 20 hours.
+      forAlerts: (refs) => (refs.length
+        ? q(`SELECT c.agent_ref, m.id AS member_id, m.email, m.first_name, m.name FROM claims c JOIN members m ON m.id = c.member_id
+            WHERE c.agent_ref = ANY($1::text[]) AND c.alerts AND m.email IS NOT NULL AND m.email_verified
+              AND (c.alerted_at IS NULL OR c.alerted_at < now() - interval '20 hours')`, [refs])
+        : []),
+      markAlerted: (ref) => q('UPDATE claims SET alerted_at = now() WHERE agent_ref = $1', [ref]),
+      setAlerts: (ref, memberId, on) => q('UPDATE claims SET alerts = $3 WHERE agent_ref = $1 AND member_id = $2', [ref, memberId, Boolean(on)]),
       markChecked: (ref) => q('UPDATE claims SET checked_at = now() WHERE agent_ref = $1', [ref]),
       // A badge was loaded. Kept to once an hour per claim so badge views stay cheap.
       badgeSeen: (ref) => q("UPDATE claims SET badge_seen_at = now() WHERE agent_ref = $1 AND (badge_seen_at IS NULL OR badge_seen_at < now() - interval '1 hour')", [ref]),

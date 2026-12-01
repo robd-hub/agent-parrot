@@ -14,7 +14,7 @@ import { noticeFor } from './review-views.js';
 import { reportSection } from './agent-reports.js';
 import { reportNoticeFor } from './agent-report-views.js';
 import { listedRef } from './directory-views.js';
-import { claimInfo } from './claims.js';
+import { claimInfo, sendClaimAlerts } from './claims.js';
 import { claimTag } from './claim-views.js';
 import { cronGuard } from './cron-auth.js';
 
@@ -29,7 +29,7 @@ export async function reputationFor(db, key, known = {}) {
   return { stats, tested, rep: makerReputation({ key, stats, tested, places }) };
 }
 
-export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup }) {
+export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup, sendEmail = null }) {
   const app = express.Router();
 
   app.get('/listed', async (req, res) => {
@@ -115,8 +115,10 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
   app.get('/api/cron/health', async (req, res) => {
     if (!cronGuard(config, req, res)) return;
     // Health first, then GitHub activity with what's left of the function's 5 minutes.
-    const health = await checkHealth({ db, fetchFn, lookup, budgetMs: 180000 });
-    res.json({ ...health, activity: await checkActivity({ db, fetchFn, token: config.githubToken, budgetMs: 40000 }) });
+    const { changes, ...health } = await checkHealth({ db, fetchFn, lookup, budgetMs: 180000 });
+    // Owners of claimed agents that went down or came back get an email (src/claims.js).
+    const alerts = await sendClaimAlerts({ db, config, sendEmail, changes }).catch((err) => (console.error('Down alerts failed:', err), { sent: 0 }));
+    res.json({ ...health, changed: changes.length, alerts, activity: await checkActivity({ db, fetchFn, token: config.githubToken, budgetMs: 40000 }) });
   });
 
   // Vercel Cron calls this every morning (see vercel.json).

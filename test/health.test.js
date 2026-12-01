@@ -86,8 +86,8 @@ test('health runs save results, show on the pages, and each agent is checked onc
     fromErc8004({ agentId: '5', owner: '0x1111111111111111111111111111111111111111', registrationFile: { name: 'Swapper', description: 'Swaps', a2aEndpoint: 'https://a2a.example/a2a', active: true } }, ERC8004_CHAINS.base),
   ]));
 
-  assert.deepEqual(await checkHealth({ db, fetchFn: fakeAgents(), lookup: publicLookup }), { checked: 3, up: 2 });
-  assert.deepEqual(await checkHealth({ db, fetchFn: fakeAgents(), lookup: publicLookup }), { checked: 0, up: 0 }, 'not again the same day');
+  assert.deepEqual(await checkHealth({ db, fetchFn: fakeAgents(), lookup: publicLookup }), { checked: 3, up: 2, changes: [] }, 'a first check is not a change');
+  assert.deepEqual(await checkHealth({ db, fetchFn: fakeAgents(), lookup: publicLookup }), { checked: 0, up: 0, changes: [] }, 'not again the same day');
   // A sync keeps the health results.
   await db.listed.save(prepare([fromMcp(entry('com.good/weather', 'https://good.example/mcp'))]));
   const good = await db.listed.get('mcp', 'com.good/weather');
@@ -123,4 +123,18 @@ test('claimed agents are checked before the tens of thousands of others', async 
   await db.claims.save('mcp:com.c/agent', uid, 'github', 'GitHub sign-in as maker');
   const [first] = await db.listed.dueForCheck(1);
   assert.equal(first.source_id, 'com.c/agent');
+});
+
+test('a health run reports agents that went down or came back, for the owners\' emails', async () => {
+  // A stand-in database: three agents whose last result was up, down and never checked.
+  const due = [
+    { source: 'mcp', source_id: 'com.good/weather', name: 'Weather', endpoint: 'https://gone.example/mcp', was_up: true },
+    { source: 'mcp', source_id: 'com.back/thing', name: 'Thing', tested_id: 'thing', endpoint: 'https://good.example/mcp', was_up: false },
+    { source: 'mcp', source_id: 'com.new/one', name: 'New', endpoint: 'https://gone.example/mcp', was_up: null },
+  ];
+  let calls = 0;
+  const db = { listed: { dueForCheck: async () => (calls++ ? [] : due), saveHealth: async () => {} } };
+  const { changes } = await checkHealth({ db, fetchFn: fakeAgents(), lookup: publicLookup });
+  assert.deepEqual(changes.map((c) => [c.ref, c.up]), [['mcp:com.good/weather', false], ['thing', true]], 'a tested agent is known by its own id');
+  assert.equal(changes[0].name, 'Weather');
 });

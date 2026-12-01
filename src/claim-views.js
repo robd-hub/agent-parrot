@@ -1,5 +1,5 @@
 // HTML for claiming a listing (see src/claims.js), the "Claimed by its maker" tick and the badge image.
-import { esc, layout, dateLabel, siteUrl, gradeBadge } from './views.js';
+import { esc, layout, dateLabel, siteUrl, gradeBadge, BRAND } from './views.js';
 import { displayName } from './review-views.js';
 
 export const CLAIM_NOTICES = {
@@ -12,6 +12,8 @@ export const CLAIM_NOTICES = {
   noaddress: ['error', "This listing has no address we can check, so there's no basic check for it yet."],
   notyours: ['error', 'Only the person who claimed this agent can do that.'],
   released: ['notice', "You've given up your claim. Anyone who can prove they own it can claim it now."],
+  alertson: ['notice', "Alerts are on. We'll email you if your agent stops answering, and again when it's back."],
+  alertsoff: ['notice', "Alerts are off. We won't email you about this agent going down."],
 };
 
 const noticeHtml = (code) => {
@@ -183,6 +185,42 @@ export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreL
     `, { description: CLAIM_DESCRIPTION });
 }
 
+// The owner's switch for "your agent is down" emails. Only agents with an address get checked, so only they get it.
+function alertsBlock({ ref, claim, member, canCheck }) {
+  if (!canCheck) return '';
+  const on = claim.alerts !== false;
+  const email = member?.email && member.email_verified ? member.email : null;
+  return `<section class="card section"><h2>Down alerts</h2>
+    ${email
+    ? `<p>${on ? `We email <b>${esc(email)}</b> if this agent stops answering our regular check, and again when it's back. At most one email a day.` : 'Alerts are off for this agent.'}</p>
+      <form method="post" action="/claim/alerts"><input type="hidden" name="ref" value="${esc(ref)}"><input type="hidden" name="on" value="${on ? 'no' : 'yes'}">
+      <button type="submit" class="${on ? 'ghost' : ''}">${on ? 'Turn alerts off' : 'Turn alerts on'}</button></form>`
+    : '<p class="muted">We don\'t have a confirmed email for you, so we can\'t send alerts. Sign in with email or Google to add one.</p>'}
+  </section>`;
+}
+
+// The email an owner gets when their claimed agent stops answering, or answers again.
+export function claimAlertEmail({ to, firstName, agentName, up, note, claimUrl, stopUrl }) {
+  const hi = firstName ? `Hi ${firstName},` : 'Hi,';
+  const subject = up ? `${agentName} is answering again` : `${agentName} stopped answering`;
+  const lines = up
+    ? [`Good news: ${agentName} answered our check again.`]
+    : [`${agentName} didn't answer our regular check${note ? ` (${note})` : ''}.`, 'It may be a short blip. We check again within a day and will tell you when it\'s back.'];
+  const text = [hi, '', ...lines, '', `See the latest check and run one yourself: ${claimUrl}`, '',
+    `You get this because you claimed ${agentName} on ${BRAND}.`, `Stop these emails: ${stopUrl}`].join('\n');
+  const html = `<p>${esc(hi)}</p>${lines.map((l) => `<p>${esc(l)}</p>`).join('')}
+    <p><a href="${esc(claimUrl)}">See the latest check</a> and run one yourself.</p>
+    <p style="color:#5b6b63;font-size:13px">You get this because you claimed ${esc(agentName)} on ${BRAND}. <a href="${esc(stopUrl)}" style="color:#5b6b63">Stop these emails</a></p>`;
+  return { to, subject, text, html, headers: { 'List-Unsubscribe': `<${stopUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } };
+}
+
+// The page a "Stop these emails" link opens: one button, so a mail app's link preview can't switch alerts off.
+export function stopAlertsPage({ action, agentName }) {
+  return layout('Stop down alerts', `<section class="card narrow"><h1>Stop alerts for ${esc(agentName)}?</h1>
+    <p>We won't email you when it goes down or comes back. You can switch them on again from its claim page.</p>
+    <form method="post" action="${esc(action)}"><button type="submit">Yes, stop these emails</button></form></section>`);
+}
+
 export function claimPage({ agent, claim, member, joined, mine, byGithub, token, check, canCheck, notice, contactEmail }) {
   const other = claim && !mine;
   return layout(`Claim ${agent.name}`, `
@@ -194,6 +232,7 @@ export function claimPage({ agent, claim, member, joined, mine, byGithub, token,
     </section>
     ${noticeHtml(notice)}
     ${mine ? `${badgeBlock({ agent })}${checkBlock({ check, canCheck, mine, ref: agent.ref })}${nudgeBlock({ agent })}
+      ${alertsBlock({ ref: agent.ref, claim, member, canCheck })}
       <section class="card section"><h2>Your claim</h2><p class="muted small">Claimed ${esc(dateLabel(claim.created_at))} with ${esc(methodName(claim.method))}.</p>
         <form method="post" action="/claim/release" onsubmit="return confirm('Give up your claim on this agent?')"><input type="hidden" name="ref" value="${esc(agent.ref)}"><button type="submit" class="ghost">Give up my claim</button></form></section>`
     : other ? `<section class="card section"><p>Someone proved they own this agent on ${esc(dateLabel(claim.created_at))}. Think that's wrong?${contactEmail ? ` Email <a href="mailto:${esc(contactEmail)}?subject=${encodeURIComponent(`Wrong claim: ${agent.ref}`)}">${esc(contactEmail)}</a> and Polly will look into it.` : ' Tell us and Polly will look into it.'}</p></section>

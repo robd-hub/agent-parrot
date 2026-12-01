@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 import { timed } from './timing.js';
 // Storage in Postgres. On Vercel, DATABASE_URL points at the hosted database (Neon).
 // Without it (local runs and tests), an embedded Postgres (PGlite) is used instead.
@@ -98,6 +98,8 @@ const SCHEMA = `
   ALTER TABLE listed_agents ADD COLUMN IF NOT EXISTS checks INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE listed_agents ADD COLUMN IF NOT EXISTS up_checks INTEGER NOT NULL DEFAULT 0;
   CREATE INDEX IF NOT EXISTS listed_agents_checked ON listed_agents (checked_at NULLS FIRST);
+  -- /listed shows untested agents newest first: this keeps that from sorting every listing on each page view.
+  CREATE INDEX IF NOT EXISTS listed_agents_untested_newest ON listed_agents (updated_at DESC NULLS LAST, lower(name)) WHERE tested_id IS NULL;
   -- Code activity from GitHub (src/activity.js), refreshed weekly.
   ALTER TABLE listed_agents ADD COLUMN IF NOT EXISTS activity JSONB;
   ALTER TABLE listed_agents ADD COLUMN IF NOT EXISTS activity_at TIMESTAMPTZ;
@@ -300,7 +302,8 @@ const testedPairs = (keys, tested) => {
 export async function connect({ databaseUrl, localDir } = {}) {
   if (databaseUrl) {
     const { default: pg } = await import('pg');
-    const pool = new pg.Pool({ connectionString: databaseUrl, max: 3 });
+    // Connections stay open for 5 minutes between requests: opening a new one to Neon costs several round trips.
+    const pool = new pg.Pool({ connectionString: databaseUrl, max: 5, idleTimeoutMillis: 300_000 });
     pool.on('error', (err) => console.error('Idle database connection error', err)); // don't crash the process
     // Taking a connection is timed apart from the query, so Server-Timing shows how long opening new ones costs.
     const query = async (text, params) => {
@@ -311,7 +314,7 @@ export async function connect({ databaseUrl, localDir } = {}) {
         client.release();
       }
     };
-    return openDb({ query, exec: (text) => pool.query(text), close: () => pool.end() });
+    return openDb({ query, exec: (text) => pool.query(text), close: () => pool.end() }, { lazySchema: true, cacheMs: 5 * 60_000 });
   }
   const { PGlite } = await import('@electric-sql/pglite');
   if (localDir) (await import('node:fs')).mkdirSync(localDir, { recursive: true });
@@ -319,19 +322,67 @@ export async function connect({ databaseUrl, localDir } = {}) {
   return openDb({ query: (text, params) => lite.query(text, params), exec: (text) => lite.exec(text), close: () => lite.close() });
 }
 
-export function openDb(client) {
-  // Create or upgrade the tables on first use. If that fails, try again on the next request.
+// A short fingerprint of the table definitions, kept in settings once they have been applied.
+export const SCHEMA_VERSION = createHash('sha256').update(SCHEMA).digest('hex').slice(0, 16);
+// "No such table" and "no such column": the tables need creating or upgrading.
+const SCHEMA_ERRORS = new Set(['42P01', '42703']);
+
+// With lazySchema (the hosted database), requests don't wait for the table definitions to be re-run: that took
+// over a second on every cold start. Instead a background check re-runs them only when SCHEMA has changed since
+// they were last applied, and a query that hits a missing table or column applies them at once and tries again.
+export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
+  // Create or upgrade the tables. If that fails, try again next time.
   let ready;
   const ensureSchema = () =>
-    (ready ??= withRetry(() => client.exec(SCHEMA)).catch((err) => {
-      ready = undefined;
-      throw err;
-    }));
+    (ready ??= withRetry(() => client.exec(SCHEMA))
+      .then(() => (lazySchema ? client.query(`INSERT INTO settings (key, value) VALUES ('schema_version', $1)
+        ON CONFLICT (key) DO UPDATE SET value = $1`, [SCHEMA_VERSION]) : null))
+      .catch((err) => {
+        ready = undefined;
+        throw err;
+      }));
+  let checked = false;
+  const checkSchema = () => {
+    if (checked) return;
+    checked = true;
+    client.query("SELECT value FROM settings WHERE key = 'schema_version'")
+      .then((r) => (r.rows[0]?.value === SCHEMA_VERSION ? null : ensureSchema()))
+      .catch(() => ensureSchema())
+      .catch((err) => {
+        checked = false;
+        console.error('Database schema update failed', err);
+      });
+  };
+  const run = (text, params) => withRetry(() => client.query(text, params));
   const q = async (text, params) => {
-    await ensureSchema();
-    return (await timed('db', () => withRetry(() => client.query(text, params)))).rows.map(isoDates);
+    if (!lazySchema) await ensureSchema();
+    else checkSchema();
+    const result = await timed('db', async () => {
+      try {
+        return await run(text, params);
+      } catch (err) {
+        if (!lazySchema || !SCHEMA_ERRORS.has(err.code)) throw err;
+        await ensureSchema();
+        return run(text, params);
+      }
+    });
+    return result.rows.map(isoDates);
   };
   const one = async (text, params) => (await q(text, params))[0];
+  // Answers that are slow to work out and change rarely, kept for cacheMs (hosted database only; tests see every change).
+  const cache = new Map();
+  const remember = (key, fn) => {
+    if (!cacheMs) return fn();
+    const hit = cache.get(key);
+    if (hit && hit.until > Date.now()) return hit.value;
+    const value = fn().catch((err) => {
+      cache.delete(key);
+      throw err;
+    });
+    cache.set(key, { value, until: Date.now() + cacheMs });
+    return value;
+  };
+  const forget = (key) => cache.delete(key);
 
   return {
     // After a LinkedIn, Google or GitHub sign-in. If someone with the same verified email already joined
@@ -505,10 +556,12 @@ export function openDb(client) {
           ? (await q(`DELETE FROM listed_agents WHERE (source, source_id) IN (SELECT * FROM unnest($1::text[], $2::text[]))
               RETURNING source`, [drop.map((r) => r.source), drop.map((r) => r.source_id)])).length
           : 0;
+        forget('listed.counts');
         return { saved: keep.length, removed };
       },
       // Untested agents for the /listed page: search by name or description, optionally from one source.
-      async search({ query = '', source = '', live = false, limit = 50, offset = 0 } = {}) {
+      // `total: false` skips counting the matches (the caller already knows how many there are).
+      async search({ query = '', source = '', live = false, limit = 50, offset = 0, total: wantTotal = true } = {}) {
         const where = ['tested_id IS NULL'];
         if (live) where.push('up IS TRUE');
         const params = [];
@@ -523,9 +576,9 @@ export function openDb(client) {
         const from = `FROM listed_agents WHERE ${where.join(' AND ')}`;
         const [rows, total] = await Promise.all([
           q(`SELECT * ${from} ORDER BY updated_at DESC NULLS LAST, lower(name) LIMIT ${Number(limit)} OFFSET ${Number(offset)}`, params),
-          one(`SELECT count(*)::int AS n ${from}`, params),
+          wantTotal ? one(`SELECT count(*)::int AS n ${from}`, params) : null,
         ]);
-        return { rows, total: total.n };
+        return { rows, total: total?.n ?? null };
       },
       forTested: (id) => q('SELECT * FROM listed_agents WHERE tested_id = $1 ORDER BY source, source_id', [id]),
       // Agents due a health check: Polly Tested and claimed agents first (there are tens of thousands of others),
@@ -570,7 +623,8 @@ export function openDb(client) {
       makerCounts: async (keys) => (keys.length
         ? Object.fromEntries((await q('SELECT maker_key, count(*)::int AS n FROM listed_agents WHERE maker_key = ANY($1::text[]) GROUP BY maker_key', [keys])).map((r) => [r.maker_key, r.n]))
         : {}),
-      counts: () => q('SELECT source, count(*) FILTER (WHERE tested_id IS NULL)::int AS untested, count(*)::int AS total FROM listed_agents GROUP BY source ORDER BY source'),
+      // Counts every listing (tens of thousands), so on the hosted database the answer is kept for a few minutes.
+      counts: () => remember('listed.counts', () => q('SELECT source, count(*) FILTER (WHERE tested_id IS NULL)::int AS untested, count(*)::int AS total FROM listed_agents GROUP BY source ORDER BY source')),
     },
 
     // Member reviews (see src/reviews.js).

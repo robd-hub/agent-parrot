@@ -16,13 +16,14 @@ import { claimInfo } from './claims.js';
 import { claimTag } from './claim-views.js';
 import { cronGuard } from './cron-auth.js';
 
-// A maker's reputation, worked out from what we hold about them (see src/makers.js).
-export async function reputationFor(db, key) {
+// A maker's reputation, worked out from what we hold about them (see src/makers.js). `known` holds listings already
+// read for a tested agent ({ id: rows }), so they aren't asked for twice.
+export async function reputationFor(db, key, known = {}) {
   if (!key) return null;
   const stats = await db.listed.makerStats(key);
   const tested = testedByMaker(key, stats.tested ?? []);
   if (!stats.agents && !tested.length) return null;
-  const places = Math.max(0, ...await Promise.all(tested.map(async (a) => listedOn(a, await db.listed.forTested(a.id)).length)));
+  const places = Math.max(0, ...await Promise.all(tested.map(async (a) => listedOn(a, known[a.id] ?? await db.listed.forTested(a.id)).length)));
   return { stats, tested, rep: makerReputation({ key, stats, tested, places }) };
 }
 
@@ -34,10 +35,13 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     const source = SOURCES[req.query.source] ? req.query.source : '';
     const live = req.query.live === '1';
     const page = Math.min(Math.max(1, Number.parseInt(req.query.page, 10) || 1), 1000);
-    const [{ rows, total }, counts] = await Promise.all([
-      db.listed.search({ query, source, live, limit: PER_PAGE, offset: (page - 1) * PER_PAGE }),
+    // Without a search or the live filter, the total is already in the per-source counts, so it isn't counted again.
+    const plain = !query && !live;
+    const [{ rows, total: matches }, counts] = await Promise.all([
+      db.listed.search({ query, source, live, limit: PER_PAGE, offset: (page - 1) * PER_PAGE, total: !plain }),
       db.listed.counts(),
     ]);
+    const total = plain ? counts.filter((c) => !source || c.source === source).reduce((n, c) => n + Number(c.untested || 0), 0) : matches;
     const makers = [...new Set(rows.map((r) => r.maker_key).filter(Boolean))];
     const [makerCounts, ratings, reports, makerRatingsByKey] = await Promise.all([
       db.listed.makerCounts(makers),

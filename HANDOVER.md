@@ -64,6 +64,11 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 ## Open
 
+- Hire an agent by job, stage 1 (1 Dec 2026, branch `claude/hire-by-job`, PR waiting on Rob): `/hire` and
+  `/hire/<job>`, "Hire an agent" first in the menu. Jobs are hand-kept in `data/jobs.json`: add new task ids there
+  when new agents are graded. Later stages (not built): run SERV Baseline on every job's tasks (grader change),
+  `/api/jobs/<job>.json` and an MCP `find_agents` tool.
+
 - Cost Check, Phase 1 (1 Dec 2026): `/cost-check`, order form, private order pages, `/admin/cost-checks`, the
   "Cost Checked" card (builder's OK only) and a Cost Check button on every agent page. Run by hand with the Cheap First
   pilot: **runbook in `docs/cost-check.md`** (always `--dry-run` first, quote higher over $10, hard cap $15).

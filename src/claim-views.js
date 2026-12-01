@@ -236,6 +236,24 @@ export function claimAlertEmail({ to, firstName, agentName, up, note, claimUrl, 
   return { to, subject, text, html, headers: { 'List-Unsubscribe': `<${stopUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } };
 }
 
+// The emails when a claim's proof goes missing (stage 'missing') and when the claim lapses 30 days later ('lapsed').
+export function claimLapseEmail({ to, firstName, agentName, stage, method, claimUrl, lapseDays }) {
+  const hi = firstName ? `Hi ${firstName},` : 'Hi,';
+  const what = method === 'github'
+    ? 'the listing no longer names the GitHub account you signed in with'
+    : "we couldn't find your agent-parrot.txt code where you put it";
+  const lines = stage === 'lapsed'
+    ? [`Your claim on ${agentName} has lapsed: ${what} for ${lapseDays} days.`, 'Your badge now says "not claimed". If it\'s still yours, you can claim it again in a minute.']
+    : [`We check once a week that claimed agents are still claimed by the right person. This week ${what}.`,
+      `If it's still yours, put it back and nothing changes. If it's still missing in ${lapseDays} days, your claim lapses.`];
+  const subject = stage === 'lapsed' ? `Your claim on ${agentName} has lapsed` : `Is ${agentName} still yours?`;
+  const text = [hi, '', ...lines, '', `${stage === 'lapsed' ? 'Claim it again' : 'Your claim page'}: ${claimUrl}`, '', `You get this because you claimed ${agentName} on ${BRAND}.`].join('\n');
+  const html = `<p>${esc(hi)}</p>${lines.map((l) => `<p>${esc(l)}</p>`).join('')}
+    <p><a href="${esc(claimUrl)}">${stage === 'lapsed' ? 'Claim it again' : 'Your claim page'}</a></p>
+    <p style="color:#5b6b63;font-size:13px">You get this because you claimed ${esc(agentName)} on ${BRAND}.</p>`;
+  return { to, subject, text, html };
+}
+
 // The page a "Stop these emails" link opens: one button, so a mail app's link preview can't switch alerts off.
 export function stopAlertsPage({ action, agentName }) {
   return layout('Stop down alerts', `<section class="card narrow"><h1>Stop alerts for ${esc(agentName)}?</h1>
@@ -278,13 +296,13 @@ export function memberClaimsBlock({ mine, found }) {
 export function adminClaimsPage({ claims }) {
   const rows = claims.map((c) => `<tr><td><a href="/claim?ref=${esc(encodeURIComponent(c.agent_ref))}">${esc(c.agent_ref)}</a></td>
     <td>${esc(c.name)}<br><span class="muted small">${esc(c.email ?? '')}${c.github_login ? ` · GitHub ${esc(c.github_login)}` : ''}</span></td>
-    <td>${esc(methodName(c.method))}<br><span class="muted small">${esc(c.proof)}</span></td><td>${esc(dateLabel(c.created_at))}</td>
+    <td>${esc(methodName(c.method))}<br><span class="muted small">${esc(c.proof)}</span>${c.proof_missing_since ? `<br><span class="tag tag-fail">Proof missing since ${esc(dateLabel(c.proof_missing_since))}</span>` : ''}</td><td>${esc(dateLabel(c.created_at))}</td>
     <td>${c.badge_seen_at ? esc(dateLabel(c.badge_seen_at)) : '<span class="muted">Not yet</span>'}</td>
     <td>${c.edits ? `<span class="small">${esc([c.edits.description, c.edits.website, c.edits.logo].filter(Boolean).join(' · '))}</span>
       <form method="post" action="/admin/claims/clear-edits" class="inline" onsubmit="return confirm('Clear this owner\\'s edits?')"><input type="hidden" name="ref" value="${esc(c.agent_ref)}"><button type="submit" class="ghost small">Clear</button></form>` : '<span class="muted">None</span>'}</td>
     <td><form method="post" action="/admin/claims/remove" class="inline" onsubmit="return confirm('Remove this claim?')"><input type="hidden" name="ref" value="${esc(c.agent_ref)}"><button type="submit" class="danger">Remove</button></form></td></tr>`).join('');
   return layout('Claims', `<section class="card"><div class="card-head"><h1>Claimed listings</h1><a href="/admin">Back to admin</a></div>
-    <p class="muted">Builders who proved they own an agent. Remove a claim if someone tells you it's wrong; the real owner can then claim it.</p>
+    <p class="muted">Builders who proved they own an agent. Remove a claim if someone tells you it's wrong; the real owner can then claim it. Proof is looked for again each week; a claim lapses after 30 days without it.</p>
     <p><b>${claims.length}</b> claimed · <b>${claims.filter((c) => c.badge_seen_at).length}</b> with a badge seen somewhere</p>
     <div class="table-scroll"><table><thead><tr><th>Agent</th><th>Claimed by</th><th>How</th><th>When</th><th>Badge last seen</th><th>Owner's edits</th><th></th></tr></thead>
     <tbody>${rows || '<tr><td colspan="7" class="muted">No claims yet.</td></tr>'}</tbody></table></div></section>`, { wide: true });

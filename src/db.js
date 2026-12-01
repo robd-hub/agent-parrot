@@ -203,6 +203,11 @@ const SCHEMA = `
   -- What the owner changed about their listing (src/claims.js ownerEdits): description, website, logo. Shown on listed agents only.
   ALTER TABLE claims ADD COLUMN IF NOT EXISTS edits JSONB;
   ALTER TABLE claims ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ;
+  -- Claim upkeep (src/claims.js claimUpkeep): the proof is looked for again each week, and a claim lapses after 30 days
+  -- without it. original_ref is the listing a claim was made on, before it moved to a tested agent's own id.
+  ALTER TABLE claims ADD COLUMN IF NOT EXISTS original_ref TEXT;
+  ALTER TABLE claims ADD COLUMN IF NOT EXISTS proof_checked_at TIMESTAMPTZ DEFAULT now();
+  ALTER TABLE claims ADD COLUMN IF NOT EXISTS proof_missing_since TIMESTAMPTZ;
   -- Polly Test requests sent from /request (src/test-requests.js). The grader opens the real request as a GitHub
   -- issue; we keep its link so the buyer has a status page here. member_id is empty for visitors who weren't signed in.
   CREATE TABLE IF NOT EXISTS test_requests (
@@ -833,6 +838,22 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
         if (!list.length) return {};
         return Object.fromEntries((await q('SELECT agent_ref, edits FROM claims WHERE agent_ref = ANY($1) AND edits IS NOT NULL', [list])).map((r) => [r.agent_ref, r.edits]));
       },
+      // A listing that has since been matched to a tested agent: its claim moves to the tested agent's id, unless that
+      // agent is already claimed. If two claimed listings match one tested agent, the oldest claim wins.
+      moveToTested: () => q(`WITH m AS (
+          SELECT DISTINCT ON (l.tested_id) c.agent_ref AS old, l.tested_id AS new FROM claims c
+          JOIN listed_agents l ON c.agent_ref = l.source || ':' || l.source_id
+          WHERE l.tested_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM claims c2 WHERE c2.agent_ref = l.tested_id)
+          ORDER BY l.tested_id, c.created_at)
+        UPDATE claims c SET original_ref = COALESCE(c.original_ref, c.agent_ref), agent_ref = m.new FROM m WHERE c.agent_ref = m.old
+        RETURNING c.agent_ref`),
+      // Claims whose proof hasn't been looked for in `days` days, with what's needed to look and to email the owner.
+      dueForRecheck: (limit, days = 7) => q(`SELECT c.*, m.github_login, m.email, m.email_verified, m.first_name FROM claims c
+          JOIN members m ON m.id = c.member_id
+          WHERE c.proof_checked_at IS NULL OR c.proof_checked_at <= now() - make_interval(days => $2)
+          ORDER BY c.proof_checked_at NULLS FIRST LIMIT $1`, [limit, days]),
+      proofSeen: (ref) => q('UPDATE claims SET proof_checked_at = now(), proof_missing_since = NULL WHERE agent_ref = $1', [ref]),
+      proofMissing: (ref) => q('UPDATE claims SET proof_checked_at = now(), proof_missing_since = COALESCE(proof_missing_since, now()) WHERE agent_ref = $1', [ref]),
       markChecked: (ref) => q('UPDATE claims SET checked_at = now() WHERE agent_ref = $1', [ref]),
       // A badge was loaded. Kept to once an hour per claim so badge views stay cheap.
       badgeSeen: (ref) => q("UPDATE claims SET badge_seen_at = now() WHERE agent_ref = $1 AND (badge_seen_at IS NULL OR badge_seen_at < now() - interval '1 hour')", [ref]),

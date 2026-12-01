@@ -22,7 +22,7 @@ secret into chat; env values never go in the repo, a PR or chat.
 
 Node 24, ES modules, Express 5, HTML from template strings in `src/*views.js`, no framework or build step.
 Postgres via `pg` on Vercel (Neon), PGlite locally and in tests (`./.data/pg`). Vercel Cron (UTC) calls
-`/api/cron/health` at 01:00 and 13:00, `/api/cron/directories` at 05:00, `/api/cron/webhooks` at 05:30,
+`/api/cron/health` at 01:00 and 13:00, `/api/cron/directories` at 05:00 (then claim upkeep), `/api/cron/webhooks` at 05:30,
 `/api/cron/hallucination` at 06:00 and `/api/cron/digest` on Mondays at 07:00. Claude API writes The Daily Hallucination (`src/hallucination.js`).
 
 ## Commands
@@ -30,7 +30,7 @@ Postgres via `pg` on Vercel (Neon), PGlite locally and in tests (`./.data/pg`). 
 ```bash
 npm install         # once
 npm run dev         # http://localhost:3000, reloads on save, reads .env if present
-npm test            # node --test, every file in test/ (126 tests, all passing; CI runs them on every PR)
+npm test            # node --test, every file in test/ (128 tests, all passing; CI runs them on every PR)
 npm run sync-grades # copy grades from ../agent-report-card/data into data/ (both repos side by side)
 npm start           # what Vercel runs
 ```
@@ -81,7 +81,7 @@ npm start           # what Vercel runs
 | `src/openness.js` | Licence (from the GitHub repo or a confirmed fact) and a short data-privacy note; "not known" otherwise |
 | `src/reviews.js`, `src/review-views.js` | Member reviews and ratings: one per member per agent (tested id or listed `source:id`), rate limits, reports, `/admin/reviews`, a maker's reviews put together on their page. Kept apart from grades and the reputation score |
 | `src/agent-reports.js`, `src/agent-report-views.js` | "Report this agent" (scam, broken, misleading, unsafe permissions, other): one open report per member per agent, 5 a day, `/admin/reports` to confirm or dismiss. Only confirmed reports show, as community flags in Security, on `/compare` and as a `/listed` card tag. Never hides an agent |
-| `src/claims.js`, `src/claim-views.js` | Claim your listing: `/claim` (public landing page for makers, with search), `/claim?ref=<ref>` (prove ownership by GitHub sign-in or a code in a file), the "Claimed by its maker" tick, the free basic check, the badge `/badge.svg?ref=<ref>`, `/admin/claims`, "your agent is down" emails to owners after each health run (switch at `/claim/alerts`, stop link `/claim/alerts/stop`), owner edits of a listed agent's description, website and logo (`/claim/edit`). Never changes a grade |
+| `src/claims.js`, `src/claim-views.js` | Claim your listing: `/claim` (public landing page for makers, with search), `/claim?ref=<ref>` (prove ownership by GitHub sign-in or a code in a file), the "Claimed by its maker" tick, the free basic check, the badge `/badge.svg?ref=<ref>`, `/admin/claims`, "your agent is down" emails to owners after each health run (switch at `/claim/alerts`, stop link `/claim/alerts/stop`), owner edits of a listed agent's description, website and logo (`/claim/edit`), and daily claim upkeep after the directory sync (claims move to a newly matched tested agent; proof rechecked weekly; a claim lapses 30 days after its proof goes). Never changes a grade |
 | `src/digest.js`, `src/digest-views.js` | Weekly top-movers digest: `/digest`, `/digest/<monday>`, `/admin/digest` (text to copy and post by hand; never auto-posted), weekly cron |
 | `src/test-requests.js`, `src/test-request-views.js`, `public/request.js` | Request a Polly Test here: `/request` (prefilled with `?ref=<ref>` from agent, listing and claim pages), sent to the grader's `POST <GRADER_URL>/api/request/`; status page `/request/<id>` reads the grade request's GitHub issue. Wallet button pays USDC on Base in the browser. "Check it first" asks the grader to check the agent (and connect to an MCP server) before paying |
 | `src/findings.js` | Full findings report for paid Polly Tests: `/agents/<id>/findings` (only the member who claimed the agent), `/admin/findings/<id>`. Every task that lost points, worst first, with what full marks needed, the judges' note, the answer and how much fixing it could add. Reads grade data only |

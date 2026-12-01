@@ -21,7 +21,7 @@ import { listedPath, listedRef, mainRow } from './directory-views.js';
 import { parseRef } from './compare.js';
 import { publicUrl, checkAgent } from './health.js';
 import { pageNotFound } from './views.js';
-import { claimPage, claimLandingPage, adminClaimsPage, badgeSvg, badgeStyle, CLAIM_NOTICES, claimAlertEmail, stopAlertsPage } from './claim-views.js';
+import { claimPage, claimLandingPage, adminClaimsPage, badgeSvg, badgeStyle, CLAIM_NOTICES, claimAlertEmail, stopAlertsPage, claimLapseEmail } from './claim-views.js';
 import { messagePage } from './views.js';
 
 export const CHECK_EVERY_MINUTES = 10; // an owner can run the free check this often
@@ -114,8 +114,9 @@ async function readSmall(url, { fetchFn, lookup }) {
   }
 }
 
-// Looks for the member's code on each host and repo the listing names. Returns what matched, or null.
+// Looks for the member's code (or any of several) on each host and repo the listing names. Returns what matched, or null.
 export async function findToken(targets, token, { fetchFn = fetch, lookup = dnsLookup } = {}) {
+  const tokens = [].concat(token).filter(Boolean);
   const places = [
     ...targets.hosts.map((h) => ({ proof: `https://${h}/.well-known/agent-parrot.txt`, url: `https://${h}/.well-known/agent-parrot.txt`, method: 'file' })),
     ...targets.repos.flatMap((r) => {
@@ -127,7 +128,7 @@ export async function findToken(targets, token, { fetchFn = fetch, lookup = dnsL
   ].slice(0, 10);
   for (const p of places) {
     const text = await readSmall(p.url, { fetchFn, lookup });
-    if (text && text.includes(token)) return p;
+    if (text && tokens.some((t) => text.includes(t))) return p;
   }
   return null;
 }
@@ -139,6 +140,66 @@ export const ownsByGithub = (member, targets) =>
 export const checkResult = (row) => (row?.checked_at
   ? { up: Boolean(row.up), latency: row.latency_ms, tools: row.health?.tools?.length ?? 0, toolsMore: Boolean(row.health?.toolsMore), note: row.health?.note, at: row.checked_at }
   : null);
+
+// Claim upkeep, once a day after the directory sync:
+//   1. A claimed listing that has since been matched to a tested agent moves to the tested agent's own id.
+//   2. Each claim's proof is looked for again once a week: the GitHub login still matches, or the code is still in the
+//      file. If it's gone the owner gets one email; if it's still gone 30 days later the claim lapses (with a second
+//      email) and anyone who can prove they own the agent can claim it. A failed fetch counts as missing, but one bad
+//      day never removes a claim: it takes 30 days without the proof.
+export const LAPSE_DAYS = 30;
+export const RECHECK_DAYS = 7;
+const DAY = 864e5;
+
+// Where a file or repo claim's code was found, from the proof we saved. Null if we can't tell (then every place is tried).
+function proofPlace(claim) {
+  if (claim.method === 'file' && /^https:\/\/[^\s]+\/\.well-known\/agent-parrot\.txt$/.test(claim.proof)) return claim.proof;
+  const m = /^(https:\/\/github\.com\/[^\s]+) \(([\w./-]+)\)$/.exec(claim.proof ?? '');
+  const g = m && githubRepo(m[1]);
+  return claim.method === 'repo' && g ? `https://raw.githubusercontent.com/${g.owner}/${g.repo}/HEAD/${m[2]}` : null;
+}
+
+export async function proofStillThere(claim, agent, { secret, fetchFn = fetch, lookup = dnsLookup }) {
+  if (claim.method === 'github') return ownsByGithub({ github_login: claim.github_login }, agent.targets);
+  const tokens = [claim.agent_ref, claim.original_ref].filter(Boolean).map((ref) => claimToken(secret, claim.member_id, ref));
+  const place = proofPlace(claim);
+  if (!place) return Boolean(await findToken(agent.targets, tokens, { fetchFn, lookup }));
+  const text = await readSmall(place, { fetchFn, lookup });
+  return Boolean(text && tokens.some((t) => text.includes(t)));
+}
+
+export async function claimUpkeep({ db, config, sendEmail = null, fetchFn = fetch, lookup = dnsLookup, budgetMs = 30000, limit = 40, everyDays = RECHECK_DAYS, now = () => new Date() }) {
+  const started = Date.now();
+  const moved = (await db.claims.moveToTested()).length;
+  const report = { moved, checked: 0, missing: 0, lapsed: 0 };
+  for (const c of await db.claims.dueForRecheck(limit, everyDays)) {
+    if (Date.now() - started > budgetMs) break;
+    const agent = await claimable(db, c.agent_ref);
+    report.checked++;
+    if (!agent || (await proofStillThere(c, agent, { secret: config.sessionSecret, fetchFn, lookup }))) {
+      await db.claims.proofSeen(c.agent_ref);
+      continue;
+    }
+    report.missing++;
+    const name = agent.name;
+    const tell = async (stage) => {
+      if (!sendEmail || !c.email || !c.email_verified) return;
+      await sendEmail(claimLapseEmail({ to: c.email, firstName: c.first_name || null, agentName: name, stage, method: c.method,
+        claimUrl: `${config.baseUrl}/claim?ref=${encodeURIComponent(agent.ref)}`, lapseDays: LAPSE_DAYS })).catch((err) => console.error(`Claim email for ${c.agent_ref} failed:`, err));
+    };
+    if (!c.proof_missing_since) {
+      await db.claims.proofMissing(c.agent_ref);
+      await tell('missing');
+    } else if (now() - new Date(c.proof_missing_since) >= LAPSE_DAYS * DAY) {
+      await db.claims.remove(c.agent_ref);
+      report.lapsed++;
+      await tell('lapsed');
+    } else {
+      await db.claims.proofMissing(c.agent_ref);
+    }
+  }
+  return report;
+}
 
 // Owner edits: the builder who claimed a listed agent can replace its description, website and logo. Plain text and
 // https addresses only, and the page says the words came from the maker. Tested agents keep the confirmed facts in

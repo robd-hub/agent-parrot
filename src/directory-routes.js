@@ -14,7 +14,7 @@ import { noticeFor } from './review-views.js';
 import { reportSection } from './agent-reports.js';
 import { reportNoticeFor } from './agent-report-views.js';
 import { listedRef } from './directory-views.js';
-import { claimInfo, sendClaimAlerts, withOwnerEdits } from './claims.js';
+import { claimInfo, sendClaimAlerts, withOwnerEdits, claimUpkeep } from './claims.js';
 import { claimTag } from './claim-views.js';
 import { cronGuard } from './cron-auth.js';
 
@@ -129,11 +129,13 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
   // Vercel Cron calls this every morning (see vercel.json).
   app.get('/api/cron/directories', async (req, res) => {
     if (!cronGuard(config, req, res)) return;
-    const report = await syncDirectories({ db, config, fetchFn });
+    const report = await syncDirectories({ db, config, fetchFn, budgetMs: 170000 });
+    // Claims follow listings matched to tested agents, and lapse 30 days after their proof goes (src/claims.js).
+    const claims = await claimUpkeep({ db, config, sendEmail, fetchFn, lookup }).catch((err) => (console.error('Claim upkeep failed:', err), null));
     // Cost Check questions are deleted 30 days after the order (src/cost-checks.js). Pages also do this when opened.
     await db.costChecks.wipeBefore(new Date(Date.now() - COST_CHECK_LIMITS.keepDays * 864e5).toISOString()).catch((err) => console.error('Cost Check wipe failed:', err));
     for (const r of report) if (r.error) console.error(`Directory sync (${r.source}):`, r.error);
-    res.json({ report });
+    res.json({ report, claims });
   });
 
   return app;

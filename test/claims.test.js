@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
-import { proofTargets, githubRepo, claimToken, badgeFor, findToken, sendClaimAlerts, cleanEdits, withOwnerEdits } from '../src/claims.js';
+import { proofTargets, githubRepo, claimToken, badgeFor, findToken, sendClaimAlerts, cleanEdits, withOwnerEdits, claimUpkeep } from '../src/claims.js';
 import { badgeSvg, badgeStyle } from '../src/claim-views.js';
 import { fromMcp, prepare } from '../src/directories.js';
 import { agentById } from '../src/agents.js';
@@ -375,4 +375,68 @@ test('the owner edits their listing; nobody else can', async (t) => {
   await visitor.req('/admin/claims/clear-edits', { method: 'POST', form: { ref }, headers: admin });
   page = await visitor.req('/listed/mcp/io.github.ada/weather');
   assert.doesNotMatch(page.text, /Forecasts for/);
+});
+
+test('claims follow a listing to its tested agent, and lapse 30 days after the proof goes', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const sent = [];
+  const sendEmail = async (msg) => sent.push(msg);
+  const upkeep = (opts = {}) => claimUpkeep({ db: s.db, config, sendEmail, fetchFn: async (u) => {
+    const text = s.files.get(String(u));
+    return text ? new Response(text, { status: 200 }) : new Response('nope', { status: 404 });
+  }, lookup: publicLookup, everyDays: 0, ...opts });
+
+  // Bob claimed acme's search with a code in its repo.
+  const acme = 'mcp:com.acme/search';
+  const raw = 'https://raw.githubusercontent.com/acme/search/HEAD/agent-parrot.txt';
+  const bob = await s.member('bob');
+  s.files.set(raw, claimToken(config.sessionSecret, 'github:bob', acme));
+  assert.match((await bob.req('/claim', { method: 'POST', form: { ref: acme, method: 'code' } })).location, /claim=claimed/);
+  // Ada claimed hers by GitHub sign-in, which still matches.
+  const ada = await s.member('ada');
+  await ada.req('/claim', { method: 'POST', form: { ref: 'mcp:io.github.ada/weather', method: 'github' } });
+
+  assert.deepEqual(await upkeep(), { moved: 0, checked: 2, missing: 0, lapsed: 0 });
+  assert.equal(sent.length, 0);
+
+  // The code is taken down: one email, the claim stays.
+  s.files.delete(raw);
+  assert.deepEqual(await upkeep(), { moved: 0, checked: 2, missing: 1, lapsed: 0 });
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].subject, /still yours/);
+  assert.equal(sent[0].to, 'bob@example.com');
+  assert.ok((await s.db.claims.get(acme)).proof_missing_since);
+  await upkeep();
+  assert.equal(sent.length, 1, 'no second warning');
+  assert.ok(await s.db.claims.get(acme), 'still claimed within 30 days');
+
+  // Put back in time: the clock resets.
+  s.files.set(raw, claimToken(config.sessionSecret, 'github:bob', acme));
+  await upkeep();
+  assert.equal((await s.db.claims.get(acme)).proof_missing_since, null);
+
+  // Gone again for more than 30 days: the claim lapses.
+  s.files.delete(raw);
+  await upkeep();
+  const later = new Date(Date.now() + 31 * 864e5);
+  assert.deepEqual(await upkeep({ now: () => later }), { moved: 0, checked: 2, missing: 1, lapsed: 1 });
+  assert.ok(!(await s.db.claims.get(acme)), 'lapsed');
+  assert.match(sent.at(-1).subject, /has lapsed/);
+  assert.ok(await s.db.claims.get('mcp:io.github.ada/weather'), 'a claim whose proof is there is untouched');
+});
+
+test('a claim on a listing moves to the tested agent it is matched to', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  await s.member('robd');
+  // A claim made while the listing was not yet matched (saved straight in, as the old listing ref).
+  await s.db.claims.save('mcp:io.github.robd-hub/cheap-first', 'github:robd', 'github', 'GitHub sign-in as robd-hub');
+  await s.db.listed.save(prepare([fromMcp(mcp('io.github.robd-hub/cheap-first'))]));
+  const report = await claimUpkeep({ db: s.db, config, fetchFn: async () => new Response('', { status: 404 }), lookup: publicLookup, everyDays: 0 });
+  assert.equal(report.moved, 1);
+  const claim = await s.db.claims.get('cheap-first');
+  assert.equal(claim.member_id, 'github:robd');
+  assert.equal(claim.original_ref, 'mcp:io.github.robd-hub/cheap-first');
+  assert.equal(report.lapsed + report.missing, 0, 'the GitHub proof still holds for the tested agent');
 });

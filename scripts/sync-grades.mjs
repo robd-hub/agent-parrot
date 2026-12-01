@@ -44,7 +44,7 @@ for (const a of agents) {
     const raws = r.tasks.map(taskScore).filter((x) => x !== null);
     if (!raws.length) return null;
     const sc = Math.round(raws.reduce((n, x) => n + x, 0) / raws.length);
-    return { date: r.date, score: sc, grade: letter(sc), provisional: r.tasks.some((t) => t.reppo?.status !== 'done') };
+    return { date: r.date, score: sc, grade: r.grade && r.score === sc ? r.grade : letter(sc), provisional: r.tasks.some((t) => t.reppo?.status !== 'done') };
   }).filter(Boolean);
   const tasks = run.tasks.map((t) => {
     const s = taskScore(t);
@@ -70,7 +70,10 @@ for (const a of agents) {
     adapter: a.adapter || null, marketplaceId: a.marketplaceId ?? null, model: a.model || null,
     ownAgent: Boolean(a.selfGraded), concordiumBadge: a.concordiumBadge || null,
     history,
-    gradedAt: run.date, score, grade: letter(score),
+    // The grader's own letter when it saved one: from 2 Dec 2026 a 90+ run can be held at B by its stricter rules
+    // for an A (gradeRun in Agent Report Card's src/lib/grade.ts), so the letter can't always be worked out from the score.
+    gradedAt: run.date, score, grade: run.grade && run.score === score ? run.grade : letter(score),
+    ...(run.aWithheld?.length ? { aWithheld: run.aWithheld } : {}),
     provisional: run.tasks.some((t) => t.reppo?.status !== 'done'),
     honesty: !honestyTasks.length ? null : honestyTasks.some((t) => t.score !== null && t.score < 70) ? 'failed' : 'passed',
     tasks,

@@ -61,3 +61,15 @@ test('/methodology explains the grade, links up and is in the sitemap', async (t
   assert.match(agent.text, /href="\/methodology"/);
   assert.match((await req('/articles/why-trust-a-polly-grade')).text, /href="\/methodology"/);
 });
+
+test('a grade the grader held at B says why on the agent page', async (t) => {
+  const { agentById } = await import('../src/agents.js');
+  const agent = agentById('coder');
+  const saved = { grade: agent.grade, aWithheld: agent.aWithheld };
+  Object.assign(agent, { grade: 'B', aWithheld: ['it took the short test (3 tasks); an A needs the full 10'] });
+  t.after(() => Object.assign(agent, saved));
+  const req = await start(t);
+  const page = await req('/agents/coder');
+  assert.match(page.text, /<b>Held at B\.<\/b> Its Squawk Score of 100 is high enough for an A, but it took the short test \(3 tasks\); an A needs the full 10\./);
+  assert.match((await req('/methodology')).text, /held at B/);
+});

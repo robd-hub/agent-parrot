@@ -5,7 +5,7 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 ## Live now
 
-- Repo `robd-hub/agent-parrot`, default branch `main`. `npm test`: 107 tests, all pass. GitHub Actions
+- Repo `robd-hub/agent-parrot`, default branch `main`. `npm test`: 112 tests, all pass. GitHub Actions
   (`.github/workflows/test.yml`) runs them on every PR and push to `main`. The old lite-checks failure was the database
   stamping Polly Peeks with the real time while the test moved a fake clock; checks now use the app's clock.
 - Vercel project `agent-parrot` (team designimp-projects, **Pro plan** since 30 Nov 2026), linked to the repo,

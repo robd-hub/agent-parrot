@@ -32,6 +32,7 @@ import { claimTag, memberClaimsBlock } from './claim-views.js';
 import { testRequestRoutes, myRequestsBlock } from './test-requests.js';
 import { liteCheckRoutes, myLiteBlock } from './lite-checks.js';
 import { cronGuard } from './cron-auth.js';
+import { serverTiming } from './timing.js';
 
 // A complete app around the routes, used by tests.
 // Content security policy for every page. Inline scripts and styles stay allowed because the pages use small inline
@@ -76,6 +77,7 @@ export function createRoutes({
   const agentsBrief = allAgents().map((a) => ({ id: a.id, name: a.name, description: a.description }));
   const agentFor = (id) => (id ? agentById(id) : null);
 
+  app.use(serverTiming);
   app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
   app.use(express.urlencoded({ extended: false, limit: '10kb' }));
   app.use(express.json({ limit: '2kb' }));
@@ -200,22 +202,23 @@ export function createRoutes({
     }
     if (!agent) return res.status(404).send(views.pageNotFound());
     const order = peckingOrder();
-    const rows = await db.listed.forTested(agent.id);
+    // Everything that doesn't depend on another answer is asked for at the same time, so the page waits for a few
+    // database round trips instead of one after another.
+    const [rows, member, claim] = await Promise.all([db.listed.forTested(agent.id), memberOf(req), claimInfo(db, agent.id)]);
     const listed = listedOnBlock(listedOn(agent, rows));
     const d = testedDetails(agent, rows);
-    const member = await memberOf(req);
     const who = { ref: agent.id, name: agent.name, makerKey: d.makerKey };
-    const [reviews, report] = await Promise.all([
+    const [reviews, report, maker] = await Promise.all([
       reviewSection(db, { agent: who, member, notice: noticeFor(req.query.review) }),
       reportSection(db, { agent: who, member, notice: reportNoticeFor(req.query.report) }),
+      reputationFor(db, d.makerKey, { [agent.id]: rows }),
     ]);
-    const maker = await reputationFor(db, d.makerKey);
     const makerRating = maker ? (await db.reviews.makerSummaries([d.makerKey], { [d.makerKey]: maker.tested.map((a) => a.id) }))[d.makerKey] : null;
     const details = testedDetailsBlock(d, { gradedAt: agent.gradedAt, rows, rep: maker?.rep, report, makerRating });
     // Signed-in members see their own review form, so their copy of the page is never cached for others.
     res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=600, stale-while-revalidate=3600');
     res.send(views.agentPage({ agent, place: order.find((a) => a.id === agent.id).place, total: order.length, listed, details,
-      rating: ratingFact(reviews.summary), reviews: reviewsBlock(reviews, { tested: true }), claim: claimTag(await claimInfo(db, agent.id)) }));
+      rating: ratingFact(reviews.summary), reviews: reviewsBlock(reviews, { tested: true }), claim: claimTag(claim) }));
   });
 
   app.get('/pecking-order', (req, res) => {

@@ -83,10 +83,11 @@ test('signed out, the top bar has Sign in and Sign up; each page links to the ot
   const signup = await req('/signup');
   assert.equal(signup.status, 200);
   assert.match(signup.text, /<h1>Join the flock<\/h1>/);
-  assert.match(signup.text, /href="\/signin">Sign in</);
+  assert.doesNotMatch(signup.text, /Already a member\?/); // any button signs you in or up, so no switch link
   const signin = await req('/signin');
   assert.match(signin.text, /<h1>Sign in to Agent Parrot<\/h1>/);
-  assert.match(signin.text, /href="\/signup">Sign up free</);
+  assert.match(signin.text, /New here\? Any of these also creates your free account/);
+  assert.doesNotMatch(signin.text, /Sign up free/);
 });
 
 test('the home page leads with every agent in a ranked table, filterable by category', async (t) => {
@@ -270,6 +271,11 @@ test('one person signing in two ways gets one account', async () => {
 test('sign in by email: link, confirm, name required for email members', async (t) => {
   const s = await start();
   t.after(s.close);
+  // Email is one more matching button on the sign-in page; the address is asked for on its own short page.
+  const signin = (await s.req('/signin')).text;
+  assert.match(signin, /class="btn-provider btn-email" href="\/auth\/email"[^>]*>.*Continue with email/s);
+  assert.doesNotMatch(signin, /class="email-login"/);
+  assert.match((await s.req('/auth/email')).text, /class="email-login"/);
   assert.equal((await s.req('/auth/email', { method: 'POST', form: { email: 'nope' } })).status, 400);
   await s.req('/auth/email', { method: 'POST', form: { email: 'bob@example.com' } });
   const token = new URL(s.sent[0].text.match(/https?:\/\/\S+/)[0]).searchParams.get('token');

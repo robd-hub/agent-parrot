@@ -67,6 +67,8 @@ if (!config.adminPassword) console.warn('ADMIN_PASSWORD not set; /admin is locke
 const databaseUrl = env.DATABASE_URL || env.POSTGRES_URL;
 if (env.VERCEL && !databaseUrl) throw new Error('DATABASE_URL is not set: connect a Neon database under the project Storage tab');
 const db = await connect({ databaseUrl, localDir: env.LOCAL_DB_DIR || './.data/pg' });
+// The database's cloud region (never the address or password), so it is easy to check the functions run close to it.
+if (databaseUrl) console.log(`Database region: ${new URL(databaseUrl).hostname.split('.').slice(1).join('.')}`);
 const app = express();
 app.set('trust proxy', 1);
 app.use(createRoutes({ db, config }));

@@ -231,6 +231,10 @@ test('the monthly budget and the pause switch stop new checks', async () => {
   }
 });
 
+test('the site-wide daily cap is 100 Polly Peeks', () => {
+  assert.equal(LIMITS.perDay, 100);
+});
+
 test('/peek goes to the Polly Peek page', async () => {
   const app = await start();
   try {

@@ -270,9 +270,10 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
       <div>
         <p class="eyebrow">${esc(SOURCES[r.source]?.name ?? r.source)}${r.chain ? ` · ${esc(r.chain)}` : ''} · not Polly Tested yet</p>
         ${healthTag(r)} ${claim}
-        <h1>${esc(r.name)}</h1>
+        <h1>${r.owner_logo ? `<img class="agent-logo" src="${esc(r.owner_logo)}" alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer"> ` : ''}${esc(r.name)}</h1>
         ${r.description ? `<p class="lead">${esc(r.description)}</p>` : '<p class="lead muted">No description given.</p>'}
-        <p class="meaning">Polly hasn't checked this agent's work, so it has no grade. The details below are what its directory says.</p>
+        ${r.owner_edited ? '<p class="muted small">Description and links from its maker.</p>' : ''}
+        <p class="meaning">Polly hasn't checked this agent's work, so it has no grade. The details below are what ${r.owner_edited ? 'its maker and its directory say' : 'its directory says'}.</p>
         ${reviews ? `<div class="facts">${ratingFact(reviews.summary)}</div>` : ''}
         <div class="hero-actions">
           ${r.url || r.endpoint ? `<a class="btn" href="${esc(r.url || r.endpoint)}" target="_blank" rel="noopener nofollow">Visit the agent</a>` : ''}

@@ -14,6 +14,11 @@ export const CLAIM_NOTICES = {
   released: ['notice', "You've given up your claim. Anyone who can prove they own it can claim it now."],
   alertson: ['notice', "Alerts are on. We'll email you if your agent stops answering, and again when it's back."],
   alertsoff: ['notice', "Alerts are off. We won't email you about this agent going down."],
+  edited: ['notice', 'Saved. Your listing now shows your words.'],
+  tested: ['error', "Polly Tested agents show the confirmed facts from their test, so they can't be edited here. Email us if something is wrong."],
+  baddescription: ['error', 'The description is too long. Keep it under 300 characters.'],
+  badwebsite: ['error', 'The website must be a full https:// address.'],
+  badlogo: ['error', 'The logo must be a full https:// address of an image.'],
 };
 
 const noticeHtml = (code) => {
@@ -185,6 +190,23 @@ export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreL
     `, { description: CLAIM_DESCRIPTION });
 }
 
+// The owner's form for what their listing says. Blank fields fall back to what the directory says.
+function editBlock({ agent, claim }) {
+  const e = claim.edits ?? {};
+  return `<section class="card section"><h2>Edit your listing</h2>
+    <p class="muted small">Leave a box empty to keep what ${esc(agent.row?.source === 'erc8004' ? 'the ERC-8004 registry' : 'the MCP Registry')} says. Your page shows these came from you.</p>
+    <form method="post" action="/claim/edit" class="stack">
+      <input type="hidden" name="ref" value="${esc(agent.ref)}">
+      <label>Description <span class="muted small">(up to 300 characters)</span>
+        <textarea name="description" maxlength="300" rows="3" placeholder="${esc(agent.row?.description ?? '')}">${esc(e.description ?? '')}</textarea></label>
+      <label>Website <input type="url" name="website" maxlength="300" placeholder="https://" value="${esc(e.website ?? '')}"></label>
+      <label>Logo address <span class="muted small">(an https link to a square image)</span>
+        <input type="url" name="logo" maxlength="300" placeholder="https://" value="${esc(e.logo ?? '')}"></label>
+      <button type="submit">Save</button>
+    </form>${claim.edited_at ? `<p class="muted small">Last saved ${esc(dateLabel(claim.edited_at))}.</p>` : ''}
+  </section>`;
+}
+
 // The owner's switch for "your agent is down" emails. Only agents with an address get checked, so only they get it.
 function alertsBlock({ ref, claim, member, canCheck }) {
   if (!canCheck) return '';
@@ -232,6 +254,7 @@ export function claimPage({ agent, claim, member, joined, mine, byGithub, token,
     </section>
     ${noticeHtml(notice)}
     ${mine ? `${badgeBlock({ agent })}${checkBlock({ check, canCheck, mine, ref: agent.ref })}${nudgeBlock({ agent })}
+      ${agent.tested ? '' : editBlock({ agent, claim })}
       ${alertsBlock({ ref: agent.ref, claim, member, canCheck })}
       <section class="card section"><h2>Your claim</h2><p class="muted small">Claimed ${esc(dateLabel(claim.created_at))} with ${esc(methodName(claim.method))}.</p>
         <form method="post" action="/claim/release" onsubmit="return confirm('Give up your claim on this agent?')"><input type="hidden" name="ref" value="${esc(agent.ref)}"><button type="submit" class="ghost">Give up my claim</button></form></section>`
@@ -257,12 +280,14 @@ export function adminClaimsPage({ claims }) {
     <td>${esc(c.name)}<br><span class="muted small">${esc(c.email ?? '')}${c.github_login ? ` · GitHub ${esc(c.github_login)}` : ''}</span></td>
     <td>${esc(methodName(c.method))}<br><span class="muted small">${esc(c.proof)}</span></td><td>${esc(dateLabel(c.created_at))}</td>
     <td>${c.badge_seen_at ? esc(dateLabel(c.badge_seen_at)) : '<span class="muted">Not yet</span>'}</td>
+    <td>${c.edits ? `<span class="small">${esc([c.edits.description, c.edits.website, c.edits.logo].filter(Boolean).join(' · '))}</span>
+      <form method="post" action="/admin/claims/clear-edits" class="inline" onsubmit="return confirm('Clear this owner\\'s edits?')"><input type="hidden" name="ref" value="${esc(c.agent_ref)}"><button type="submit" class="ghost small">Clear</button></form>` : '<span class="muted">None</span>'}</td>
     <td><form method="post" action="/admin/claims/remove" class="inline" onsubmit="return confirm('Remove this claim?')"><input type="hidden" name="ref" value="${esc(c.agent_ref)}"><button type="submit" class="danger">Remove</button></form></td></tr>`).join('');
   return layout('Claims', `<section class="card"><div class="card-head"><h1>Claimed listings</h1><a href="/admin">Back to admin</a></div>
     <p class="muted">Builders who proved they own an agent. Remove a claim if someone tells you it's wrong; the real owner can then claim it.</p>
     <p><b>${claims.length}</b> claimed · <b>${claims.filter((c) => c.badge_seen_at).length}</b> with a badge seen somewhere</p>
-    <div class="table-scroll"><table><thead><tr><th>Agent</th><th>Claimed by</th><th>How</th><th>When</th><th>Badge last seen</th><th></th></tr></thead>
-    <tbody>${rows || '<tr><td colspan="6" class="muted">No claims yet.</td></tr>'}</tbody></table></div></section>`, { wide: true });
+    <div class="table-scroll"><table><thead><tr><th>Agent</th><th>Claimed by</th><th>How</th><th>When</th><th>Badge last seen</th><th>Owner's edits</th><th></th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="7" class="muted">No claims yet.</td></tr>'}</tbody></table></div></section>`, { wide: true });
 }
 
 // The badge comes in three looks so it suits the page it sits on:

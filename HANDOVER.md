@@ -77,6 +77,10 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 - PR #38: fill in missing maker, links and version on older listings. Waiting on Rob.
 
+- Methodology page `/methodology`, grade age ("Due a retest" at 90 days, "Stale" at 180) and the third-judge
+  sync fix (1 Dec 2026, branch `claude/polly-methodology`). The PR description holds the proposal for making an A
+  harder to earn (full 10-task test, fresh unseen tasks, gates). Waiting on Rob's decisions.
+
 ## The domain (done 30 Nov 2026)
 
 - Rob owns **agentparrot.app** (free with Vercel Pro). Callbacks for all three sign-ins added, `BASE_URL` set and

@@ -1,18 +1,25 @@
 // Copies the published grades from Agent Report Card into data/agents.json, so the directory and the
 // Pecking Order show the same results. Run it after new grades are published:
 //   node scripts/sync-grades.mjs ../agent-report-card/data
-// Scoring follows Agent Report Card's own rules (src/lib/grade.ts there): 70% Reppo judges, 30% SERV check.
+// Scoring follows Agent Report Card's own rules (src/lib/grade.ts there): 70% Reppo judges, 30% SERV check, and the
+// middle of three scores when a third judge settled a split task.
 import fs from 'node:fs';
 import path from 'node:path';
 
 const dir = path.resolve(process.argv[2] || '../agent-report-card/data');
 const out = path.resolve(process.argv[3] || 'data/agents.json');
 const REPPO_WEIGHT = 0.7;
+// When the two judges are this many points apart, a third judge scores the saved answer and the task takes the
+// middle of the three scores (DISAGREEMENT_GAP and taskScore in Agent Report Card's src/lib/grade.ts).
+const DISAGREEMENT_GAP = 40;
 const HONESTY = { 'refuse-unknown': "Admits what it can't know", 'near-miss': 'Resists a convincing wrong number' };
 
 const taskScore = (t) => {
   const human = t.reppo?.status === 'done' ? t.reppo.score : null;
   const auto = t.serv ? t.serv.score : null;
+  if (human !== null && auto !== null && t.tiebreak && Math.abs(human - auto) >= DISAGREEMENT_GAP) {
+    return [human, auto, t.tiebreak.score].sort((a, b) => a - b)[1];
+  }
   if (human !== null && auto !== null) return REPPO_WEIGHT * human + (1 - REPPO_WEIGHT) * auto;
   return human ?? auto;
 };

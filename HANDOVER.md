@@ -70,6 +70,10 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   Rob creates the $19 and $25 Stripe links and sets `COST_CHECK_LINK` / `COST_CHECK_BUNDLE_LINK` in Vercel.
   Phase 2 (automatic runs) only after 3 paid orders.
 
+- Launch story (1 Dec 2026): `/articles/the-agent-economy-is-full-of-fake-numbers`, pinned (`pinned: true` in
+  `src/articles.js`), linked from a strip under the home headline and "Our launch story" in the footer. Every number
+  links its source. Waiting on Rob's OK. Keep the numbers sourced; fix any reported correction quickly.
+
 - PR #38: fill in missing maker, links and version on older listings. Waiting on Rob.
 
 ## The domain (done 30 Nov 2026)

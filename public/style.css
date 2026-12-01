@@ -655,6 +655,18 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 /* A claimed listing's logo, from its owner (src/claims.js). */
 .agent-logo { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; vertical-align: middle; border: 1px solid var(--line); background: var(--surface); }
 
+/* ----- Pinned article (the launch story) ----- */
+.article-card.pinned { grid-column: 1 / -1; background: var(--green-deep); border-color: var(--green-deep); color: #fff; }
+.article-card.pinned .tag { background: var(--yellow); color: var(--green-deep); }
+.article-card.pinned p { color: rgba(255, 255, 255, .85); }
+.article-card.pinned h3 { font-size: 1.35rem; }
+.pinned-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 0 0 16px; padding: 12px 18px; background: var(--surface);
+  border: 1px solid var(--line); border-left: 4px solid var(--yellow); border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; }
+.pinned-strip:hover { border-color: var(--green); border-left-color: var(--yellow); }
+.pinned-strip strong { flex: 1 1 280px; }
+.pinned-strip .go { font-weight: 800; color: var(--green-ink); }
+.corrections { margin-top: 1.5em; }
+
 /* "Peeked by Polly" (src/peek-badge-views.js): the owner's switches and the small line on an agent's page */
 .inline-form { display: inline; margin: 0 0 0 8px; }
 .peeked-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 12px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }

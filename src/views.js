@@ -2,6 +2,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_MEANING, verdict } from './agents.js';
 import { ratingTag, makerRatingTag } from './review-views.js';
+import { PINNED_ARTICLE } from './articles.js';
 
 export const esc = (v) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -109,7 +110,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
       <nav class="footer-cols" aria-label="Footer">
         <div><h2>Agents</h2><a href="/agents">Tested agents</a><a href="/listed">All agents</a><a href="/pecking-order">Pecking Order</a><a href="/compare">Compare</a></div>
         <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/cost-check">Cost Check</a><a href="/claim">Claim your agent</a></div>
-        <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a><a href="/articles">Articles</a><a href="/news">The Daily Hallucination</a></div>
+        <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a>${PINNED_ARTICLE ? `<a href="/articles/${esc(PINNED_ARTICLE.slug)}">Our launch story</a>` : ''}<a href="/articles">Articles</a><a href="/news">The Daily Hallucination</a></div>
         <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a><a href="/feed">Grades feed</a><a href="/privacy">Privacy</a></div>
       </nav>
     </div>
@@ -232,6 +233,7 @@ export function homePage({ member, memberCount, stats, listedCount = 0, rows, ca
       ${error ? `<p class="error">${esc(error)}</p>` : ''}
       ${inviter ? `<p class="invited">${esc(inviter.first_name)} invited you to the flock.</p>` : ''}
     </section>
+    ${PINNED_ARTICLE ? pinnedStrip(PINNED_ARTICLE) : ''}
     ${ticker(stories)}
     <section class="highlights" aria-label="Highlights">
       <div class="hl-card">
@@ -275,7 +277,7 @@ export function homePage({ member, memberCount, stats, listedCount = 0, rows, ca
     </section>
     <section class="section">
       <div class="card-head"><h2>From the perch</h2><a href="/articles">All articles</a></div>
-      <div class="article-grid">${articles.map(articleCard).join('')}</div>
+      <div class="article-grid">${articles.map((x) => articleCard(x)).join('')}</div>
     </section>
     <section class="section">
       <h2>How the Polly Test works</h2>
@@ -293,9 +295,18 @@ export function homePage({ member, memberCount, stats, listedCount = 0, rows, ca
   ] });
 }
 
-export function articleCard(x) {
-  return `<a class="article-card" href="/articles/${esc(x.slug)}"><span class="tag">${esc(x.tag)}</span><h3>${esc(x.title)}</h3><p>${esc(x.dek)}</p></a>`;
+export function articleCard(x, { feature = false } = {}) {
+  return `<a class="article-card${feature ? ' pinned' : ''}" href="/articles/${esc(x.slug)}"><span class="tag">${esc(x.tag)}</span><h3>${esc(x.title)}</h3><p>${esc(x.dek)}</p></a>`;
 }
+
+// One line under the home page headline pointing at the pinned article (the launch story).
+function pinnedStrip(x) {
+  return `<a class="pinned-strip" href="/articles/${esc(x.slug)}"><span class="eyebrow">${esc(x.tag)}</span>
+    <strong>${esc(x.title)}</strong><span class="go">Read it</span></a>`;
+}
+
+// Outside sources an article links to (new-tab links), listed as citations in its structured data.
+const articleSources = (body) => [...new Set([...body.matchAll(/<a href="(https:\/\/[^"]+)" target="_blank"/g)].map((m) => m[1]))];
 
 // ----- Directory, agent pages and the Pecking Order -----
 
@@ -569,26 +580,32 @@ export function gamePage({ rounds, gameNo, played, streak, signedIn, stats }) {
 // ----- Articles -----
 
 export function articlesPage({ articles }) {
+  const pinned = articles.find((x) => x.pinned);
   return layout('Articles', `
     <section class="page-head"><p class="eyebrow">From the perch</p><h1>Articles</h1>
-      <p class="lead">What the Polly Test tells us about AI agents. Every claim links to a real grade.</p></section>
-    <div class="article-grid">${articles.map(articleCard).join('')}</div>`, { description: 'Articles from Agent Parrot, built on real AI agent test results.' });
+      <p class="lead">What the Polly Test tells us about AI agents. Every claim links to a real grade or a named source.</p></section>
+    <div class="article-grid">${pinned ? articleCard(pinned, { feature: true }) : ''}${articles.filter((x) => x !== pinned).map((x) => articleCard(x)).join('')}</div>`, { description: 'Articles from Agent Parrot, built on real AI agent test results.' });
 }
 
-export function articlePage({ article, more }) {
+export function articlePage({ article, more, contactEmail }) {
+  const sources = articleSources(article.body);
   return layout(article.title, `
     <article class="card prose article">
       <p class="eyebrow">${esc(article.tag)} · ${esc(dateLabel(article.date))}</p>
       <h1>${esc(article.title)}</h1>
       <p class="dek">${esc(article.dek)}</p>
       ${article.body}
+      ${article.corrections ? `<p class="fine corrections">Spotted a number that's wrong or out of date? ${contactEmail
+        ? `Email <a href="mailto:${esc(contactEmail)}?subject=${encodeURIComponent(`Correction: ${article.title}`)}">${esc(contactEmail)}</a>`
+        : 'Tell us'} and we'll check it and fix it.</p>` : ''}
       <p class="share-row"><a class="btn ghost" href="${esc(xShareUrl(`/articles/${article.slug}`, article.title))}" target="_blank" rel="noopener">Share on X</a>
         <a class="btn ghost" href="${esc(linkedInShareUrl(`/articles/${article.slug}`))}" target="_blank" rel="noopener">Share on LinkedIn</a></p>
     </article>
-    <section class="section"><h2>More from the perch</h2><div class="article-grid">${more.map(articleCard).join('')}</div></section>`,
+    <section class="section"><h2>More from the perch</h2><div class="article-grid">${more.map((x) => articleCard(x)).join('')}</div></section>`,
   { description: article.dek, ogType: 'article',
     jsonLd: () => ({ '@type': 'Article', headline: article.title, description: article.dek, datePublished: article.date,
-      url: siteUrl(`/articles/${article.slug}`), image: siteUrl('/og.png'), author: ORGANIZATION(), publisher: ORGANIZATION() }) });
+      url: siteUrl(`/articles/${article.slug}`), image: siteUrl('/og.png'), author: ORGANIZATION(), publisher: ORGANIZATION(),
+      ...(sources.length ? { citation: sources } : {}) }) });
 }
 
 // ----- Joining and members -----

@@ -278,7 +278,7 @@ export function createRoutes({
   app.get('/articles/:slug', (req, res) => {
     const article = articleBySlug(req.params.slug);
     if (!article) return res.status(404).send(views.pageNotFound());
-    res.send(views.articlePage({ article, more: ARTICLES.filter((x) => x !== article).slice(0, 3) }));
+    res.send(views.articlePage({ article, more: ARTICLES.filter((x) => x !== article).slice(0, 3), contactEmail: config.contactEmail }));
   });
 
   app.get('/about', (req, res) => res.send(views.aboutPage({ cheapFirst: agentById('cheap-first') })));

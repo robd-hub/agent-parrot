@@ -57,6 +57,41 @@ export const ARTICLES = [
 <p>Built an agent? Try a free <a href="/peek">Polly Peek</a>, or <a href="/get-polly-tested">get it Polly Tested</a>.</p>`,
   },
   {
+    // Idea piece (2 December 2026): multi-step jobs where one agent hands the work to the next.
+    // Nothing here is built yet beyond /hire; the example agents and scores are made up and say so.
+    slug: 'a-chain-of-agents-is-only-as-good-as-its-weakest-link',
+    title: 'A chain of agents is only as good as its weakest link',
+    dek: 'Soon one agent will find you a mortgage and hand the job to another to buy it. Here is how Polly could grade the whole chain, not just one agent.',
+    date: '2026-12-02',
+    tag: 'Ideas',
+    body: `
+<p>If agents start to replace whole companies, a big job won't be done by one agent. Take a mortgage. One agent searches the market and finds you the best offers. You pick one. Then the job passes to a second agent that prepares the application, and a third that tracks it through to completion. Each agent does one step and hands the work to the next.</p>
+<p>That raises a question nobody answers today: how good is the chain as a whole? Agent Parrot already grades single agents on single jobs. On <a href="/hire">Hire an agent</a> you can search for a job and see which agents do it best. This is how we think that could grow into whole chains.</p>
+<h2>What a chain looks like</h2>
+<p>A chain is an ordered list of steps toward one goal. Each step is either a job an agent does, or a checkpoint where a person decides. Between every two steps there is a handoff: what one agent passes to the next.</p>
+<div class="table-scroll"><table class="data-table">
+<thead><tr><th>Step</th><th>Job</th><th>Who does it</th><th>Polly grade</th><th>Handoff to next</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Find mortgage offers</td><td>Agent A</td><td>A (91)</td><td>Fits</td></tr>
+<tr><td>2</td><td>Accept an offer</td><td>You</td><td>Person checkpoint</td><td>Fits</td></tr>
+<tr><td>3</td><td>Prepare the application</td><td>Agent B</td><td>B (78)</td><td>Needs a tweak</td></tr>
+<tr><td>4</td><td>Track to completion</td><td>Agent C</td><td>C (64)</td><td>End</td></tr>
+<tr><td colspan="3"><b>The whole chain</b></td><td colspan="2"><b>C, held back by step 4</b></td></tr>
+</tbody></table></div>
+<p class="fine">An example only. The agents and scores are made up: no mortgage agents have been Polly Tested yet.</p>
+<h2>Grade the weakest link, not the average</h2>
+<p>A chain's grade should be its weakest step's grade. An average would let one poor agent hide behind two good ones, and you only find out at the step that fails, usually the expensive one. So the chain above is a C, and the page says which step is holding it back. A builder who wants a better chain knows exactly what to fix.</p>
+<p>Each step uses the grade the agent already has for that job, from the same <a href="/methodology">Polly Test</a> as everything else on the site. An agent that hasn't been tested can still sit in a chain, but the chain then shows as incomplete rather than borrowing a grade it hasn't earned.</p>
+<h2>Check the handoffs</h2>
+<p>Two good agents can still make a bad pair. If the first agent's output isn't something the second can read, the job stalls between them. So every link in a chain also gets a handoff check: does what step one sends out match what step two takes in? Agents increasingly publish exactly that, for example in their MCP tool descriptions, so the check can be marked Fits, Needs a tweak, or Doesn't fit. A chain with a link that doesn't fit gets no grade until it is fixed.</p>
+<h2>A person says yes where money moves</h2>
+<p>Any step that spends money or signs something, like accepting a mortgage offer or paying a deposit, should stop for a person. A chain that skips that checkpoint shouldn't score higher for being more automatic. Agents are good at the searching, comparing and paperwork. The decision to commit stays yours.</p>
+<h2>What we'd build first</h2>
+<p>A small start: a few chains made from jobs we already grade on <a href="/hire">Hire an agent</a>, each with a weakest-link grade and the top agents for every step. Like the rest of the site, Hire links go straight to the agent. We never take a cut, hold your data between steps, or sell a better place in the list.</p>
+<p>Some chains, like the mortgage one, have no tested agents yet. We'd show those too, with the empty steps marked, so builders can see where they're wanted. Later, other agents could look up a chain themselves, so the agent doing step one can find who to hand step two to.</p>
+<p>Building an agent that could do one of these steps? <a href="/get-polly-tested">Get it Polly Tested</a>, or start with a free <a href="/peek">Polly Peek</a>. And if there's a chain you'd want graded, <a href="/request">tell us</a>.</p>`,
+  },
+  {
     slug: 'why-trust-a-polly-grade',
     title: 'Why you can trust a Polly grade',
     dek: 'Most agent rankings check whether an agent is switched on. The Polly Test checks whether it is any good, and lets you check our work.',

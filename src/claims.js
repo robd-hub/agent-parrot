@@ -10,9 +10,12 @@
 //   Website file: a code we give them, at https://<host>/.well-known/agent-parrot.txt, on a web address the listing
 //     itself names (its endpoint, its website, or the domain the registry checked).
 //   Repo file: the same code in agent-parrot.txt at the root of the code repo the listing names.
+//   Wallet (ERC-8004): they sign a short message with the wallet that owns the agent on-chain. Free, no transaction.
 // One owner per agent. Rob can remove a claim at /admin/claims.
 import express from 'express';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { secp256k1 } from '@noble/curves/secp256k1';
+import { keccak_256 } from '@noble/hashes/sha3';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { agentById, allAgents } from './agents.js';
 import { SOURCES } from './directories.js';
@@ -50,6 +53,7 @@ export function proofTargets({ makerKeys = [], urls = [], repos = [] }) {
   const domains = makerKeys.map((k) => (/^web:(.+)$/.exec(k ?? '') ?? [])[1]);
   return {
     logins,
+    wallets: uniq(makerKeys.map((k) => (/^wallet:(0x[0-9a-f]{40})$/.exec(String(k ?? '').toLowerCase()) ?? [])[1])),
     hosts: uniq([...domains, ...urls.map(hostOf)]).filter((h) => !SHARED_HOSTS.has(h)),
     repos: uniq(repos.map((r) => githubRepo(r)?.url)),
   };
@@ -133,6 +137,34 @@ export async function findToken(targets, token, { fetchFn = fetch, lookup = dnsL
   return null;
 }
 
+// Wallet proof. The member signs this message in their wallet (personal_sign). It names the agent, the member and their
+// claim code, so a signature can't be reused for another agent or by another member.
+export const walletMessage = (ref, memberId, token) =>
+  `Agent Parrot: I own this agent and want to claim it.\nAgent: ${ref}\nMember: ${memberId}\n${token}`;
+
+const hexBytes = (hex) => Uint8Array.from(hex.match(/../g).map((b) => Number.parseInt(b, 16)));
+const toHex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+// The address that signed `message` with Ethereum's personal_sign, or null if the signature doesn't parse.
+export function recoverSigner(message, signature) {
+  try {
+    const sig = String(signature ?? '').trim().replace(/^0x/i, '');
+    if (!/^[0-9a-f]{130}$/i.test(sig)) return null;
+    let v = Number.parseInt(sig.slice(128), 16);
+    if (v >= 27) v -= 27;
+    if (v !== 0 && v !== 1) return null;
+    const text = new TextEncoder().encode(message);
+    const prefixed = new Uint8Array([...new TextEncoder().encode(`\x19Ethereum Signed Message:\n${text.length}`), ...text]);
+    const point = secp256k1.Signature.fromCompact(sig.slice(0, 128)).addRecoveryBit(v).recoverPublicKey(keccak_256(prefixed));
+    return `0x${toHex(keccak_256(point.toRawBytes(false).slice(1)).slice(-20))}`;
+  } catch {
+    return null;
+  }
+}
+export const ownsByWallet = (targets, message, signature) => {
+  const signer = recoverSigner(message, signature);
+  return signer && targets.wallets?.includes(signer) ? signer : null;
+};
+
 export const ownsByGithub = (member, targets) =>
   Boolean(member?.github_login && targets.logins.includes(String(member.github_login).toLowerCase()));
 
@@ -161,6 +193,8 @@ function proofPlace(claim) {
 
 export async function proofStillThere(claim, agent, { secret, fetchFn = fetch, lookup = dnsLookup }) {
   if (claim.method === 'github') return ownsByGithub({ github_login: claim.github_login }, agent.targets);
+  // A wallet claim holds while the agent is still owned by the wallet that signed (it changes hands on-chain otherwise).
+  if (claim.method === 'wallet') return agent.targets.wallets.includes((/0x[0-9a-f]{40}/.exec(claim.proof ?? '') ?? [])[0]);
   const tokens = [claim.agent_ref, claim.original_ref].filter(Boolean).map((ref) => claimToken(secret, claim.member_id, ref));
   const place = proofPlace(claim);
   if (!place) return Boolean(await findToken(agent.targets, tokens, { fetchFn, lookup }));
@@ -331,6 +365,7 @@ export function claimRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = d
       mine: Boolean(m && claim?.member_id === m.id),
       byGithub: ownsByGithub(m, agent.targets),
       token: m ? claimToken(config.sessionSecret, m.id, agent.ref) : null,
+      walletMessage: m ? walletMessage(agent.ref, m.id, claimToken(config.sessionSecret, m.id, agent.ref)) : null,
       check: checkResult(agent.row), canCheck: Boolean(agent.row?.endpoint),
       notice: CLAIM_NOTICES[req.query.claim] ? req.query.claim : null,
       contactEmail: config.contactEmail,
@@ -346,6 +381,11 @@ export function claimRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = d
     if (req.body.method === 'github') {
       if (ownsByGithub(req.member, agent.targets)) proof = { method: 'github', proof: `GitHub sign-in as ${req.member.github_login}` };
       else return back(res, agent.ref, 'github');
+    } else if (req.body.method === 'wallet') {
+      const message = walletMessage(agent.ref, req.member.id, claimToken(config.sessionSecret, req.member.id, agent.ref));
+      const signer = ownsByWallet(agent.targets, message, req.body.signature);
+      if (!signer) return back(res, agent.ref, 'wallet');
+      proof = { method: 'wallet', proof: `Signed by ${signer}` };
     } else {
       proof = await findToken(agent.targets, claimToken(config.sessionSecret, req.member.id, agent.ref), { fetchFn, lookup });
       if (!proof) return back(res, agent.ref, 'notfound');

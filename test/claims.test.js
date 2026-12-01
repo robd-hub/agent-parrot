@@ -2,9 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
-import { proofTargets, githubRepo, claimToken, badgeFor, findToken, sendClaimAlerts, cleanEdits, withOwnerEdits, claimUpkeep } from '../src/claims.js';
+import { proofTargets, githubRepo, claimToken, badgeFor, findToken, sendClaimAlerts, cleanEdits, withOwnerEdits, claimUpkeep, walletMessage, recoverSigner } from '../src/claims.js';
+import { secp256k1 } from '@noble/curves/secp256k1';
+import { keccak_256 } from '@noble/hashes/sha3';
 import { badgeSvg, badgeStyle } from '../src/claim-views.js';
-import { fromMcp, prepare } from '../src/directories.js';
+import { fromMcp, fromErc8004, prepare, ERC8004_CHAINS } from '../src/directories.js';
 import { agentById } from '../src/agents.js';
 
 const config = { baseUrl: 'http://localhost', sessionSecret: 's', adminPassword: 'pw', graderUrl: 'https://grader.example', contactEmail: 'hello@example.com', linkedin: {}, google: {}, github: { clientId: 'h', clientSecret: 'hs' } };
@@ -63,7 +65,7 @@ async function start() {
 
 test('proof comes only from what the listing names', () => {
   const t = proofTargets({ makerKeys: ['github:ada', 'web:acme.com', null], urls: ['https://api.acme.com/mcp', 'https://github.com/acme/x', 'ftp://x.example', 'not a url'], repos: ['https://github.com/acme/search.git', 'https://gitlab.com/x/y'] });
-  assert.deepEqual(t, { logins: ['ada'], hosts: ['acme.com', 'api.acme.com'], repos: ['https://github.com/acme/search'] });
+  assert.deepEqual(t, { logins: ['ada'], wallets: [], hosts: ['acme.com', 'api.acme.com'], repos: ['https://github.com/acme/search'] });
   assert.deepEqual(githubRepo('https://github.com/robd-hub/cheap-first/'), { owner: 'robd-hub', repo: 'cheap-first', url: 'https://github.com/robd-hub/cheap-first' });
   assert.equal(githubRepo('https://github.com/robd-hub'), null);
   // The code is the same each time for one member and agent, and different for anyone or anything else.
@@ -439,4 +441,53 @@ test('a claim on a listing moves to the tested agent it is matched to', async (t
   assert.equal(claim.member_id, 'github:robd');
   assert.equal(claim.original_ref, 'mcp:io.github.robd-hub/cheap-first');
   assert.equal(report.lapsed + report.missing, 0, 'the GitHub proof still holds for the tested agent');
+});
+
+// A test wallet: signs like a browser wallet's personal_sign.
+const hexOf = (b) => Buffer.from(b).toString('hex');
+const testWallet = (seed) => {
+  const key = keccak_256(new TextEncoder().encode(seed));
+  const address = `0x${hexOf(keccak_256(secp256k1.getPublicKey(key, false).slice(1)).slice(-20))}`;
+  const sign = (message) => {
+    const text = new TextEncoder().encode(message);
+    const hash = keccak_256(new Uint8Array([...new TextEncoder().encode(`\x19Ethereum Signed Message:\n${text.length}`), ...text]));
+    const sig = secp256k1.sign(hash, key);
+    return `0x${sig.toCompactHex()}${(27 + sig.recovery).toString(16)}`;
+  };
+  return { address, sign };
+};
+
+test('wallet signatures are checked the way Ethereum wallets make them', () => {
+  const w = testWallet('owner');
+  assert.equal(recoverSigner('hello', w.sign('hello')), w.address);
+  assert.notEqual(recoverSigner('hello!', w.sign('hello')), w.address, 'a different message gives a different signer');
+  assert.equal(recoverSigner('hello', 'not a signature'), null);
+  assert.equal(recoverSigner('hello', `0x${'00'.repeat(65)}`), null);
+});
+
+test('the owner wallet claims an ERC-8004 agent by signing; other wallets and replays fail', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const owner = testWallet('owner');
+  const stranger = testWallet('stranger');
+  await s.db.listed.save(prepare([fromErc8004({ agentId: '7', owner: owner.address, registrationFile: { name: 'Swapper', description: 'Swaps tokens', a2aEndpoint: 'https://swap.example/a2a', active: true } }, ERC8004_CHAINS.base)]));
+  const ref = 'erc8004:8453:7';
+  const ada = await s.member('ada');
+  const page = await ada.req(`/claim?ref=${encodeURIComponent(ref)}`);
+  assert.match(page.text, /Sign with my wallet/);
+  assert.ok(page.text.includes(owner.address));
+  assert.match(page.text, /claim-wallet\.js/);
+
+  const message = walletMessage(ref, 'github:ada', claimToken(config.sessionSecret, 'github:ada', ref));
+  assert.match((await ada.req('/claim', { method: 'POST', form: { ref, method: 'wallet', signature: stranger.sign(message) } })).location, /claim=wallet/);
+  const bobsMessage = walletMessage(ref, 'github:bob', claimToken(config.sessionSecret, 'github:bob', ref));
+  assert.match((await ada.req('/claim', { method: 'POST', form: { ref, method: 'wallet', signature: owner.sign(bobsMessage) } })).location, /claim=wallet/, "a signature made for someone else's claim doesn't work");
+  assert.match((await ada.req('/claim', { method: 'POST', form: { ref, method: 'wallet', signature: owner.sign(message) } })).location, /claim=claimed/);
+  const claim = await s.db.claims.get(ref);
+  assert.equal(claim.method, 'wallet');
+  assert.equal(claim.proof, `Signed by ${owner.address}`);
+
+  // The weekly recheck holds while the same wallet owns the agent.
+  const report = await claimUpkeep({ db: s.db, config, fetchFn: async () => new Response('', { status: 404 }), lookup: publicLookup, everyDays: 0 });
+  assert.equal(report.missing, 0);
 });

@@ -103,7 +103,7 @@ export function methodologyPage({ agents, contactEmail }) {
       </table></div>
 
       <h2 id="money">Money never buys a grade</h2>
-      <p>Paying buys a test, never a result. The same test, the same judges and the same rules apply whether a builder paid, got a free grade from us, or built the agent with us. Our own agent, <a href="/agents/cheap-first">Cheap First</a>, is graded by the same grader and judges, in public, every week. A retest can lower a grade as easily as raise it, and the new grade replaces the old one either way.</p>
+      <p>Paying buys a test, never a result. The same test, the same judges and the same rules apply whether a builder paid, got a free grade from us, or built the agent with us. Our own agent, <a href="/agents/cheap-first">Cheap First</a>, is graded by the same grader and judges, in public, every month. A retest can lower a grade as easily as raise it, and the new grade replaces the old one either way.</p>
       <p>Nothing else on ${BRAND} touches a grade, a Squawk Score or a place in the Pecking Order: not a Polly Peek, a Cost Check, a member review, a claimed listing, a grades API plan, a report about an agent, or anything a builder pays for.</p>
 
       <h2 id="age">Retests and how a grade ages</h2>

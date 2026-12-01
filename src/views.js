@@ -211,6 +211,7 @@ function gradeContext(agent) {
   const notes = [];
   if (age.state === 'stale') notes.push(`<b>This grade is stale.</b> It is over six months old, and agents change. Treat it as history until ${esc(agent.name)} is retested.`);
   else if (age.state === 'due') notes.push(`<b>Due a retest.</b> This grade is over three months old, so the agent may have changed since.`);
+  if (agent.aWithheld?.length) notes.push(`<b>Held at B.</b> Its Squawk Score of ${Number(agent.score)} is high enough for an A, but ${esc(agent.aWithheld.join(', and '))}.`);
   if (isShortTest(agent)) notes.push(`This grade comes from the older, shorter Polly Test (${Number(agent.tasks.length)} tasks). New Polly Tests use ${FULL_TEST_TASKS} tasks, which are harder to ace.`);
   return `<p class="grade-context muted small">${notes.join(' ')}${notes.length ? ' ' : ''}<a href="/methodology">How Polly grades work</a></p>`;
 }

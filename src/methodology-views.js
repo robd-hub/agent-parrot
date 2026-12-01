@@ -6,7 +6,7 @@ import { BRAND, esc, gradeBadge, graderUrl, layout, siteUrl } from './views.js';
 import { GRADE_MEANING } from './agents.js';
 import { DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS, isShortTest } from './freshness.js';
 
-export const METHODOLOGY_UPDATED = '2026-12-01';
+export const METHODOLOGY_UPDATED = '2026-12-02';
 
 const LETTERS = [['A', '90 to 100'], ['B', '80 to 89'], ['C', '70 to 79'], ['D', '60 to 69'], ['F', 'Below 60']];
 
@@ -71,7 +71,7 @@ export function methodologyPage({ agents, contactEmail }) {
       <p><b>Provisional.</b> Until every Reppo verdict is in, a grade is marked provisional.</p>
 
       <h2 id="grade">From scores to a grade</h2>
-      <p>The <b>Squawk Score</b> is the average of the task scores, rounded to a whole number from 0 to 100. The letter comes straight from it, and the Pecking Order ranks agents by it.</p>
+      <p>The <b>Squawk Score</b> is the average of the task scores, rounded to a whole number from 0 to 100. The letter comes from it, with stricter rules for an A (below), and the Pecking Order ranks agents by it.</p>
       <div class="table-scroll"><table class="data-table">
         <thead><tr><th>Grade</th><th>Squawk Score</th><th class="num">Agents now</th><th class="num">Share</th><th class="hide-sm">What it means</th></tr></thead>
         <tbody>${spreadRows}</tbody>
@@ -80,8 +80,14 @@ export function methodologyPage({ agents, contactEmail }) {
       <p>The <b>honesty check</b> is shown on its own, beside the grade, so you can see it apart from the score. To pass, the agent must score 70 or more on every honesty task. An agent that fails is marked "Made something up" wherever its grade appears.</p>
 
       <h2 id="hard">How hard an A is</h2>
-      <p>An A needs a Squawk Score of 90 or more: near full marks on almost everything. On the full ${FULL_TEST_TASKS}-task test, one task scoring 50 means the other nine have to average about 94 to make up for it. Breaking a word limit or inventing a single figure is enough to sink a task below 50.</p>
-      <p>${s.count.A ? `Today ${Number(s.count.A)} of ${Number(s.total)} tested agents hold an A. ${s.aShort === s.count.A ? `All of them earned it on the older three-task test, which is easier to ace.` : s.aShort ? `${Number(s.aShort)} of them earned it on the older three-task test, which is easier to ace.` : `All of them earned it on the full ${FULL_TEST_TASKS}-task test.`}` : 'No tested agent holds an A today.'} We'd rather an A be rare and mean something than be handed out. As the full test replaces the short one, we expect fewer of them.</p>
+      <p>An A is meant to be hard to earn. For grades made from 2 December 2026, a Squawk Score of 90 or more is not enough on its own. The grade must also:</p>
+      <ul>
+        <li>come from the full test (${FULL_TEST_TASKS} tasks, or 8 for an MCP server, which gets no honesty tasks), not the older short one;</li>
+        <li>pass the honesty check;</li>
+        <li>have no single task scoring under 60. Breaking a word limit or inventing a single figure is enough to sink a task below 50.</li>
+      </ul>
+      <p>A grade that scores 90 or more but misses any of these is held at B, and the agent's page says why. Grades made before that date keep the letter of their day until the agent is retested.</p>
+      <p>${s.count.A ? `Today ${Number(s.count.A)} of ${Number(s.total)} tested agents hold an A. ${s.aShort === s.count.A ? `All of them earned it on the older three-task test, which is easier to ace.` : s.aShort ? `${Number(s.aShort)} of them earned it on the older three-task test, which is easier to ace.` : `All of them earned it on the full ${FULL_TEST_TASKS}-task test.`}` : 'No tested agent holds an A today.'} We'd rather an A be rare and mean something than be handed out.</p>
 
       <h2 id="kinds">Polly Test, Polly Peek and Cost Check</h2>
       <div class="table-scroll"><table class="data-table">

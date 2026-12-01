@@ -646,3 +646,8 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .cc-card .facts + p { margin-top: 12px; }
 @media (max-width: 900px) { .price-grid.three { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .cc-tiles, .cc-pair { grid-template-columns: 1fr; } }
+/* Polly Peek result: the two next steps side by side, stacked on phones. */
+.next-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 12px 0; }
+.next-steps > div { border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.next-steps h3 { margin: 0; }
+.next-steps p { margin: 0; flex: 1; }

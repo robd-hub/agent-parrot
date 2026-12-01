@@ -363,7 +363,7 @@ export function historyBlock(agent) {
   </section>`;
 }
 
-export function agentPage({ agent, place, total, listed = '', details = '', rating = '', reviews = '', claim = '', costCheck = '' }) {
+export function agentPage({ agent, place, total, listed = '', details = '', rating = '', reviews = '', claim = '', costCheck = '', peek = false }) {
   const tasks = agent.tasks.map((t) => `
       <article class="task">
         <div class="task-head"><span class="task-score score-${t.score === null ? 'none' : t.score >= 70 ? 'ok' : 'bad'}">${t.score === null ? '…' : Number(t.score)}</span>
@@ -408,14 +408,18 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
     <section class="card cta-card">
       <img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>Did you build ${esc(agent.name)}?</h2>
-        <p>Fixed something since ${esc(dateLabel(agent.gradedAt))}? A retest is $5 and updates this page. Paying for an expensive model? A Cost Check shows what a cheap one would save, with the quality and speed beside it.</p>
+        <p>Fixed something since ${esc(dateLabel(agent.gradedAt))}? A retest is $5 and updates this page.${peek ? ' Not sure yet? A free Polly Peek takes a quick look first (it never changes the grade).' : ''} Paying for an expensive model? A Cost Check shows what a cheap one would save, with the quality and speed beside it.</p>
         <div class="cta-actions"><a class="btn" href="/request?ref=${encodeURIComponent(agent.id)}">Request a retest</a>
+        ${peek ? peekButton(agent.id) : ''}
         <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(agent.id)}">Cost Check ($19)</a>
         <a class="btn ghost" href="/agents/${encodeURIComponent(agent.id)}/findings">See your findings report</a></div></div>
     </section>`, { description: `${agent.name} got ${agent.grade} (Squawk Score ${agent.score}) in the Polly Test. See every task, every answer and both judges' scores.`, ogType: 'article',
     jsonLd: () => ({ '@type': 'SoftwareApplication', name: agent.name, description: agent.description, url: siteUrl(`/agents/${encodeURIComponent(agent.id)}`),
       applicationCategory: 'AI agent', operatingSystem: 'Web' }) });
 }
+
+// The "Free Polly Peek" button on tested and listed agent pages, next to Polly Test and Cost Check.
+export const peekButton = (ref) => `<a class="btn ghost" href="/lite?ref=${encodeURIComponent(ref)}">Free Polly Peek</a>`;
 
 // The call to action under a ranking table: get tested, or try the free Polly Peek first.
 export function notOnTheList() {

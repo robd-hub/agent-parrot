@@ -30,7 +30,7 @@ import { claimRoutes, claimInfo, claimsForMember } from './claims.js';
 import { findingsRoutes } from './findings.js';
 import { claimTag, memberClaimsBlock } from './claim-views.js';
 import { testRequestRoutes, myRequestsBlock } from './test-requests.js';
-import { liteCheckRoutes, myLiteBlock } from './lite-checks.js';
+import { liteCheckRoutes, myLiteBlock, peekIsOpen, peekFitsTested } from './lite-checks.js';
 import { costCheckRoutes, costCheckedSection, myCostChecksBlock } from './cost-checks.js';
 import { cronGuard } from './cron-auth.js';
 import { serverTiming } from './timing.js';
@@ -207,7 +207,7 @@ export function createRoutes({
     const order = peckingOrder();
     // Everything that doesn't depend on another answer is asked for at the same time, so the page waits for a few
     // database round trips instead of one after another.
-    const [rows, member, claim, costCheck] = await Promise.all([db.listed.forTested(agent.id), memberOf(req), claimInfo(db, agent.id), costCheckedSection(db, agent.id)]);
+    const [rows, member, claim, costCheck, peekOpen] = await Promise.all([db.listed.forTested(agent.id), memberOf(req), claimInfo(db, agent.id), costCheckedSection(db, agent.id), peekIsOpen(db, config)]);
     const listed = listedOnBlock(listedOn(agent, rows));
     const d = testedDetails(agent, rows);
     const who = { ref: agent.id, name: agent.name, makerKey: d.makerKey };
@@ -221,7 +221,8 @@ export function createRoutes({
     // Signed-in members see their own review form, so their copy of the page is never cached for others.
     res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=600, stale-while-revalidate=3600');
     res.send(views.agentPage({ agent, place: order.find((a) => a.id === agent.id).place, total: order.length, listed, details,
-      rating: ratingFact(reviews.summary), reviews: reviewsBlock(reviews, { tested: true }), claim: claimTag(claim), costCheck }));
+      rating: ratingFact(reviews.summary), reviews: reviewsBlock(reviews, { tested: true }), claim: claimTag(claim), costCheck,
+      peek: peekOpen && peekFitsTested(agent, now()) }));
   });
 
   app.get('/pecking-order', (req, res) => {
@@ -418,7 +419,7 @@ export function createRoutes({
   app.get('/me', signedIn, joined, async (req, res) => {
     const [inviteCode, invited, streak, claims] = await Promise.all([db.invites.codeFor(req.member.id), db.invites.count(req.member.id), db.game.streak(req.member.id, today()), claimsForMember(db, req.member)]);
     res.set('Cache-Control', 'private, no-store');
-    const peekOpen = Boolean(config.liteSecret) && (await db.settings.get('lite_open')) === '1' && (await db.settings.get('lite_paused')) !== '1';
+    const peekOpen = await peekIsOpen(db, config);
     const builder = claims.mine.length ? '' : views.builderStartBlock({ peekOpen });
     res.send(views.mePage({ member: req.member, inviteCode, invited, streak, claims: memberClaimsBlock(claims) + builder + myRequestsBlock(await db.testRequests.mine(req.member.id)) + myLiteBlock(await db.liteChecks.mine(req.member.id)) + myCostChecksBlock(await db.costChecks.mine(req.member.id)) }));
   });

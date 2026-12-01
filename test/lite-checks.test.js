@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
-import { agentKey, checkForm, formFrom, tidyResult, LIMITS } from '../src/lite-checks.js';
+import { agentKey, checkForm, formFrom, tidyResult, LIMITS, peekFitsTested } from '../src/lite-checks.js';
+import { fromMcp, prepare } from '../src/directories.js';
+import { nextSteps } from '../src/lite-check-views.js';
 import { allAgents } from '../src/agents.js';
 
 const SECRET = 'x'.repeat(32);
@@ -104,7 +106,10 @@ test('Polly Peeks stay closed to members until Rob opens them, and admin runs wo
     const result = (await app.client().req(page, { headers: admin })).text;
     assert.match(result, /Mixed/);
     assert.match(result, /Missed the VAT line/);
-    assert.match(result, /Get the full Polly Test/);
+    assert.match(result, /What next\?/);
+    assert.match(result, /quick look, not a grade/);
+    assert.match(result, /href="\/request\?agent=[^"]+">Get a Polly Test \(\$10\)</);
+    assert.match(result, /href="\/cost-check">Cost Check \(\$19\)</);
     assert.ok(!result.includes('<b>x</b>'), 'grader text is escaped');
     assert.ok(!/\b71\b/.test(result), 'the average behind the band is never shown');
     assert.match((await app.client().req('/admin/lite', { headers: admin })).text, /\$0\.00[0-9]? of \$15/);
@@ -250,4 +255,61 @@ test('without LITE_SECRET, Polly Peeks are off everywhere', async () => {
   } finally {
     app.close();
   }
+});
+
+test('agent pages offer a Free Polly Peek only while Peeks are open and could run', async () => {
+  const app = await start();
+  try {
+    await app.db.listed.save(prepare([fromMcp({
+      server: { name: 'io.github.ada/weather', description: 'Weather does things', version: '1.0.0', remotes: [{ type: 'streamable-http', url: 'https://weather.example/mcp' }] },
+      _meta: { 'io.modelcontextprotocol.registry/official': { status: 'active', isLatest: true, publishedAt: '2026-11-10T00:00:00Z', updatedAt: '2026-11-20T10:00:00Z' } },
+    })]));
+    const listed = '/listed/mcp/io.github.ada/weather';
+    const button = /href="\/lite\?ref=mcp%3Aio\.github\.ada%2Fweather">Free Polly Peek</;
+    // Closed to members: no button.
+    let page = (await app.client().req(listed)).text;
+    assert.match(page, /Cost Check \(\$19\)/);
+    assert.doesNotMatch(page, /Free Polly Peek/);
+    await app.client().req('/admin/lite/settings', { method: 'POST', form: { open: '1' }, headers: admin });
+    page = (await app.client().req(listed)).text;
+    assert.match(page, button);
+    // The button sits with Polly Test and Cost Check.
+    assert.ok(page.indexOf('Request a Polly Test') < page.search(button) && page.search(button) < page.indexOf('Cost Check ($19)'));
+    // The Peek form arrives filled in from the listing.
+    const form = (await app.client().req('/lite?ref=mcp%3Aio.github.ada%2Fweather')).text;
+    assert.match(form, /name="agent"[^>]*value="https:\/\/weather\.example\/mcp"/);
+    assert.match(form, /name="agentRef" value="mcp:io\.github\.ada\/weather"/);
+    // Paused: no button.
+    await app.client().req('/admin/lite/settings', { method: 'POST', form: { open: '1', paused: '1' }, headers: admin });
+    assert.doesNotMatch((await app.client().req(listed)).text, /Free Polly Peek/);
+  } finally {
+    app.close();
+  }
+});
+
+test('a tested agent gets the Peek button only once a Peek would be allowed', async () => {
+  const now = new Date('2026-12-01T12:00:00Z');
+  const own = { id: 'x', endpoint: 'https://x.example/api', gradedAt: '2026-11-20T00:00:00Z' };
+  assert.equal(peekFitsTested(own, now), false, 'graded 11 days ago: a retest, not a Peek');
+  assert.equal(peekFitsTested({ ...own, gradedAt: '2026-09-01T00:00:00Z' }, now), true);
+  assert.equal(peekFitsTested({ ...own, gradedAt: '2026-09-01T00:00:00Z', marketplaceId: 4963 }, now), false, 'OpenServ agents cannot be peeked');
+  assert.equal(peekFitsTested({ id: 'y', gradedAt: '2026-09-01T00:00:00Z' }, now), false, 'no address to try');
+  const app = await start();
+  try {
+    await app.client().req('/admin/lite/settings', { method: 'POST', form: { open: '1' }, headers: admin });
+    const agent = allAgents()[0];
+    const page = (await app.client().req(`/agents/${agent.id}`)).text;
+    assert.equal(page.includes('Free Polly Peek'), peekFitsTested(agent, new Date('2026-11-22T12:00:00Z')));
+    assert.match(page, /Cost Check \(\$19\)/);
+  } finally {
+    app.close();
+  }
+});
+
+test('after a Peek, the next steps are a Polly Test and a Cost Check for that agent', () => {
+  const listed = nextSteps({ agent_ref: 'mcp:com.acme/search', agent: 'mcp:https://a.example/mcp' });
+  assert.match(listed, /href="\/request\?ref=mcp%3Acom\.acme%2Fsearch">Get a Polly Test \(\$10\)/);
+  assert.match(listed, /href="\/cost-check\?ref=mcp%3Acom\.acme%2Fsearch">Cost Check/);
+  assert.match(listed, /never changes a grade, a Squawk Score/);
+  assert.match(nextSteps({ agent_ref: 'cheap-first', agent: 'https://cheap-first.vercel.app/api/ask' }), /Request a retest \(\$5\)/);
 });

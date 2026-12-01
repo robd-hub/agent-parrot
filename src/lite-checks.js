@@ -55,6 +55,22 @@ export function checkForm(f) {
   return null;
 }
 
+// Whether members can start a Polly Peek right now: switched on (LITE_SECRET), opened at /admin/lite and not paused.
+// Agent pages use it to decide whether to show the "Free Polly Peek" button.
+export async function peekIsOpen(db, config) {
+  if (!config.liteSecret) return false;
+  const [open, paused] = await Promise.all([db.settings.get('lite_open'), db.settings.get('lite_paused')]);
+  return open === '1' && paused !== '1';
+}
+
+// Whether a Polly Peek could run on this tested agent, so its page only offers one that won't be turned away:
+// OpenServ marketplace agents can't be peeked, and one graded in the last LIMITS.testedDays gets a retest instead.
+export function peekFitsTested(agent, now = new Date()) {
+  if (!agent || agent.marketplaceId) return false;
+  if (!agent.endpoint && !agent.url) return false;
+  return !agent.gradedAt || now - new Date(agent.gradedAt) >= LIMITS.testedDays * 864e5;
+}
+
 const monthStart = (d) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 const dayStart = (d) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 

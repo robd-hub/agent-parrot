@@ -5,7 +5,7 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 ## Live now
 
-- Repo `robd-hub/agent-parrot`, default branch `main`. `npm test`: 118 tests, all pass. GitHub Actions
+- Repo `robd-hub/agent-parrot`, default branch `main`. `npm test`: 121 tests, all pass. GitHub Actions
   (`.github/workflows/test.yml`) runs them on every PR and push to `main`. The old lite-checks failure was the database
   stamping Polly Peeks with the real time while the test moved a fake clock; checks now use the app's clock.
 - Vercel project `agent-parrot` (team designimp-projects, **Pro plan** since 30 Nov 2026), linked to the repo,
@@ -97,7 +97,7 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   Never email addresses taken from GitHub or open automated GitHub issues.
   The public page at `/claim` (no listing chosen, or a ref Polly doesn't know) is live, so outreach links to it work for logged-out makers. A chosen listing still uses `/claim?ref=<ref>`.
 - Claim-your-listing growth plan parked until 21 Dec 2026.
-- Polly Peek buttons on `/listed` and agent pages: not built (needs Rob's OK).
+- Polly Peek buttons: "Free Polly Peek" on listed and tested agent pages (PR "Free Polly Peek button"); not on the `/listed` cards yet.
 - Review weight in maker reputation (a +5 rule for 5+ members) was only suggested; Rob's choice.
 
 ## Things to know

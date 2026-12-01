@@ -654,3 +654,16 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 
 /* A claimed listing's logo, from its owner (src/claims.js). */
 .agent-logo { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; vertical-align: middle; border: 1px solid var(--line); background: var(--surface); }
+
+/* /methodology (src/methodology-views.js) and grade age on agent pages (src/freshness.js). */
+.methodology .toc { background: var(--surface-2); border-radius: var(--radius-sm); padding: 12px 16px; margin: 1em 0 1.5em; }
+.methodology .toc ol { margin: 0; padding-left: 1.3em; columns: 2; column-gap: 24px; }
+.methodology .toc li { margin-bottom: .25em; }
+.methodology h2 { scroll-margin-top: 80px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: .92rem; margin: .5em 0; }
+.data-table th, .data-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.data-table thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.data-table td.num, .data-table th.num { text-align: right; }
+.grade-context { margin: -4px 0 10px; }
+.facts .age-due b, .facts .age-stale b { color: var(--red); }
+@media (max-width: 640px) { .methodology .toc ol { columns: 1; } .data-table { font-size: .85rem; } .data-table th, .data-table td { padding: 6px; } }

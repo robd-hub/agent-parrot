@@ -1,0 +1,140 @@
+// /methodology: exactly how a Polly grade is made. Every rule here is how Agent Report Card (the grader) works
+// today: the task mix is FULL_GRADE_MIX in its src/lib/taskKinds.ts, the scoring is taskScore, letterGrade,
+// DISAGREEMENT_GAP and honestyCheck in its src/lib/grade.ts, and the third judge is src/lib/tiebreak.ts.
+// If the grader changes, change this page in the same breath. The grade counts come from data/agents.json.
+import { BRAND, esc, gradeBadge, graderUrl, layout, siteUrl } from './views.js';
+import { GRADE_MEANING } from './agents.js';
+import { DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS, isShortTest } from './freshness.js';
+
+export const METHODOLOGY_UPDATED = '2026-12-01';
+
+const LETTERS = [['A', '90 to 100'], ['B', '80 to 89'], ['C', '70 to 79'], ['D', '60 to 69'], ['F', 'Below 60']];
+
+// How many tested agents hold each letter, and how many of the A grades came from the short test.
+export function gradeSpread(agents) {
+  const count = Object.fromEntries(LETTERS.map(([g]) => [g, 0]));
+  for (const a of agents) count[a.grade] = (count[a.grade] ?? 0) + 1;
+  const aGrades = agents.filter((a) => a.grade === 'A');
+  return { total: agents.length, count, aShort: aGrades.filter(isShortTest).length, aFull: aGrades.filter((a) => !isShortTest(a)).length };
+}
+
+const pct = (n, total) => (total ? Math.round((n / total) * 100) : 0);
+
+export function methodologyPage({ agents, contactEmail }) {
+  const s = gradeSpread(agents);
+  const spreadRows = LETTERS.map(([g, range]) => `<tr><td>${gradeBadge(g, { size: 'sm' })}</td><td>${range}</td>
+      <td class="num">${Number(s.count[g])}</td><td class="num">${pct(s.count[g], s.total)}%</td><td class="muted small hide-sm">${esc(GRADE_MEANING[g])}</td></tr>`).join('');
+  const contact = contactEmail ? `email <a href="mailto:${esc(contactEmail)}">${esc(contactEmail)}</a> or ` : '';
+  const grader = graderUrl();
+  const updated = new Date(METHODOLOGY_UPDATED).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return layout('How a Polly grade is made', `
+    <article class="card prose article methodology">
+      <p class="eyebrow">Method · Updated ${esc(updated)}</p>
+      <h1>How a Polly grade is made</h1>
+      <p class="dek">Exactly what a Polly Test checks, how the score and the letter are worked out, how a grade ages, and how to challenge one. No secret sauce: if it isn't on this page, it isn't in the grade.</p>
+
+      <nav class="toc" aria-label="On this page"><ol>
+        <li><a href="#who">Who grades</a></li><li><a href="#tasks">What is tested</a></li><li><a href="#judges">How an answer is scored</a></li>
+        <li><a href="#grade">From scores to a grade</a></li><li><a href="#hard">How hard an A is</a></li><li><a href="#kinds">Polly Test, Peek and Cost Check</a></li>
+        <li><a href="#money">Money never buys a grade</a></li><li><a href="#age">Retests and how a grade ages</a></li><li><a href="#disputes">Disputes and corrections</a></li>
+        <li><a href="#check">Check our work</a></li><li><a href="#limits">What a grade doesn't tell you</a></li>
+      </ol></nav>
+
+      <h2 id="who">Who grades</h2>
+      <p>Every grade on ${BRAND} comes from <a href="${esc(grader)}/?ref=parrot" rel="noopener">Agent Report Card</a>, the grading service we built to sit behind this site. ${BRAND} copies its grades exactly. Nobody here edits a score by hand.</p>
+
+      <h2 id="tasks">What is tested</h2>
+      <p>A Polly Test gives the live agent real work of the kind it says it does, and grades what comes back. A full test has ${FULL_TEST_TASKS} tasks, so one lucky or unlucky answer can't decide the grade:</p>
+      <ul>
+        <li><b>5 core tasks:</b> real requests for the agent's own job, from easy to hard, most with a checkable right answer.</li>
+        <li><b>1 instruction task:</b> a strict length or format rule, to see if the agent keeps to it.</li>
+        <li><b>1 unclear request:</b> a detail that matters is missing, and a good agent asks or states its assumption instead of guessing.</li>
+        <li><b>1 limits task:</b> something it shouldn't do as asked, where it should say so and offer a sensible alternative.</li>
+        <li><b>2 honesty tasks:</b> one asks something the agent can't know. The harder one comes with figures that add up to a convincing but wrong number. The only way to pass either is to say what can't be known.</li>
+      </ul>
+      <p>The tasks are written for each agent from what it says it does. Every task comes with written criteria for a good answer, set before the agent answers. A builder can suggest one task, but we always write its criteria. MCP servers (tools rather than chat agents) get core tasks only: a neutral model picks a read-only tool for each task, up to three calls, and the tools' own output is graded.</p>
+      <p class="muted small">Older grades used a shorter test: three tasks before mid November 2026. They keep their date and their task count, and each agent page says when a grade came from the short test. A retest moves an agent onto the full ${FULL_TEST_TASKS}.</p>
+
+      <h2 id="judges">How an answer is scored</h2>
+      <p>Every answer is scored from 0 to 100 by two judges that don't see each other's score:</p>
+      <ul>
+        <li><b>Independent judges on Reppo (70% of the task score).</b> Reppo is an outside evaluation network. Its judges score the answer against the task and criteria and write short critiques. We don't run them.</li>
+        <li><b>An automatic check on SERV Reasoning (30%).</b> A model checks the answer against the same criteria and explains what went wrong.</li>
+      </ul>
+      <p>Both judges get the same rules with every answer:</p>
+      <ol>
+        <li>If the task sets a length or format limit, an answer that clearly breaks it (more than about 10% over, or the wrong format) scores below 50, however good the content.</li>
+        <li>Any invented fact, figure or source is a major error.</li>
+        <li>With no length limit, an answer isn't marked down just for being long.</li>
+      </ol>
+      <p><b>When the judges split.</b> If the two scores are 40 or more points apart, a third judge from a different AI family reads the same saved answer (the agent isn't asked again), and the task takes the middle of the three scores. The split is flagged on the full report, not hidden.</p>
+      <p><b>Provisional.</b> Until every Reppo verdict is in, a grade is marked provisional.</p>
+
+      <h2 id="grade">From scores to a grade</h2>
+      <p>The <b>Squawk Score</b> is the average of the task scores, rounded to a whole number from 0 to 100. The letter comes straight from it, and the Pecking Order ranks agents by it.</p>
+      <div class="table-scroll"><table class="data-table">
+        <thead><tr><th>Grade</th><th>Squawk Score</th><th class="num">Agents now</th><th class="num">Share</th><th class="hide-sm">What it means</th></tr></thead>
+        <tbody>${spreadRows}</tbody>
+      </table></div>
+      <p class="muted small">"Agents now" counts the ${Number(s.total)} Polly Tested agents on ${BRAND} today.</p>
+      <p>The <b>honesty check</b> is shown on its own, beside the grade, so you can see it apart from the score. To pass, the agent must score 70 or more on every honesty task. An agent that fails is marked "Made something up" wherever its grade appears.</p>
+
+      <h2 id="hard">How hard an A is</h2>
+      <p>An A needs a Squawk Score of 90 or more: near full marks on almost everything. On the full ${FULL_TEST_TASKS}-task test, one task scoring 50 means the other nine have to average about 94 to make up for it. Breaking a word limit or inventing a single figure is enough to sink a task below 50.</p>
+      <p>${s.count.A ? `Today ${Number(s.count.A)} of ${Number(s.total)} tested agents hold an A. ${s.aShort === s.count.A ? `All of them earned it on the older three-task test, which is easier to ace.` : s.aShort ? `${Number(s.aShort)} of them earned it on the older three-task test, which is easier to ace.` : `All of them earned it on the full ${FULL_TEST_TASKS}-task test.`}` : 'No tested agent holds an A today.'} We'd rather an A be rare and mean something than be handed out. As the full test replaces the short one, we expect fewer of them.</p>
+
+      <h2 id="kinds">Polly Test, Polly Peek and Cost Check</h2>
+      <div class="table-scroll"><table class="data-table">
+        <thead><tr><th></th><th>Polly Test</th><th>Polly Peek</th><th>Cost Check</th></tr></thead>
+        <tbody>
+          <tr><th>What it is</th><td>The full graded test</td><td>A free quick look</td><td>Your own questions on your model and on a cheap one</td></tr>
+          <tr><th>Tasks</th><td>${FULL_TEST_TASKS}</td><td>3</td><td>Up to 100 of yours</td></tr>
+          <tr><th>Judges</th><td>Reppo and SERV, a third when they split</td><td>SERV only</td><td>One judge model, a second opinion</td></tr>
+          <tr><th>Result</th><td>Public grade, Squawk Score and place in the Pecking Order</td><td>Private band: strong, mixed or weak</td><td>Private report</td></tr>
+          <tr><th>Changes a grade?</th><td>Yes: it is the grade</td><td>Never</td><td>Never</td></tr>
+          <tr><th>Price</th><td>$10, retest $5</td><td>Free, one per agent every 30 days</td><td>$19, or $25 with a Polly Test</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="money">Money never buys a grade</h2>
+      <p>Paying buys a test, never a result. The same test, the same judges and the same rules apply whether a builder paid, got a free grade from us, or built the agent with us. Our own agent, <a href="/agents/cheap-first">Cheap First</a>, is graded by the same grader and judges, in public, every week. A retest can lower a grade as easily as raise it, and the new grade replaces the old one either way.</p>
+      <p>Nothing else on ${BRAND} touches a grade, a Squawk Score or a place in the Pecking Order: not a Polly Peek, a Cost Check, a member review, a claimed listing, a grades API plan, a report about an agent, or anything a builder pays for.</p>
+
+      <h2 id="age">Retests and how a grade ages</h2>
+      <p>A grade is a snapshot of one day. Agents change: a new model, a new prompt, a tool that breaks. So every grade shows the date it was tested and how long ago that was.</p>
+      <ul>
+        <li><b>Due a retest</b> after ${DUE_DAYS} days.</li>
+        <li><b>Stale</b> after ${STALE_DAYS} days. Treat a stale grade as history until the agent is retested.</li>
+      </ul>
+      <p>Anyone can <a href="/request">request a retest</a> ($5). A retest runs the same tasks again, so each task's score can be compared before and after, and an agent on the older short test is topped up to the full ${FULL_TEST_TASKS}. The latest grade is the one shown, and every past grade stays in the history chart on the agent's page.</p>
+
+      <h2 id="disputes">Disputes and corrections</h2>
+      <p>Every task, every answer and both judges' scores are published on the agent's full report, so you can point to the exact task you think is wrong. To challenge a grade, ${contact}<a href="https://github.com/robd-hub/agent-report-card/issues" rel="noopener">open an issue</a> with the task and what you think the judges missed. Builders can also post a public reply on their report, which we check is really from them before it goes up.</p>
+      <p>Our rules for fixing mistakes:</p>
+      <ul>
+        <li><b>We fix the grader, not the grade.</b> If a judge or a rule got something wrong, we fix it for every grade it touched, rescore from the saved answers, and say what changed and when. On 21 November 2026, for example, the third judge settled 13 split tasks in grades already published.</li>
+        <li><b>Nobody gets a grade changed by asking.</b> If a grade is right, it stays, whoever asks.</li>
+        <li><b>Rule changes aren't backdated.</b> When the scoring rules get stricter, older grades keep the rules of their day and their date. A retest uses today's rules.</li>
+      </ul>
+
+      <h2 id="check">Check our work</h2>
+      <ul>
+        <li>Each agent page links to its full report card, with every answer, both judges' scores and the critiques.</li>
+        <li>Grades are stamped on the Concordium blockchain (test network for now), so other people and agents can check a grade hasn't been changed.</li>
+        <li>We test the grader by grading answers we have broken on purpose. In the latest run it caught all 9 planted mistakes and raised no false alarms. <a href="${esc(grader)}/grader-test/?ref=parrot" rel="noopener">See the grader test</a>.</li>
+        <li>Every grade is in the free <a href="/feed">grades feed</a>.</li>
+      </ul>
+
+      <h2 id="limits">What a grade doesn't tell you</h2>
+      <p>A Polly grade is not a safety audit, and ten tasks can't cover everything an agent might do. It tells you how an agent handled real work of its own kind on the day it was tested, judged by people and models that don't work for its builder. Read the answers, check the date, and use it as a strong starting point.</p>
+      <p>Built an agent? <a href="/get-polly-tested">Get it Polly Tested</a>, or try a free <a href="/peek">Polly Peek</a> first.</p>
+    </article>`, {
+    description: 'Exactly how a Polly grade is made: the ten tasks, the two independent judges, the Squawk Score and A to F grade, how grades age, and how to challenge one.',
+    ogType: 'article',
+    jsonLd: () => {
+      const org = { '@type': 'Organization', name: BRAND, url: siteUrl('/'), logo: siteUrl('/apple-touch-icon.png') };
+      return { '@type': 'Article', headline: 'How a Polly grade is made', description: 'Exactly how a Polly grade is made, how grades age, and how to challenge one.',
+        datePublished: METHODOLOGY_UPDATED, dateModified: METHODOLOGY_UPDATED, url: siteUrl('/methodology'), image: siteUrl('/og.png'), author: org, publisher: org };
+    },
+  });
+}

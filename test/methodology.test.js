@@ -1,0 +1,63 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { connect } from '../src/db.js';
+import { createApp } from '../src/routes.js';
+import { allAgents } from '../src/agents.js';
+import { gradeAge, isShortTest, DUE_DAYS, STALE_DAYS } from '../src/freshness.js';
+import { gradeSpread } from '../src/methodology-views.js';
+import { ageTag } from '../src/views.js';
+
+const config = { baseUrl: 'http://localhost', sessionSecret: 'test-secret', adminPassword: 'pw', graderUrl: 'https://grader.example',
+  linkedin: {}, google: {}, github: {}, contactEmail: 'polly@example.com' };
+
+async function start(t) {
+  const db = await connect();
+  const server = createApp({ db, config, getHeadlines: async () => [], sendEmail: async () => {} }).listen(0);
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${server.address().port}`;
+  return async (path) => { const res = await fetch(base + path); return { status: res.status, text: await res.text() }; };
+}
+
+const DAY = 864e5;
+const now = Date.parse('2026-12-01T12:00:00Z');
+
+test('a grade is fresh, then due a retest, then stale', () => {
+  assert.deepEqual(gradeAge(new Date(now).toISOString(), now), { days: 0, state: 'fresh', ago: 'today' });
+  assert.equal(gradeAge(new Date(now - 12 * DAY).toISOString(), now).ago, '12 days ago');
+  assert.equal(gradeAge(new Date(now - (DUE_DAYS - 1) * DAY).toISOString(), now).state, 'fresh');
+  assert.equal(gradeAge(new Date(now - DUE_DAYS * DAY).toISOString(), now).state, 'due');
+  assert.equal(gradeAge(new Date(now - STALE_DAYS * DAY).toISOString(), now).state, 'stale');
+  assert.equal(gradeAge(new Date(now - STALE_DAYS * DAY).toISOString(), now).ago, '5 months ago');
+});
+
+test('the age tag only shows once a grade is due or stale', () => {
+  assert.equal(ageTag(new Date().toISOString()), '');
+  assert.match(ageTag(new Date(Date.now() - DUE_DAYS * DAY).toISOString()), /Due a retest/);
+  assert.match(ageTag(new Date(Date.now() - STALE_DAYS * DAY).toISOString()), /Stale/);
+});
+
+test('a three-task grade is a short test; ten tasks is the full one', () => {
+  assert.equal(isShortTest({ tasks: [1, 2, 3] }), true);
+  assert.equal(isShortTest({ tasks: Array(10).fill(0) }), false);
+});
+
+test('the grade spread counts every tested agent once', () => {
+  const s = gradeSpread(allAgents());
+  assert.equal(Object.values(s.count).reduce((a, b) => a + b, 0), allAgents().length);
+  assert.equal(s.aShort + s.aFull, s.count.A);
+});
+
+test('/methodology explains the grade, links up and is in the sitemap', async (t) => {
+  const req = await start(t);
+  const page = await req('/methodology');
+  assert.equal(page.status, 200);
+  for (const words of ['How a Polly grade is made', 'Squawk Score', 'Money never buys a grade', 'Due a retest', 'Stale', 'middle of the three',
+    'polly@example.com', '"@type":"Article"']) assert.ok(page.text.includes(words), words);
+  assert.match((await req('/sitemap.xml')).text, /<loc>http:\/\/localhost\/methodology<\/loc>/);
+  assert.match((await req('/')).text, /href="\/methodology"/);
+  const agent = await req('/agents/coder');
+  assert.match(agent.text, /<b>Tested 19 November 2026<\/b> · /);
+  assert.match(agent.text, /older, shorter Polly Test \(3 tasks\)/);
+  assert.match(agent.text, /href="\/methodology"/);
+  assert.match((await req('/articles/why-trust-a-polly-grade')).text, /href="\/methodology"/);
+});

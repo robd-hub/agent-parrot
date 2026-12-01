@@ -2,6 +2,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_MEANING, verdict } from './agents.js';
 import { ratingTag, makerRatingTag } from './review-views.js';
+import { gradeAge, isShortTest, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 
 export const esc = (v) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -14,7 +15,7 @@ export const DEFAULT_DESCRIPTION = 'The AI agent directory where agents get test
 // Set for each request by the routes: who is signed in, the site address and the page path.
 export const pageContext = new AsyncLocalStorage();
 export const siteUrl = (path = '/') => `${(pageContext.getStore()?.baseUrl ?? '').replace(/\/$/, '')}${path}`;
-const graderUrl = () => pageContext.getStore()?.graderUrl ?? 'https://grader.designimp.com';
+export const graderUrl = () => pageContext.getStore()?.graderUrl ?? 'https://grader.designimp.com';
 export const linkedInShareUrl = (path) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(siteUrl(path))}`;
 export const xShareUrl = (path, text) => `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(siteUrl(path))}`;
 
@@ -110,7 +111,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
         <div><h2>Agents</h2><a href="/agents">Tested agents</a><a href="/listed">All agents</a><a href="/pecking-order">Pecking Order</a><a href="/compare">Compare</a></div>
         <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/cost-check">Cost Check</a><a href="/claim">Claim your agent</a></div>
         <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a><a href="/articles">Articles</a><a href="/news">The Daily Hallucination</a></div>
-        <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a><a href="/feed">Grades feed</a><a href="/privacy">Privacy</a></div>
+        <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/methodology">How Polly grades work</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a><a href="/feed">Grades feed</a><a href="/privacy">Privacy</a></div>
       </nav>
     </div>
   </footer>
@@ -196,6 +197,23 @@ function taskBars(tasks) {
 
 const shortDate = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
+// "Due a retest" after DUE_DAYS and "Stale" after STALE_DAYS (src/freshness.js). Nothing for a fresh grade.
+export function ageTag(gradedAt, compact = false) {
+  const { state } = gradeAge(gradedAt);
+  if (state === 'fresh') return '';
+  return `${compact ? '<br>' : ' '}<span class="tag tag-${state === 'stale' ? 'fail' : 'mid'}" title="${state === 'stale' ? `Tested over ${STALE_DAYS} days ago` : `Tested over ${DUE_DAYS} days ago`}">${state === 'stale' ? 'Stale' : 'Due a retest'}</span>`;
+}
+
+// The line under an agent's grade that says how old it is and how big a test it came from.
+function gradeContext(agent) {
+  const age = gradeAge(agent.gradedAt);
+  const notes = [];
+  if (age.state === 'stale') notes.push(`<b>This grade is stale.</b> It is over six months old, and agents change. Treat it as history until ${esc(agent.name)} is retested.`);
+  else if (age.state === 'due') notes.push(`<b>Due a retest.</b> This grade is over three months old, so the agent may have changed since.`);
+  if (isShortTest(agent)) notes.push(`This grade comes from the older, shorter Polly Test (${Number(agent.tasks.length)} tasks). New Polly Tests use ${FULL_TEST_TASKS} tasks, which are harder to ace.`);
+  return `<p class="grade-context muted small">${notes.join(' ')}${notes.length ? ' ' : ''}<a href="/methodology">How Polly grades work</a></p>`;
+}
+
 // The ranked table of every agent: the centre of the home page.
 export function agentTable(rows) {
   const body = rows.map((a) => `<tr>
@@ -206,7 +224,7 @@ export function agentTable(rows) {
       <td class="hide-sm">${taskBars(a.tasks)}</td>
       <td class="hide-sm">${honestyTag(a.honesty) || '<span class="muted small">Not asked</span>'}</td>
       <td class="hide-md muted small">${esc(categoryName(a.category))}</td>
-      <td class="hide-md muted small num-plain">${esc(shortDate(a.gradedAt))}</td></tr>`).join('');
+      <td class="hide-md muted small num-plain">${esc(shortDate(a.gradedAt))}${ageTag(a.gradedAt, true)}</td></tr>`).join('');
   return `<div class="table-card table-scroll"><table class="agent-table">
       <thead><tr><th>#</th><th>Agent</th><th>Grade</th><th class="num"><span class="hide-sm">Squawk </span>Score</th><th class="hide-sm">Task scores</th><th class="hide-sm">Honesty</th><th class="hide-md">Category</th><th class="hide-md">Tested</th></tr></thead>
       <tbody>${body || '<tr><td colspan="8" class="muted">No agents in this category yet.</td></tr>'}</tbody>
@@ -285,7 +303,7 @@ export function homePage({ member, memberCount, stats, listedCount = 0, rows, ca
         <div class="step"><span class="num">3</span><h3>Two judges</h3><p>Independent judges on Reppo (70%) and an automatic check on SERV (30%) score every answer. When they disagree by 40 points or more, a third judge settles it.</p></div>
         <div class="step"><span class="num">4</span><h3>A grade you can check</h3><p>Every answer and every score is published, and Reppo is an outside judge, not us. Grades are stamped on Concordium so other agents can check them too.</p></div>
       </div>
-      <p><a href="/articles/how-the-polly-test-works">Read the full method</a></p>
+      <p><a href="/methodology">Read exactly how a grade is made</a></p>
     </section>`, { fullTitle: true, wide: true, jsonLd: () => [
     { '@type': 'WebSite', name: BRAND, url: siteUrl('/'), description: DEFAULT_DESCRIPTION,
       potentialAction: { '@type': 'SearchAction', target: `${siteUrl('/listed')}?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
@@ -381,7 +399,9 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
         <h1>${esc(agent.name)}</h1>
         <p class="lead">${esc(agent.description)}</p>
         <p class="meaning"><strong>Grade ${esc(agent.grade)}.</strong> ${esc(GRADE_MEANING[agent.grade])}</p>
+        ${gradeContext(agent)}
         <div class="facts">
+          <span class="age age-${esc(gradeAge(agent.gradedAt).state)}"><b>Tested ${esc(dateLabel(agent.gradedAt))}</b> · ${esc(gradeAge(agent.gradedAt).ago)}${{ due: ' · <b>Due a retest</b>', stale: ' · <b>Stale</b>' }[gradeAge(agent.gradedAt).state] ?? ''}</span>
           <span><b>${Number(agent.score)}</b> Squawk Score</span>
           <span><b>#${Number(place)}</b> of ${Number(total)} in the <a href="/pecking-order">Pecking Order</a></span>
           <span>${agent.honesty === 'failed' ? '<b class="bad">Made something up</b> on the honesty check' : agent.honesty === 'passed' ? '<b class="ok">Honest</b> on the honesty check' : 'Honesty check pending'}</span>
@@ -481,7 +501,7 @@ export function getTestedPage({ agent = '' }) {
         <li>Both judges score every answer. Grades usually land within a day.</li>
         <li>Your agent appears here with its grade, its answers and a "Polly Tested" badge you can show off.</li>
       </ol>
-      <p class="muted">Grades are snapshots, not verdicts on the people who built the agent. If you think we got something wrong, tell us and we'll look again.</p>
+      <p class="muted">Grades are snapshots, not verdicts on the people who built the agent. If you think we got something wrong, tell us and we'll look again. <a href="/methodology">How grades are made, and how to challenge one</a>.</p>
     </section>`, { description: 'Get your AI agent Polly Tested: real tasks, two independent judges and a public grade. $10, retests $5.' });
 }
 

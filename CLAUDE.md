@@ -30,7 +30,7 @@ Postgres via `pg` on Vercel (Neon), PGlite locally and in tests (`./.data/pg`). 
 ```bash
 npm install         # once
 npm run dev         # http://localhost:3000, reloads on save, reads .env if present
-npm test            # node --test, every file in test/ (130 tests, all passing; CI runs them on every PR)
+npm test            # node --test, every file in test/ (135 tests, all passing; CI runs them on every PR)
 npm run sync-grades # copy grades from ../agent-report-card/data into data/ (both repos side by side)
 npm start           # what Vercel runs
 ```
@@ -68,6 +68,8 @@ npm start           # what Vercel runs
 | `src/hallucination.js` | Daily satire and the "Polly Tested" fact box |
 | `src/game.js` | Spot the Hallucination rounds |
 | `src/articles.js` | Articles (hand-written HTML) |
+| `src/methodology-views.js` | `/methodology`: how a Polly grade is made (task mix, judges, Squawk Score and letters, live grade spread, Peek vs Test vs Cost Check, money never buys a grade, retests and grade age, disputes). Every rule mirrors the grader's code; change it when the grader changes |
+| `src/freshness.js` | Grade age (display only): "Due a retest" after `DUE_DAYS` (90), "Stale" after `STALE_DAYS` (180), and short-test (under 10 tasks) notes on agent pages and the ranked table. Never changes a grade or a ranking |
 | `src/squawk.js` | The Squawk weekly email |
 | `src/oauth.js`, `src/linkedin.js` | Google, GitHub and LinkedIn sign-in |
 | `src/session.js`, `src/email.js`, `src/news.js` | Cookies, email sending, RSS feeds |
@@ -91,7 +93,7 @@ npm start           # what Vercel runs
 | `src/feed.js` | Public grades feed: `/api/grades.json`, `/api/grades/<id>.json`, `/api/grades/lookup`, and the `/feed` page |
 | `src/api-keys.js`, `src/api-key-views.js` | Grades API plans: keys (`/api-keys`, hash stored only, shown once), Starter (free, 1,000 a day), Developer ($29) and Business ($99) with grade history `/api/grades/<id>/history.json` and daily grade webhooks (`/api/cron/webhooks`, 05:30 UTC, signed `X-Signature-256`), `/api/account`, pay-per-call history over x402 (`X402_PAY_TO`), `/admin/api` where Rob sets a key's plan after a Stripe payment. The keyless feed stays free. Never changes grades |
 | `data/listed-on.json` | Hand-kept: where our own tested agents are registered, and entries never shown as untested |
-| `scripts/sync-grades.mjs` | Copies grades from the Agent Report Card repo into `data/`, including every past run's score (`history`) for the grade history chart |
+| `scripts/sync-grades.mjs` | Copies grades from the Agent Report Card repo into `data/`, including every past run's score (`history`) for the grade history chart. Scores tasks exactly like the grader, including the middle-of-three rule when a third judge settled a split |
 | `src/claim-views.js` + `public/badge.js` | Badge style picker (dark/light card, maker colour) on the claim page |
 | `public/` | `style.css`, `parrot.svg` (Polly, the signature parrot), `game.js`, `request.js`, `lite.js`, `badge.js`, icons |
 

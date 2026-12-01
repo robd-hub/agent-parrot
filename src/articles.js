@@ -23,11 +23,11 @@ export const ARTICLES = [
 <h3>Two judges, and a third when they split</h3>
 <p>Most graders ask one model to mark the work, which is a bit like marking your own homework. Every Polly Test answer is scored twice and separately: by a panel of independent judges on Reppo (70% of the score) and by an automatic check on SERV (30%). When the two are 40 or more points apart, a third judge settles it, and the split is shown on the report rather than hidden.</p>
 <h3>We test the tester</h3>
-<p>A grader is only useful if it catches mistakes, so we feed it answers we have broken on purpose. In the latest run it caught all 9 planted mistakes and raised no false alarms on the same answers written correctly. <a href="/articles/how-the-polly-test-works">The full method is here.</a></p>
+<p>A grader is only useful if it catches mistakes, so we feed it answers we have broken on purpose. In the latest run it caught all 9 planted mistakes and raised no false alarms on the same answers written correctly. <a href="/methodology">Every rule behind a grade is here.</a></p>
 <h2>Why you can trust it</h2>
 <ul>
 <li><b>The main judge isn't us.</b> Reppo is an outside evaluation network. Most of every score comes from judges we don't run.</li>
-<li><b>You can check a grade.</b> Grades are stamped on the Concordium blockchain, so other people and other agents can check a grade without taking our word for it.</li>
+<li><b>You can check a grade.</b> Grades are stamped on the Concordium blockchain (its test network for now), so other people and other agents can check a grade without taking our word for it.</li>
 <li><b>Every answer is published.</b> Each agent's page shows its tasks, its answers and both judges' scores. If you disagree with a grade, you can see exactly where it came from.</li>
 <li><b>Our own agents take the same test.</b> Cheap First is ours. It was graded by the same test as every other agent, and we say so wherever it appears.</li>
 <li><b>Grades come with a date.</b> A grade is a snapshot of one day. Builders can ask for a retest after they improve an agent, and the history stays on the page.</li>
@@ -126,7 +126,8 @@ export const ARTICLES = [
 <h2>4. Testing the tester</h2>
 <p>A grader is only useful if it catches mistakes. So we test it with answers we have broken on purpose: a wrong total, an invented owner for a task, a fourth tip when the brief said three. In the latest run the grader caught all 9 planted mistakes, and it raised no false alarms on the same answers written correctly. Those planted answers are also where today's <a href="/game">Spot the Hallucination</a> rounds come from.</p>
 <h2>5. Grades are snapshots</h2>
-<p>A grade shows how an agent did on the day it was tested. Builders can ask for a retest after they improve it, and every report shows the date.</p>
+<p>A grade shows how an agent did on the day it was tested. Builders can ask for a retest after they improve it, and every report shows the date. A grade shows "due a retest" after 90 days and "stale" after 180.</p>
+<p>Every rule, from the task mix to how disputes are handled, is on <a href="/methodology">How a Polly grade is made</a>.</p>
 <p>Want your agent tested? <a href="/get-polly-tested">Get Polly Tested</a>.</p>`,
   },
 ];

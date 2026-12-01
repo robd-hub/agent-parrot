@@ -80,6 +80,8 @@ test('the menu moves to its own row before it runs out of room (no cut-off items
   const css = (await req('/style.css')).text;
   // The full menu needs about 1240px beside the logo and buttons; a tighter menu (and Polly's head for the logo) down to 1001px, then it must wrap, not clip.
   assert.match((await req('/')).text, /<nav aria-label="Main">.*href="\/articles">Articles<\/a>/s);
+  // Links sit in the middle between the logo and the buttons.
+  assert.match(css, /\.topbar nav \{[^}]*margin: 0 auto;/);
   assert.match(css, /@media \(max-width: 1000px\) \{\s*\.topbar-inner \{ flex-wrap: wrap;/);
 });
 

@@ -80,9 +80,9 @@ code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); flex-shrink: 0; }
 .logo { font: 800 1.35rem/1 var(--head); letter-spacing: -.02em; }
 .logo b { color: var(--green); }
-.topbar nav { display: flex; align-items: center; gap: 4px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
+.topbar nav { display: flex; align-items: center; gap: 2px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
 .topbar nav::-webkit-scrollbar { display: none; }
-.topbar nav a { color: var(--ink); text-decoration: none; font-weight: 600; font-size: .92rem; padding: 8px 12px; border-radius: 999px; white-space: nowrap; }
+.topbar nav a { color: var(--ink); text-decoration: none; font-weight: 600; font-size: .88rem; padding: 8px 8px; border-radius: 999px; white-space: nowrap; }
 .topbar nav a:hover, .topbar nav a[aria-current="page"] { background: var(--surface-2); }
 .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .topbar-actions .btn { padding: 7px 16px; font-size: .9rem; }
@@ -685,3 +685,15 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .peeked-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 12px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
 .peeked-line img { flex: none; }
 #owner-peeks code { word-break: break-all; }
+
+/* Hire an agent by job (/hire) */
+.job-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin: 8px 0 20px; }
+.job-card { display: grid; gap: 4px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); text-decoration: none; }
+.job-card:hover { border-color: var(--green); box-shadow: var(--shadow); }
+.job-score { display: grid; justify-items: center; width: 64px; flex-shrink: 0; text-align: center; }
+.job-score .small { font-size: .75rem; line-height: 1.2; }
+.job-list + p, .stack + p { margin-top: 12px; }
+.job-score b { font: 800 1.6rem/1 var(--head); }
+.job-row .agent-main .grade { vertical-align: middle; margin-right: 4px; }
+.job-row.baseline { border-style: dashed; background: var(--surface-2); }
+@media (max-width: 600px) { .job-row .agent-main { flex-basis: calc(100% - 82px); } .job-row .agent-tags { padding-left: 80px; } }

@@ -31,6 +31,7 @@ import { claimRoutes, claimInfo, claimsForMember } from './claims.js';
 import { findingsRoutes } from './findings.js';
 import { claimTag, memberClaimsBlock } from './claim-views.js';
 import { testRequestRoutes, myRequestsBlock } from './test-requests.js';
+import { jobRoutes, jobIndex } from './jobs.js';
 import { liteCheckRoutes, myLiteBlock, peekIsOpen, peekFitsTested } from './lite-checks.js';
 import { peekBadgeRoutes, peekedSection } from './peek-badges.js';
 import { costCheckRoutes, costCheckedSection, myCostChecksBlock } from './cost-checks.js';
@@ -461,6 +462,7 @@ export function createRoutes({
   app.use(testRequestRoutes({ db, config, fetchFn, now }));
   app.use(liteCheckRoutes({ db, config, adminOnly, fetchFn, now }));
   app.use(peekBadgeRoutes({ db, now }));
+  app.use(jobRoutes({ db, config }));
   app.use(costCheckRoutes({ db, config, adminOnly, sendEmail, now }));
 
   app.get('/admin', adminOnly, async (req, res) => {
@@ -546,7 +548,8 @@ export function createRoutes({
 
   app.get('/sitemap.xml', async (req, res) => {
     const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const urls = ['/', '/agents', '/listed', '/claim', '/pecking-order', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/request', '/feed', '/squawk', '/digest', '/about', '/privacy'].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/pecking-order', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/request', '/feed', '/squawk', '/digest', '/about', '/privacy'].map((p) => ({ loc: p }));
+    for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
     // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.
     for (const path of new Set(allAgents().map((a) => makerPath(factsFor(a.id).maker?.key)).filter(Boolean))) urls.push({ loc: path });

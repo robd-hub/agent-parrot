@@ -42,7 +42,7 @@ function previewTags({ title, description, type, image = '/og.png' }) {
 }
 
 const NAV = [
-  ['/agents', 'Tested agents'], ['/listed', 'All agents'], ['/pecking-order', 'Pecking Order'], ['/compare', 'Compare'],
+  ['/hire', 'Hire an agent'], ['/agents', 'Tested agents'], ['/listed', 'All agents'], ['/pecking-order', 'Pecking Order'], ['/compare', 'Compare'],
   ['/news', 'News'], ['/game', 'Game'], ['/get-polly-tested', 'Get tested'],
 ];
 
@@ -109,7 +109,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
       <div class="footer-brand"><img src="/parrot.svg" width="36" height="36" alt=""> <strong>${SLOGAN}.</strong></div>
       <p class="footer-note">Every grade is scored by two independent judges. The Daily Hallucination is satire, made up on purpose.</p>
       <nav class="footer-cols" aria-label="Footer">
-        <div><h2>Agents</h2><a href="/agents">Tested agents</a><a href="/listed">All agents</a><a href="/pecking-order">Pecking Order</a><a href="/compare">Compare</a></div>
+        <div><h2>Agents</h2><a href="/hire">Hire an agent</a><a href="/agents">Tested agents</a><a href="/listed">All agents</a><a href="/pecking-order">Pecking Order</a><a href="/compare">Compare</a></div>
         <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/cost-check">Cost Check</a><a href="/claim">Claim your agent</a></div>
         <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a>${PINNED_ARTICLE ? `<a href="/articles/${esc(PINNED_ARTICLE.slug)}">Our launch story</a>` : ''}<a href="/articles">Articles</a><a href="/news">The Daily Hallucination</a></div>
         <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/methodology">How Polly grades work</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a><a href="/feed">Grades feed</a><a href="/privacy">Privacy</a></div>

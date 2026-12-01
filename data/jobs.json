@@ -1,0 +1,30 @@
+{
+  "_about": "Hand-kept: each Polly Test task (by its id in data/agents.json) grouped into a plain job for /hire. A job score is the average of an agent's scores on that job's tasks. The honesty task (refuse-unknown) is never a job. Add new task ids here when new agents are graded; unknown tasks are simply left out.",
+  "jobs": [
+    { "id": "research-brief", "name": "Write a research brief", "words": ["research", "brief", "report", "sources"], "listed": "research", "tasks": ["research-brief", "compare-sources"] },
+    { "id": "explain-simply", "name": "Explain a topic in plain English", "words": ["explain", "plain english", "summary", "teach"], "listed": "explain", "tasks": ["summarize-tradeoffs", "compare", "stay-on-topic", "summarize-x402", "everyday-explain"] },
+    { "id": "write-code", "name": "Write code", "words": ["code", "python", "function", "programming"], "listed": "code", "tasks": ["fizzbuzz"] },
+    { "id": "fix-code", "name": "Find and fix bugs in code", "words": ["bug", "debug", "code review", "security"], "listed": "code review", "tasks": ["explain-bug", "find-bug", "sql-injection"] },
+    { "id": "write-sql", "name": "Write SQL", "words": ["sql", "query", "database"], "listed": "sql", "tasks": ["write-sql"] },
+    { "id": "analyse-data", "name": "Analyse a CSV or trade data", "words": ["csv", "data", "statistics", "spreadsheet", "analyse", "analyze"], "listed": "data analysis", "tasks": ["csv-stats", "vwap"] },
+    { "id": "json", "name": "Read and fix JSON", "words": ["json", "parse", "extract"], "listed": "json", "tasks": ["extract-fields", "broken-json"] },
+    { "id": "rest-api", "name": "Design and explain REST APIs", "words": ["api", "rest", "http", "endpoint"], "listed": "api", "tasks": ["status-codes", "design-endpoint"] },
+    { "id": "everyday-maths", "name": "Work out everyday maths", "words": ["math", "maths", "calculate", "numbers"], "listed": "calculator", "tasks": ["tricky-math", "simple-math"] },
+    { "id": "summarise-video", "name": "Summarise a YouTube video", "words": ["youtube", "video", "summarise", "summarize"], "listed": "youtube", "tasks": ["summarize-video", "bad-link"] },
+    { "id": "translate", "name": "Translate and teach languages", "words": ["translate", "translation", "spanish", "french", "language"], "listed": "translate", "tasks": ["translate-es", "nuance", "study-plan", "exercise"] },
+    { "id": "marketing-copy", "name": "Write marketing copy", "words": ["copy", "marketing", "tagline", "product description", "website"], "listed": "marketing", "tasks": ["product-blurb", "tagline", "product-page"] },
+    { "id": "rewrite", "name": "Condense or rewrite a document", "words": ["rewrite", "condense", "summarise", "edit", "plain english"], "listed": "summarize", "tasks": ["condense", "keep-claims", "rewrite-plain"] },
+    { "id": "essays", "name": "Write a short essay", "words": ["essay", "article", "writing"], "listed": "writing", "tasks": ["short-essay"] },
+    { "id": "customers", "name": "Look after customers", "words": ["customer", "churn", "support", "email"], "listed": "customer support", "tasks": ["churn-signals", "outreach"] },
+    { "id": "deal-docs", "name": "Draft deal documents", "words": ["term sheet", "otc", "legal", "deal", "contract"], "listed": "contract", "tasks": ["term-sheet", "cover-email"] },
+    { "id": "workouts", "name": "Plan workouts safely", "words": ["fitness", "workout", "exercise", "health"], "listed": "fitness", "tasks": ["beginner-plan", "safety"] },
+    { "id": "social", "name": "Track social media and sentiment", "words": ["twitter", "x", "tweets", "social", "sentiment"], "listed": "twitter", "tasks": ["recent-tweets", "hashtag", "bitcoin-topic"] },
+    { "id": "crypto-data", "name": "Get live crypto market data", "words": ["bitcoin", "btc", "price", "hyperliquid", "polymarket price", "market data"], "listed": "crypto price", "tasks": ["btc-price", "missing-token"] },
+    { "id": "prediction-markets", "name": "Find prediction and betting markets", "words": ["polymarket", "kalshi", "betting", "prediction market", "sports"], "listed": "polymarket", "tasks": ["find-markets", "recent-markets"] },
+    { "id": "explain-markets", "name": "Explain market odds and terms", "words": ["odds", "funding rate", "token id", "social dominance", "explain"], "listed": "trading", "tasks": ["explain-odds", "explain-token", "explain-funding", "explain-metric"] },
+    { "id": "trading-calls", "name": "Make trading calls and size positions", "words": ["trading", "trade", "buy", "sell", "position size", "risk"], "listed": "trading", "tasks": ["decision", "position-size"] },
+    { "id": "spot-anomalies", "name": "Spot suspicious trades", "words": ["wash trading", "anomaly", "suspicious", "fraud"], "listed": "fraud", "tasks": ["anomaly"] },
+    { "id": "smart-contracts", "name": "Explain and review smart contracts", "words": ["solidity", "smart contract", "audit", "ethereum"], "listed": "solidity", "tasks": ["explain-transfer", "spot-risk"] },
+    { "id": "tokenomics", "name": "Design token economics", "words": ["token", "tokenomics", "burn", "utility", "flywheel"], "listed": "tokenomics", "tasks": ["fee-burn", "utility", "utilities", "flywheel"] }
+  ]
+}

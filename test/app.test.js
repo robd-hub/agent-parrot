@@ -74,6 +74,15 @@ test('light and dark mode, with a toggle in the top bar', async (t) => {
   assert.doesNotMatch(home.text, /prefers-color-scheme/);
 });
 
+test('the menu moves to its own row before it runs out of room (no cut-off items on laptops)', async (t) => {
+  const { req, close } = await start();
+  t.after(close);
+  const css = (await req('/style.css')).text;
+  // The full menu needs about 1240px beside the logo and buttons; a tighter menu (and Polly's head for the logo) down to 1001px, then it must wrap, not clip.
+  assert.match((await req('/')).text, /<nav aria-label="Main">.*href="\/articles">Articles<\/a>/s);
+  assert.match(css, /@media \(max-width: 1000px\) \{\s*\.topbar-inner \{ flex-wrap: wrap;/);
+});
+
 test('signed out, the top bar has Sign in and Sign up; each page links to the other', async (t) => {
   const { req, close } = await start();
   t.after(close);

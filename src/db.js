@@ -200,6 +200,9 @@ const SCHEMA = `
   -- "Your agent is down" emails (src/claims.js): on unless the owner switches them off; alerted_at keeps it to one a day.
   ALTER TABLE claims ADD COLUMN IF NOT EXISTS alerts BOOLEAN NOT NULL DEFAULT true;
   ALTER TABLE claims ADD COLUMN IF NOT EXISTS alerted_at TIMESTAMPTZ;
+  -- What the owner changed about their listing (src/claims.js ownerEdits): description, website, logo. Shown on listed agents only.
+  ALTER TABLE claims ADD COLUMN IF NOT EXISTS edits JSONB;
+  ALTER TABLE claims ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ;
   -- Polly Test requests sent from /request (src/test-requests.js). The grader opens the real request as a GitHub
   -- issue; we keep its link so the buyer has a status page here. member_id is empty for visitors who weren't signed in.
   CREATE TABLE IF NOT EXISTS test_requests (
@@ -822,6 +825,14 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
         : []),
       markAlerted: (ref) => q('UPDATE claims SET alerted_at = now() WHERE agent_ref = $1', [ref]),
       setAlerts: (ref, memberId, on) => q('UPDATE claims SET alerts = $3 WHERE agent_ref = $1 AND member_id = $2', [ref, memberId, Boolean(on)]),
+      saveEdits: (ref, memberId, edits) => q('UPDATE claims SET edits = $3, edited_at = now() WHERE agent_ref = $1 AND member_id = $2', [ref, memberId, edits ? JSON.stringify(edits) : null]),
+      clearEdits: (ref) => q('UPDATE claims SET edits = NULL, edited_at = NULL WHERE agent_ref = $1', [ref]),
+      // Owners' edits for a page of listings: { ref: edits }.
+      async editsFor(refs) {
+        const list = [...new Set(refs)].filter(Boolean);
+        if (!list.length) return {};
+        return Object.fromEntries((await q('SELECT agent_ref, edits FROM claims WHERE agent_ref = ANY($1) AND edits IS NOT NULL', [list])).map((r) => [r.agent_ref, r.edits]));
+      },
       markChecked: (ref) => q('UPDATE claims SET checked_at = now() WHERE agent_ref = $1', [ref]),
       // A badge was loaded. Kept to once an hour per claim so badge views stay cheap.
       badgeSeen: (ref) => q("UPDATE claims SET badge_seen_at = now() WHERE agent_ref = $1 AND (badge_seen_at IS NULL OR badge_seen_at < now() - interval '1 hour')", [ref]),

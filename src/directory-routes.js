@@ -14,7 +14,7 @@ import { noticeFor } from './review-views.js';
 import { reportSection } from './agent-reports.js';
 import { reportNoticeFor } from './agent-report-views.js';
 import { listedRef } from './directory-views.js';
-import { claimInfo, sendClaimAlerts } from './claims.js';
+import { claimInfo, sendClaimAlerts, withOwnerEdits } from './claims.js';
 import { claimTag } from './claim-views.js';
 import { cronGuard } from './cron-auth.js';
 
@@ -39,10 +39,13 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     const page = Math.min(Math.max(1, Number.parseInt(req.query.page, 10) || 1), 1000);
     // Without a search or the live filter, the total is already in the per-source counts, so it isn't counted again.
     const plain = !query && !live;
-    const [{ rows, total: matches }, counts] = await Promise.all([
+    const [{ rows: found, total: matches }, counts] = await Promise.all([
       db.listed.search({ query, source, live, limit: PER_PAGE, offset: (page - 1) * PER_PAGE, total: !plain }),
       db.listed.counts(),
     ]);
+    // Claimed listings show their owner's description (src/claims.js).
+    const edits = await db.claims.editsFor(found.map(listedRef));
+    const rows = found.map((r) => withOwnerEdits(r, edits[listedRef(r)]));
     const total = plain ? counts.filter((c) => !source || c.source === source).reduce((n, c) => n + Number(c.untested || 0), 0) : matches;
     const makers = [...new Set(rows.map((r) => r.maker_key).filter(Boolean))];
     const [makerCounts, ratings, reports, makerRatingsByKey] = await Promise.all([
@@ -58,10 +61,12 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
   // One listed agent. MCP names have a slash in them, so the id can be several path segments.
   app.get('/listed/:source/*rest', async (req, res) => {
     const id = [].concat(req.params.rest).join('/');
-    const r = SOURCES[req.params.source] ? await db.listed.get(req.params.source, id) : null;
+    const found = SOURCES[req.params.source] ? await db.listed.get(req.params.source, id) : null;
     // A tested agent has its own page with the grade.
-    if (r?.tested_id) return res.redirect(301, `/agents/${encodeURIComponent(r.tested_id)}`);
-    if (!r) return res.status(404).send(pageNotFound());
+    if (found?.tested_id) return res.redirect(301, `/agents/${encodeURIComponent(found.tested_id)}`);
+    if (!found) return res.status(404).send(pageNotFound());
+    const claimed = await claimInfo(db, listedRef(found));
+    const r = withOwnerEdits(found, claimed.claim?.edits);
     const maker = await reputationFor(db, r.maker_key);
     const more = maker ? (await db.listed.byMaker(r.maker_key, 11)).filter((m) => m.source_id !== r.source_id || m.source !== r.source).slice(0, 10) : [];
     const member = (req.session.uid && (await db.get(req.session.uid))) || null;
@@ -73,7 +78,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     ]);
     // Signed-in members see their own review form, so their copy of the page is never cached for others.
     res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=600, stale-while-revalidate=3600');
-    res.send(listedAgentPage({ r, rep: maker?.rep, more, reviews, report, claim: claimTag(await claimInfo(db, listedRef(r))), makerRating: makerRating[r.maker_key],
+    res.send(listedAgentPage({ r, rep: maker?.rep, more, reviews, report, claim: claimTag(claimed), makerRating: makerRating[r.maker_key],
       costCheck: await costCheckedSection(db, listedRef(r)),
       // A Polly Peek needs a public https address to try, so listings without one don't get the button.
       peek: /^https:\/\//i.test(r.endpoint || r.url || '') && (await peekIsOpen(db, config)) }));

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
-import { proofTargets, githubRepo, claimToken, badgeFor, findToken, sendClaimAlerts } from '../src/claims.js';
+import { proofTargets, githubRepo, claimToken, badgeFor, findToken, sendClaimAlerts, cleanEdits, withOwnerEdits } from '../src/claims.js';
 import { badgeSvg, badgeStyle } from '../src/claim-views.js';
 import { fromMcp, prepare } from '../src/directories.js';
 import { agentById } from '../src/agents.js';
@@ -335,4 +335,44 @@ test('owners get one email when their claimed agent goes down, and can switch it
   assert.equal((await s.db.claims.get(ref)).alerts, false);
   assert.match((await ada.req('/claim/alerts', { method: 'POST', form: { ref, on: 'yes' } })).location, /claim=alertson/);
   assert.equal((await s.db.claims.get(ref)).alerts, true);
+});
+
+test('owner edits are plain text and https links only', () => {
+  assert.deepEqual(cleanEdits({ description: '  Weather   for\nships ', website: 'https://ada.example', logo: '' }), { edits: { description: 'Weather for ships', website: 'https://ada.example/' } });
+  assert.deepEqual(cleanEdits({}), { edits: null }, 'all empty goes back to what the directory says');
+  assert.deepEqual(cleanEdits({ website: 'javascript:alert(1)' }), { error: 'website' });
+  assert.deepEqual(cleanEdits({ logo: 'http://ada.example/logo.png' }), { error: 'logo' });
+  assert.deepEqual(cleanEdits({ description: 'x'.repeat(301) }), { error: 'description' });
+  const row = { name: 'Weather', description: 'old', url: 'https://old.example' };
+  assert.equal(withOwnerEdits(row, null), row);
+  assert.deepEqual(withOwnerEdits(row, { description: 'new' }), { ...row, description: 'new', owner_logo: null, owner_edited: true });
+});
+
+test('the owner edits their listing; nobody else can', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const ref = 'mcp:io.github.ada/weather';
+  const ada = await s.member('ada');
+  await ada.req('/claim', { method: 'POST', form: { ref, method: 'github' } });
+  assert.match((await ada.req(`/claim?ref=${encodeURIComponent(ref)}`)).text, /Edit your listing/);
+
+  const bob = await s.member('bob');
+  assert.match((await bob.req('/claim/edit', { method: 'POST', form: { ref, description: 'Hijacked' } })).location, /claim=notyours/);
+  assert.match((await ada.req('/claim/edit', { method: 'POST', form: { ref, website: 'ftp://x' } })).location, /claim=badwebsite/);
+  const saved = await ada.req('/claim/edit', { method: 'POST', form: { ref, description: 'Forecasts for <sailors>', website: 'https://ada.example', logo: 'https://ada.example/logo.png' } });
+  assert.match(saved.location, /claim=edited/);
+
+  const visitor = s.client();
+  let page = await visitor.req('/listed/mcp/io.github.ada/weather');
+  assert.match(page.text, /Forecasts for &lt;sailors&gt;/);
+  assert.match(page.text, /Description and links from its maker/);
+  assert.match(page.text, /href="https:\/\/ada\.example\/"/);
+  assert.match(page.text, /class="agent-logo" src="https:\/\/ada\.example\/logo\.png"/);
+  page = await visitor.req('/listed?q=weather');
+  assert.match(page.text, /Forecasts for &lt;sailors&gt;/);
+
+  // Rob can clear them, and the directory's words come back.
+  await visitor.req('/admin/claims/clear-edits', { method: 'POST', form: { ref }, headers: admin });
+  page = await visitor.req('/listed/mcp/io.github.ada/weather');
+  assert.doesNotMatch(page.text, /Forecasts for/);
 });

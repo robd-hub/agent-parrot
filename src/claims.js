@@ -140,6 +140,37 @@ export const checkResult = (row) => (row?.checked_at
   ? { up: Boolean(row.up), latency: row.latency_ms, tools: row.health?.tools?.length ?? 0, toolsMore: Boolean(row.health?.toolsMore), note: row.health?.note, at: row.checked_at }
   : null);
 
+// Owner edits: the builder who claimed a listed agent can replace its description, website and logo. Plain text and
+// https addresses only, and the page says the words came from the maker. Tested agents keep the confirmed facts in
+// data/agent-facts.json, so they have no edit form. Rob can clear edits at /admin/claims.
+export const EDIT_LIMITS = { description: 300, url: 300 };
+const httpsUrl = (raw) => {
+  const t = String(raw ?? '').trim();
+  if (!t) return '';
+  try {
+    const u = new URL(t);
+    return u.protocol === 'https:' && t.length <= EDIT_LIMITS.url && !/\s/.test(t) ? u.href : null;
+  } catch {
+    return null;
+  }
+};
+// Returns { edits } (null when every field is empty) or { error } naming the field that's wrong.
+export function cleanEdits(body = {}) {
+  const description = String(body.description ?? '').replace(/\s+/g, ' ').trim();
+  if (description.length > EDIT_LIMITS.description) return { error: 'description' };
+  const website = httpsUrl(body.website);
+  if (website === null) return { error: 'website' };
+  const logo = httpsUrl(body.logo);
+  if (logo === null) return { error: 'logo' };
+  const edits = Object.fromEntries(Object.entries({ description, website, logo }).filter(([, v]) => v));
+  return { edits: Object.keys(edits).length ? edits : null };
+}
+// A listing as its page shows it, with the owner's edits on top of what the directory says.
+export function withOwnerEdits(row, edits) {
+  if (!row || !edits) return row;
+  return { ...row, description: edits.description || row.description, url: edits.website || row.url, owner_logo: edits.logo || null, owner_edited: true };
+}
+
 // The tick on agent pages: claimed, or an invitation to claim.
 export async function claimInfo(db, ref) {
   return { ref, claim: (await db.claims.get(ref)) ?? null };
@@ -305,6 +336,19 @@ export function claimRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = d
     res.send(messagePage({ title: 'Alerts stopped', text: "We won't email you about this agent going down. You can switch alerts back on from its claim page." }));
   });
 
+  // The owner edits what their listing says.
+  app.post('/claim/edit', member, async (req, res) => {
+    const agent = await claimable(db, req.body.ref);
+    if (!agent) return res.status(404).send(pageNotFound());
+    const claim = await db.claims.get(agent.ref);
+    if (claim?.member_id !== req.member.id) return back(res, agent.ref, 'notyours');
+    if (agent.tested) return back(res, agent.ref, 'tested');
+    const { edits, error } = cleanEdits(req.body);
+    if (error) return back(res, agent.ref, `bad${error}`);
+    await db.claims.saveEdits(agent.ref, req.member.id, edits);
+    back(res, agent.ref, 'edited');
+  });
+
   app.post('/claim/release', member, async (req, res) => {
     const agent = await claimable(db, req.body.ref);
     if (!agent) return res.status(404).send(pageNotFound());
@@ -327,6 +371,10 @@ export function claimRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = d
   app.get('/admin/claims', adminOnly, async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
     res.send(adminClaimsPage({ claims: await db.claims.forAdmin() }));
+  });
+  app.post('/admin/claims/clear-edits', adminOnly, async (req, res) => {
+    await db.claims.clearEdits(String(req.body.ref ?? ''));
+    res.redirect(303, '/admin/claims');
   });
   app.post('/admin/claims/remove', adminOnly, async (req, res) => {
     await db.claims.remove(String(req.body.ref ?? ''));

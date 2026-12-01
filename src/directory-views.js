@@ -249,7 +249,7 @@ export function adminDirectoriesPage({ counts, state, hasGraphKey, hasGithubToke
 }
 
 // One listed agent's page, with everything its directory says about it.
-export function listedAgentPage({ r, rep, more = [], reviews = null, report = null, claim = '', makerRating = null }) {
+export function listedAgentPage({ r, rep, more = [], reviews = null, report = null, claim = '', makerRating = null, costCheck = '' }) {
   const d = r.details ?? {};
   const isMcp = r.source === 'mcp';
   const kind = MAKER_KINDS[String(r.maker_key).split(':')[0]];
@@ -302,6 +302,7 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
         ...opennessRows(licenceInfo({ row: r }), privacyInfo({ row: r })),
       ])}
     </section>
+    ${costCheck}
     ${securityBlock(r, { report })}
     ${toolsBlock(r)}
     ${reviews ? reviewsBlock(reviews) : ''}
@@ -310,8 +311,9 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
     <section class="card cta-card section">
       <img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>Did you build ${esc(r.name)}?</h2>
-        <p>Get it Polly Tested and it moves into the directory with a real grade, and your maker reputation goes up with it.</p>
-        <a class="btn" href="/request?ref=${encodeURIComponent(listedRef(r))}">Request a Polly Test</a></div>
+        <p>Get it Polly Tested and it moves into the directory with a real grade, and your maker reputation goes up with it. Paying for an expensive model? A Cost Check shows what a cheap one would save.</p>
+        <div class="cta-actions"><a class="btn" href="/request?ref=${encodeURIComponent(listedRef(r))}">Request a Polly Test</a>
+        <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(listedRef(r))}">Cost Check ($19)</a></div></div>
     </section>`, { description: `${r.name}${r.maker_name ? ` by ${r.maker_name}` : ''}: ${r.description || 'an AI agent'} Listed on ${SOURCES[r.source]?.name ?? r.source}, not Polly Tested yet.` });
 }
 

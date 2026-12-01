@@ -5,7 +5,7 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 ## Live now
 
-- Repo `robd-hub/agent-parrot`, default branch `main`. `npm test`: 112 tests, all pass. GitHub Actions
+- Repo `robd-hub/agent-parrot`, default branch `main`. `npm test`: 118 tests, all pass. GitHub Actions
   (`.github/workflows/test.yml`) runs them on every PR and push to `main`. The old lite-checks failure was the database
   stamping Polly Peeks with the real time while the test moved a fake clock; checks now use the app's clock.
 - Vercel project `agent-parrot` (team designimp-projects, **Pro plan** since 30 Nov 2026), linked to the repo,
@@ -15,7 +15,7 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 - Neon Postgres connected through Vercel. Set in Vercel by Rob: `SESSION_SECRET`, `DATABASE_URL`, `BASE_URL`,
   `ADMIN_PASSWORD`, `CRON_SECRET`, `GRAPH_API_KEY`, `GITHUB_TOKEN`, `ANTHROPIC_API_KEY`, `LITE_SECRET`, `X402_PAY_TO`, and Google,
   GitHub and LinkedIn sign-in keys. Not set yet: email (`BREVO_API_KEY` or `RESEND_API_KEY`, `EMAIL_FROM`,
-  `ADMIN_EMAIL`), `API_DEVELOPER_LINK`, `API_BUSINESS_LINK`. Every name is in `.env.example`.
+  `ADMIN_EMAIL`), `API_DEVELOPER_LINK`, `API_BUSINESS_LINK`, `COST_CHECK_LINK`, `COST_CHECK_BUNDLE_LINK`. Every name is in `.env.example`.
 - Crons (`vercel.json`, times UTC): `/api/cron/health` 01:00 and 13:00, `/api/cron/directories` 05:00,
   `/api/cron/webhooks` 05:30, `/api/cron/hallucination` 06:00, `/api/cron/digest` Mondays 07:00. On Vercel they need
   `CRON_SECRET` (Vercel sends it as a Bearer token); without it they refuse to run (503), so nobody outside can start them.
@@ -63,6 +63,12 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 | #41 | agentparrot.app as the main domain in docs and settings |
 
 ## Open
+
+- Cost Check, Phase 1 (1 Dec 2026): `/cost-check`, order form, private order pages, `/admin/cost-checks`, the
+  "Cost Checked" card (builder's OK only) and a Cost Check button on every agent page. Run by hand with the Cheap First
+  pilot: **runbook in `docs/cost-check.md`** (always `--dry-run` first, quote higher over $10, hard cap $15).
+  Rob creates the $19 and $25 Stripe links and sets `COST_CHECK_LINK` / `COST_CHECK_BUNDLE_LINK` in Vercel.
+  Phase 2 (automatic runs) only after 3 paid orders.
 
 - PR #38: fill in missing maker, links and version on older listings. Waiting on Rob.
 

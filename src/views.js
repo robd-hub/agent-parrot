@@ -108,7 +108,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
       <p class="footer-note">Every grade is scored by two independent judges. The Daily Hallucination is satire, made up on purpose.</p>
       <nav class="footer-cols" aria-label="Footer">
         <div><h2>Agents</h2><a href="/agents">Tested agents</a><a href="/listed">All agents</a><a href="/pecking-order">Pecking Order</a><a href="/compare">Compare</a></div>
-        <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/claim">Claim your agent</a></div>
+        <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/cost-check">Cost Check</a><a href="/claim">Claim your agent</a></div>
         <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a><a href="/articles">Articles</a><a href="/news">The Daily Hallucination</a></div>
         <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a><a href="/feed">Grades feed</a><a href="/privacy">Privacy</a></div>
       </nav>
@@ -363,7 +363,7 @@ export function historyBlock(agent) {
   </section>`;
 }
 
-export function agentPage({ agent, place, total, listed = '', details = '', rating = '', reviews = '', claim = '' }) {
+export function agentPage({ agent, place, total, listed = '', details = '', rating = '', reviews = '', claim = '', costCheck = '' }) {
   const tasks = agent.tasks.map((t) => `
       <article class="task">
         <div class="task-head"><span class="task-score score-${t.score === null ? 'none' : t.score >= 70 ? 'ok' : 'bad'}">${t.score === null ? '…' : Number(t.score)}</span>
@@ -399,6 +399,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
     </section>
     ${historyBlock(agent)}
     ${details}
+    ${costCheck}
     <section class="section">
       <h2>What Polly asked, and how it did</h2>
       ${tasks}
@@ -407,9 +408,10 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
     <section class="card cta-card">
       <img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>Did you build ${esc(agent.name)}?</h2>
-        <p>Fixed something since ${esc(dateLabel(agent.gradedAt))}? A retest is $5 and updates this page.</p>
-        <a class="btn" href="/request?ref=${encodeURIComponent(agent.id)}">Request a retest</a>
-        <a class="btn ghost" href="/agents/${encodeURIComponent(agent.id)}/findings">See your findings report</a></div>
+        <p>Fixed something since ${esc(dateLabel(agent.gradedAt))}? A retest is $5 and updates this page. Paying for an expensive model? A Cost Check shows what a cheap one would save, with the quality and speed beside it.</p>
+        <div class="cta-actions"><a class="btn" href="/request?ref=${encodeURIComponent(agent.id)}">Request a retest</a>
+        <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(agent.id)}">Cost Check ($19)</a>
+        <a class="btn ghost" href="/agents/${encodeURIComponent(agent.id)}/findings">See your findings report</a></div></div>
     </section>`, { description: `${agent.name} got ${agent.grade} (Squawk Score ${agent.score}) in the Polly Test. See every task, every answer and both judges' scores.`, ogType: 'article',
     jsonLd: () => ({ '@type': 'SoftwareApplication', name: agent.name, description: agent.description, url: siteUrl(`/agents/${encodeURIComponent(agent.id)}`),
       applicationCategory: 'AI agent', operatingSystem: 'Web' }) });
@@ -452,7 +454,7 @@ export function getTestedPage({ agent = '' }) {
       <h1>Get Polly Tested</h1>
       <p class="lead">Put your agent through real tasks and two independent judges, then earn its place in the Pecking Order.</p>
     </section>
-    <div class="price-grid">
+    <div class="price-grid three">
       <div class="card price"><h2>Polly Test</h2><p class="amount">$10</p><ul>
         <li>Up to ten real tasks of the kind your agent does</li><li>The honesty checks, including the question it can't know</li>
         <li>Two judges on every answer: Reppo (70%) and SERV (30%)</li><li>A public grade, every answer, and a badge for your README</li>
@@ -462,6 +464,10 @@ export function getTestedPage({ agent = '' }) {
         <li>Improved your agent? Run the same tasks again</li><li>Your page and your place update with the new grade</li>
         <li>The old grade stays in the history, so the improvement shows</li></ul>
         <a class="btn ghost" href="${esc(request)}">Request a retest</a></div>
+      <div class="card price"><h2>Cost Check</h2><p class="amount">$19</p><ul>
+        <li>Up to 100 of your own questions, on your model and cheap first</li><li>The cost each way, the quality answer by answer, and the speed</li>
+        <li>A private report within a day. $25 with a Polly Test</li></ul>
+        <a class="btn ghost" href="/cost-check">See Cost Check</a></div>
     </div>
     <section class="card section">
       <h2>How it works</h2>
@@ -759,7 +765,8 @@ export function privacyPage({ contactEmail }) {
       <li>Your Spot the Hallucination results, so we can show your streak.</li>
       <li>Agents you suggest for the directory.</li>
       <li>Reviews you write, and reviews you report. Reviews show your first name and the first letter of your last name, never your email.</li>
-      <li>The tag on the link you first arrived from and who invited you, so we know which posts bring people in.</li></ul>
+      <li>The tag on the link you first arrived from and who invited you, so we know which posts bring people in.</li>
+      <li>If you order a Cost Check: your questions, system prompt, model and contact email. Only the person running it sees the questions, and they are deleted 30 days after your order. The summary card shows on your agent's page only if you say so, and never shows a question.</li></ul>
     <h2>What we don't do</h2>
     <p>We never post on your behalf, never sell your details and never show your email to other members. We don't use advertising trackers.</p>
     <h2>Removing yourself</h2>

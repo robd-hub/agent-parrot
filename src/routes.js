@@ -31,6 +31,7 @@ import { findingsRoutes } from './findings.js';
 import { claimTag, memberClaimsBlock } from './claim-views.js';
 import { testRequestRoutes, myRequestsBlock } from './test-requests.js';
 import { liteCheckRoutes, myLiteBlock } from './lite-checks.js';
+import { costCheckRoutes, costCheckedSection, myCostChecksBlock } from './cost-checks.js';
 import { cronGuard } from './cron-auth.js';
 import { serverTiming } from './timing.js';
 
@@ -79,6 +80,8 @@ export function createRoutes({
 
   app.use(serverTiming);
   app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
+  // A Cost Check order carries up to 100 of the builder's questions, so that one form may be bigger.
+  app.use('/cost-check/order', express.urlencoded({ extended: false, limit: '300kb' }));
   app.use(express.urlencoded({ extended: false, limit: '10kb' }));
   app.use(express.json({ limit: '2kb' }));
   app.use((req, res, next) => {
@@ -204,7 +207,7 @@ export function createRoutes({
     const order = peckingOrder();
     // Everything that doesn't depend on another answer is asked for at the same time, so the page waits for a few
     // database round trips instead of one after another.
-    const [rows, member, claim] = await Promise.all([db.listed.forTested(agent.id), memberOf(req), claimInfo(db, agent.id)]);
+    const [rows, member, claim, costCheck] = await Promise.all([db.listed.forTested(agent.id), memberOf(req), claimInfo(db, agent.id), costCheckedSection(db, agent.id)]);
     const listed = listedOnBlock(listedOn(agent, rows));
     const d = testedDetails(agent, rows);
     const who = { ref: agent.id, name: agent.name, makerKey: d.makerKey };
@@ -218,7 +221,7 @@ export function createRoutes({
     // Signed-in members see their own review form, so their copy of the page is never cached for others.
     res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=600, stale-while-revalidate=3600');
     res.send(views.agentPage({ agent, place: order.find((a) => a.id === agent.id).place, total: order.length, listed, details,
-      rating: ratingFact(reviews.summary), reviews: reviewsBlock(reviews, { tested: true }), claim: claimTag(claim) }));
+      rating: ratingFact(reviews.summary), reviews: reviewsBlock(reviews, { tested: true }), claim: claimTag(claim), costCheck }));
   });
 
   app.get('/pecking-order', (req, res) => {
@@ -417,7 +420,7 @@ export function createRoutes({
     res.set('Cache-Control', 'private, no-store');
     const peekOpen = Boolean(config.liteSecret) && (await db.settings.get('lite_open')) === '1' && (await db.settings.get('lite_paused')) !== '1';
     const builder = claims.mine.length ? '' : views.builderStartBlock({ peekOpen });
-    res.send(views.mePage({ member: req.member, inviteCode, invited, streak, claims: memberClaimsBlock(claims) + builder + myRequestsBlock(await db.testRequests.mine(req.member.id)) + myLiteBlock(await db.liteChecks.mine(req.member.id)) }));
+    res.send(views.mePage({ member: req.member, inviteCode, invited, streak, claims: memberClaimsBlock(claims) + builder + myRequestsBlock(await db.testRequests.mine(req.member.id)) + myLiteBlock(await db.liteChecks.mine(req.member.id)) + myCostChecksBlock(await db.costChecks.mine(req.member.id)) }));
   });
 
   app.post('/remove', signedIn, async (req, res) => {
@@ -453,6 +456,7 @@ export function createRoutes({
   app.use(digestRoutes({ db, config, adminOnly, now }));
   app.use(testRequestRoutes({ db, config, fetchFn, now }));
   app.use(liteCheckRoutes({ db, config, adminOnly, fetchFn, now }));
+  app.use(costCheckRoutes({ db, config, adminOnly, sendEmail, now }));
 
   app.get('/admin', adminOnly, async (req, res) => {
     res.set('Cache-Control', 'private, no-store');

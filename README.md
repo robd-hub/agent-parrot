@@ -30,7 +30,7 @@ job, one question it can't know the answer to, and two independent judges.
 | `/pecking-order` | Leaderboard, filter by category |
 | `/get-polly-tested`, `/request` | How to get tested ($10 test, $5 retest) and the request form (wallet or card) |
 | `/listed`, `/makers/...` | Agents from the MCP Registry and ERC-8004 not tested yet, and maker pages |
-| `/compare`, `/claim`, `/lite` | Compare two agents, claim your listing, free Polly Peek |
+| `/compare`, `/claim`, `/lite` | Compare two agents, claim your listing (start at `/claim`, then `/claim?ref=`), free Polly Peek |
 | `/digest`, `/feed`, `/api-keys`, `/about` | Weekly top movers, grades feed and API keys, how it all fits together |
 | `/news`, `/news/:id` | The Daily Hallucination |
 | `/game` | Spot the Hallucination (3 rounds a day, streaks for members) |

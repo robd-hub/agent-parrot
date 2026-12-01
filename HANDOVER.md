@@ -86,9 +86,10 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 - The Daily Hallucination run is paused on purpose (Rob, 22 Nov 2026). The Claude key is set; resume it at
   `/admin/news` before launch.
-- Claim your listing, not built yet: wallet signatures for ERC-8004, editing description/logo, "your agent is down"
+- Claim your listing extras, not built yet: wallet signatures for ERC-8004, editing description/logo, "your agent is down"
   emails, claims lapsing after 30 days, moving a claim when a listing gets matched to a tested agent.
   Never email addresses taken from GitHub or open automated GitHub issues.
+  The public page at `/claim` (no listing chosen, or a ref Polly doesn't know) is live, so outreach links to it work for logged-out makers. A chosen listing still uses `/claim?ref=<ref>`.
 - Claim-your-listing growth plan parked until 21 Dec 2026.
 - Polly Peek buttons on `/listed` and agent pages: not built (needs Rob's OK).
 - Review weight in maker reputation (a +5 rule for 5+ members) was only suggested; Rob's choice.

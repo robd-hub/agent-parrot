@@ -120,7 +120,10 @@ test('builders claim with GitHub or a code, get a tick, a badge and a basic chec
   page = await visitor.req(`/claim?ref=${encodeURIComponent(ref)}`);
   assert.match(page.text, /Sign in to claim/);
   assert.equal((await visitor.req(`/badge.svg?ref=${encodeURIComponent(ref)}`)).status, 404, 'no badge before a claim');
-  assert.equal((await visitor.req('/claim?ref=mcp:nope')).status, 404);
+  const missing = await visitor.req('/claim?ref=mcp:nope');
+  assert.equal(missing.status, 200, 'an unknown ref shows the landing page');
+  assert.match(missing.text, /That link doesn&#39;t match a listing|That link doesn't match a listing/);
+  assert.doesNotMatch(missing.text, /This page flew off/);
   page = await visitor.req('/claim');
   assert.equal(page.status, 200, 'the bare /claim address has its own page');
   assert.match(page.text, /Claim your agent/);
@@ -212,6 +215,64 @@ test('a Polly Tested agent is claimed on its own page and its badge shows the gr
   // Someone else's GitHub account can't claim it.
   const ada = await s.member('ada');
   assert.match((await ada.req('/claim', { method: 'POST', form: { ref: 'coder', method: 'github' } })).location, /claim=github|claim=taken/);
+});
+
+test('GET /claim with no listing is a public landing page, and search leads into the claim flow', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const visitor = s.client();
+  const page = await visitor.req('/claim');
+  assert.equal(page.status, 200);
+  assert.match(page.cache, /public/);
+  assert.match(page.text, /<title>Claim your listing · Agent Parrot<\/title>/);
+  assert.match(page.text, /<meta name="description" content="Claim your agent on Agent Parrot\./);
+  assert.match(page.text, /<link rel="canonical" href="http:\/\/localhost\/claim">/);
+  assert.match(page.text, /<meta property="og:title" content="Claim your listing">/);
+  assert.match(page.text, /<meta property="og:description" content="Claim your agent on Agent Parrot\./);
+  assert.match(page.text, /<meta property="og:url" content="http:\/\/localhost\/claim">/);
+  assert.match(page.text, /<h1>Claim your agent<\/h1>/);
+  assert.match(page.text, /Claimed by its maker/);
+  assert.match(page.text, /Editing the description and logo/);
+  assert.match(page.text, /A badge/);
+  assert.match(page.text, /href="\/peek"/);
+  assert.match(page.text, /Polly Peek/);
+  assert.match(page.text, /Get Polly Tested/);
+  assert.match(page.text, /href="\/signin">Sign in to claim</);
+  assert.match(page.text, /<form method="get" action="\/claim" class="listed-search"/);
+  assert.doesNotMatch(page.text, /Prove it&#39;s yours|Prove it's yours/, 'the per-listing proof form stays on ?ref=');
+
+  const weather = await visitor.req('/claim?q=weather');
+  assert.equal(weather.status, 200);
+  assert.match(weather.text, /href="\/claim\?ref=mcp%3Aio\.github\.ada%2Fweather"/);
+  assert.match(weather.text, /Claim it/);
+  assert.match(weather.text, /<link rel="canonical" href="http:\/\/localhost\/claim">/, 'a search keeps the landing page as the canonical address');
+
+  const coder = await visitor.req('/claim?q=Coder');
+  assert.match(coder.text, /href="\/claim\?ref=coder"/);
+  assert.match(coder.text, /Polly Tested/);
+
+  const nasty = await visitor.req('/claim?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E');
+  assert.equal(nasty.status, 200);
+  assert.doesNotMatch(nasty.text, /<script>alert\(1\)<\/script>/);
+  assert.match(nasty.text, /No agents match/);
+
+  const known = await visitor.req('/claim?ref=mcp:io.github.ada/weather');
+  assert.match(known.text, /Sign in to claim/);
+  assert.doesNotMatch(known.text, /Find your listing/, 'a real ref still opens that agent');
+  assert.match(known.cache, /no-store/);
+
+  const ada = await s.member('ada');
+  const mine = await ada.req('/claim');
+  assert.match(mine.text, /We found an agent that looks like yours/);
+  assert.match(mine.text, /href="\/claim\?ref=mcp%3Aio\.github\.ada%2Fweather"/);
+  assert.doesNotMatch(mine.text, /Sign in to claim/);
+  assert.match(mine.cache, /private, no-store/);
+
+  const robots = await visitor.req('/robots.txt');
+  assert.match(robots.text, /^Disallow: \/claim\?$/m);
+  assert.doesNotMatch(robots.text, /^Disallow: \/claim$/m);
+  const map = await visitor.req('/sitemap.xml');
+  assert.match(map.text, /<loc>http:\/\/localhost\/claim<\/loc>/);
 });
 
 test('only the member who claimed a tested agent (and admin) can open its findings report', async (t) => {

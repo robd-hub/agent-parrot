@@ -208,6 +208,11 @@ legend { font-weight: 700; padding: 0 6px; }
 .step p { color: var(--muted); font-size: .92rem; margin: 0; }
 @media (max-width: 860px) { .steps { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 480px) { .steps { grid-template-columns: 1fr; } }
+/* Five gains on the /claim landing page. */
+.steps.claim-gains { grid-template-columns: repeat(3, 1fr); margin-bottom: 8px; }
+@media (max-width: 860px) { .steps.claim-gains { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .steps.claim-gains { grid-template-columns: 1fr; } }
+.claim-hits .btn { flex: none; }
 
 .article-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .article-card { display: block; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); text-decoration: none; box-shadow: var(--shadow); }

@@ -1,5 +1,5 @@
 // HTML for claiming a listing (see src/claims.js), the "Claimed by its maker" tick and the badge image.
-import { esc, layout, dateLabel, siteUrl } from './views.js';
+import { esc, layout, dateLabel, siteUrl, gradeBadge } from './views.js';
 import { displayName } from './review-views.js';
 
 export const CLAIM_NOTICES = {
@@ -113,6 +113,76 @@ function proveBlock({ agent, member, joined, byGithub, token }) {
   </section>`;
 }
 
+const CLAIM_DESCRIPTION = 'Claim your agent on Agent Parrot. Prove you built it and get your name on the listing, a badge for your README, a free Polly Peek and a path to a Polly Test.';
+
+function claimHit(r) {
+  const href = `/claim?ref=${encodeURIComponent(r.ref)}`;
+  const desc = r.description ? `<span class="agent-desc">${esc(String(r.description).slice(0, 160))}</span>` : '';
+  return `<div class="agent-card">
+      ${r.grade ? gradeBadge(r.grade) : '<span class="grade grade-none" title="Not Polly Tested yet">?</span>'}
+      <span class="agent-main"><strong><a href="${esc(r.path)}">${esc(r.name)}</a></strong><span class="muted small">${esc(r.note)}</span>${desc}</span>
+      <a class="btn small" href="${esc(href)}">Claim it</a>
+    </div>`;
+}
+
+// /claim with no listing chosen: the page makers are sent to. A real ?ref= still uses claimPage.
+export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreListed = false, missingRef = false, member = null, claims = { mine: [], found: [] } } = {}) {
+  const joined = Boolean(member?.consent_at);
+  const found = memberClaimsBlock(claims);
+  const results = query
+    ? (hits.length
+      ? `<p class="muted small">${hits.length.toLocaleString('en-GB')} ${hits.length === 1 ? 'match' : 'matches'} for "${esc(query)}". Pick yours to claim it.</p>
+         <div class="agent-list claim-hits">${hits.map(claimHit).join('')}</div>
+         <p class="muted small">${moreListed ? `<a href="/listed?q=${esc(encodeURIComponent(query))}">See all ${Number(listedTotal).toLocaleString('en-GB')} untested matches</a>` : `Not there? <a href="/listed?q=${esc(encodeURIComponent(query))}">See every match in All agents</a>`}.</p>`
+      : `<p class="muted">No agents match "${esc(query)}". We copy the Official MCP Registry and ERC-8004 every day, so a new listing can take a day to show up. You can also <a href="/request">request a Polly Test</a>.</p>`)
+    : '<p class="muted small">Search by name or what it does. Polly keeps the Official MCP Registry, the ERC-8004 registry, and every agent she has already tested.</p>';
+  const signIn = !member
+    ? `<p>Sign in with GitHub and Polly looks for listings under your name. <a href="/signin">Sign in</a> or <a href="/signup">sign up free</a>.</p>`
+    : joined ? '' : '<p><a class="btn" href="/join">Finish joining</a> to claim a listing. It\'s free.</p>';
+  return layout('Claim your listing', `
+    <section class="page-head">
+      <p class="eyebrow">For builders · Claim your listing</p>
+      <h1>Claim your agent</h1>
+      <p class="lead">Polly has tens of thousands of agents on the list, and most of them have no maker's name on them yet. Claim yours. It's free, and you don't need a grade to start.</p>
+    </section>
+    <div class="steps claim-gains">
+      <div class="step"><h3>The listing is yours</h3><p>Prove you built it and the page shows "Claimed by its maker". One owner per agent, so visitors know who built it.</p></div>
+      <div class="step"><h3>Your details</h3><p>Your name goes on the listing. Editing the description and logo from here is coming; until then the page shows what the registry published, under your name.</p></div>
+      <div class="step"><h3>A badge</h3><p>A badge for your README or website. It says the listing is claimed, and once you're Polly Tested it shows your grade. If the agent goes down, the badge says so.</p></div>
+      <div class="step"><h3>A free Polly Peek</h3><p>A quick look in about a minute: Strong, Mixed or Weak, private to you. There's also a free basic check (does it answer, and how fast). Neither one is a grade. <a href="/peek">Run a Polly Peek</a>.</p></div>
+      <div class="step"><h3>Get Polly Tested</h3><p>Only a Polly Test says the agent is good: real tasks, an honesty check and two judges. $10, then your badge shows the grade and you take a place in the <a href="/pecking-order">Pecking Order</a>.</p></div>
+    </div>
+    <section class="card section">
+      <h2>How to claim it</h2>
+      <ol class="plain-list">
+        <li>Find your agent below, or open its page and press <b>Is this yours? Claim it</b>.</li>
+        ${member && joined
+          ? `<li>You're signed in${member.github_login ? ` as <b>${esc(member.github_login)}</b>` : ''}. If the MCP Registry lists the agent under that GitHub name, that's the proof.</li>`
+          : '<li>Sign in. It\'s free. If the MCP Registry lists the agent under your GitHub name, signing in with that account is the proof.</li>'}
+        <li>Otherwise Polly gives you a code. Put it in a public file on the website or code repo the listing already names, and she checks it. You can take the file down once the claim is through.</li>
+      </ol>
+      <p class="muted small">Claiming never changes a grade. Only a Polly Test does that. Wallet signatures for on-chain agents are coming later.</p>
+    </section>
+    ${found}
+    <section class="card section" id="find">
+      <h2>Find your listing</h2>
+      ${missingRef ? '<p class="error">That link doesn\'t match a listing Polly knows. Search for your agent below.</p>' : ''}
+      ${signIn}
+      <form method="get" action="/claim" class="listed-search" role="search">
+        <label class="sr-only" for="claim-q">Search agents</label>
+        <input id="claim-q" name="q" value="${esc(query)}" maxlength="80" placeholder="Search by name or what it does">
+        <button type="submit">Search</button>
+      </form>
+      ${results}
+      <p class="small"><a href="/listed">Browse every untested listing</a></p>
+    </section>
+    ${member ? '' : `<section class="card cta-card section"><img src="/parrot.svg" width="56" height="56" alt="">
+      <div><h2>Polly wants a name on it</h2>
+        <p>Sign in, find your agent and claim it. Then the badge is yours, and a Polly Test can put you in the Pecking Order.</p>
+        <p class="cta-actions"><a class="btn" href="/signin">Sign in to claim</a> <a class="btn ghost" href="/signup">Sign up free</a></p></div></section>`}
+    `, { description: CLAIM_DESCRIPTION });
+}
+
 export function claimPage({ agent, claim, member, joined, mine, byGithub, token, check, canCheck, notice, contactEmail }) {
   const other = claim && !mine;
   return layout(`Claim ${agent.name}`, `
@@ -130,41 +200,6 @@ export function claimPage({ agent, claim, member, joined, mine, byGithub, token,
       ${checkBlock({ check, canCheck, mine: false, ref: agent.ref })}`
     : proveBlock({ agent, member, joined, byGithub, token })}
     `, { description: `Claim ${agent.name} on Agent Parrot: prove you built it and get a badge.` });
-}
-
-// The bare /claim page: what claiming gives you, how to prove it, and a search to find your agent.
-export function claimStartPage({ member = null, query = '', results = [], yours = null }) {
-  const claimLink = (ref) => `/claim?ref=${encodeURIComponent(ref)}`;
-  return layout('Claim your agent', `
-    <section class="page-head">
-      <p class="eyebrow">For builders · Claim your listing</p>
-      <h1>Claim your agent</h1>
-      <p class="lead">Built an agent that's listed here? Prove it's yours and you get a "Claimed by its maker" tick, a free basic check and a badge for your README or website. It's free, and it never changes a grade.</p>
-    </section>
-    ${yours ? memberClaimsBlock(yours) : ''}
-    <section class="card section">
-      <h2>Find your agent</h2>
-      <form method="get" action="/claim" class="listed-search" role="search">
-        <label for="claim-q" class="sr-only">Agent name</label>
-        <input id="claim-q" name="q" value="${esc(query)}" maxlength="80" placeholder="Search by name or what it does">
-        <button type="submit">Search</button>
-      </form>
-      ${query ? (results.length
-        ? `<ul class="plain-list">${results.map((r) => `<li><a href="${esc(r.path)}">${esc(r.name)}</a>${r.description ? ` <span class="muted small">${esc(String(r.description).slice(0, 120))}</span>` : ''} <a class="btn small" href="${esc(claimLink(r.ref))}">Claim it</a></li>`).join('')}</ul>
-           <p class="muted small">Not there? <a href="/listed?q=${esc(encodeURIComponent(query))}">See every match in All agents</a>.</p>`
-        : `<p>No agents match "${esc(query)}". We copy the MCP Registry and ERC-8004 every day, so a new listing can take a day to show up. You can also <a href="/request">request a Polly Test</a>.</p>`) : ''}
-    </section>
-    <section class="card section">
-      <h2>How it works</h2>
-      <ol>
-        <li>Find your agent above, or open its page and press <b>Is this yours? Claim it</b>.</li>
-        <li>Prove it's yours. Sign in with the GitHub account the listing names, or put a code we give you in a file on your website or in your code repo.</li>
-        <li>Get your tick, your badge and a free basic check that shows whether your agent answers, what tools it offers and how fast it is.</li>
-      </ol>
-      ${member ? '' : '<p><a class="btn" href="/signin">Sign in to claim</a></p>'}
-      <p class="muted small">A grade only comes from a paid <a href="/get-polly-tested">Polly Test</a>. Claiming shows who built an agent, not how good it is.</p>
-    </section>
-    `, { description: 'Claim your agent on Agent Parrot: prove you built it and get a "Claimed by its maker" tick, a free basic check and a badge.' });
 }
 
 // The "found yours" box on a member's own page: their claims, and listings that look like theirs.

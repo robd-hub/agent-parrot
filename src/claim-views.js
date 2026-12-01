@@ -132,6 +132,41 @@ export function claimPage({ agent, claim, member, joined, mine, byGithub, token,
     `, { description: `Claim ${agent.name} on Agent Parrot: prove you built it and get a badge.` });
 }
 
+// The bare /claim page: what claiming gives you, how to prove it, and a search to find your agent.
+export function claimStartPage({ member = null, query = '', results = [], yours = null }) {
+  const claimLink = (ref) => `/claim?ref=${encodeURIComponent(ref)}`;
+  return layout('Claim your agent', `
+    <section class="page-head">
+      <p class="eyebrow">For builders · Claim your listing</p>
+      <h1>Claim your agent</h1>
+      <p class="lead">Built an agent that's listed here? Prove it's yours and you get a "Claimed by its maker" tick, a free basic check and a badge for your README or website. It's free, and it never changes a grade.</p>
+    </section>
+    ${yours ? memberClaimsBlock(yours) : ''}
+    <section class="card section">
+      <h2>Find your agent</h2>
+      <form method="get" action="/claim" class="listed-search" role="search">
+        <label for="claim-q" class="sr-only">Agent name</label>
+        <input id="claim-q" name="q" value="${esc(query)}" maxlength="80" placeholder="Search by name or what it does">
+        <button type="submit">Search</button>
+      </form>
+      ${query ? (results.length
+        ? `<ul class="plain-list">${results.map((r) => `<li><a href="${esc(r.path)}">${esc(r.name)}</a>${r.description ? ` <span class="muted small">${esc(String(r.description).slice(0, 120))}</span>` : ''} <a class="btn small" href="${esc(claimLink(r.ref))}">Claim it</a></li>`).join('')}</ul>
+           <p class="muted small">Not there? <a href="/listed?q=${esc(encodeURIComponent(query))}">See every match in All agents</a>.</p>`
+        : `<p>No agents match "${esc(query)}". We copy the MCP Registry and ERC-8004 every day, so a new listing can take a day to show up. You can also <a href="/request">request a Polly Test</a>.</p>`) : ''}
+    </section>
+    <section class="card section">
+      <h2>How it works</h2>
+      <ol>
+        <li>Find your agent above, or open its page and press <b>Is this yours? Claim it</b>.</li>
+        <li>Prove it's yours. Sign in with the GitHub account the listing names, or put a code we give you in a file on your website or in your code repo.</li>
+        <li>Get your tick, your badge and a free basic check that shows whether your agent answers, what tools it offers and how fast it is.</li>
+      </ol>
+      ${member ? '' : '<p><a class="btn" href="/signin">Sign in to claim</a></p>'}
+      <p class="muted small">A grade only comes from a paid <a href="/get-polly-tested">Polly Test</a>. Claiming shows who built an agent, not how good it is.</p>
+    </section>
+    `, { description: 'Claim your agent on Agent Parrot: prove you built it and get a "Claimed by its maker" tick, a free basic check and a badge.' });
+}
+
 // The "found yours" box on a member's own page: their claims, and listings that look like theirs.
 export function memberClaimsBlock({ mine, found }) {
   if (!mine.length && !found.length) return '';

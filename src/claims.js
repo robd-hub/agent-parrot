@@ -19,7 +19,7 @@ import { listedPath, listedRef, mainRow } from './directory-views.js';
 import { parseRef } from './compare.js';
 import { publicUrl, checkAgent } from './health.js';
 import { pageNotFound } from './views.js';
-import { claimPage, adminClaimsPage, badgeSvg, badgeStyle, CLAIM_NOTICES } from './claim-views.js';
+import { claimPage, claimStartPage, adminClaimsPage, badgeSvg, badgeStyle, CLAIM_NOTICES } from './claim-views.js';
 
 export const CHECK_EVERY_MINUTES = 10; // an owner can run the free check this often
 const FETCH_MS = 8000;
@@ -154,6 +154,21 @@ export function claimRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = d
   };
 
   app.get('/claim', async (req, res) => {
+    // The bare address (README, footer): how claiming works, a search to find your agent, and any that look like yours.
+    if (!String(req.query.ref ?? '').trim()) {
+      const m = await memberOf(req);
+      const query = String(req.query.q ?? '').trim().slice(0, 80);
+      const [results, yours] = await Promise.all([
+        query ? db.listed.search({ query, limit: 10, offset: 0 }).then((r) => r.rows) : [],
+        m ? claimsForMember(db, m) : null,
+      ]);
+      res.set('Cache-Control', 'private, no-store');
+      return res.send(claimStartPage({
+        member: m, query,
+        results: results.map((r) => ({ name: r.name, description: r.description, ref: r.tested_id || listedRef(r), path: r.tested_id ? `/agents/${encodeURIComponent(r.tested_id)}` : listedPath(r) })),
+        yours,
+      }));
+    }
     const agent = await claimable(db, req.query.ref);
     if (!agent) return res.status(404).send(pageNotFound());
     const m = await memberOf(req);

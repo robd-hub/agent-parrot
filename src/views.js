@@ -74,6 +74,9 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
   <script>${FRESH_FOR_MEMBERS}${THEME_BOOT}</script>
   <link rel="stylesheet" href="/style.css">
   <script src="/theme.js" defer></script>
+  <!-- Vercel Web Analytics: counts real visitors (not bots); served by Vercel, so it does nothing on local runs. -->
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script src="/_vercel/insights/script.js" defer></script>
 </head>
 <body>
   <header class="topbar">

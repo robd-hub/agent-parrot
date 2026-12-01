@@ -129,6 +129,21 @@ test('every agent page and article link points at a real agent', async (t) => {
   }
 });
 
+test('the job chains article is listed and links to pages that exist', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const slug = 'a-chain-of-agents-is-only-as-good-as-its-weakest-link';
+  assert.ok((await s.req('/articles')).text.includes(`href="/articles/${slug}"`), 'listed on /articles');
+  const page = await s.req(`/articles/${slug}`);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /held back by step 4/);
+  assert.match(page.text, /agents and scores are made up/);
+  for (const href of ['/hire', '/methodology', '/get-polly-tested', '/peek', '/request']) {
+    assert.ok(page.text.includes(`href="${href}"`), `links ${href}`);
+    assert.notEqual((await s.req(href)).status, 404, `${href} exists`);
+  }
+});
+
 test('the launch story is pinned, linked from home and footer, and cites its sources', async (t) => {
   const s = await start({ config: { contactEmail: 'hello@example.com' } });
   t.after(s.close);

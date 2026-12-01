@@ -76,7 +76,7 @@ code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
 
 /* ----- Top bar ----- */
 .topbar { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
-.topbar-inner { max-width: 1160px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 16px; }
+.topbar-inner { max-width: 1320px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 16px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); flex-shrink: 0; }
 .logo { font: 800 1.35rem/1 var(--head); letter-spacing: -.02em; }
 .logo b { color: var(--green); }
@@ -91,9 +91,21 @@ code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
 .theme-toggle .icon-sun, :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
 :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
 .switch-mode { margin-top: 16px; font-weight: 600; }
-/* Below 1200px the full menu no longer fits beside the logo and buttons, so it moves to its own row
-   (it used to stay inline and silently cut off the last items between 860px and 1200px). */
-@media (max-width: 1200px) {
+/* Laptops and tablets held sideways (1121px to 1240px): a slightly smaller menu so it still fits on one line. */
+@media (max-width: 1240px) and (min-width: 1121px) {
+  .topbar nav { gap: 0; }
+  .topbar nav a { font-size: .82rem; padding: 6px 6px; }
+}
+/* 1001px to 1120px: the same smaller menu, with Polly's head standing in for the full logo, so it stays on one line. */
+@media (max-width: 1120px) and (min-width: 1001px) {
+  .topbar nav { gap: 0; }
+  .topbar nav a { font-size: .82rem; padding: 6px 6px; }
+  .brand .logo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+/* Below 1001px the menu can't fit beside the logo and buttons, so it moves to its own row
+   (it used to stay inline and silently cut off the last items). The top bar is a little wider
+   than the page (1320px) so the whole menu fits on one line on desktops. */
+@media (max-width: 1000px) {
   .topbar-inner { flex-wrap: wrap; gap: 6px 12px; }
   .topbar-actions { margin-left: auto; }
   /* One row that scrolls sideways on phones, so the menu never takes half the screen. */

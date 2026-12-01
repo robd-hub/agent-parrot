@@ -239,6 +239,38 @@ const SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS lite_checks_agent ON lite_checks (agent_key, created_at);
   CREATE INDEX IF NOT EXISTS lite_checks_member ON lite_checks (member_id, created_at);
+  -- Cost Check orders (src/cost-checks.js): a builder's own questions, run on their model and on Cheap First by hand.
+  -- questions and system_prompt are private: only /admin/cost-checks shows them, and they are wiped 30 days after the
+  -- order (or sooner from the admin page). summary is the card Rob writes after the run; it shows on the agent's page
+  -- only while share_ok is on (the builder's choice). Never part of grades, the Pecking Order, the digest or reputation.
+  CREATE TABLE IF NOT EXISTS cost_checks (
+    id             TEXT PRIMARY KEY,
+    member_id      TEXT REFERENCES members (id) ON DELETE SET NULL,
+    agent_ref      TEXT,
+    agent_name     TEXT NOT NULL DEFAULT '',
+    contact_email  TEXT NOT NULL DEFAULT '',
+    current_model  TEXT NOT NULL DEFAULT '',
+    price_in       NUMERIC,
+    price_out      NUMERIC,
+    monthly_volume INTEGER,
+    system_prompt  TEXT,
+    questions      TEXT,
+    file_name      TEXT NOT NULL DEFAULT '',
+    question_count INTEGER NOT NULL DEFAULT 0,
+    draft_sample   BOOLEAN NOT NULL DEFAULT false,
+    what_it_does   TEXT NOT NULL DEFAULT '',
+    bundle         BOOLEAN NOT NULL DEFAULT false,
+    status         TEXT NOT NULL DEFAULT 'new',
+    share_ok       BOOLEAN NOT NULL DEFAULT false,
+    summary        JSONB,
+    admin_note     TEXT NOT NULL DEFAULT '',
+    wiped_at       TIMESTAMPTZ,
+    delivered_at   TIMESTAMPTZ,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS cost_checks_member ON cost_checks (member_id, created_at);
+  CREATE INDEX IF NOT EXISTS cost_checks_agent ON cost_checks (agent_ref) WHERE share_ok;
   -- Grades API keys (src/api-keys.js). Only a hash of each key is kept; prefix is the first few characters, for display.
   -- plan is starter (free), developer or business. A paid plan counts until paid_until, then the key acts as starter.
   CREATE TABLE IF NOT EXISTS api_keys (
@@ -829,6 +861,37 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       saveSnapshot: ({ agentId, grade, score, gradedAt }) =>
         q(`INSERT INTO grade_snapshots (agent_id, grade, score, graded_at) VALUES ($1, $2, $3, $4)
            ON CONFLICT (agent_id) DO UPDATE SET grade = $2, score = $3, graded_at = $4, seen_at = now()`, [agentId, grade, score, gradedAt]),
+    },
+
+    // Cost Check orders (see src/cost-checks.js).
+    costChecks: {
+      get: (id) => one('SELECT * FROM cost_checks WHERE id = $1', [id]),
+      async create(o) {
+        await q(`INSERT INTO cost_checks (id, member_id, agent_ref, agent_name, contact_email, current_model, price_in, price_out, monthly_volume,
+                   system_prompt, questions, file_name, question_count, draft_sample, what_it_does, bundle, share_ok, created_at, updated_at)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $18)`,
+        [o.id, o.memberId, o.agentRef, o.agentName, o.contactEmail, o.currentModel, o.priceIn, o.priceOut, o.monthlyVolume,
+          o.systemPrompt || null, o.questions || null, o.fileName, o.questionCount, o.draftSample, o.whatItDoes, o.bundle, o.shareOk, o.createdAt]);
+        return one('SELECT * FROM cost_checks WHERE id = $1', [o.id]);
+      },
+      mine: (memberId) => q('SELECT id, agent_ref, agent_name, status, question_count, created_at FROM cost_checks WHERE member_id = $1 ORDER BY created_at DESC LIMIT 20', [memberId]),
+      countForMember: async (memberId, since) => Number((await one('SELECT count(*) AS n FROM cost_checks WHERE member_id = $1 AND created_at >= $2', [memberId, since])).n),
+      forAdmin: () => q(`SELECT c.id, c.member_id, c.agent_ref, c.agent_name, c.contact_email, c.current_model, c.question_count, c.draft_sample, c.bundle,
+                          c.status, c.share_ok, c.summary IS NOT NULL AS has_summary, c.wiped_at, c.created_at, m.name AS member_name
+                        FROM cost_checks c LEFT JOIN members m ON m.id = c.member_id ORDER BY c.created_at DESC LIMIT 200`),
+      setStatus: (id, status) => q(`UPDATE cost_checks SET status = $2, updated_at = now(),
+                                     delivered_at = CASE WHEN $2 = 'delivered' THEN coalesce(delivered_at, now()) ELSE delivered_at END WHERE id = $1`, [id, status]),
+      setNote: (id, note) => q('UPDATE cost_checks SET admin_note = $2, updated_at = now() WHERE id = $1', [id, note]),
+      setSummary: (id, summary) => q('UPDATE cost_checks SET summary = $2, updated_at = now() WHERE id = $1', [id, summary ? JSON.stringify(summary) : null]),
+      setShare: (id, on) => q('UPDATE cost_checks SET share_ok = $2, updated_at = now() WHERE id = $1', [id, Boolean(on)]),
+      // The builder's questions and system prompt go; the order, its counts and the summary card stay.
+      wipe: (id) => q("UPDATE cost_checks SET questions = NULL, system_prompt = NULL, wiped_at = coalesce(wiped_at, now()), updated_at = now() WHERE id = $1", [id]),
+      wipeBefore: async (before) => (await q(`UPDATE cost_checks SET questions = NULL, system_prompt = NULL, wiped_at = now(), updated_at = now()
+                                              WHERE wiped_at IS NULL AND created_at < $1 RETURNING id`, [before])).length,
+      // The latest card a builder agreed to show for this agent.
+      sharedFor: (agentRef) => one(`SELECT id, agent_ref, agent_name, summary, delivered_at, created_at FROM cost_checks
+                                    WHERE agent_ref = $1 AND share_ok AND status = 'delivered' AND summary IS NOT NULL
+                                    ORDER BY coalesce(delivered_at, created_at) DESC LIMIT 1`, [agentRef]),
     },
 
     // Free Polly Peeks (see src/lite-checks.js).

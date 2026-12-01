@@ -1,5 +1,6 @@
 // Routes for agents pulled in from other directories: the public /listed page, the daily sync and its admin page.
 import express from 'express';
+import { costCheckedSection, LIMITS as COST_CHECK_LIMITS } from './cost-checks.js';
 import { syncDirectories, SOURCES } from './directories.js';
 import { listedPage, listedAgentPage, makerPage, adminDirectoriesPage, PER_PAGE } from './directory-views.js';
 import { listedOn } from './directories.js';
@@ -71,7 +72,8 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     ]);
     // Signed-in members see their own review form, so their copy of the page is never cached for others.
     res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=600, stale-while-revalidate=3600');
-    res.send(listedAgentPage({ r, rep: maker?.rep, more, reviews, report, claim: claimTag(await claimInfo(db, listedRef(r))), makerRating: makerRating[r.maker_key] }));
+    res.send(listedAgentPage({ r, rep: maker?.rep, more, reviews, report, claim: claimTag(await claimInfo(db, listedRef(r))), makerRating: makerRating[r.maker_key],
+      costCheck: await costCheckedSection(db, listedRef(r)) }));
   });
 
   app.get('/makers/:kind/:id', async (req, res) => {
@@ -118,6 +120,8 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
   app.get('/api/cron/directories', async (req, res) => {
     if (!cronGuard(config, req, res)) return;
     const report = await syncDirectories({ db, config, fetchFn });
+    // Cost Check questions are deleted 30 days after the order (src/cost-checks.js). Pages also do this when opened.
+    await db.costChecks.wipeBefore(new Date(Date.now() - COST_CHECK_LIMITS.keepDays * 864e5).toISOString()).catch((err) => console.error('Cost Check wipe failed:', err));
     for (const r of report) if (r.error) console.error(`Directory sync (${r.source}):`, r.error);
     res.json({ report });
   });

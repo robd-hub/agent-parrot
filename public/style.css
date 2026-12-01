@@ -628,3 +628,21 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .badge-preview { padding: 20px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: #ffffff; overflow-x: auto; }
 .badge-preview-dark { background: #0b1210; border-color: #24352c; }
 .badge-preview img { display: block; max-width: 100%; height: auto; }
+
+/* Cost Check (src/cost-check-views.js) */
+.cc-verdict { font: 800 1.35rem/1.3 var(--head); margin: .2em 0 .8em; }
+.cc-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 12px 0 16px; }
+.cc-tile { display: grid; gap: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 14px 16px; }
+.cc-tile b { font: 800 1.8rem/1.1 var(--head); }
+.cc-tile.cc-hl { border-color: var(--green); }
+.cc-tile.cc-hl b { color: var(--green-ink); }
+.cc-table { max-width: 28rem; }
+.cc-table th, .cc-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+.cc-table .num { text-align: right; }
+.cc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.cc-card { border-color: color-mix(in srgb, var(--green) 40%, var(--line)); }
+.price-grid.three { grid-template-columns: repeat(3, 1fr); }
+.price-grid > .card + .card { margin-top: 0; }
+.cc-card .facts + p { margin-top: 12px; }
+@media (max-width: 900px) { .price-grid.three { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .cc-tiles, .cc-pair { grid-template-columns: 1fr; } }

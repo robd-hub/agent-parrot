@@ -14,6 +14,7 @@ import { reportNoticeFor } from './agent-report-views.js';
 import { listedRef } from './directory-views.js';
 import { claimInfo } from './claims.js';
 import { claimTag } from './claim-views.js';
+import { cronGuard } from './cron-auth.js';
 
 // A maker's reputation, worked out from what we hold about them (see src/makers.js).
 export async function reputationFor(db, key) {
@@ -103,7 +104,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
 
   // Vercel Cron calls this twice a day (see vercel.json).
   app.get('/api/cron/health', async (req, res) => {
-    if (config.cronSecret && req.headers.authorization !== `Bearer ${config.cronSecret}`) return res.status(401).json({ error: 'unauthorised' });
+    if (!cronGuard(config, req, res)) return;
     // Health first, then GitHub activity with what's left of the function's 5 minutes.
     const health = await checkHealth({ db, fetchFn, lookup, budgetMs: 180000 });
     res.json({ ...health, activity: await checkActivity({ db, fetchFn, token: config.githubToken, budgetMs: 40000 }) });
@@ -111,7 +112,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
 
   // Vercel Cron calls this every morning (see vercel.json).
   app.get('/api/cron/directories', async (req, res) => {
-    if (config.cronSecret && req.headers.authorization !== `Bearer ${config.cronSecret}`) return res.status(401).json({ error: 'unauthorised' });
+    if (!cronGuard(config, req, res)) return;
     const report = await syncDirectories({ db, config, fetchFn });
     for (const r of report) if (r.error) console.error(`Directory sync (${r.source}):`, r.error);
     res.json({ report });

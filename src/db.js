@@ -770,9 +770,10 @@ export function openDb(client) {
     // Free Polly Peeks (see src/lite-checks.js).
     liteChecks: {
       get: (id) => one('SELECT * FROM lite_checks WHERE id = $1', [id]),
-      async create({ id, memberId, agentRef, agentKey, agent, model, whatItDoes, task, name }) {
-        await q(`INSERT INTO lite_checks (id, member_id, agent_ref, agent_key, agent, model, what_it_does, task, name)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, [id, memberId, agentRef, agentKey, agent, model, whatItDoes, task, name]);
+      // createdAt comes from the app's clock, the same one the monthly limits are checked against.
+      async create({ id, memberId, agentRef, agentKey, agent, model, whatItDoes, task, name, createdAt = null }) {
+        await q(`INSERT INTO lite_checks (id, member_id, agent_ref, agent_key, agent, model, what_it_does, task, name, created_at)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, coalesce($10::timestamptz, now()))`, [id, memberId, agentRef, agentKey, agent, model, whatItDoes, task, name, createdAt]);
         return one('SELECT * FROM lite_checks WHERE id = $1', [id]);
       },
       // Takes a queued check for running. Only one caller wins, so a double click can't pay twice.

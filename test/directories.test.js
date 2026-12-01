@@ -136,6 +136,24 @@ test('a registry that is down does not break the run', async (t) => {
   assert.equal((await s.req('/listed')).status, 200);
 });
 
+test('on Vercel the crons refuse to run until CRON_SECRET is set', async (t) => {
+  const s = await start(fakeFetch(), { requireCronSecret: true });
+  t.after(s.close);
+  assert.equal((await s.req('/api/cron/directories')).status, 503);
+  assert.equal((await s.req('/api/cron/health')).status, 503);
+  assert.equal((await s.req('/api/cron/directories', { headers: { authorization: 'Bearer ' } })).status, 503);
+});
+
+test('with the secret set, a wrong or missing key is refused', async (t) => {
+  const s = await start(fakeFetch(), { requireCronSecret: true, cronSecret: 'cs' });
+  t.after(s.close);
+  for (const path of ['/api/cron/directories', '/api/cron/health', '/api/cron/hallucination', '/api/cron/digest', '/api/cron/webhooks']) {
+    assert.equal((await s.req(path)).status, 401, path);
+    assert.equal((await s.req(path, { headers: { authorization: 'Bearer wrong' } })).status, 401, path);
+  }
+  assert.equal((await s.req('/api/cron/directories', { headers: { authorization: 'Bearer cs' } })).status, 200);
+});
+
 test('the sync is admin-only or needs the cron secret', async (t) => {
   const s = await start(fakeFetch(), { cronSecret: 'cs' });
   t.after(s.close);

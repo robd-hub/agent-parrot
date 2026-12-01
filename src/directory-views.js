@@ -160,7 +160,7 @@ function listedCard(r, makerCounts = {}, rating = null, reports = null, makerRat
         <span class="muted small">${r.maker_name ? `by ${makerPath(r.maker_key) ? `<a href="${esc(makerPath(r.maker_key))}">${esc(r.maker_name)}</a>` : esc(r.maker_name)}${others > 0 ? ` (+${others.toLocaleString('en-GB')} more)` : ''}` : r.source === 'mcp' ? esc(r.source_id) : `Agent #${esc(r.source_id.split(':')[1])}`} · not Polly Tested yet</span>
         ${r.description ? `<span class="agent-desc">${esc(r.description)}</span>` : ''}</span>
       <span class="agent-tags">${ratingTag(rating)}${makerRatingTag(makerRating)}${healthTag(r)}${toolsOf(r)?.length ? `<span class="tag">${toolsOf(r).length}${r.health?.toolsMore ? '+' : ''} ${r.source === 'erc8004' && !r.details?.mcp ? 'skills' : 'tools'}</span>` : ''}${shortPrice(r) ? `<span class="tag">${esc(shortPrice(r))}</span>` : ''}${[communityTag(reports), ...cardFlags(r)].filter(Boolean).slice(0, 2).map((f) => `<span class="tag ${f.level === 'bad' ? 'tag-fail' : 'tag-mid'}">${esc(f.text)}</span>`).join('')}${sourceTag(r)}${r.x402 ? '<span class="tag">x402</span>' : ''}
-        <a class="btn small ghost" href="${esc(compareHref(listedRef(r)))}">Compare</a>
+        <a class="btn small ghost" rel="nofollow" href="${esc(compareHref(listedRef(r)))}">Compare</a>
         <a class="btn small" href="/request?ref=${encodeURIComponent(listedRef(r))}">Test this agent</a></span>
     </div>`;
 }
@@ -277,7 +277,7 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
         <div class="hero-actions">
           ${r.url || r.endpoint ? `<a class="btn" href="${esc(r.url || r.endpoint)}" target="_blank" rel="noopener nofollow">Visit the agent</a>` : ''}
           <a class="btn ghost" href="/request?ref=${encodeURIComponent(listedRef(r))}">Test this agent</a>
-          <a class="btn ghost" href="${esc(compareHref(listedRef(r)))}">Compare</a>
+          <a class="btn ghost" rel="nofollow" href="${esc(compareHref(listedRef(r)))}">Compare</a>
         </div>
       </div>
     </section>

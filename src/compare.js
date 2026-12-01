@@ -77,6 +77,9 @@ export function compareRoutes({ db }) {
     // Pick the first agent, then the second. A search only runs while one is still to pick.
     const results = !a || !b ? await findAgents(db, query) : [];
     res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
+    // Every pair of agents is its own address (tens of millions of them), so crawlers are kept off: AI crawlers
+    // walking these pairs were nearly all of the site's database traffic in late Nov 2026.
+    res.set('X-Robots-Tag', 'noindex, nofollow');
     res.status(missing.length && !a && !b ? 404 : 200).send(comparePage({ a, b, query, results, missing: missing.length > 0 }));
   });
   return app;

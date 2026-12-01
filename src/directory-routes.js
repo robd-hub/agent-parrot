@@ -2,6 +2,7 @@
 import express from 'express';
 import { costCheckedSection, LIMITS as COST_CHECK_LIMITS } from './cost-checks.js';
 import { peekIsOpen } from './lite-checks.js';
+import { peekedSection } from './peek-badges.js';
 import { syncDirectories, SOURCES } from './directories.js';
 import { listedPage, listedAgentPage, makerPage, adminDirectoriesPage, PER_PAGE } from './directory-views.js';
 import { listedOn } from './directories.js';
@@ -29,7 +30,7 @@ export async function reputationFor(db, key, known = {}) {
   return { stats, tested, rep: makerReputation({ key, stats, tested, places }) };
 }
 
-export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup, sendEmail = null }) {
+export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup, sendEmail = null, now = () => new Date() }) {
   const app = express.Router();
 
   app.get('/listed', async (req, res) => {
@@ -80,6 +81,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=600, stale-while-revalidate=3600');
     res.send(listedAgentPage({ r, rep: maker?.rep, more, reviews, report, claim: claimTag(claimed), makerRating: makerRating[r.maker_key],
       costCheck: await costCheckedSection(db, listedRef(r)),
+      peeked: await peekedSection(db, listedRef(r), now()),
       // A Polly Peek needs a public https address to try, so listings without one don't get the button.
       peek: /^https:\/\//i.test(r.endpoint || r.url || '') && (await peekIsOpen(db, config)) }));
   });

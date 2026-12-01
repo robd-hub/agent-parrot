@@ -666,3 +666,9 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .pinned-strip strong { flex: 1 1 280px; }
 .pinned-strip .go { font-weight: 800; color: var(--green-ink); }
 .corrections { margin-top: 1.5em; }
+
+/* "Peeked by Polly" (src/peek-badge-views.js): the owner's switches and the small line on an agent's page */
+.inline-form { display: inline; margin: 0 0 0 8px; }
+.peeked-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 12px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.peeked-line img { flex: none; }
+#owner-peeks code { word-break: break-all; }

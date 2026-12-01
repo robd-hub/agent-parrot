@@ -49,25 +49,32 @@ function checkBlock({ check, canCheck, mine, ref }) {
   </section>`;
 }
 
-// "Your badge": the maker picks a look and their own colour, sees it live and copies the code (public/badge.js).
-function badgeBlock({ agent }) {
-  const link = siteUrl(`${agent.path}?from=badge`);
-  const ref = encodeURIComponent(agent.ref);
-  const img = siteUrl(`/badge.svg?ref=${ref}&style=dark`);
-  const md = `[![Agent Parrot](${img})](${link})`;
-  const html = `<a href="${link}"><img src="${img}" alt="Agent Parrot"></a>`;
-  const look = (value, name, checked) => `<label class="badge-opt"><input type="radio" name="badge-style" value="${value}"${checked ? ' checked' : ''}> ${name}</label>`;
-  return `<section class="card section badge-tailor" data-base="${esc(siteUrl('/badge.svg'))}" data-ref="${esc(agent.ref)}" data-link="${esc(link)}"><h2>Your badge</h2>
-    <p>Make it match your site: pick a look and your own brand colour, then paste the code once. The badge redraws itself after every check or test, so it's always current. If your agent goes down, it says so.</p>
+// The look-and-colour picker with a live preview and the code to copy (public/badge.js). Used for the claim badge
+// here and the "Peeked by Polly" badge (src/peek-badge-views.js). `key`/`value` is the badge's query (ref=… or id=…).
+export function tailorBlock({ path, key, value, link, alt, idp, title, intro, note }) {
+  const q = `${key}=${encodeURIComponent(value)}&style=dark`;
+  const img = siteUrl(`${path}?${q}`);
+  const md = `[![${alt}](${img})](${link})`;
+  const html = `<a href="${link}"><img src="${img}" alt="${alt}"></a>`;
+  const look = (v, name, checked) => `<label class="badge-opt"><input type="radio" name="${idp}-style" value="${v}"${checked ? ' checked' : ''}> ${name}</label>`;
+  return `<section class="card section badge-tailor" id="${idp}" data-base="${esc(siteUrl(path))}" data-path="${esc(path)}" data-key="${esc(key)}" data-value="${esc(value)}" data-link="${esc(link)}" data-alt="${esc(alt)}"><h2>${esc(title)}</h2>
+    <p>${intro}</p>
     <div class="badge-controls">
       <fieldset><legend class="small muted">Look</legend>${look('dark', 'Dark card', true)}${look('light', 'Light card')}${look('flat', 'Classic README badge')}</fieldset>
-      <p class="badge-colour"><label class="small muted" for="badge-accent">Your colour</label><input type="color" id="badge-accent" value="#12b76a"> <button type="button" class="ghost small" id="badge-accent-reset">Use Agent Parrot green</button></p>
+      <p class="badge-colour"><label class="small muted" for="${idp}-accent">Your colour</label><input type="color" id="${idp}-accent" data-b="accent" value="#12b76a"> <button type="button" class="ghost small" data-b="reset">Use Agent Parrot green</button></p>
     </div>
-    <p class="badge-preview" id="badge-preview"><img id="badge-img" src="${esc(`/badge.svg?ref=${ref}&style=dark`)}" alt="Your Agent Parrot badge"></p>
-    <p class="invite-link"><label class="small muted" for="badge-md">For a GitHub README</label><input id="badge-md" readonly value="${esc(md)}" onclick="this.select()"></p>
-    <p class="invite-link"><label class="small muted" for="badge-html">For a website</label><input id="badge-html" readonly value="${esc(html)}" onclick="this.select()"></p>
-    <p class="small muted">Your colour is used for a pass or a good grade. A down or low result always shows in amber or red, whatever colour you pick.</p>
+    <p class="badge-preview" data-b="preview"><img data-b="img" src="${esc(`${path}?${q}`)}" alt="${esc(alt)}"></p>
+    <p class="invite-link"><label class="small muted" for="${idp}-md">For a GitHub README</label><input id="${idp}-md" data-b="md" readonly value="${esc(md)}" onclick="this.select()"></p>
+    <p class="invite-link"><label class="small muted" for="${idp}-html">For a website</label><input id="${idp}-html" data-b="html" readonly value="${esc(html)}" onclick="this.select()"></p>
+    ${note ? `<p class="small muted">${note}</p>` : ''}
   </section><script src="/badge.js" defer></script>`;
+}
+
+// "Your badge": the maker picks a look and their own colour, sees it live and copies the code.
+function badgeBlock({ agent }) {
+  return tailorBlock({ path: '/badge.svg', key: 'ref', value: agent.ref, link: siteUrl(`${agent.path}?from=badge`), alt: 'Agent Parrot', idp: 'badge', title: 'Your badge',
+    intro: "Make it match your site: pick a look and your own brand colour, then paste the code once. The badge redraws itself after every check or test, so it's always current. If your agent goes down, it says so.",
+    note: 'Your colour is used for a pass or a good grade. A down or low result always shows in amber or red, whatever colour you pick.' });
 }
 
 function nudgeBlock({ agent }) {
@@ -271,7 +278,7 @@ export function stopAlertsPage({ action, agentName }) {
     <form method="post" action="${esc(action)}"><button type="submit">Yes, stop these emails</button></form></section>`);
 }
 
-export function claimPage({ agent, claim, member, joined, mine, byGithub, token, walletMessage, check, canCheck, notice, contactEmail }) {
+export function claimPage({ agent, claim, member, joined, mine, byGithub, token, walletMessage, check, canCheck, notice, contactEmail, peeks = '' }) {
   const other = claim && !mine;
   return layout(`Claim ${agent.name}`, `
     <section class="page-head">
@@ -281,7 +288,7 @@ export function claimPage({ agent, claim, member, joined, mine, byGithub, token,
       <p><a href="${esc(agent.path)}">Back to ${esc(agent.name)}</a></p>
     </section>
     ${noticeHtml(notice)}
-    ${mine ? `${badgeBlock({ agent })}${checkBlock({ check, canCheck, mine, ref: agent.ref })}${nudgeBlock({ agent })}
+    ${mine ? `${badgeBlock({ agent })}${peeks}${checkBlock({ check, canCheck, mine, ref: agent.ref })}${nudgeBlock({ agent })}
       ${agent.tested ? '' : editBlock({ agent, claim })}
       ${alertsBlock({ ref: agent.ref, claim, member, canCheck })}
       <section class="card section"><h2>Your claim</h2><p class="muted small">Claimed ${esc(dateLabel(claim.created_at))} with ${esc(methodName(claim.method))}.</p>
@@ -338,13 +345,14 @@ export function badgeStyle(q = {}) {
   const accent = /^[0-9a-f]{6}$/i.test(String(q.accent ?? '')) ? `#${String(q.accent).toLowerCase()}` : null;
   return { style, accent };
 }
-export function badgeSvg({ label = 'Agent Parrot', message, colour = 'grey', grade, score, style = 'flat', accent = null }) {
-  if (style === 'dark' || style === 'light') return badgeCard({ label, message, colour, grade, score, theme: THEMES[style], accent });
+// `tint` lets the maker's colour stand in for a neutral (blue) badge too, such as "Peeked by Polly".
+export function badgeSvg({ label = 'Agent Parrot', message, colour = 'grey', grade, score, style = 'flat', accent = null, tint = false, title: fullTitle = null }) {
+  if (style === 'dark' || style === 'light') return badgeCard({ label, message, colour, grade, score, theme: THEMES[style], accent, tint, fullTitle });
   const lw = Math.round(textWidth(label) + 30); // room for the parrot dot
   const mw = Math.round(textWidth(message) + 14);
   const w = lw + mw;
-  const fill = (colour === 'green' && accent) || (COLOURS[colour] ?? COLOURS.grey);
-  const title = `${label}: ${message}`;
+  const fill = ((colour === 'green' || tint) && accent) || (COLOURS[colour] ?? COLOURS.grey);
+  const title = fullTitle || `${label}: ${message}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="20" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title>
 <linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>
 <clipPath id="r"><rect width="${w}" height="20" rx="3" fill="#fff"/></clipPath>
@@ -365,7 +373,7 @@ const POLLY = `<clipPath id="pd"><circle cx="60" cy="60" r="58"/></clipPath><cir
 <path d="M86 66 C96 66 100 72 97 78 C92 81 87 78 84 72 Z" fill="#E0A100"/></g>`;
 
 // The card look: Polly, a small "AGENT PARROT" line, the result underneath and, for a Polly Tested agent, the grade in a tile.
-function badgeCard({ label, message, colour, grade, score, theme, accent }) {
+function badgeCard({ label, message, colour, grade, score, theme, accent, tint = false, fullTitle = null }) {
   const H = 40;
   const tested = Boolean(grade);
   const main = tested ? `Polly Tested · Squawk ${Number(score)}` : message;
@@ -374,10 +382,10 @@ function badgeCard({ label, message, colour, grade, score, theme, accent }) {
   const textW = Math.max(textWidth(kicker) * 0.78 + kicker.length * 1.1, textWidth(main) * 1.06);
   const tile = tested ? 28 : 0;
   const w = Math.round(textX + textW + (tested ? 10 + tile : 0) + 12);
-  const good = colour === 'green';
+  const good = colour === 'green' || tint;
   const tone = (good && accent) || CARD_COLOURS[colour] || CARD_COLOURS.grey;
   const tileFill = (good && accent) || GRADE_FILL[grade] || CARD_COLOURS.grey;
-  const title = `${label}: ${message}`;
+  const title = fullTitle || `${label}: ${message}`;
   const font = `font-family="'Plus Jakarta Sans','Inter','Segoe UI',Helvetica,Arial,sans-serif"`;
   const dot = tested ? '' : `<circle cx="${textX + 3}" cy="25.5" r="3" fill="${tone}"/>`;
   const mainX = tested ? textX : textX + 10;

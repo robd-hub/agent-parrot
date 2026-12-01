@@ -5,18 +5,20 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 ## Live now
 
-- Repo `robd-hub/agent-parrot`, default branch `main`. `npm test`: 104 tests, 103 pass. One known failure on `main`:
-  the lite-checks test "members get one check per agent a month..." (gets 409 where it expects 303). Not yet fixed.
+- Repo `robd-hub/agent-parrot`, default branch `main`. `npm test`: 112 tests, all pass. GitHub Actions
+  (`.github/workflows/test.yml`) runs them on every PR and push to `main`. The old lite-checks failure was the database
+  stamping Polly Peeks with the real time while the test moved a fake clock; checks now use the app's clock.
 - Vercel project `agent-parrot` (team designimp-projects, **Pro plan** since 30 Nov 2026), linked to the repo,
   deploys `main` automatically. Main address https://agentparrot.app (`BASE_URL` set to it and redeployed
   30 Nov 2026). https://parrot.designimp.com still serves the site as a second address, but GitHub sign-in only
   works on agentparrot.app now. https://agent-parrot.vercel.app stays behind Vercel's login.
 - Neon Postgres connected through Vercel. Set in Vercel by Rob: `SESSION_SECRET`, `DATABASE_URL`, `BASE_URL`,
-  `ADMIN_PASSWORD`, `GRAPH_API_KEY`, `GITHUB_TOKEN`, `ANTHROPIC_API_KEY`, `LITE_SECRET`, `X402_PAY_TO`, and Google,
+  `ADMIN_PASSWORD`, `CRON_SECRET`, `GRAPH_API_KEY`, `GITHUB_TOKEN`, `ANTHROPIC_API_KEY`, `LITE_SECRET`, `X402_PAY_TO`, and Google,
   GitHub and LinkedIn sign-in keys. Not set yet: email (`BREVO_API_KEY` or `RESEND_API_KEY`, `EMAIL_FROM`,
   `ADMIN_EMAIL`), `API_DEVELOPER_LINK`, `API_BUSINESS_LINK`. Every name is in `.env.example`.
 - Crons (`vercel.json`, times UTC): `/api/cron/health` 01:00 and 13:00, `/api/cron/directories` 05:00,
-  `/api/cron/webhooks` 05:30, `/api/cron/hallucination` 06:00, `/api/cron/digest` Mondays 07:00.
+  `/api/cron/webhooks` 05:30, `/api/cron/hallucination` 06:00, `/api/cron/digest` Mondays 07:00. On Vercel they need
+  `CRON_SECRET` (Vercel sends it as a Bearer token); without it they refuse to run (503), so nobody outside can start them.
 
 ## Sibling repos
 

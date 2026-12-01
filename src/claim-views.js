@@ -117,11 +117,12 @@ const CLAIM_DESCRIPTION = 'Claim your agent on Agent Parrot. Prove you built it 
 
 function claimHit(r) {
   const href = `/claim?ref=${encodeURIComponent(r.ref)}`;
-  return `<a class="agent-card" href="${esc(href)}">
+  const desc = r.description ? `<span class="agent-desc">${esc(String(r.description).slice(0, 160))}</span>` : '';
+  return `<div class="agent-card">
       ${r.grade ? gradeBadge(r.grade) : '<span class="grade grade-none" title="Not Polly Tested yet">?</span>'}
-      <span class="agent-main"><strong>${esc(r.name)}</strong><span class="muted small">${esc(r.note)}</span></span>
-      <span class="btn small">Claim it</span>
-    </a>`;
+      <span class="agent-main"><strong><a href="${esc(r.path)}">${esc(r.name)}</a></strong><span class="muted small">${esc(r.note)}</span>${desc}</span>
+      <a class="btn small" href="${esc(href)}">Claim it</a>
+    </div>`;
 }
 
 // /claim with no listing chosen: the page makers are sent to. A real ?ref= still uses claimPage.
@@ -132,8 +133,8 @@ export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreL
     ? (hits.length
       ? `<p class="muted small">${hits.length.toLocaleString('en-GB')} ${hits.length === 1 ? 'match' : 'matches'} for "${esc(query)}". Pick yours to claim it.</p>
          <div class="agent-list claim-hits">${hits.map(claimHit).join('')}</div>
-         ${moreListed ? `<p class="small"><a href="/listed?q=${esc(encodeURIComponent(query))}">See all ${Number(listedTotal).toLocaleString('en-GB')} untested matches</a></p>` : ''}`
-      : `<p class="muted">No agents match "${esc(query)}". Try another name, or browse every listing.</p>`)
+         <p class="muted small">${moreListed ? `<a href="/listed?q=${esc(encodeURIComponent(query))}">See all ${Number(listedTotal).toLocaleString('en-GB')} untested matches</a>` : `Not there? <a href="/listed?q=${esc(encodeURIComponent(query))}">See every match in All agents</a>`}.</p>`
+      : `<p class="muted">No agents match "${esc(query)}". We copy the Official MCP Registry and ERC-8004 every day, so a new listing can take a day to show up. You can also <a href="/request">request a Polly Test</a>.</p>`)
     : '<p class="muted small">Search by name or what it does. Polly keeps the Official MCP Registry, the ERC-8004 registry, and every agent she has already tested.</p>';
   const signIn = !member
     ? `<p>Sign in with GitHub and Polly looks for listings under your name. <a href="/signin">Sign in</a> or <a href="/signup">sign up free</a>.</p>`
@@ -154,7 +155,7 @@ export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreL
     <section class="card section">
       <h2>How to claim it</h2>
       <ol class="plain-list">
-        <li>Find your agent below and open its claim page.</li>
+        <li>Find your agent below, or open its page and press <b>Is this yours? Claim it</b>.</li>
         ${member && joined
           ? `<li>You're signed in${member.github_login ? ` as <b>${esc(member.github_login)}</b>` : ''}. If the MCP Registry lists the agent under that GitHub name, that's the proof.</li>`
           : '<li>Sign in. It\'s free. If the MCP Registry lists the agent under your GitHub name, signing in with that account is the proof.</li>'}

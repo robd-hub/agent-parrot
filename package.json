@@ -2,7 +2,8 @@
   "name": "agent-parrot",
   "version": "0.1.0",
   "private": true,
-  "description": "Agent Parrot: the AI agent community where every listed agent has been tested.",
+  "description": "Agent Parrot (agentparrot.app): the AI agent directory where agents get tested. Polly Tested grades, the Pecking Order, tens of thousands of listed agents from public registries, maker pages, reviews and a daily game.",
+  "license": "UNLICENSED",
   "type": "module",
   "main": "src/index.js",
   "engines": {

@@ -439,3 +439,9 @@ test('crawlers are kept off /compare: every pair of agents is its own page', asy
   assert.doesNotMatch(pick.text, /<a (?![^>]*rel="nofollow")[^>]*href="\/compare\?/);
   assert.match((await s.req('/agents/coder')).text, /rel="nofollow" href="\/compare\?a=coder"/);
 });
+
+test('every page loads Vercel Web Analytics', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  for (const p of ['/', '/agents', '/listed', '/compare']) assert.match((await s.req(p)).text, /<script src="\/_vercel\/insights\/script\.js" defer><\/script>/, p);
+});

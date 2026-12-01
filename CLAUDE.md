@@ -30,7 +30,7 @@ Postgres via `pg` on Vercel (Neon), PGlite locally and in tests (`./.data/pg`). 
 ```bash
 npm install         # once
 npm run dev         # http://localhost:3000, reloads on save, reads .env if present
-npm test            # node --test, every file in test/ (104 tests; one lite-checks test fails on main, see HANDOVER.md)
+npm test            # node --test, every file in test/ (112 tests, all passing; CI runs them on every PR)
 npm run sync-grades # copy grades from ../agent-report-card/data into data/ (both repos side by side)
 npm start           # what Vercel runs
 ```
@@ -45,7 +45,15 @@ npm start           # what Vercel runs
   deploys on its own to https://agentparrot.app (main) and https://parrot.designimp.com; every PR gets a preview link.
 - https://agent-parrot.vercel.app is behind Vercel's login (team default), so only team members see it.
 - Neon Postgres is connected through Vercel (`DATABASE_URL`). Env values are set in Vercel by Rob, never in files.
-- Crons are in `vercel.json`. They only check `CRON_SECRET` once it is set in Vercel.
+- Neon lives in Singapore (aws ap-southeast-1), so `vercel.json` runs the site's functions in `sin1` next to it. Each
+  database round trip is then a couple of milliseconds instead of ~220 ms from Washington. Keep them together if either moves.
+- Every response has a `Server-Timing` header (total, database and new-connection time; `src/timing.js`): check it in the
+  browser's network panel when a page feels slow. The hosted database re-runs the table definitions in `src/db.js` only
+  when they change (`schema_version` in settings), not on every cold start.
+- Fonts are served from `public/fonts` (SIL Open Font License), not Google Fonts.
+- Crons are in `vercel.json`. On Vercel they need `CRON_SECRET` (`src/cron-auth.js`): without it every `/api/cron/*` call
+  is refused with 503, and a wrong or missing key gets 401. Locally and in tests they stay open unless a secret is given.
+- GitHub Actions (`.github/workflows/test.yml`) runs `npm test` on every PR and every push to `main`.
 
 ## File map
 

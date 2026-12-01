@@ -109,6 +109,18 @@ test('sync copies the MCP Registry, skips ERC-8004 without a key, and the /liste
   calls.length = 0;
   await syncDirectories({ db: s.db, config, fetchFn: fakeFetch(calls) });
   assert.ok(calls[0].includes('updated_since='));
+
+  // Progress saved before a new field was added (no version number) means one full read again, so entries
+  // nobody has changed in the registry since still get the new fields.
+  await s.db.settings.set('sync_mcp', JSON.stringify({ since: '2026-11-20T00:00:00Z' }));
+  await s.db.listed.save([{ ...fromMcp(mcp('com.example/weather', { title: 'Weather Bot' })), maker_key: null, details: null }]);
+  calls.length = 0;
+  await syncDirectories({ db: s.db, config, fetchFn: fakeFetch(calls) });
+  assert.ok(!calls[0].includes('updated_since='), 'an old copy is read again from the start');
+  assert.equal((await s.db.listed.get('mcp', 'com.example/weather')).maker_key, 'web:example.com', 'the missing maker is filled in');
+  calls.length = 0;
+  await syncDirectories({ db: s.db, config, fetchFn: fakeFetch(calls) });
+  assert.ok(calls[0].includes('updated_since='), 'and only once');
 });
 
 test('ERC-8004 is read when a Graph key is set; a run that hits its time limit carries on next time', async (t) => {
@@ -134,6 +146,24 @@ test('a registry that is down does not break the run', async (t) => {
   const report = await syncDirectories({ db: s.db, config, fetchFn: down });
   assert.match(report[0].error, /503/);
   assert.equal((await s.req('/listed')).status, 200);
+});
+
+test('on Vercel the crons refuse to run until CRON_SECRET is set', async (t) => {
+  const s = await start(fakeFetch(), { requireCronSecret: true });
+  t.after(s.close);
+  assert.equal((await s.req('/api/cron/directories')).status, 503);
+  assert.equal((await s.req('/api/cron/health')).status, 503);
+  assert.equal((await s.req('/api/cron/directories', { headers: { authorization: 'Bearer ' } })).status, 503);
+});
+
+test('with the secret set, a wrong or missing key is refused', async (t) => {
+  const s = await start(fakeFetch(), { requireCronSecret: true, cronSecret: 'cs' });
+  t.after(s.close);
+  for (const path of ['/api/cron/directories', '/api/cron/health', '/api/cron/hallucination', '/api/cron/digest', '/api/cron/webhooks']) {
+    assert.equal((await s.req(path)).status, 401, path);
+    assert.equal((await s.req(path, { headers: { authorization: 'Bearer wrong' } })).status, 401, path);
+  }
+  assert.equal((await s.req('/api/cron/directories', { headers: { authorization: 'Bearer cs' } })).status, 200);
 });
 
 test('the sync is admin-only or needs the cron secret', async (t) => {

@@ -174,7 +174,7 @@ export function liteCheckRoutes({ db, config, adminOnly, fetchFn = fetch, now = 
     const may = await mayStart(db, { memberId: m.id, link: f.agent, now: now(), budgetUsd });
     if (!may.ok) return again(409, may.error, null, { existing: may.existing?.member_id === m.id ? may.existing : null, retest: may.retest });
     const ref = agentRef && (await claimable(db, agentRef).catch(() => null)) ? agentRef : null;
-    const row = await db.liteChecks.create({ id: newId(), memberId: m.id, agentRef: ref, agentKey: agentKey(f.agent), agent: f.agent, model: f.model, whatItDoes: f.whatItDoes, task: f.task, name: f.name || testedFor(f.agent)?.name || '' });
+    const row = await db.liteChecks.create({ id: newId(), memberId: m.id, agentRef: ref, agentKey: agentKey(f.agent), agent: f.agent, model: f.model, whatItDoes: f.whatItDoes, task: f.task, name: f.name || testedFor(f.agent)?.name || '', createdAt: now().toISOString() });
     res.redirect(303, `/lite/${encodeURIComponent(row.id)}`);
   });
 
@@ -219,7 +219,7 @@ export function liteCheckRoutes({ db, config, adminOnly, fetchFn = fetch, now = 
     if (bad) return res.redirect(303, `/admin/lite?error=${encodeURIComponent(bad.error)}`);
     const may = await mayStart(db, { link: f.agent, now: now(), budgetUsd, admin: true });
     if (!may.ok) return res.redirect(303, `/admin/lite?error=${encodeURIComponent(may.error)}`);
-    const row = await db.liteChecks.create({ id: newId(), memberId: null, agentRef: null, agentKey: agentKey(f.agent), agent: f.agent, model: f.model, whatItDoes: f.whatItDoes, task: f.task, name: f.name });
+    const row = await db.liteChecks.create({ id: newId(), memberId: null, agentRef: null, agentKey: agentKey(f.agent), agent: f.agent, model: f.model, whatItDoes: f.whatItDoes, task: f.task, name: f.name, createdAt: now().toISOString() });
     res.redirect(303, `/admin/lite/${encodeURIComponent(row.id)}`);
   });
 

@@ -124,6 +124,12 @@ test('builders claim with GitHub or a code, get a tick, a badge and a basic chec
   assert.equal(missing.status, 200, 'an unknown ref shows the landing page');
   assert.match(missing.text, /That link doesn&#39;t match a listing|That link doesn't match a listing/);
   assert.doesNotMatch(missing.text, /This page flew off/);
+  page = await visitor.req('/claim');
+  assert.equal(page.status, 200, 'the bare /claim address has its own page');
+  assert.match(page.text, /Claim your agent/);
+  assert.match(page.text, /Sign in to claim/);
+  page = await visitor.req('/claim?q=weather');
+  assert.ok(page.text.includes(`/claim?ref=${encodeURIComponent(ref)}`), 'search links straight to the claim page');
   assert.equal((await visitor.req('/claim', { method: 'POST', form: { ref, method: 'github' } })).location, '/signin');
 
   // Sign-in matching: Ada's GitHub login is the one the registry checked.

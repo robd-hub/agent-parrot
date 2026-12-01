@@ -155,10 +155,13 @@ export async function listingsForClaim(db, query) {
   const tested = allAgents()
     .filter((a) => a.name.toLowerCase().includes(q) || String(a.description ?? '').toLowerCase().includes(q))
     .slice(0, LANDING_TESTED)
-    .map((a) => ({ ref: a.id, name: a.name, grade: a.grade, note: `Polly Tested · Squawk Score ${Number(a.score)}` }));
+    .map((a) => ({
+      ref: a.id, name: a.name, grade: a.grade, path: `/agents/${encodeURIComponent(a.id)}`, description: a.description,
+      note: `Polly Tested · Squawk Score ${Number(a.score)}`,
+    }));
   const { rows, total } = await db.listed.search({ query, limit: LANDING_LISTED });
   const listed = rows.map((r) => ({
-    ref: listedRef(r), name: r.name, grade: null,
+    ref: listedRef(r), name: r.name, grade: null, path: listedPath(r), description: r.description,
     note: `${SOURCES[r.source]?.name ?? 'Listed'}${r.maker_name ? ` · by ${r.maker_name}` : ''} · not Polly Tested yet`,
   }));
   return { hits: [...tested, ...listed], listedTotal: total, moreListed: total > rows.length };
@@ -176,6 +179,8 @@ export function claimRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = d
   };
 
   app.get('/claim', async (req, res) => {
+    // No listing, or one Polly doesn't know: the public page (search, what claiming gives you, listings that look like yours).
+    // A real ?ref= still opens that one agent's claim page.
     const refText = String(req.query.ref ?? '').trim();
     const agent = refText ? await claimable(db, refText) : null;
     if (!agent) {

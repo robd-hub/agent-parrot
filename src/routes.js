@@ -20,7 +20,7 @@ import { apiKeyRoutes } from './api-keys.js';
 import { listedOn } from './directories.js';
 import { listedOnBlock, testedDetailsBlock } from './directory-views.js';
 import { reputationFor } from './directory-routes.js';
-import { testedDetails, factsFor } from './makers.js';
+import { testedDetails, factsFor, makerPath } from './makers.js';
 import { reviewRoutes, reviewSection, makerRatings } from './reviews.js';
 import { digestRoutes } from './digest.js';
 import { reviewsBlock, ratingFact, noticeFor } from './review-views.js';
@@ -31,8 +31,26 @@ import { findingsRoutes } from './findings.js';
 import { claimTag, memberClaimsBlock } from './claim-views.js';
 import { testRequestRoutes, myRequestsBlock } from './test-requests.js';
 import { liteCheckRoutes, myLiteBlock } from './lite-checks.js';
+import { cronGuard } from './cron-auth.js';
+import { serverTiming } from './timing.js';
 
 // A complete app around the routes, used by tests.
+// Content security policy for every page. Inline scripts and styles stay allowed because the pages use small inline
+// boot scripts, onclick/onsubmit handlers and style attributes; the rest is locked to this site, plus Google Fonts and
+// https images (member photos from Google, GitHub and LinkedIn). Sign-in is a plain link, so form-action can stay 'self'.
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: https:",
+  "connect-src 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "object-src 'none'",
+].join('; ');
+
 export function createApp(options) {
   return express().set('trust proxy', 1).use(createRoutes(options));
 }
@@ -59,6 +77,7 @@ export function createRoutes({
   const agentsBrief = allAgents().map((a) => ({ id: a.id, name: a.name, description: a.description }));
   const agentFor = (id) => (id ? agentById(id) : null);
 
+  app.use(serverTiming);
   app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
   app.use(express.urlencoded({ extended: false, limit: '10kb' }));
   app.use(express.json({ limit: '2kb' }));
@@ -80,6 +99,8 @@ export function createRoutes({
     }
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'same-origin');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', CONTENT_SECURITY_POLICY);
     views.pageContext.run({ signedIn: Boolean(req.session.uid), baseUrl: config.baseUrl, graderUrl: config.graderUrl, path: req.path }, next);
   });
 
@@ -181,22 +202,23 @@ export function createRoutes({
     }
     if (!agent) return res.status(404).send(views.pageNotFound());
     const order = peckingOrder();
-    const rows = await db.listed.forTested(agent.id);
+    // Everything that doesn't depend on another answer is asked for at the same time, so the page waits for a few
+    // database round trips instead of one after another.
+    const [rows, member, claim] = await Promise.all([db.listed.forTested(agent.id), memberOf(req), claimInfo(db, agent.id)]);
     const listed = listedOnBlock(listedOn(agent, rows));
     const d = testedDetails(agent, rows);
-    const member = await memberOf(req);
     const who = { ref: agent.id, name: agent.name, makerKey: d.makerKey };
-    const [reviews, report] = await Promise.all([
+    const [reviews, report, maker] = await Promise.all([
       reviewSection(db, { agent: who, member, notice: noticeFor(req.query.review) }),
       reportSection(db, { agent: who, member, notice: reportNoticeFor(req.query.report) }),
+      reputationFor(db, d.makerKey, { [agent.id]: rows }),
     ]);
-    const maker = await reputationFor(db, d.makerKey);
     const makerRating = maker ? (await db.reviews.makerSummaries([d.makerKey], { [d.makerKey]: maker.tested.map((a) => a.id) }))[d.makerKey] : null;
     const details = testedDetailsBlock(d, { gradedAt: agent.gradedAt, rows, rep: maker?.rep, report, makerRating });
     // Signed-in members see their own review form, so their copy of the page is never cached for others.
     res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=600, stale-while-revalidate=3600');
     res.send(views.agentPage({ agent, place: order.find((a) => a.id === agent.id).place, total: order.length, listed, details,
-      rating: ratingFact(reviews.summary), reviews: reviewsBlock(reviews, { tested: true }), claim: claimTag(await claimInfo(db, agent.id)) }));
+      rating: ratingFact(reviews.summary), reviews: reviewsBlock(reviews, { tested: true }), claim: claimTag(claim) }));
   });
 
   app.get('/pecking-order', (req, res) => {
@@ -440,7 +462,7 @@ export function createRoutes({
   // Vercel Cron calls this every morning (see vercel.json). It does nothing if today's stories already exist,
   // so a stray call can't run up the Claude bill. While paused at /admin/news, it writes nothing.
   app.get('/api/cron/hallucination', async (req, res) => {
-    if (config.cronSecret && req.headers.authorization !== `Bearer ${config.cronSecret}`) return res.status(401).json({ error: 'unauthorised' });
+    if (!cronGuard(config, req, res)) return;
     try {
       // Starts paused, so the organiser can read the first stories before the daily run goes live.
       if ((await db.settings.get('news_paused')) !== 'no') return res.json({ paused: true, created: 0 });
@@ -517,6 +539,8 @@ export function createRoutes({
     const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const urls = ['/', '/agents', '/listed', '/claim', '/pecking-order', '/news', '/game', '/articles', '/get-polly-tested', '/request', '/feed', '/squawk', '/digest', '/about', '/privacy'].map((p) => ({ loc: p }));
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
+    // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.
+    for (const path of new Set(allAgents().map((a) => makerPath(factsFor(a.id).maker?.key)).filter(Boolean))) urls.push({ loc: path });
     for (const x of ARTICLES) urls.push({ loc: `/articles/${x.slug}`, lastmod: x.date });
     for (const w of await db.digest.weeks()) urls.push({ loc: `/digest/${w}` });
     for (const s of (await db.stories.recent(60)).filter((s) => !s.hidden)) urls.push({ loc: `/news/${Number(s.id)}`, lastmod: s.day });

@@ -31,6 +31,7 @@ import { findingsRoutes } from './findings.js';
 import { claimTag, memberClaimsBlock } from './claim-views.js';
 import { testRequestRoutes, myRequestsBlock } from './test-requests.js';
 import { liteCheckRoutes, myLiteBlock } from './lite-checks.js';
+import { cronGuard } from './cron-auth.js';
 
 // A complete app around the routes, used by tests.
 export function createApp(options) {
@@ -440,7 +441,7 @@ export function createRoutes({
   // Vercel Cron calls this every morning (see vercel.json). It does nothing if today's stories already exist,
   // so a stray call can't run up the Claude bill. While paused at /admin/news, it writes nothing.
   app.get('/api/cron/hallucination', async (req, res) => {
-    if (config.cronSecret && req.headers.authorization !== `Bearer ${config.cronSecret}`) return res.status(401).json({ error: 'unauthorised' });
+    if (!cronGuard(config, req, res)) return;
     try {
       // Starts paused, so the organiser can read the first stories before the daily run goes live.
       if ((await db.settings.get('news_paused')) !== 'no') return res.json({ paused: true, created: 0 });

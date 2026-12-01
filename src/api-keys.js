@@ -13,6 +13,7 @@ import { lookup as dnsLookup } from 'node:dns/promises';
 import { allAgents, agentById } from './agents.js';
 import { publicUrl } from './health.js';
 import { apiKeysPage, adminApiPage } from './api-key-views.js';
+import { cronGuard } from './cron-auth.js';
 
 export const PLANS = {
   free: { name: 'Free, no key', perHour: 300, history: false, webhooks: false, price: 'Free' },
@@ -309,7 +310,7 @@ export function apiKeyRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = 
   });
 
   app.get('/api/cron/webhooks', async (req, res) => {
-    if (config.cronSecret && req.headers.authorization !== `Bearer ${config.cronSecret}`) return res.status(401).json({ error: 'unauthorised' });
+    if (!cronGuard(config, req, res)) return;
     try {
       res.json(await sendGradeWebhooks({ db, config, fetchFn, lookup, now: now() }));
     } catch (err) {

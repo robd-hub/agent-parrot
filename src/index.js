@@ -21,8 +21,10 @@ const config = {
   github: { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET },
   // Claude API key for The Daily Hallucination. Without it /news shows plain headlines.
   anthropicApiKey: env.ANTHROPIC_API_KEY,
-  // Vercel sends this with its cron calls when it's set, so nobody else can trigger them.
+  // Vercel sends this with its cron calls, so nobody else can trigger them. Required on Vercel and in production:
+  // without it every /api/cron/* call is refused (src/cron-auth.js).
   cronSecret: env.CRON_SECRET,
+  requireCronSecret: isProd || Boolean(env.VERCEL),
   // Email: sign-in links and The Squawk. Brevo (free, no domain needed) or Resend.
   brevoApiKey: env.BREVO_API_KEY,
   resendApiKey: env.RESEND_API_KEY,

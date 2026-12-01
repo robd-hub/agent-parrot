@@ -11,6 +11,7 @@ import { resolveAgent } from './reviews.js';
 import { listedPath, listedRef } from './directory-views.js';
 import { digestPage, digestArchivePage, adminDigestPage } from './digest-views.js';
 import { pageNotFound } from './views.js';
+import { cronGuard } from './cron-auth.js';
 
 const DAY = 864e5;
 export const TOP = 5; // how many of each list the page shows
@@ -231,7 +232,7 @@ export function digestRoutes({ db, config, adminOnly, now = () => new Date() }) 
 
   // Vercel Cron calls this every Monday morning (see vercel.json). Does nothing if last week's digest is already kept.
   app.get('/api/cron/digest', async (req, res) => {
-    if (config.cronSecret && req.headers.authorization !== `Bearer ${config.cronSecret}`) return res.status(401).json({ error: 'unauthorised' });
+    if (!cronGuard(config, req, res)) return;
     try {
       res.json(await runWeekly({ db, now: now() }));
     } catch (err) {

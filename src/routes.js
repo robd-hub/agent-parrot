@@ -20,7 +20,7 @@ import { apiKeyRoutes } from './api-keys.js';
 import { listedOn } from './directories.js';
 import { listedOnBlock, testedDetailsBlock } from './directory-views.js';
 import { reputationFor } from './directory-routes.js';
-import { testedDetails, factsFor } from './makers.js';
+import { testedDetails, factsFor, makerPath } from './makers.js';
 import { reviewRoutes, reviewSection, makerRatings } from './reviews.js';
 import { digestRoutes } from './digest.js';
 import { reviewsBlock, ratingFact, noticeFor } from './review-views.js';
@@ -34,6 +34,22 @@ import { liteCheckRoutes, myLiteBlock } from './lite-checks.js';
 import { cronGuard } from './cron-auth.js';
 
 // A complete app around the routes, used by tests.
+// Content security policy for every page. Inline scripts and styles stay allowed because the pages use small inline
+// boot scripts, onclick/onsubmit handlers and style attributes; the rest is locked to this site, plus Google Fonts and
+// https images (member photos from Google, GitHub and LinkedIn). Sign-in is a plain link, so form-action can stay 'self'.
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: https:",
+  "connect-src 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "object-src 'none'",
+].join('; ');
+
 export function createApp(options) {
   return express().set('trust proxy', 1).use(createRoutes(options));
 }
@@ -81,6 +97,8 @@ export function createRoutes({
     }
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'same-origin');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', CONTENT_SECURITY_POLICY);
     views.pageContext.run({ signedIn: Boolean(req.session.uid), baseUrl: config.baseUrl, graderUrl: config.graderUrl, path: req.path }, next);
   });
 
@@ -516,6 +534,8 @@ export function createRoutes({
     const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const urls = ['/', '/agents', '/listed', '/pecking-order', '/news', '/game', '/articles', '/get-polly-tested', '/request', '/feed', '/squawk', '/digest', '/about', '/privacy'].map((p) => ({ loc: p }));
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
+    // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.
+    for (const path of new Set(allAgents().map((a) => makerPath(factsFor(a.id).maker?.key)).filter(Boolean))) urls.push({ loc: path });
     for (const x of ARTICLES) urls.push({ loc: `/articles/${x.slug}`, lastmod: x.date });
     for (const w of await db.digest.weeks()) urls.push({ loc: `/digest/${w}` });
     for (const s of (await db.stories.recent(60)).filter((s) => !s.hidden)) urls.push({ loc: `/news/${Number(s.id)}`, lastmod: s.day });

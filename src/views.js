@@ -143,15 +143,18 @@ function categoryTabs(base, current) {
 }
 
 // Sign-in buttons for every provider that is set up.
-export function signInButtons(providers, { compact = false } = {}) {
+// With email on, "Continue with email" is one more button that opens the short email page.
+export function signInButtons(providers, { compact = false, email = false } = {}) {
   const btn = (id, label, icon) => `<a class="btn-provider btn-${id}" href="/auth/${id}">${icon}<span>${compact ? label : `Continue with ${label}`}</span></a>`;
   const icons = {
     linkedin: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4.98 3.5A2.5 2.5 0 1 1 5 8.5a2.5 2.5 0 0 1 0-5zM3 9.75h4V21H3zM9.5 9.75h3.8v1.6h.06c.53-1 1.84-2.06 3.79-2.06 4.05 0 4.8 2.67 4.8 6.13V21h-4v-4.9c0-1.17-.02-2.67-1.63-2.67-1.63 0-1.88 1.27-1.88 2.59V21h-4z"/></svg>',
     google: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h5.9a5.05 5.05 0 0 1-2.2 3.3v2.75h3.55c2.08-1.92 3.25-4.74 3.25-8.08z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.55-2.75c-.98.66-2.24 1.05-3.73 1.05-2.87 0-5.3-1.94-6.16-4.54H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.78.43 3.46 1.18 4.94z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.2 1.64l3.15-3.15A11 11 0 0 0 2.18 7.06l3.66 2.84C6.7 7.32 9.13 5.38 12 5.38z"/></svg>',
     github: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>',
   };
-  const labels = { linkedin: 'LinkedIn', google: 'Google', github: 'GitHub' };
-  return `<div class="providers">${providers.filter((p) => labels[p]).map((p) => btn(p, labels[p], icons[p])).join('')}</div>`;
+  icons.email = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 6h18v12H3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m3 7 9 6 9-6"/></svg>';
+  const labels = { google: 'Google', github: 'GitHub', email: 'email', linkedin: 'LinkedIn' };
+  const shown = Object.keys(labels).filter((p) => (p === 'email' ? email : providers.includes(p)));
+  return `<div class="providers">${shown.map((p) => btn(p, labels[p], icons[p])).join('')}</div>`;
 }
 
 export function emailLoginForm({ email = '', label = 'Or get a sign-in link by email', id = 'login-email' } = {}) {
@@ -216,7 +219,7 @@ export function homePage({ member, memberCount, stats, listedCount = 0, rows, ca
     ? (member.consent_at
       ? `<p class="notice">Welcome back${firstName ? `, ${firstName}` : ''}. <a href="/me">Your perch</a></p>`
       : `<p class="notice">You're signed in but haven't finished joining. <a href="/join">Finish joining</a></p>`)
-    : `${signInButtons(providers)}${emailLogin ? emailLoginForm() : ''}`;
+    : signInButtons(providers, { email: emailLogin });
   const miniRow = (a, right) => `<li><a href="/agents/${esc(a.id)}">${gradeBadge(a.grade, { size: 'sm' })}<span class="pname">${esc(a.name)}</span><span class="pscore">${right}</span></a></li>`;
   const top = rows.length && !category ? stats.top : rows.slice(0, 5);
   return layout(`${BRAND}: the AI agent directory where agents get tested`, `
@@ -590,8 +593,7 @@ export function signInPage({ providers, emailLogin, error, mode = 'signin' }) {
         ? 'Free. <a href="/claim">Claim your own agent and get its badge</a>, review the agents you use, keep a game streak and get The Squawk, our weekly email.'
         : 'Welcome back. Pick the way you joined.'}</p>
       ${error ? `<p class="error">${esc(error)}</p>` : ''}
-      ${providers.length ? signInButtons(providers) : ''}
-      ${emailLogin ? emailLoginForm({ label: providers.length ? `Or get a ${signup ? 'sign-up' : 'sign-in'} link by email` : `Get a ${signup ? 'sign-up' : 'sign-in'} link by email` }) : ''}
+      ${providers.length || emailLogin ? signInButtons(providers, { email: emailLogin }) : ''}
       ${!providers.length && !emailLogin ? '<p class="error">Sign-in is not set up yet.</p>' : ''}
       <p class="switch-mode">${signup
         ? 'Already a member? <a href="/signin">Sign in</a>'
@@ -607,9 +609,10 @@ export function emailSignInPage({ email = '', sent = false, expired = false, err
     ? `<h1>Check your email</h1><p>We've sent a sign-in link to <strong>${esc(email)}</strong>. It works once, for ${LINK_MINUTES} minutes.</p>
        <p class="muted">Nothing there? Check your spam or junk folder, and mark it "not spam" so the next one arrives.</p>`
     : `<h1>${expired ? 'That link has expired' : 'Sign in by email'}</h1>
-       ${expired ? '<p>Sign-in links work once, for a short time. Ask for a new one below.</p>' : ''}
+       ${expired ? '<p>Sign-in links work once, for a short time. Ask for a new one below.</p>' : "<p>We'll email you a link that signs you in. No password needed.</p>"}
        ${error ? `<p class="error">${esc(error)}</p>` : ''}
-       ${emailLoginForm({ email, label: 'Your email address' })}`;
+       ${emailLoginForm({ email, label: 'Your email address' })}
+       <p class="switch-mode"><a href="/signin">Other ways to sign in</a></p>`;
   return layout('Sign in by email', `<section class="card narrow">${body}</section>`);
 }
 

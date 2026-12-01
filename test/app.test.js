@@ -270,6 +270,11 @@ test('one person signing in two ways gets one account', async () => {
 test('sign in by email: link, confirm, name required for email members', async (t) => {
   const s = await start();
   t.after(s.close);
+  // Email is one more matching button on the sign-in page; the address is asked for on its own short page.
+  const signin = (await s.req('/signin')).text;
+  assert.match(signin, /class="btn-provider btn-email" href="\/auth\/email"[^>]*>.*Continue with email/s);
+  assert.doesNotMatch(signin, /class="email-login"/);
+  assert.match((await s.req('/auth/email')).text, /class="email-login"/);
   assert.equal((await s.req('/auth/email', { method: 'POST', form: { email: 'nope' } })).status, 400);
   await s.req('/auth/email', { method: 'POST', form: { email: 'bob@example.com' } });
   const token = new URL(s.sent[0].text.match(/https?:\/\/\S+/)[0]).searchParams.get('token');

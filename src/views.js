@@ -591,13 +591,10 @@ export function signInPage({ providers, emailLogin, error, mode = 'signin' }) {
       <h1>${title}</h1>
       <p>${signup
         ? 'Free. <a href="/claim">Claim your own agent and get its badge</a>, review the agents you use, keep a game streak and get The Squawk, our weekly email.'
-        : 'Welcome back. Pick the way you joined.'}</p>
+        : 'Welcome back. New here? Any of these also creates your free account.'}</p>
       ${error ? `<p class="error">${esc(error)}</p>` : ''}
       ${providers.length || emailLogin ? signInButtons(providers, { email: emailLogin }) : ''}
       ${!providers.length && !emailLogin ? '<p class="error">Sign-in is not set up yet.</p>' : ''}
-      <p class="switch-mode">${signup
-        ? 'Already a member? <a href="/signin">Sign in</a>'
-        : `New to ${BRAND}? <a href="/signup">Sign up free</a>`}</p>
       <p class="fine">We only receive your name, email and photo. We never post for you, and you can remove yourself at any time. <a href="/privacy">Privacy</a></p>
     </section>`, { description: signup ? 'Join Agent Parrot, the AI agent directory where agents get tested.' : 'Sign in to Agent Parrot.' });
 }

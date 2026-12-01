@@ -83,10 +83,11 @@ test('signed out, the top bar has Sign in and Sign up; each page links to the ot
   const signup = await req('/signup');
   assert.equal(signup.status, 200);
   assert.match(signup.text, /<h1>Join the flock<\/h1>/);
-  assert.match(signup.text, /href="\/signin">Sign in</);
+  assert.doesNotMatch(signup.text, /Already a member\?/); // any button signs you in or up, so no switch link
   const signin = await req('/signin');
   assert.match(signin.text, /<h1>Sign in to Agent Parrot<\/h1>/);
-  assert.match(signin.text, /href="\/signup">Sign up free</);
+  assert.match(signin.text, /New here\? Any of these also creates your free account/);
+  assert.doesNotMatch(signin.text, /Sign up free/);
 });
 
 test('the home page leads with every agent in a ranked table, filterable by category', async (t) => {

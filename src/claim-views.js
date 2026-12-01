@@ -6,6 +6,7 @@ export const CLAIM_NOTICES = {
   claimed: ['notice', "It's yours. Your agent now shows \"Claimed by its maker\", and your badge is ready below."],
   taken: ['error', 'Someone has already claimed this agent.'],
   github: ['error', "The GitHub account you signed in with isn't the one this listing names. Sign in with that account, or use the code below."],
+  wallet: ['error', "That signature didn't come from the wallet that owns this agent on-chain. Switch to that wallet and try again."],
   notfound: ['error', "We couldn't find your code yet. Check the file is public and holds the whole line, then try again. Some sites take a few minutes to update."],
   checked: ['notice', 'Done. The result of the basic check is below.'],
   slow: ['error', `You ran the check a few minutes ago. Please try again shortly.`],
@@ -34,7 +35,7 @@ export function claimTag({ ref, claim }) {
     : `<a class="tag tag-unclaimed" href="${esc(href)}" title="Built this agent? Prove it's yours and get a badge">Is this yours? Claim it</a>`;
 }
 
-const methodName = (m) => ({ github: 'GitHub sign-in', file: 'a file on its website', repo: 'a file in its code repo' }[m] ?? m);
+const methodName = (m) => ({ github: 'GitHub sign-in', file: 'a file on its website', repo: 'a file in its code repo', wallet: 'a signature from its owner wallet' }[m] ?? m);
 
 function checkBlock({ check, canCheck, mine, ref }) {
   const result = check
@@ -82,8 +83,8 @@ function nudgeBlock({ agent }) {
           <a class="btn" href="${esc(href)}">Get Polly Tested to take your place</a></div></section>`;
 }
 
-function proveBlock({ agent, member, joined, byGithub, token }) {
-  const { logins, hosts, repos } = agent.targets;
+function proveBlock({ agent, member, joined, byGithub, token, walletMessage }) {
+  const { logins, hosts, repos, wallets = [] } = agent.targets;
   if (!member) {
     return `<section class="card section"><h2>Is this yours?</h2>
       <p>Sign in to claim it. It's free, and if your agent is in the MCP Registry under your GitHub name, signing in with GitHub is all it takes.</p>
@@ -98,12 +99,21 @@ function proveBlock({ agent, member, joined, byGithub, token }) {
            <form method="post" action="/claim">${ref}<input type="hidden" name="method" value="github"><button type="submit">Claim it now</button></form>`
         : `<p>This listing belongs to the GitHub account <b>${esc(logins.join(', '))}</b>. ${member.github_login ? `You signed in as ${esc(member.github_login)}.` : "You didn't sign in with GitHub."} <a href="/auth/github">Sign in with GitHub</a> as that account to claim it in one click.</p>`}</div>`
     : '';
+  // On-chain agents: sign a message with the owner wallet (public/claim-wallet.js asks the browser wallet to sign).
+  const wallet = wallets.length
+    ? `${logins.length ? '<p class="or-divider"><span>or</span></p>' : ''}<div class="claim-way"><h3>With your wallet <span class="muted small">quickest for on-chain agents</span></h3>
+       <p>This agent is owned on-chain by <code>${esc(wallets.join(', '))}</code>. Sign a short message with that wallet to prove it's yours. It's free: no transaction, no fee.</p>
+       <form method="post" action="/claim" class="wallet-claim" data-message="${esc(walletMessage ?? '')}" data-wallet="${esc(wallets[0])}">${ref}<input type="hidden" name="method" value="wallet"><input type="hidden" name="signature" value="">
+         <button type="submit">Sign with my wallet</button><p class="muted small wallet-status" role="status"></p></form>
+       <noscript><p class="muted small">Signing needs JavaScript and a browser wallet such as MetaMask or Coinbase Wallet.</p></noscript></div>
+       <script src="/claim-wallet.js" defer></script>`
+    : '';
   const places = [
     ...hosts.map((h) => `<li><code>https://${esc(h)}/.well-known/agent-parrot.txt</code></li>`),
     ...repos.map((r) => `<li><code>agent-parrot.txt</code> at the top of <a href="${esc(r)}" target="_blank" rel="noopener nofollow">${esc(r.replace('https://github.com/', ''))}</a></li>`),
   ];
   const file = places.length
-    ? `${logins.length ? '<p class="or-divider"><span>or</span></p>' : ''}<div class="claim-way"><h3>With a code</h3>
+    ? `${logins.length || wallets.length ? '<p class="or-divider"><span>or</span></p>' : ''}<div class="claim-way"><h3>With a code</h3>
        <ol class="claim-steps">
          <li><span>Copy your code. It's only for you and this agent.</span>
            <p class="invite-link"><input readonly value="${esc(token)}" aria-label="Your claim code" onclick="this.select()"></p></li>
@@ -115,8 +125,8 @@ function proveBlock({ agent, member, joined, byGithub, token }) {
     : '';
   return `<section class="card section"><h2>Prove it's yours</h2>
     <p>We only accept proof from the places this agent's own listing names, so nobody has to take anyone's word for it.</p>
-    ${github}${file}
-    ${!github && !file ? '<p class="muted">This listing names no GitHub account, website or code repo we can check, so it can\'t be claimed yet. Wallet signatures for on-chain agents are coming later.</p>' : ''}
+    ${github}${wallet}${file}
+    ${!github && !wallet && !file ? '<p class="muted">This listing names no GitHub account, owner wallet, website or code repo we can check, so it can\'t be claimed yet.</p>' : ''}
   </section>`;
 }
 
@@ -168,7 +178,7 @@ export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreL
           : '<li>Sign in. It\'s free. If the MCP Registry lists the agent under your GitHub name, signing in with that account is the proof.</li>'}
         <li>Otherwise Polly gives you a code. Put it in a public file on the website or code repo the listing already names, and she checks it. You can take the file down once the claim is through.</li>
       </ol>
-      <p class="muted small">Claiming never changes a grade. Only a Polly Test does that. Wallet signatures for on-chain agents are coming later.</p>
+      <p class="muted small">Claiming never changes a grade. Only a Polly Test does that. On-chain (ERC-8004) agents are claimed by signing with their owner wallet.</p>
     </section>
     ${found}
     <section class="card section" id="find">
@@ -239,7 +249,7 @@ export function claimAlertEmail({ to, firstName, agentName, up, note, claimUrl, 
 // The emails when a claim's proof goes missing (stage 'missing') and when the claim lapses 30 days later ('lapsed').
 export function claimLapseEmail({ to, firstName, agentName, stage, method, claimUrl, lapseDays }) {
   const hi = firstName ? `Hi ${firstName},` : 'Hi,';
-  const what = method === 'github'
+  const what = method === 'wallet' ? 'the agent is no longer owned by the wallet you signed with' : method === 'github'
     ? 'the listing no longer names the GitHub account you signed in with'
     : "we couldn't find your agent-parrot.txt code where you put it";
   const lines = stage === 'lapsed'
@@ -261,7 +271,7 @@ export function stopAlertsPage({ action, agentName }) {
     <form method="post" action="${esc(action)}"><button type="submit">Yes, stop these emails</button></form></section>`);
 }
 
-export function claimPage({ agent, claim, member, joined, mine, byGithub, token, check, canCheck, notice, contactEmail }) {
+export function claimPage({ agent, claim, member, joined, mine, byGithub, token, walletMessage, check, canCheck, notice, contactEmail }) {
   const other = claim && !mine;
   return layout(`Claim ${agent.name}`, `
     <section class="page-head">
@@ -278,7 +288,7 @@ export function claimPage({ agent, claim, member, joined, mine, byGithub, token,
         <form method="post" action="/claim/release" onsubmit="return confirm('Give up your claim on this agent?')"><input type="hidden" name="ref" value="${esc(agent.ref)}"><button type="submit" class="ghost">Give up my claim</button></form></section>`
     : other ? `<section class="card section"><p>Someone proved they own this agent on ${esc(dateLabel(claim.created_at))}. Think that's wrong?${contactEmail ? ` Email <a href="mailto:${esc(contactEmail)}?subject=${encodeURIComponent(`Wrong claim: ${agent.ref}`)}">${esc(contactEmail)}</a> and Polly will look into it.` : ' Tell us and Polly will look into it.'}</p></section>
       ${checkBlock({ check, canCheck, mine: false, ref: agent.ref })}`
-    : proveBlock({ agent, member, joined, byGithub, token })}
+    : proveBlock({ agent, member, joined, byGithub, token, walletMessage })}
     `, { description: `Claim ${agent.name} on Agent Parrot: prove you built it and get a badge.` });
 }
 

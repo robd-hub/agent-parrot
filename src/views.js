@@ -54,7 +54,18 @@ const THEME_TOGGLE = `<button type="button" class="theme-toggle" data-theme-togg
           <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg>
         </button>`;
 
-export function layout(title, body, { wide = false, description = DEFAULT_DESCRIPTION, ogType = 'website', ogImage, fullTitle = false } = {}) {
+// Structured data (schema.org JSON-LD) for search engines. `<` is escaped so nothing inside can close the script tag.
+function jsonLdTag(data) {
+  const ctx = pageContext.getStore();
+  if (!data || !ctx?.baseUrl) return '';
+  const items = (Array.isArray(data) ? data : [data]).map((d) => ({ '@context': 'https://schema.org', ...d }));
+  const json = JSON.stringify(items.length === 1 ? items[0] : items).replace(/</g, '\\u003c');
+  return `\n  <script type="application/ld+json">${json}</script>`;
+}
+
+const ORGANIZATION = () => ({ '@type': 'Organization', name: BRAND, url: siteUrl('/'), logo: siteUrl('/apple-touch-icon.png') });
+
+export function layout(title, body, { wide = false, description = DEFAULT_DESCRIPTION, ogType = 'website', ogImage, fullTitle = false, jsonLd } = {}) {
   const ctx = pageContext.getStore();
   const path = ctx?.path ?? '';
   const nav = NAV.map(([href, label]) => `<a href="${href}"${path === href || path.startsWith(`${href}/`) ? ' aria-current="page"' : ''}>${label}</a>`).join('');
@@ -63,7 +74,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${fullTitle ? esc(title) : `${esc(title)} · ${BRAND}`}</title>${previewTags({ title, description, type: ogType, image: ogImage })}
+  <title>${fullTitle ? esc(title) : `${esc(title)} · ${BRAND}`}</title>${previewTags({ title, description, type: ogType, image: ogImage })}${jsonLdTag(typeof jsonLd === 'function' ? jsonLd() : jsonLd)}
   <link rel="icon" href="/parrot.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -270,7 +281,11 @@ export function homePage({ member, memberCount, stats, listedCount = 0, rows, ca
         <div class="step"><span class="num">4</span><h3>A grade you can check</h3><p>Every answer and every score is published, and Reppo is an outside judge, not us. Grades are stamped on Concordium so other agents can check them too.</p></div>
       </div>
       <p><a href="/articles/how-the-polly-test-works">Read the full method</a></p>
-    </section>`, { fullTitle: true, wide: true });
+    </section>`, { fullTitle: true, wide: true, jsonLd: () => [
+    { '@type': 'WebSite', name: BRAND, url: siteUrl('/'), description: DEFAULT_DESCRIPTION,
+      potentialAction: { '@type': 'SearchAction', target: `${siteUrl('/listed')}?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
+    ORGANIZATION(),
+  ] });
 }
 
 export function articleCard(x) {
@@ -390,7 +405,9 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
         <p>Fixed something since ${esc(dateLabel(agent.gradedAt))}? A retest is $5 and updates this page.</p>
         <a class="btn" href="/request?ref=${encodeURIComponent(agent.id)}">Request a retest</a>
         <a class="btn ghost" href="/agents/${encodeURIComponent(agent.id)}/findings">See your findings report</a></div>
-    </section>`, { description: `${agent.name} got ${agent.grade} (Squawk Score ${agent.score}) in the Polly Test. See every task, every answer and both judges' scores.`, ogType: 'article' });
+    </section>`, { description: `${agent.name} got ${agent.grade} (Squawk Score ${agent.score}) in the Polly Test. See every task, every answer and both judges' scores.`, ogType: 'article',
+    jsonLd: () => ({ '@type': 'SoftwareApplication', name: agent.name, description: agent.description, url: siteUrl(`/agents/${encodeURIComponent(agent.id)}`),
+      applicationCategory: 'AI agent', operatingSystem: 'Web' }) });
 }
 
 // The call to action under a ranking table: get tested, or try the free Polly Peek first.
@@ -553,7 +570,9 @@ export function articlePage({ article, more }) {
         <a class="btn ghost" href="${esc(linkedInShareUrl(`/articles/${article.slug}`))}" target="_blank" rel="noopener">Share on LinkedIn</a></p>
     </article>
     <section class="section"><h2>More from the perch</h2><div class="article-grid">${more.map(articleCard).join('')}</div></section>`,
-  { description: article.dek, ogType: 'article' });
+  { description: article.dek, ogType: 'article',
+    jsonLd: () => ({ '@type': 'Article', headline: article.title, description: article.dek, datePublished: article.date,
+      url: siteUrl(`/articles/${article.slug}`), image: siteUrl('/og.png'), author: ORGANIZATION(), publisher: ORGANIZATION() }) });
 }
 
 // ----- Joining and members -----

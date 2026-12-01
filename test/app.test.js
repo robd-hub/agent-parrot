@@ -429,3 +429,13 @@ test('links the site makes to itself use BASE_URL, so agentparrot.app is a setti
   const signin = await s.req('/auth/github');
   assert.match(signin.location ?? '', /redirect_uri=https%3A%2F%2Fagentparrot\.app%2Fauth%2Fgithub%2Fcallback/);
 });
+
+test('crawlers are kept off /compare: every pair of agents is its own page', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  assert.match((await s.req('/robots.txt')).text, /^Disallow: \/compare$/m);
+  const pick = await s.req('/compare?a=coder');
+  assert.equal(pick.headers.get('x-robots-tag'), 'noindex, nofollow');
+  assert.doesNotMatch(pick.text, /<a (?![^>]*rel="nofollow")[^>]*href="\/compare\?/);
+  assert.match((await s.req('/agents/coder')).text, /rel="nofollow" href="\/compare\?a=coder"/);
+});

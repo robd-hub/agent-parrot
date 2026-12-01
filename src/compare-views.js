@@ -121,13 +121,13 @@ function head(p, other) {
     <p class="eyebrow">${p.kind === 'tested' ? 'Polly Tested' : 'Not Polly Tested yet'}</p>
     <h2><a href="${esc(p.path)}">${esc(p.name)}</a></h2>
     ${p.description ? `<p class="small muted cmp-desc">${esc(p.description)}</p>` : ''}
-    <a class="small" href="${esc(compareUrl(other.ref))}" aria-label="${esc(`Swap ${p.name} for another agent`)}">Change</a>
+    <a class="small" rel="nofollow" href="${esc(compareUrl(other.ref))}" aria-label="${esc(`Swap ${p.name} for another agent`)}">Change</a>
   </div>`;
 }
 
 function table(a, b) {
   return `<div class="cmp" role="table" aria-label="${esc(`${a.name} compared with ${b.name}`)}">
-    <div class="cmp-row cmp-top" role="row"><div class="cmp-label" role="columnheader"><a class="small" href="${esc(compareUrl(b.ref, a.ref))}">Swap sides</a></div>
+    <div class="cmp-row cmp-top" role="row"><div class="cmp-label" role="columnheader"><a class="small" rel="nofollow" href="${esc(compareUrl(b.ref, a.ref))}">Swap sides</a></div>
       <div role="columnheader">${head(a, b)}</div><div role="columnheader">${head(b, a)}</div></div>
     ${ROWS.map(([key, label, win]) => {
       const w = win ? win(a, b) : null;
@@ -144,7 +144,7 @@ function table(a, b) {
 function picker({ a, query, results }) {
   const which = a ? 'second' : 'first';
   const list = results.filter((r) => r.ref !== a?.ref);
-  const card = (r) => `<a class="agent-card" href="${esc(a ? compareUrl(a.ref, r.ref) : compareUrl(r.ref))}">
+  const card = (r) => `<a class="agent-card" rel="nofollow" href="${esc(a ? compareUrl(a.ref, r.ref) : compareUrl(r.ref))}">
       ${r.grade ? gradeBadge(r.grade) : '<span class="grade grade-none" title="Not Polly Tested yet">?</span>'}
       <span class="agent-main"><strong>${esc(r.name)}</strong><span class="muted small">${esc(r.note)}</span></span></a>`;
   return `<section class="card section">

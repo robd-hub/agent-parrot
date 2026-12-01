@@ -372,7 +372,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
         <div class="hero-actions">
           ${agent.url ? `<a class="btn" href="${esc(agent.url)}" target="_blank" rel="noopener">Visit the agent</a>` : ''}
           <a class="btn ghost" href="${esc(report)}" target="_blank" rel="noopener">Full report card</a>
-          <a class="btn ghost" href="/compare?a=${encodeURIComponent(agent.id)}">Compare</a>
+          <a class="btn ghost" rel="nofollow" href="/compare?a=${encodeURIComponent(agent.id)}">Compare</a>
           <a class="btn ghost" href="${esc(xShareUrl(`/agents/${agent.id}`, `${agent.name} got ${agent.grade} in the Polly Test 🦜`))}" target="_blank" rel="noopener">Share on X</a>
         </div>
       </div>

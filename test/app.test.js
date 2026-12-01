@@ -120,6 +120,27 @@ test('every agent page and article link points at a real agent', async (t) => {
   }
 });
 
+test('the launch story is pinned, linked from home and footer, and cites its sources', async (t) => {
+  const s = await start({ config: { contactEmail: 'hello@example.com' } });
+  t.after(s.close);
+  const href = 'href="/articles/the-agent-economy-is-full-of-fake-numbers"';
+  const home = await s.req('/');
+  assert.ok(home.text.includes('class="pinned-strip"') && home.text.includes(href), 'home page strip');
+  assert.ok((await s.req('/privacy')).text.includes(`${href}>Our launch story</a>`), 'footer link on every page');
+  const list = (await s.req('/articles')).text;
+  assert.ok(list.indexOf('article-card pinned') < list.indexOf('href="/articles/why-trust-a-polly-grade"'), 'pinned first on /articles');
+  const page = await s.req('/articles/the-agent-economy-is-full-of-fake-numbers');
+  assert.equal(page.status, 200);
+  for (const x of ['trmlabs.com', 'chainward.ai/decodes/virtuals-top-dog', 'alphaxiv.org', '8004scan.io', 'coingecko-unveils-exchange-trust-score']) {
+    assert.ok(page.text.includes(`<a href="https://${x}`) || page.text.includes(x), `cites ${x}`);
+  }
+  const ld = JSON.stringify([...page.text.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]));
+  assert.ok(ld.includes('citation') && ld.includes('trmlabs.com'), 'sources in structured data');
+  assert.ok(page.text.includes('mailto:hello@example.com?subject='), 'corrections line');
+  assert.ok(!page.text.includes('rel="noopener noreferrer"') || page.text.includes('target="_blank" rel="noopener noreferrer"'));
+  assert.ok((await s.req('/sitemap.xml')).text.includes('/articles/the-agent-economy-is-full-of-fake-numbers'));
+});
+
 test('the Pecking Order shares places on ties and is sorted', () => {
   const rows = peckingOrder();
   for (let i = 1; i < rows.length; i++) {

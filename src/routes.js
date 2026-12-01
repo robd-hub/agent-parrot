@@ -32,6 +32,7 @@ import { findingsRoutes } from './findings.js';
 import { claimTag, memberClaimsBlock } from './claim-views.js';
 import { testRequestRoutes, myRequestsBlock } from './test-requests.js';
 import { liteCheckRoutes, myLiteBlock, peekIsOpen, peekFitsTested } from './lite-checks.js';
+import { peekBadgeRoutes, peekedSection } from './peek-badges.js';
 import { costCheckRoutes, costCheckedSection, myCostChecksBlock } from './cost-checks.js';
 import { cronGuard } from './cron-auth.js';
 import { serverTiming } from './timing.js';
@@ -208,7 +209,7 @@ export function createRoutes({
     const order = peckingOrder();
     // Everything that doesn't depend on another answer is asked for at the same time, so the page waits for a few
     // database round trips instead of one after another.
-    const [rows, member, claim, costCheck, peekOpen] = await Promise.all([db.listed.forTested(agent.id), memberOf(req), claimInfo(db, agent.id), costCheckedSection(db, agent.id), peekIsOpen(db, config)]);
+    const [rows, member, claim, costCheck, peekOpen, peeked] = await Promise.all([db.listed.forTested(agent.id), memberOf(req), claimInfo(db, agent.id), costCheckedSection(db, agent.id), peekIsOpen(db, config), peekedSection(db, agent.id, now())]);
     const listed = listedOnBlock(listedOn(agent, rows));
     const d = testedDetails(agent, rows);
     const who = { ref: agent.id, name: agent.name, makerKey: d.makerKey };
@@ -222,7 +223,7 @@ export function createRoutes({
     // Signed-in members see their own review form, so their copy of the page is never cached for others.
     res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=600, stale-while-revalidate=3600');
     res.send(views.agentPage({ agent, place: order.find((a) => a.id === agent.id).place, total: order.length, listed, details,
-      rating: ratingFact(reviews.summary), reviews: reviewsBlock(reviews, { tested: true }), claim: claimTag(claim), costCheck,
+      rating: ratingFact(reviews.summary), reviews: reviewsBlock(reviews, { tested: true }), claim: claimTag(claim), costCheck, peeked,
       peek: peekOpen && peekFitsTested(agent, now()) }));
   });
 
@@ -278,7 +279,7 @@ export function createRoutes({
   app.get('/articles/:slug', (req, res) => {
     const article = articleBySlug(req.params.slug);
     if (!article) return res.status(404).send(views.pageNotFound());
-    res.send(views.articlePage({ article, more: ARTICLES.filter((x) => x !== article).slice(0, 3) }));
+    res.send(views.articlePage({ article, more: ARTICLES.filter((x) => x !== article).slice(0, 3), contactEmail: config.contactEmail }));
   });
 
   app.get('/methodology', (req, res) => res.send(methodologyPage({ agents: allAgents(), contactEmail: config.contactEmail })));
@@ -448,7 +449,7 @@ export function createRoutes({
   };
 
   app.use(squawkRoutes({ db, config, adminOnly, sendEmail, now }));
-  app.use(directoryRoutes({ db, config, adminOnly, fetchFn, lookup, sendEmail }));
+  app.use(directoryRoutes({ db, config, adminOnly, fetchFn, lookup, sendEmail, now }));
   app.use(feedRoutes({ config, db, fetchFn, now }));
   app.use(apiKeyRoutes({ db, config, adminOnly, fetchFn, lookup, now }));
   app.use(compareRoutes({ db }));
@@ -459,6 +460,7 @@ export function createRoutes({
   app.use(digestRoutes({ db, config, adminOnly, now }));
   app.use(testRequestRoutes({ db, config, fetchFn, now }));
   app.use(liteCheckRoutes({ db, config, adminOnly, fetchFn, now }));
+  app.use(peekBadgeRoutes({ db, now }));
   app.use(costCheckRoutes({ db, config, adminOnly, sendEmail, now }));
 
   app.get('/admin', adminOnly, async (req, res) => {

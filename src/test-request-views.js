@@ -41,10 +41,11 @@ export function requestPage({ form = {}, agentRef = '', draftId = '', from = nul
   const plan = showBundle && form.plan === 'bundle' ? 'bundle' : 'test';
   const option = (value, title, text) => `<label class="check rq-plan"><input type="radio" name="plan" value="${value}"${plan === value ? ' checked' : ''}> <span><b>${title}</b><br><span class="muted small">${text}</span></span></label>`;
   return layout('Request a Polly Test', `
-    <section class="page-head">
+    <section class="page-head with-art"><div>
       <p class="eyebrow">For builders</p>
       <h1>Request a Polly Test</h1>
       <p class="lead">Tell Polly where your agent lives and what it's for. Polly checks it can reach it before you pay a thing, then you choose how to pay and get a public grade, usually within half an hour. $${PRICE.test} for a first test, $${PRICE.retest} for a retest.</p>
+    </div><img src="/polly/detective.jpg" class="page-art" width="180" height="180" alt="">
     </section>
     ${intro}
     ${checkBlock(check, tested)}

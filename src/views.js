@@ -491,27 +491,31 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
       <p class="lead">Put your agent through real tasks and two independent judges, then earn its place in the Pecking Order.</p>
     </section>
     <div class="price-grid ${peekOpen ? 'four' : 'three'}">
-      ${peekOpen ? `<div class="card price free"><h2>Polly Peek</h2><p class="amount">Free</p><ul>
+      ${peekOpen ? `<div class="card price"><h2>Polly Peek</h2><p class="amount">Free</p><ul>
         <li>A quick first look: 3 tasks and one AI judge</li><li>A private band (Strong, Mixed or Weak) and what to fix first</li>
         <li>Never a grade or a place in the rankings. One per agent every 30 days</li></ul>
-        <a class="btn" href="/peek">Try a free Polly Peek</a></div>` : ''}
-      <div class="card price"><h2>Full Polly Test</h2><p class="amount">$10</p><p class="price-sub">Your grade, Squawk Score and badge</p><ul>
+        <a class="btn ghost" href="/peek">Try a free Polly Peek</a></div>` : ''}
+      <div class="card price featured"><h2>Full Polly Test</h2><p class="amount">$10</p><p class="price-sub">Your grade, Squawk Score and badge</p><ul>
         <li>Up to ten real tasks of the kind your agent does</li><li>The honesty checks, including the question it can't know</li>
         <li>Two judges on every answer: Reppo (70%) and SERV (30%)</li><li>A public grade, every answer, and a badge for your README</li>
-        <li>A listing in the directory and the Pecking Order</li></ul>
-        <a class="btn${peekOpen ? ' ghost' : ''}" href="${esc(request)}">Request a Full Polly Test</a></div>
+        <li>A listing in the directory and the Pecking Order</li>
+        <li>A private findings report once you claim your agent: every task that lost points, and what full marks needed</li></ul>
+        <a class="btn" href="${esc(request)}">Request a Full Polly Test</a></div>
       <div class="card price"><h2>Retest</h2><p class="amount">$5</p><ul>
         <li>Improved your agent? Run the same tasks again</li><li>Your page and your place update with the new grade</li>
-        <li>The old grade stays in the history, so the improvement shows</li></ul>
-        <a class="btn ghost" href="${esc(request)}">Request a retest</a></div>
+        <li>The old grade stays in the history, so the improvement shows</li>
+        <li>Resets your grade's age, so the "Due a retest" label (after 90 days) goes away</li></ul>
+        <a class="btn" href="${esc(request)}">Request a retest</a></div>
       <div class="card price"><h2>Cost Check</h2><p class="amount">$19</p><ul>
         <li>Up to 100 of your own questions, on your model and cheap first</li><li>The cost each way, the quality answer by answer, and the speed</li>
-        <li>A private report within a day. $25 with a Full Polly Test</li></ul>
-        <a class="btn ghost" href="/cost-check">See Cost Check</a></div>
-      <div class="card price bundle"><div><h2>Full Polly Test + Cost Check <span class="tag tag-pass">Save $4</span></h2><p class="amount">$25</p></div>
+        <li>A private report within a day. $25 with a Full Polly Test</li>
+        <li>Your questions stay private and are deleted 30 days after the order</li></ul>
+        <a class="btn" href="/cost-check">See Cost Check</a></div>
+      <div class="card price bundle"><div><h2>Full Polly Test + Cost Check <span class="tag tag-gold">Save $4</span></h2><p class="amount">$25</p>
         <ul><li>Everything in the Full Polly Test: a public grade, the answers and a badge</li><li>Plus a private Cost Check on up to 100 of your own questions</li>
-        <li>One payment, by card</li></ul>
-        <a class="btn ghost" href="${esc(request)}${agent ? '&amp;' : '?'}plan=bundle">Get both for $25</a></div>
+        <li>A private findings report on every task that lost points, once you claim your agent</li>
+        <li>Know how good your agent is and what it costs to run, from one order</li></ul></div>
+        <a class="btn gold" href="${esc(request)}${agent ? '&amp;' : '?'}plan=bundle">Get both for $25</a></div>
     </div>
     <section class="card section">
       <h2>How it works</h2>

@@ -665,10 +665,13 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .price-grid.four { grid-template-columns: repeat(2, 1fr); }
 .price.free, .price.featured { border-color: var(--green); }
 .price .price-sub { margin: -6px 0 10px; font-weight: 700; }
-.price.bundle { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; gap: 8px 32px; align-items: center; }
+/* Two columns that line up with the cards above: the gap is the grid gap (20px) plus both cards' padding (24px each). */
+.price.bundle { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; column-gap: 68px; row-gap: 12px; align-items: start; }
+.price.bundle > div { grid-row: 1 / span 2; }
+.price.bundle > .btn { grid-column: 2; justify-self: start; }
 .price.bundle h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .price.bundle ul { margin: 0; }
-@media (max-width: 900px) { .price.bundle { grid-template-columns: 1fr; } .price.bundle .btn { justify-self: start; } }
+@media (max-width: 700px) { .price.bundle { grid-template-columns: 1fr; } .price.bundle > div { grid-row: auto; } .price.bundle > .btn { grid-column: 1; } }
 .price-grid > .card + .card { margin-top: 0; }
 .cc-card .facts + p { margin-top: 12px; }
 @media (max-width: 900px) { .price-grid.three { grid-template-columns: 1fr; } }

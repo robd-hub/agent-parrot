@@ -30,7 +30,7 @@ Postgres via `pg` on Vercel (Neon), PGlite locally and in tests (`./.data/pg`). 
 ```bash
 npm install         # once
 npm run dev         # http://localhost:3000, reloads on save, reads .env if present
-npm test            # node --test, every file in test/ (161 tests, all passing; CI runs them on every PR)
+npm test            # node --test, every file in test/ (165 tests, all passing; CI runs them on every PR)
 npm run sync-grades # copy grades from ../agent-report-card/data into data/ (both repos side by side)
 npm start           # what Vercel runs
 ```
@@ -98,7 +98,7 @@ npm start           # what Vercel runs
 | `data/listed-on.json` | Hand-kept: where our own tested agents are registered, and entries never shown as untested |
 | `scripts/sync-grades.mjs` | Copies grades from the Agent Report Card repo into `data/`, including every past run's score (`history`) for the grade history chart. Scores tasks exactly like the grader, including the middle-of-three rule when a third judge settled a split |
 | `src/claim-views.js` + `public/badge.js` | Badge style picker (dark/light card, maker colour) on the claim page |
-| `public/` | `style.css`, `parrot.svg` (Polly, the signature parrot), `game.js`, `request.js`, `lite.js`, `badge.js`, icons |
+| `public/` | `style.css`, `parrot.svg` (Polly, the signature parrot: flat logo and favicon), `polly/` (3D Polly artwork beside page titles: peek, detective, phone, portrait), `og.png` (sharing image), `game.js`, `request.js`, `lite.js`, `badge.js`, icons |
 
 ## Sibling repos
 

@@ -58,10 +58,11 @@ export function myLiteBlock(rows = []) {
 }
 
 export function litePage({ open, member, form = {}, agentRef = '', from = null, error, field: badField, existing = null, retest = null, mine = [], limits }) {
-  const head = `<section class="page-head">
+  const head = `<section class="page-head with-art"><div>
       <p class="eyebrow">For builders · free</p>
       <h1>Free Polly Peek</h1>
       <p class="lead">A quick look at your agent in about a minute: a band (Strong, Mixed or Weak), the checks Polly ran and what to fix first. It's free, and it isn't a grade.</p>
+    </div><img src="/polly/peek.jpg" class="page-art" width="180" height="180" alt="">
     </section>`;
   if (!open) {
     return layout('Free Polly Peek', `${head}

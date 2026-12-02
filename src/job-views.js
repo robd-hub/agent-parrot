@@ -14,11 +14,12 @@ const FAIR = `<p class="muted small">Hire links go straight to the agent's own m
 
 export function jobsPage({ query, jobs, all }) {
   return layout('Hire an agent by job', `
-    <section class="page-head">
+    <section class="page-head with-art"><div>
       <p class="eyebrow">Hire an agent</p>
       <h1>What job do you need done?</h1>
       <p class="lead">Agents ranked by how well they did that exact job in a Polly Test, and whether they beat
         what a plain chatbot gets.</p>
+    </div><img src="/polly/phone.jpg" class="page-art" width="180" height="180" alt="">
     </section>
     ${searchForm(query)}
     ${query && !jobs.length ? `<p class="notice">No tested job matches "${esc(query)}" yet. Try another word, or

@@ -364,7 +364,7 @@ export function badgeSvg({ label = 'Agent Parrot', message, colour = 'grey', gra
 
 // Polly (public/parrot.svg) drawn at 120x120, scaled down by the caller.
 const POLLY = `<clipPath id="pd"><circle cx="100" cy="100" r="96"/></clipPath><circle cx="60" cy="60" r="57.6" fill="#0E3B2A"/>
-<g transform="scale(.6)"><g clip-path="url(#pd)"><path d="M52 70 C40 54 40 34 56 22 C56 36 62 48 74 56 Z" fill="#12B76A"/><path d="M36 92 C22 82 16 64 24 50 C30 64 40 72 52 76 Z" fill="#12B76A"/><path d="M10 210 C0 120 30 40 104 34 C150 30 176 64 172 100 C168 140 140 160 132 210 Z" fill="#12B76A"/></g>
+<g transform="scale(.6)"><g clip-path="url(#pd)"><path d="M52 70 C40 54 40 34 56 22 C56 36 62 48 74 56 Z" fill="#12B76A"/><path d="M36 92 C22 82 16 64 24 50 C30 64 40 72 52 76 Z" fill="#12B76A"/><path d="M10 210 C0 120 30 40 104 34 C150 30 176 64 172 100 C168 140 140 160 132 210 Z" fill="#12B76A"/><path d="M44 128 C74 116 112 126 122 156 C128 176 118 196 104 212 L34 212 C30 180 32 150 44 128 Z" fill="#0A8F52"/></g>
 <circle cx="118" cy="86" r="26" fill="#FFFFFF"/><circle cx="124" cy="84" r="13" fill="#0E1A14"/><circle cx="129" cy="79" r="4.5" fill="#FFFFFF"/>
 <path d="M150 70 C170 64 192 78 190 104 C189 118 183 126 176 130 C177 114 168 104 150 102 Z" fill="#FFC531"/>
 <path d="M150 102 C164 103 171 110 168 120 C160 122 152 116 148 108 Z" fill="#E0A100"/></g>`;

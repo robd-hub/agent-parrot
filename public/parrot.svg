@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Agent Parrot">
   <!-- Polly, the Agent Parrot: a very simple flat mark. Her head and neck fill a dark green disc,
-       with one big eye and a gold beak, so she still reads at favicon size. -->
+       with a simple wing, one big eye and a gold beak, so she still reads at favicon size. -->
   <circle cx="60" cy="60" r="57.6" fill="#0E3B2A"/>
   <g transform="scale(.6)">
     <!-- two crest feathers at the back of the head, then head and neck -->
-    <g clip-path="url(#polly-disc-200)"><path d="M52 70 C40 54 40 34 56 22 C56 36 62 48 74 56 Z" fill="#12B76A"/><path d="M36 92 C22 82 16 64 24 50 C30 64 40 72 52 76 Z" fill="#12B76A"/><path d="M10 210 C0 120 30 40 104 34 C150 30 176 64 172 100 C168 140 140 160 132 210 Z" fill="#12B76A"/></g>
+    <g clip-path="url(#polly-disc-200)"><path d="M52 70 C40 54 40 34 56 22 C56 36 62 48 74 56 Z" fill="#12B76A"/><path d="M36 92 C22 82 16 64 24 50 C30 64 40 72 52 76 Z" fill="#12B76A"/><path d="M10 210 C0 120 30 40 104 34 C150 30 176 64 172 100 C168 140 140 160 132 210 Z" fill="#12B76A"/><path d="M44 128 C74 116 112 126 122 156 C128 176 118 196 104 212 L34 212 C30 180 32 150 44 128 Z" fill="#0A8F52"/></g>
     <!-- eye -->
     <circle cx="118" cy="86" r="26" fill="#FFFFFF"/>
     <circle cx="124" cy="84" r="13" fill="#0E1A14"/>

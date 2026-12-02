@@ -336,6 +336,8 @@ th.num { font-family: var(--body); }
 
 .price-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .price .amount { font: 800 3rem/1 var(--head); color: var(--green-ink); margin: 4px 0 12px; }
+.price-grid > .price:not(.bundle) { display: flex; flex-direction: column; }
+.price-grid > .price:not(.bundle) > .btn { margin-top: auto; align-self: flex-start; }
 .price ul, .plain-list { padding-left: 1.2em; }
 .price li, .plain-list li { margin-bottom: 6px; }
 @media (max-width: 700px) { .price-grid { grid-template-columns: 1fr; } }

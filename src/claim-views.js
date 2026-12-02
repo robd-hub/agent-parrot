@@ -174,7 +174,7 @@ export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreL
       <div class="step"><h3>Your details</h3><p>Your name goes on the listing. Editing the description and logo from here is coming; until then the page shows what the registry published, under your name.</p></div>
       <div class="step"><h3>A badge</h3><p>A badge for your README or website. It says the listing is claimed, and once you're Polly Tested it shows your grade. If the agent goes down, the badge says so.</p></div>
       <div class="step"><h3>A free Polly Peek</h3><p>A quick look in about a minute: Strong, Mixed or Weak, private to you. There's also a free basic check (does it answer, and how fast). Neither one is a grade. <a href="/peek">Run a Polly Peek</a>.</p></div>
-      <div class="step"><h3>Get Polly Tested</h3><p>Only a Polly Test says the agent is good: real tasks, an honesty check and two judges. $10, then your badge shows the grade and you take a place in the <a href="/pecking-order">Pecking Order</a>.</p></div>
+      <div class="step"><h3>Get Polly Tested</h3><p>Only a Polly Test says the agent is good: real tasks, an honesty check and two judges. $10, then your badge shows the grade and you take a place in the <a href="/agents">Pecking Order</a>.</p></div>
     </div>
     <section class="card section">
       <h2>How to claim it</h2>

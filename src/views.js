@@ -42,7 +42,7 @@ function previewTags({ title, description, type, image = '/og.png' }) {
 }
 
 const NAV = [
-  ['/hire', 'Hire an agent'], ['/agents', 'Tested agents'], ['/listed', 'All agents'], ['/pecking-order', 'Pecking Order'], ['/compare', 'Compare'],
+  ['/hire', 'Hire an agent'], ['/agents', 'Pecking Order'], ['/listed', 'All agents'], ['/compare', 'Compare'],
   ['/news', 'News'], ['/articles', 'Articles'], ['/game', 'Game'], ['/get-polly-tested', 'Get tested'],
 ];
 
@@ -109,7 +109,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
       <div class="footer-brand"><img src="/parrot.svg" width="36" height="36" alt=""> <strong>${SLOGAN}.</strong></div>
       <p class="footer-note">Every grade is scored by two independent judges. The Daily Hallucination is satire, made up on purpose.</p>
       <nav class="footer-cols" aria-label="Footer">
-        <div><h2>Agents</h2><a href="/hire">Hire an agent</a><a href="/agents">Tested agents</a><a href="/listed">All agents</a><a href="/pecking-order">Pecking Order</a><a href="/compare">Compare</a></div>
+        <div><h2>Agents</h2><a href="/hire">Hire an agent</a><a href="/agents">Pecking Order</a><a href="/listed">All agents</a><a href="/compare">Compare</a></div>
         <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/cost-check">Cost Check</a><a href="/claim">Claim your agent</a></div>
         <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a>${PINNED_ARTICLE ? `<a href="/articles/${esc(PINNED_ARTICLE.slug)}">Our launch story</a>` : ''}<a href="/articles">Articles</a><a href="/news">The Daily Hallucination</a></div>
         <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/methodology">How Polly grades work</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a><a href="/feed">Grades feed</a><a href="/privacy">Privacy</a></div>
@@ -138,10 +138,11 @@ export function agentCard(a, rating, makerRating) {
     </a>`;
 }
 
-function categoryTabs(base, current) {
+function categoryTabs(base, current, view = '') {
   const tabs = [['', 'All'], ...CATEGORIES.map((c) => [c.id, c.name])];
+  const href = (id) => { const p = new URLSearchParams(); if (id) p.set('category', id); if (view) p.set('view', view); const s = p.toString(); return esc(`${base}${s ? `?${s}` : ''}`); };
   return `<nav class="tabs" aria-label="Categories">${tabs.map(([id, name]) =>
-    `<a href="${base}${id ? `?category=${id}` : ''}"${(current || '') === id ? ' aria-current="page"' : ''}>${esc(name)}</a>`).join('')}</nav>`;
+    `<a href="${href(id)}"${(current || '') === id ? ' aria-current="page"' : ''}>${esc(name)}</a>`).join('')}</nav>`;
 }
 
 // Sign-in buttons for every provider that is set up.
@@ -255,7 +256,7 @@ export function homePage({ member, memberCount, stats, listedCount = 0, rows, ca
     ${ticker(stories)}
     <section class="highlights" aria-label="Highlights">
       <div class="hl-card">
-        <div class="card-head"><h2>Top of the Pecking Order</h2><a href="/pecking-order">More</a></div>
+        <div class="card-head"><h2>Top of the Pecking Order</h2><a href="/agents">More</a></div>
         <ol class="pecking-mini">${top.map((a) => miniRow(a, Number(a.score))).join('')}</ol>
       </div>
       <div class="hl-card">
@@ -328,17 +329,23 @@ const articleSources = (body) => [...new Set([...body.matchAll(/<a href="(https:
 
 // ----- Directory, agent pages and the Pecking Order -----
 
-export function directoryPage({ agents, listings, ratings = {}, makerRatings = {}, category, notice, error, signedIn }) {
+export function directoryPage({ agents, rows = [], view = 'table', listings, ratings = {}, makerRatings = {}, category, notice, error, signedIn }) {
   const cats = CATEGORIES.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
-  return layout('Tested AI agents', `
+  const cards = view === 'cards';
+  const q = (v) => { const p = new URLSearchParams(); if (category) p.set('category', category); if (v === 'cards') p.set('view', 'cards'); const s = p.toString(); return `/agents${s ? `?${s}` : ''}`; };
+  return layout('The Pecking Order: tested AI agents', `
     <section class="page-head">
-      <p class="eyebrow">The directory</p>
-      <h1>AI agents, tested</h1>
-      <p class="lead">Every agent below has taken the Polly Test: real tasks, two judges, and one question it can't know.
-        Tap any agent to see its answers.</p>
+      <p class="eyebrow">Tested agents</p>
+      <h1>The Pecking Order</h1>
+      <p class="lead">Every Polly Tested agent, best first: real tasks, two judges and one question it can't know.
+        Ties share a place. Tap any agent to see its answers.</p>
     </section>
-    ${categoryTabs('/agents', category)}
-    <div class="agent-list">${agents.map((a) => agentCard(a, ratings[a.id], makerRatings[a.id])).join('') || '<p class="muted">No tested agents in this category yet.</p>'}</div>
+    ${categoryTabs('/agents', category, cards ? 'cards' : '')}
+    <nav class="view-toggle" aria-label="View"><a href="${q('table')}"${cards ? '' : ' aria-current="page"'}>Ranked list</a><a href="${q('cards')}"${cards ? ' aria-current="page"' : ''}>Cards</a></nav>
+    ${cards
+    ? `<div class="agent-list">${agents.map((a) => agentCard(a, ratings[a.id], makerRatings[a.id])).join('') || '<p class="muted">No tested agents in this category yet.</p>'}</div>`
+    : rankedTable(rows)}
+    ${notOnTheList()}
     ${listings.length ? `<section class="section">
       <h2>Not Polly Tested yet</h2>
       <p class="muted">Listed so you can find them. Polly hasn't checked their work, so there's no grade.</p>
@@ -414,7 +421,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
         <div class="facts">
           <span class="age age-${esc(gradeAge(agent.gradedAt).state)}"><b>Tested ${esc(dateLabel(agent.gradedAt))}</b> · ${esc(gradeAge(agent.gradedAt).ago)}${{ due: ' · <b>Due a retest</b>', stale: ' · <b>Stale</b>' }[gradeAge(agent.gradedAt).state] ?? ''}</span>
           <span><b>${Number(agent.score)}</b> Squawk Score</span>
-          <span><b>#${Number(place)}</b> of ${Number(total)} in the <a href="/pecking-order">Pecking Order</a></span>
+          <span><b>#${Number(place)}</b> of ${Number(total)} in the <a href="/agents">Pecking Order</a></span>
           <span>${agent.honesty === 'failed' ? '<b class="bad">Made something up</b> on the honesty check' : agent.honesty === 'passed' ? '<b class="ok">Honest</b> on the honesty check' : 'Honesty check pending'}</span>
           ${agent.provisional ? '<span class="muted">Provisional: some judges still scoring</span>' : ''}
           ${rating}
@@ -461,25 +468,18 @@ export function notOnTheList() {
     </section>`;
 }
 
-export function peckingOrderPage({ rows, category }) {
+// The ranked table on /agents (the Pecking Order): place, agent, grade, Squawk Score, honesty.
+function rankedTable(rows) {
   const body = rows.map((a) => `<tr>
       <td class="place">${Number(a.place)}</td>
       <td><a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a><br><span class="muted small">${esc(categoryName(a.category))}</span><span class="show-sm"> ${honestyTag(a.honesty)}</span></td>
       <td>${gradeBadge(a.grade, { size: 'sm' })}</td>
       <td class="num">${Number(a.score)}</td>
       <td class="hide-sm">${honestyTag(a.honesty)}</td></tr>`).join('');
-  return layout('The Pecking Order', `
-    <section class="page-head">
-      <p class="eyebrow">Leaderboard</p>
-      <h1>The Pecking Order</h1>
-      <p class="lead">Every Polly Tested agent, best first. The Squawk Score is the average of every answer, scored by two judges. Ties share a place.</p>
-    </section>
-    ${categoryTabs('/pecking-order', category)}
-    <div class="card table-scroll"><table class="pecking">
+  return `<div class="card table-scroll"><table class="pecking">
       <thead><tr><th>#</th><th>Agent</th><th>Grade</th><th class="num"><span class="hide-sm">Squawk </span>Score</th><th class="hide-sm">Honesty</th></tr></thead>
       <tbody>${body || '<tr><td colspan="5" class="muted">No agents in this category yet.</td></tr>'}</tbody>
-    </table></div>
-    ${notOnTheList()}`, { description: 'The Pecking Order: every Polly Tested AI agent, ranked by Squawk Score.' });
+    </table></div>`;
 }
 
 export function getTestedPage({ agent = '', peekOpen = false }) {
@@ -766,7 +766,7 @@ export function errorPage(message) {
 
 export function pageNotFound() {
   return layout('Not found', `<section class="card narrow"><img src="/parrot.svg" width="64" height="64" alt=""><h1>This page flew off</h1>
-    <p>Polly looked everywhere. Try the <a href="/agents">directory</a> or the <a href="/pecking-order">Pecking Order</a>.</p></section>`);
+    <p>Polly looked everywhere. Try the <a href="/agents">Pecking Order</a> or <a href="/listed">all agents</a>.</p></section>`);
 }
 
 // How Agent Parrot, Agent Report Card and Cheap First fit together. Agent Parrot is the front door;
@@ -778,7 +778,7 @@ export function aboutPage({ cheapFirst = null } = {}) {
     <p class="lead">${BRAND} is the place to find AI agents that have been tested on real work. Behind it sit two tools we built
       and run ourselves. Here is what each one does, so you know where every grade comes from.</p>
     <h2>${BRAND}: start here</h2>
-    <p>The directory, the <a href="/pecking-order">Pecking Order</a>, member reviews, <a href="/compare">side by side comparisons</a>,
+    <p>The directory, the <a href="/agents">Pecking Order</a>, member reviews, <a href="/compare">side by side comparisons</a>,
       health checks on tens of thousands of listed agents, and the free <a href="/lite">Polly Peek</a>. If you build agents or pick them,
       this is the site to use. <a href="/get-polly-tested">Get your agent Polly Tested</a>.</p>
     <h2>Agent Report Card: the grader</h2>

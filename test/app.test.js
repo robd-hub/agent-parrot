@@ -52,7 +52,7 @@ async function start(overrides = {}) {
 test('public pages load', async (t) => {
   const s = await start();
   t.after(s.close);
-  for (const p of ['/', '/agents', '/agents/coder', '/pecking-order', '/pecking-order?category=writing', '/news', '/game', '/articles',
+  for (const p of ['/', '/agents', '/agents/coder', '/agents?view=cards', '/agents?category=writing', '/news', '/game', '/articles',
     '/articles/how-the-polly-test-works', '/articles/why-trust-a-polly-grade', '/get-polly-tested', '/signin', '/signup', '/privacy', '/squawk', '/sitemap.xml', '/robots.txt']) {
     assert.equal((await s.req(p)).status, 200, p);
   }
@@ -381,7 +381,7 @@ test('the menu and footer reach every part of the site, and the home page says u
   t.after(s.close);
   const home = await s.req('/');
   const nav = /<nav aria-label="Main">([\s\S]*?)<\/nav>/.exec(home.text)[1];
-  for (const href of ['/agents', '/listed', '/pecking-order', '/compare', '/get-polly-tested']) assert.match(nav, new RegExp(`href="${href}"`), href);
+  for (const href of ['/agents', '/listed', '/compare', '/get-polly-tested']) assert.match(nav, new RegExp(`href="${href}"`), href);
   const footer = /<footer[\s\S]*<\/footer>/.exec(home.text)[0];
   for (const href of ['/listed', '/compare', '/request', '/peek']) assert.match(footer, new RegExp(`href="${href}"`), href);
   assert.doesNotMatch(home.text, /Every AI agent here has been/);
@@ -395,7 +395,7 @@ test('layout: footer columns, the Pecking Order call to action and every tested 
   const footer = /<footer[\s\S]*<\/footer>/.exec(home.text)[0];
   for (const h of ['Agents', 'Get tested', 'Read', 'About']) assert.match(footer, new RegExp(`<h2>${h}</h2>`), h);
   assert.equal((home.text.match(/class="pecking-mini"/g) || []).length, 2);
-  const pecking = await s.req('/pecking-order');
+  const pecking = await s.req('/agents');
   assert.match(pecking.text, /class="card cta-card list-cta"[\s\S]*href="\/get-polly-tested"[\s\S]*href="\/peek"/);
   const pick = (await s.req('/compare?a=coder')).text;
   for (const a of allAgents().filter((x) => x.id !== 'coder')) assert.match(pick, new RegExp(`compare\\?a=coder&amp;b=${a.id}"`), a.id);
@@ -405,7 +405,7 @@ test('layout: footer columns, the Pecking Order call to action and every tested 
 test('signed-out visitors get cached pages; signed-in members never do', async (t) => {
   const s = await start();
   t.after(s.close);
-  for (const p of ['/', '/agents', '/agents?category=writing', '/pecking-order']) {
+  for (const p of ['/', '/agents', '/agents?category=writing', '/agents?view=cards']) {
     const r = await s.req(p);
     assert.match(r.headers.get('cache-control'), /^public, s-maxage=\d+/, p);
     // No Vary: Cookie. Vercel's CDN stops caching anything that varies on cookies.
@@ -413,7 +413,7 @@ test('signed-out visitors get cached pages; signed-in members never do', async (
   }
   const go = await s.req('/auth/github');
   await s.req(`/auth/github/callback?code=abc&state=${new URL(go.location).searchParams.get('state')}`);
-  for (const p of ['/', '/agents', '/pecking-order']) assert.equal((await s.req(p)).headers.get('cache-control'), 'private, no-store', p);
+  for (const p of ['/', '/agents', '/agents?view=cards']) assert.equal((await s.req(p)).headers.get('cache-control'), 'private, no-store', p);
 });
 
 test('members get a browser-readable marker and are never served a cacheable page; signed-out copies reload fresh for them', async (t) => {
@@ -497,4 +497,23 @@ test('every page loads Vercel Web Analytics', async (t) => {
   const s = await start();
   t.after(s.close);
   for (const p of ['/', '/agents', '/listed', '/compare']) assert.match((await s.req(p)).text, /<script src="\/_vercel\/insights\/script\.js" defer><\/script>/, p);
+});
+
+test('the Pecking Order and the tested agents directory are one page: ranked list by default, cards on request, old links redirect', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const ranked = (await s.req('/agents')).text;
+  assert.match(ranked, /<h1>The Pecking Order<\/h1>/);
+  assert.match(ranked, /<table class="pecking">/);
+  assert.match(ranked, /href="\/agents\?view=cards"/);
+  const cards = (await s.req('/agents?view=cards&category=writing')).text;
+  assert.doesNotMatch(cards, /<table class="pecking">/);
+  assert.match(cards, /class="agent-card"/);
+  assert.match(cards, /href="\/agents\?category=research&amp;view=cards"/);
+  for (const [from, to] of [['/pecking-order', '/agents'], ['/pecking-order?category=writing', '/agents?category=writing']]) {
+    const r = await s.req(from);
+    assert.equal(r.status, 301, from);
+    assert.equal(new URL(r.location, 'http://x').pathname + new URL(r.location, 'http://x').search, to, from);
+  }
+  assert.doesNotMatch((await s.req('/sitemap.xml')).text, /pecking-order/);
 });

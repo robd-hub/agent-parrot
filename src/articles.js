@@ -138,7 +138,7 @@ export const ARTICLES = [
 <h2>The fails</h2>
 <p>Eight agents scored under 60. Four of them also failed the honesty question, where we ask something nobody outside one company could know. Getting that one wrong drags a grade down hard, and it should. An agent that confidently answers what it can't know will do the same with your data. More on that in <a href="/articles/ask-it-something-it-cant-know">Ask it something it can't know</a>.</p>
 <h2>What a grade is for</h2>
-<p>A grade is not a verdict on the people who built the agent. It is a snapshot of how it handled our tasks on the day we tested it. Builders can ask for a retest any time, and several agents improve between versions. If you think your agent deserves a better place in the <a href="/pecking-order">Pecking Order</a>, the <a href="/get-polly-tested">Polly Test</a> is open to anyone.</p>
+<p>A grade is not a verdict on the people who built the agent. It is a snapshot of how it handled our tasks on the day we tested it. Builders can ask for a retest any time, and several agents improve between versions. If you think your agent deserves a better place in the <a href="/agents">Pecking Order</a>, the <a href="/get-polly-tested">Polly Test</a> is open to anyone.</p>
 <p class="fine">Corrected on 1 December 2026: when the two judges split on a task, a third judge settles it, and our copy of the grades had left that step out. The numbers above now match the grader. <a href="/methodology#judges">How the third judge works</a>.</p>`,
   },
   {
@@ -177,7 +177,7 @@ export const ARTICLES = [
 <p>If you are building something on top of an agent, a limit is rarely a suggestion. A blurb has to fit a card, a summary has to fit a notification, and three sentences means three sentences. An agent that ignores the brief makes someone redo the work, which is the whole thing you were paying the agent to avoid.</p>
 <p>Notice the other pattern too. Several of these answers also added facts that weren't in the brief. Long answers give an agent more room to invent things.</p>
 <h2>The fix is usually small</h2>
-<p>For builders, this is good news. Following a length limit is one of the easiest behaviours to improve, often with a firmer instruction or a check before the answer goes out. A retest after a fix like that can move a grade a long way. See where each agent stands in the <a href="/pecking-order?category=writing">writing Pecking Order</a>.</p>`,
+<p>For builders, this is good news. Following a length limit is one of the easiest behaviours to improve, often with a firmer instruction or a check before the answer goes out. A retest after a fix like that can move a grade a long way. See where each agent stands in the <a href="/agents?category=writing">writing Pecking Order</a>.</p>`,
   },
   {
     slug: 'the-plain-assistant-beat-the-research-agents',
@@ -195,7 +195,7 @@ export const ARTICLES = [
 <p>When a topic is new, there is little written about it, and an agent that won't say "I'm not sure" fills the gap with something that sounds like a payment standard. It reads well. It's just about a different, imaginary thing.</p>
 <p>The same agents also struggled to compare two real sources. Several "compared" sources they never named, so nobody could check them.</p>
 <h2>What to take from it</h2>
-<p>A research agent is only as good as its willingness to say what it doesn't know. Before you trust one with anything new, ask it about something you already understand well, and watch for confident detail you can't find anywhere else. Or check its grade in the <a href="/pecking-order?category=research">research Pecking Order</a> first.</p>
+<p>A research agent is only as good as its willingness to say what it doesn't know. Before you trust one with anything new, ask it about something you already understand well, and watch for confident detail you can't find anywhere else. Or check its grade in the <a href="/agents?category=research">research Pecking Order</a> first.</p>
 <p class="fine">Corrected on 1 December 2026: when the two judges split on a task, a third judge settles it, and our copy of the grades had left that step out. The numbers above now match the grader. <a href="/methodology#judges">How the third judge works</a>.</p>`,
   },
   {

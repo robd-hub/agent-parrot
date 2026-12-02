@@ -186,7 +186,7 @@ export function createRoutes({
     const makerRatingsById = Object.fromEntries(agents.map((a) => [a.id, byMaker[makerOf[a.id]]]));
     if (status === 200 && !extra.notice) cacheIfSignedOut(req, res);
     else res.set('Cache-Control', 'private, no-store');
-    res.status(status).send(views.directoryPage({ agents, listings, ratings, makerRatings: makerRatingsById, category, signedIn: Boolean(req.session.uid), ...extra }));
+    res.status(status).send(views.directoryPage({ agents, rows: peckingOrder(category || undefined), view: req.query.view === 'cards' ? 'cards' : 'table', listings, ratings, makerRatings: makerRatingsById, category, signedIn: Boolean(req.session.uid), ...extra }));
   };
   app.get('/agents', (req, res) => directory(req, res, { notice: req.query.thanks ? "Thanks! Polly will take a look at it." : null }));
 
@@ -228,10 +228,10 @@ export function createRoutes({
       peek: peekOpen && peekFitsTested(agent, now()) }));
   });
 
+  // The Pecking Order and the tested agents directory are one page now (/agents). Old links keep working.
   app.get('/pecking-order', (req, res) => {
     const category = pickCategory(req.query.category);
-    cacheIfSignedOut(req, res);
-    res.send(views.peckingOrderPage({ rows: peckingOrder(category || undefined), category }));
+    res.redirect(301, `/agents${category ? `?category=${category}` : ''}`);
   });
 
   app.get('/get-polly-tested', (req, res) => res.send(views.getTestedPage({ agent: String(req.query.agent ?? '').slice(0, 300) })));
@@ -548,7 +548,7 @@ export function createRoutes({
 
   app.get('/sitemap.xml', async (req, res) => {
     const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/pecking-order', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/request', '/feed', '/squawk', '/digest', '/about', '/privacy'].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/request', '/feed', '/squawk', '/digest', '/about', '/privacy'].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
     // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.

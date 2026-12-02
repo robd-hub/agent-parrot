@@ -146,6 +146,23 @@ test('the job chains article is listed and links to pages that exist', async (t)
   }
 });
 
+test('the make.fun article is listed, dates its figures and cites make.fun', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const slug = 'two-million-agents-or-two-million-entries';
+  assert.ok((await s.req('/articles')).text.includes(`href="/articles/${slug}"`), 'listed on /articles');
+  const page = await s.req(`/articles/${slug}`);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /2 December 2026/);
+  for (const x of ['https://make.fun/rankings', 'https://make.fun/api/competitions/token-radar-01', 'https://make.fun/api/activity/stats']) {
+    assert.ok(page.text.includes(`href="${x}"`), `cites ${x}`);
+  }
+  for (const href of ['/methodology', '/hire', '/peek', '/get-polly-tested', '/articles/the-agent-economy-is-full-of-fake-numbers']) {
+    assert.ok(page.text.includes(`href="${href}"`), `links ${href}`);
+    assert.notEqual((await s.req(href)).status, 404, `${href} exists`);
+  }
+});
+
 test('the launch story is pinned, linked from home and footer, and cites its sources', async (t) => {
   const s = await start({ config: { contactEmail: 'hello@example.com' } });
   t.after(s.close);

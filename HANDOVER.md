@@ -127,7 +127,10 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   grades must match Agent Report Card exactly. New grades only show after a sync.
 - Paid tests ($10, $5 retest) are requested at `/request`, which posts to the grader's `POST <GRADER_URL>/api/request/`.
   The grader checks the USDC payment on Base, opens a GitHub issue on robd-hub/agent-report-card and grades it.
-  Card payments use the grader's Stripe link (`CARD_PAYMENT_LINK`); card buyers get no status page here.
+  Since 2 Dec 2026 it is details first: the details are checked by the grader and saved before payment, then the buyer
+  picks card (the grader's Stripe link `CARD_PAYMENT_LINK`, with our row id as `client_reference_id`), USDC, or the $25
+  Polly Test + Cost Check bundle (`COST_CHECK_BUNDLE_LINK`, via the Cost Check order). Rob sees every row, paid or not,
+  at `/admin/requests` and pastes the grade request link there for card and bundle payments.
 - Hackathons, listings and registries keep the "Agent Report Card" name. Parrot names are this site only.
 - Rob doesn't use LinkedIn. Don't suggest it for posts or outreach (the digest's copy text works on X, Hacker News,
   Reddit or the site itself).

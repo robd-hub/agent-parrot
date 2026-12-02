@@ -459,7 +459,7 @@ export function createRoutes({
   app.use(claimRoutes({ db, config, adminOnly, fetchFn, lookup }));
   app.use(findingsRoutes({ db, adminOnly }));
   app.use(digestRoutes({ db, config, adminOnly, now }));
-  app.use(testRequestRoutes({ db, config, fetchFn, now }));
+  app.use(testRequestRoutes({ db, config, adminOnly, fetchFn, now }));
   app.use(liteCheckRoutes({ db, config, adminOnly, fetchFn, now }));
   app.use(peekBadgeRoutes({ db, now }));
   app.use(jobRoutes({ db, config }));

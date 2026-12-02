@@ -16,7 +16,7 @@ export function myRequestsBlock(rows = []) {
   if (!rows.length) return '';
   return `<section class="card section"><h2>Your test requests</h2>
     <ul class="plain-list">${rows.map((r) => `<li><a href="/request/${encodeURIComponent(r.id)}">${esc(r.name || r.agent)}</a>
-      <span class="muted small">sent ${esc(dateLabel(r.created_at))} · ${r.issue_state === 'closed' ? 'graded' : 'being tested'}</span></li>`).join('')}</ul></section>`;
+      <span class="muted small">${r.request_url ? `sent ${esc(dateLabel(r.sent_at || r.created_at))} · ${r.issue_state === 'closed' ? 'graded' : 'being tested'}` : `started ${esc(dateLabel(r.created_at))} · waiting for payment`}</span></li>`).join('')}</ul></section>`;
 }
 
 const MCP_NOTE = 'Polly connects to it, picks the tools it can safely use (read-only ones), and runs real tasks through them. MCP servers get the core tasks only, with no honesty checks.';
@@ -25,29 +25,34 @@ function checkBlock(check, tested = null) {
   if (!check) return '';
   if (!check.ok) return `<p class="error" role="alert"><b>Check failed, nothing was paid.</b> ${esc(check.error)}</p>`;
   const m = check.mcp;
-  return `<p class="notice" role="status"><b>Polly can test it.</b> ${m ? `It's an MCP server${m.name ? ` (${esc(m.name)})` : ''} with ${Number(m.tools)} ${m.tools === 1 ? 'tool' : 'tools'}${m.usable.length ? `; Polly will use ${m.usable.map((t) => `<code>${esc(t)}</code>`).join(', ')}` : ''}. ` : ''}Your price is <b>$${esc(check.priceUsd)}</b>${check.regrade ? ' (a retest)' : ''}. Pay below, then send your request.</p>${tested && !check.regrade ? `<p class="notice">That isn't the address Polly tested ${esc(tested.name)} at, so it's priced as a new test.${tested.endpoint ? ` For the $${PRICE.retest} retest, use <code>${esc(tested.endpoint)}</code>.` : ''}</p>` : ''}`;
+  return `<p class="notice" role="status"><b>Polly can test it.</b> ${m ? `It's an MCP server${m.name ? ` (${esc(m.name)})` : ''} with ${Number(m.tools)} ${m.tools === 1 ? 'tool' : 'tools'}${m.usable.length ? `; Polly will use ${m.usable.map((t) => `<code>${esc(t)}</code>`).join(', ')}` : ''}. ` : ''}Your price is <b>$${esc(check.priceUsd)}</b>${check.regrade ? ' (a retest)' : ''}. Press <b>Continue to payment</b> when you're ready.</p>${tested && !check.regrade ? `<p class="notice">That isn't the address Polly tested ${esc(tested.name)} at, so it's priced as a new test.${tested.endpoint ? ` For the $${PRICE.retest} retest, use <code>${esc(tested.endpoint)}</code>.` : ''}</p>` : ''}`;
 }
 
-export function requestPage({ form = {}, agentRef = '', from = null, tested = null, error, field: badField, fallback = false, check = null, cardLink, payAddress, mine = [] }) {
+export function requestPage({ form = {}, agentRef = '', draftId = '', from = null, tested = null, error, field: badField, fallback = false, check = null, cardLink, bundleOn = false, bundlePrice = 25, mine = [] }) {
   const price = tested ? PRICE.retest : PRICE.test;
   const bad = (n) => badField === n;
   const openAi = /\/chat\/completions\/?$/.test((form.agent ?? '').split(/\s+/)[0] ?? '');
+  const extrasOpen = Boolean(form.task || form.contact || bad('task') || bad('contact'));
   const intro = from
     ? `<p class="notice">Requesting a test for <a href="${esc(from.path)}"><b>${esc(from.name)}</b></a>.${tested ? ` Polly has tested it before (grade ${esc(tested.grade)}, ${esc(dateLabel(tested.gradedAt))}), so this is a <b>$${PRICE.retest} retest</b>.` : ''}
-       ${from.mcp ? `<br>It's an MCP server. ${MCP_NOTE} Press <b>Check it first</b> before you pay.` : ''}</p>`
+       ${from.mcp ? `<br>It's an MCP server. ${MCP_NOTE}` : ''}</p>`
     : tested ? `<p class="notice">Polly has tested <b>${esc(tested.name)}</b> before, so this is a <b>$${PRICE.retest} retest</b>.</p>` : '';
+  const showBundle = bundleOn && !tested;
+  const plan = showBundle && form.plan === 'bundle' ? 'bundle' : 'test';
+  const option = (value, title, text) => `<label class="check rq-plan"><input type="radio" name="plan" value="${value}"${plan === value ? ' checked' : ''}> <span><b>${title}</b><br><span class="muted small">${text}</span></span></label>`;
   return layout('Request a Polly Test', `
     <section class="page-head">
       <p class="eyebrow">For builders</p>
       <h1>Request a Polly Test</h1>
-      <p class="lead">Tell Polly where your agent lives and what it's for, pay, and get a public grade, usually within half an hour. $${PRICE.test} for a first test, $${PRICE.retest} for a retest.</p>
+      <p class="lead">Tell Polly where your agent lives and what it's for. Polly checks it can reach it before you pay a thing, then you choose how to pay and get a public grade, usually within half an hour. $${PRICE.test} for a first test, $${PRICE.retest} for a retest.</p>
     </section>
     ${intro}
     ${checkBlock(check, tested)}
-    ${error ? `<p class="error" role="alert">${esc(error)}${fallback ? ` You can also <a href="${esc(GITHUB_FORM)}" target="_blank" rel="noopener">send the request on GitHub</a>.` : ''}</p>` : ''}
-    <form method="post" action="/request" class="card section stack request-form" id="request-form" data-price="${price}" data-pay="${esc(payAddress)}">
+    ${error && !(check && !check.ok) ? `<p class="error" role="alert">${esc(error)}${fallback ? ` You can also <a href="${esc(GITHUB_FORM)}" target="_blank" rel="noopener">send the request on GitHub</a>.` : ''}</p>` : ''}
+    <form method="post" action="/request" class="card section stack request-form" id="request-form">
       <input type="hidden" name="agentRef" value="${esc(agentRef)}">
-      <h2>1. Your agent</h2>
+      ${draftId ? `<input type="hidden" name="draftId" value="${esc(draftId)}">` : ''}
+      <p class="eyebrow">Step 1 of 2 · Your agent</p>
       ${field({ name: 'agent', label: 'Where can Polly find it?', required: true, max: 500, value: form.agent, bad: bad('agent'),
         placeholder: 'https://platform.openserv.ai/agents/123 or https://your-agent.example/mcp',
         help: 'Its OpenServ marketplace link, a remote MCP server, a public https address that answers a POST with <code>{"prompt": "..."}</code>, or an OpenAI-style <code>/chat/completions</code> address. It must work without a key. If an MCP server\'s address doesn\'t have <code>/mcp</code> in it, put <code>mcp:</code> in front.' })}
@@ -55,29 +60,27 @@ export function requestPage({ form = {}, agentRef = '', from = null, tested = nu
       ${field({ name: 'whatItDoes', label: 'What does it do?', required: true, textarea: true, max: 2000, minLength: 10, value: form.whatItDoes, bad: bad('whatItDoes'),
         placeholder: 'A sentence or two on the jobs it\'s built for, so Polly can pick fair test tasks.' })}
       ${field({ name: 'name', label: 'Agent name', max: 80, value: form.name, placeholder: 'My Research Agent' })}
-      ${field({ name: 'task', label: 'A real task you\'d like it tested on', textarea: true, rows: 2, max: 1000, value: form.task, placeholder: 'Something your users actually ask it.' })}
-      ${field({ name: 'contact', label: 'How should we reach you?', max: 200, value: form.contact, placeholder: '@yourhandle (optional)', help: 'Optional. It goes on the public grade request, so don\'t put anything private here.' })}
-
-      <p class="row"><button type="submit" name="intent" value="check" class="ghost" formnovalidate>Check it first (free)</button>
-        <span class="muted small">Polly makes sure it can reach your agent and tells you the price, before you pay.</span></p>
-
-      <h2>2. Pay</h2>
-      <p>Send <b class="rq-price">$${price}</b> in USDC on Base to <a href="${esc(basescan(payAddress))}" target="_blank" rel="noopener"><code class="wrap">${esc(payAddress)}</code></a>. The grader checks the payment on Base before it opens your request, and a payment can only be used once.</p>
-      <div class="row" id="rq-wallet" hidden>
-        <button type="button" id="rq-wallet-pay">Pay with my wallet</button>
-        <span class="muted small">MetaMask, Coinbase Wallet or similar. You need the USDC on Base plus a little ETH for the network fee (under a cent).</span>
-      </div>
-      <p class="muted small" id="rq-status" role="status" aria-live="polite"></p>
-      ${field({ name: 'payment', label: 'Payment transaction', required: true, max: 300, value: form.payment, bad: bad('payment'), placeholder: 'https://basescan.org/tx/0x...',
-        help: 'The Basescan link or transaction hash for your USDC payment. The wallet button fills this in for you.' })}
-      ${cardLink ? `<p class="small">Rather pay by card? <a href="${esc(cardLink)}" target="_blank" rel="noopener">Pay $${PRICE.test} by card</a>. Stripe asks for your agent's link itself, so you don't need this form.</p>` : ''}
-
-      <h2>3. Send it</h2>
-      <p><button type="submit">Send my request</button></p>
-      <p class="muted small">Your request becomes a public page on Agent Report Card's GitHub, the grading service behind Polly. You don't need a GitHub account to read it. We give you a status page here too.</p>
+      ${field({ name: 'email', label: 'Your email', max: 200, value: form.email, bad: bad('email'), placeholder: 'you@example.com',
+        help: 'Optional and private: only we see it. We use it if your payment gets stuck or to tell you when the grade is in. Card payments start with it filled in.' })}
+      <details class="rq-extras"${extrasOpen ? ' open' : ''}><summary>More details (optional)</summary>
+        ${field({ name: 'task', label: 'A real task you\'d like it tested on', textarea: true, rows: 2, max: 1000, value: form.task, placeholder: 'Something your users actually ask it.' })}
+        ${field({ name: 'contact', label: 'Public contact', max: 200, value: form.contact, placeholder: '@yourhandle', help: 'Goes on the public grade request, so don\'t put anything private here.' })}
+      </details>
+      ${showBundle ? `<fieldset class="rq-plans"><legend>What would you like?</legend>
+        ${option('test', `Polly Test · $${PRICE.test}`, 'Real tasks, two judges, a public grade and a badge. Pay by card or USDC on Base.')}
+        ${option('bundle', `Polly Test + Cost Check · $${Number(bundlePrice)}`, `Also find out if a cheaper model could do your agent's job, and what you'd save (a $19 Cost Check on its own). You add your questions on the next step, then pay by card.`)}
+      </fieldset>` : ''}
+      <p class="row"><button type="submit">Continue to payment</button>
+        <button type="submit" name="intent" value="check" class="ghost">Just check it (free)</button></p>
+      <p class="muted small">Polly makes sure it can reach your agent and tells you the price before you pay. Your details are saved so you can come back to pay later.</p>
     </form>
     ${myRequestsBlock(mine)}
-    <section class="card section">
+    ${nextSteps()}
+    <script src="/request.js" defer></script>`, { description: 'Request a Polly Test for your AI agent: real tasks, two independent judges and a public grade. $10, retests $5.' });
+}
+
+function nextSteps() {
+  return `<section class="card section">
       <h2>What happens next</h2>
       <ol class="plain-list">
         <li>The grader checks your payment and opens your request.</li>
@@ -86,8 +89,71 @@ export function requestPage({ form = {}, agentRef = '', from = null, tested = nu
         <li>Your grade, every answer and a badge land on the request, usually within half an hour, then on Agent Parrot with a place in the Pecking Order.</li>
       </ol>
       <p class="muted">Grades are snapshots, not verdicts on the people who built the agent. <a href="/get-polly-tested">More about the Polly Test</a>.</p>
+    </section>`;
+}
+
+// Step 2: the saved request, waiting for payment.
+export function requestPayPage({ row, tested = null, cardLink = false, payAddress, costCheck = null, bundlePrice = 25, error, field: badField, payment = '', fallback = false }) {
+  const bundle = row.plan === 'bundle';
+  const price = Number(row.price_usd) || (tested ? PRICE.retest : PRICE.test);
+  const note = row.check_note ?? {};
+  const m = note.mcp;
+  const edit = `/request?edit=${encodeURIComponent(row.id)}`;
+  const summary = `<section class="card section">
+      <p class="eyebrow">Step 1 of 2 · Your agent ✓</p>
+      <dl class="rq-summary">
+        <dt>Agent</dt><dd>${row.name ? `<b>${esc(row.name)}</b><br>` : ''}<code class="wrap">${esc(row.agent)}</code></dd>
+        <dt>What it does</dt><dd>${esc(row.what_it_does)}</dd>
+        <dt>Polly's check</dt><dd>Polly can reach it${m ? `: an MCP server${m.name ? ` (${esc(m.name)})` : ''} with ${Number(m.tools)} ${m.tools === 1 ? 'tool' : 'tools'}` : ''}.${note.regrade ? ' Priced as a retest.' : ''}</dd>
+        <dt>You chose</dt><dd>${bundle ? `Polly Test + Cost Check, <b>$${Number(bundlePrice)}</b>` : `Polly Test, <b>$${price}</b>${note.regrade || tested ? ' (retest)' : ''}`}</dd>
+      </dl>
+      <p class="small"><a href="${esc(edit)}">Change these details</a> · Your details are saved. Bookmark this page to come back and pay later.</p>
+    </section>`;
+  const errorBlock = error ? `<p class="error" role="alert">${esc(error)}${fallback ? ` You can also <a href="${esc(GITHUB_FORM)}" target="_blank" rel="noopener">send the request on GitHub</a>.` : ''}</p>` : '';
+  let pay;
+  if (bundle) {
+    pay = costCheck
+      ? `<section class="card section"><p class="eyebrow">Step 2 of 2 · Pay</p><h2>Your Cost Check order is in</h2>
+          <p>Your questions are with us. <a href="/cost-check/${encodeURIComponent(costCheck.id)}">Open your Cost Check order</a> to pay the $${Number(bundlePrice)} by card if you haven't yet. Once it's paid we send your Polly Test, and this page turns into its status page.</p></section>`
+      : `<section class="card section"><p class="eyebrow">Step 2 of 2 · Your questions, then pay</p><h2>Add your Cost Check questions</h2>
+          <p>A Cost Check runs your agent's real questions on a cheaper model and compares. Add up to 100 questions (or ask us to draft a sample), then pay $${Number(bundlePrice)} for both by card. You need to be signed in, so the report stays private to you.</p>
+          <p><a class="btn" href="/cost-check/order?bundle=1&amp;request=${encodeURIComponent(row.id)}${row.agent_ref ? `&amp;ref=${encodeURIComponent(row.agent_ref)}` : ''}">Add my questions</a></p>
+          <p class="muted small">Only want the Polly Test? <a href="${esc(edit)}">Switch to the $${tested ? PRICE.retest : PRICE.test} test</a>.</p></section>`;
+  } else {
+    pay = `<section class="card section stack">
+      <p class="eyebrow">Step 2 of 2 · Pay</p>
+      <h2>Pay $${price} and Polly starts</h2>
+      ${cardLink ? `<div class="rq-pay-option">
+        <h3>By card</h3>
+        <p><a class="btn" href="/request/${encodeURIComponent(row.id)}/card">Pay $${PRICE.test} by card</a></p>
+        <p class="muted small">Stripe asks for your agent's link once more: paste <code class="wrap">${esc(row.agent)}</code>. After paying, Stripe shows you the link to your grade request.${price < PRICE.test ? ` Card payments are $${PRICE.test}; the $${PRICE.retest} retest price is for USDC.` : ''}</p>
+      </div>` : ''}
+      <form method="post" action="/request/${encodeURIComponent(row.id)}/pay" class="stack rq-pay-option" id="request-pay-form" data-id="${esc(row.id)}">
+        <h3>In USDC on Base</h3>
+        <p>Send <b>$${price}</b> in USDC on Base to <a href="${esc(basescan(payAddress))}" target="_blank" rel="noopener"><code class="wrap">${esc(payAddress)}</code></a>. The grader checks the payment on Base before it opens your request, and a payment can only be used once.</p>
+        <div class="row" id="rq-wallet" hidden>
+          <button type="button" id="rq-wallet-pay">Pay with my wallet</button>
+          <span class="muted small">MetaMask, Coinbase Wallet or similar. You need the USDC on Base plus a little ETH for the network fee (under a cent).</span>
+        </div>
+        <p class="muted small" id="rq-status" role="status" aria-live="polite"></p>
+        ${field({ name: 'payment', label: 'Payment transaction', required: true, max: 300, value: payment, bad: badField === 'payment', placeholder: 'https://basescan.org/tx/0x...',
+          help: 'The Basescan link or transaction hash for your USDC payment. The wallet button fills this in for you.' })}
+        <p><button type="submit">Send my request</button></p>
+        <p class="muted small">Your request becomes a public page on Agent Report Card's GitHub, the grading service behind Polly (your email stays private). This page then shows how it's going.</p>
+      </form>
+    </section>`;
+  }
+  return layout(`Pay for your Polly Test: ${row.name || 'your agent'}`, `
+    <section class="page-head">
+      <p class="eyebrow">Request a Polly Test</p>
+      <h1>${bundle ? 'Nearly there' : 'Choose how to pay'}</h1>
+      <p class="lead">${row.card_started_at && !bundle ? 'Already paid by card? Stripe showed you the link to your grade request, and we link it here too once we match your payment.' : 'Polly checked your agent and can test it. Nothing has been paid yet.'}</p>
     </section>
-    <script src="/request.js" defer></script>`, { description: 'Request a Polly Test for your AI agent: real tasks, two independent judges and a public grade. $10, retests $5.' });
+    ${errorBlock}
+    ${summary}
+    ${pay}
+    ${nextSteps()}
+    ${bundle ? '' : '<script src="/request.js" defer></script>'}`, { description: 'Pay for a Polly Test request.' });
 }
 
 export function requestStatusPage({ row, live, tested, existing = false }) {
@@ -116,4 +182,30 @@ export function requestStatusPage({ row, live, tested, existing = false }) {
       ${row.tx ? `<p class="small">Payment: <a href="https://basescan.org/tx/${esc(row.tx)}" target="_blank" rel="noopener"><code class="wrap">${esc(row.tx)}</code></a></p>` : ''}
       <p><a href="/request">Request another test</a></p>
     </section>`, { description: 'The status of a Polly Test request.' });
+}
+
+// Rob's list of every request from /request. Unpaid rows are leads; card and bundle payments are linked here by hand.
+export function adminRequestsPage({ rows = [], notice = '', error = '', cardLink = '' }) {
+  const state = (r) => r.request_url ? (r.issue_state === 'closed' ? 'Graded' : 'Sent to grader')
+    : r.plan === 'bundle' ? (r.cost_check_id ? 'Bundle: Cost Check ordered' : 'Bundle: no questions yet')
+    : r.card_started_at ? 'Went to card payment' : 'Details only';
+  const list = rows.map((r) => `<tr>
+      <td><a href="/request/${encodeURIComponent(r.id)}">${esc(r.name || '(no name)')}</a><br><code class="small wrap">${esc(r.agent)}</code></td>
+      <td class="small">${esc(r.member_name || '')}${r.email ? `<br><a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ''}${r.contact ? `<br>${esc(r.contact)}` : ''}</td>
+      <td class="small">${r.plan === 'bundle' ? 'Test + Cost Check' : 'Polly Test'}${r.price_usd ? `<br>$${esc(Number(r.price_usd))}` : ''}${r.paid_by ? `<br>paid: ${esc(r.paid_by)}` : ''}</td>
+      <td class="small"><b>${esc(state(r))}</b>${r.cost_check_id ? `<br><a href="/admin/cost-checks/${encodeURIComponent(r.cost_check_id)}">Cost Check order</a>` : ''}
+        ${r.request_url ? `<br><a href="${esc(r.request_url)}" target="_blank" rel="noopener">Grade request</a>` : `
+        <form method="post" action="/admin/requests/${encodeURIComponent(r.id)}/link" class="row small"><input name="requestUrl" placeholder="GitHub grade request link" aria-label="Grade request link" size="22"><button type="submit" class="ghost">Link</button></form>`}</td>
+      <td class="small">${esc(dateLabel(r.created_at))}<br><span class="mono">${esc(r.id)}</span></td></tr>`).join('');
+  return layout('Test requests: admin', `<section class="card">
+    <div class="card-head"><h1>Test requests</h1><nav class="tabs inline-tabs"><a href="/admin">Admin</a><a href="/admin/cost-checks">Cost Checks</a><a href="/request">Public page</a></nav></div>
+    <p class="muted small">Everyone who filled in /request, newest first. Details are saved before payment, so rows still on "Details only" or "Went to card payment" are people who stopped at paying.
+      USDC payments go to the grader and link themselves. A card payment shows in Stripe with the row's number as its client reference: once the grader has opened its grade request, paste that link here so the buyer's page shows it.
+      Bundle rows ($25) carry on to a Cost Check order; request their Polly Test from the details here (docs/cost-check.md), then link it. Emails are private: never put them on GitHub.</p>
+    ${cardLink ? '' : '<p class="muted small">CARD_PAYMENT_LINK is empty, so card payment is hidden.</p>'}
+    ${notice ? `<p class="notice">${esc(notice)}</p>` : ''}${error ? `<p class="error">${esc(error)}</p>` : ''}
+    <div class="table-scroll"><table>
+      <thead><tr><th>Agent</th><th>Who</th><th>Plan</th><th>Where it's at</th><th>Started</th></tr></thead>
+      <tbody>${list || '<tr><td colspan="5" class="muted">No requests yet.</td></tr>'}</tbody></table></div>
+  </section>`);
 }

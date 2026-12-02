@@ -226,6 +226,22 @@ const SCHEMA = `
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
   );
   CREATE INDEX IF NOT EXISTS test_requests_member ON test_requests (member_id, created_at);
+  -- Details first, payment second (Dec 2026): a row is saved when the buyer gives their agent's details, before they
+  -- pay, so request_url stays empty until the grader opens the request. plan is test or bundle (Polly Test + Cost Check,
+  -- $25). email is private (never sent to the grader); paid_by is usdc or card once we know. card_started_at is when
+  -- they left for Stripe (client_reference_id = id); Rob links a card payment's grade request at /admin/requests.
+  ALTER TABLE test_requests ALTER COLUMN request_url DROP NOT NULL;
+  ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS what_it_does TEXT NOT NULL DEFAULT '';
+  ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS model TEXT NOT NULL DEFAULT '';
+  ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS task TEXT NOT NULL DEFAULT '';
+  ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS contact TEXT NOT NULL DEFAULT '';
+  ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS email TEXT NOT NULL DEFAULT '';
+  ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT 'test';
+  ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS check_note JSONB;
+  ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS paid_by TEXT;
+  ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS card_started_at TIMESTAMPTZ;
+  ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS sent_at TIMESTAMPTZ;
+  CREATE INDEX IF NOT EXISTS test_requests_created ON test_requests (created_at);
   -- Free Polly Peeks (src/lite-checks.js). The grader runs them (POST <GRADER_URL>/api/lite/); we keep the result here,
   -- private to the member who ran it (member_id empty for Rob's own runs from /admin/lite). Never part of grades, the
   -- Pecking Order, the digest or maker reputation. agent_key is the cleaned-up address, for the once-a-month rule.
@@ -289,6 +305,8 @@ const SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS cost_checks_member ON cost_checks (member_id, created_at);
   CREATE INDEX IF NOT EXISTS cost_checks_agent ON cost_checks (agent_ref) WHERE share_ok;
+  -- A $25 bundle ordered from /request carries the Polly Test request it came from.
+  ALTER TABLE cost_checks ADD COLUMN IF NOT EXISTS test_request_id TEXT;
   -- Grades API keys (src/api-keys.js). Only a hash of each key is kept; prefix is the first few characters, for display.
   -- plan is starter (free), developer or business. A paid plan counts until paid_until, then the key acts as starter.
   CREATE TABLE IF NOT EXISTS api_keys (
@@ -879,6 +897,28 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       setIssue: (id, { state, comments, closedAt }) =>
         q('UPDATE test_requests SET issue_state = $2, issue_comments = $3, issue_closed_at = $4, issue_checked_at = now() WHERE id = $1', [id, state, comments, closedAt]),
       mine: (memberId) => q('SELECT * FROM test_requests WHERE member_id = $1 ORDER BY created_at DESC LIMIT 20', [memberId]),
+      // Details first: the row is saved before payment, with no request_url yet.
+      async draft(o) {
+        await q(`INSERT INTO test_requests (id, member_id, agent_ref, agent, name, what_it_does, model, task, contact, email, plan, check_note, price_usd)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+        [o.id, o.memberId, o.agentRef, o.agent, o.name, o.whatItDoes, o.model, o.task, o.contact, o.email, o.plan, o.checkNote ? JSON.stringify(o.checkNote) : null, o.priceUsd]);
+        return one('SELECT * FROM test_requests WHERE id = $1', [o.id]);
+      },
+      updateDraft: (id, o) => q(`UPDATE test_requests SET agent_ref = $2, agent = $3, name = $4, what_it_does = $5, model = $6, task = $7, contact = $8,
+                   email = $9, plan = $10, check_note = $11, price_usd = $12, card_started_at = NULL WHERE id = $1 AND request_url IS NULL`,
+      [id, o.agentRef, o.agent, o.name, o.whatItDoes, o.model, o.task, o.contact, o.email, o.plan, o.checkNote ? JSON.stringify(o.checkNote) : null, o.priceUsd]),
+      cardStarted: (id) => q('UPDATE test_requests SET card_started_at = now() WHERE id = $1 AND request_url IS NULL', [id]),
+      // The grader opened the request: from a USDC payment here, or a card payment Rob links by hand.
+      async sent(id, { requestUrl, tx = '', priceUsd = null, paidBy }) {
+        const taken = await one('SELECT id FROM test_requests WHERE request_url = $1', [requestUrl]);
+        if (taken && taken.id !== id) return taken;
+        await q(`UPDATE test_requests SET request_url = $2, tx = $3, price_usd = COALESCE($4, price_usd), paid_by = $5, sent_at = now(),
+                   issue_checked_at = NULL WHERE id = $1`, [id, requestUrl, tx, priceUsd, paidBy]);
+        return one('SELECT * FROM test_requests WHERE id = $1', [id]);
+      },
+      forAdmin: () => q(`SELECT r.*, m.name AS member_name,
+                           (SELECT c.id FROM cost_checks c WHERE c.test_request_id = r.id ORDER BY c.created_at DESC LIMIT 1) AS cost_check_id
+                         FROM test_requests r LEFT JOIN members m ON m.id = r.member_id ORDER BY r.created_at DESC LIMIT 200`),
     },
 
     // Grades API keys, usage, x402 payments and webhook snapshots (see src/api-keys.js).
@@ -919,13 +959,14 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       get: (id) => one('SELECT * FROM cost_checks WHERE id = $1', [id]),
       async create(o) {
         await q(`INSERT INTO cost_checks (id, member_id, agent_ref, agent_name, contact_email, current_model, price_in, price_out, monthly_volume,
-                   system_prompt, questions, file_name, question_count, draft_sample, what_it_does, bundle, share_ok, created_at, updated_at)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $18)`,
+                   system_prompt, questions, file_name, question_count, draft_sample, what_it_does, bundle, share_ok, created_at, updated_at, test_request_id)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $18, $19)`,
         [o.id, o.memberId, o.agentRef, o.agentName, o.contactEmail, o.currentModel, o.priceIn, o.priceOut, o.monthlyVolume,
-          o.systemPrompt || null, o.questions || null, o.fileName, o.questionCount, o.draftSample, o.whatItDoes, o.bundle, o.shareOk, o.createdAt]);
+          o.systemPrompt || null, o.questions || null, o.fileName, o.questionCount, o.draftSample, o.whatItDoes, o.bundle, o.shareOk, o.createdAt, o.testRequestId || null]);
         return one('SELECT * FROM cost_checks WHERE id = $1', [o.id]);
       },
       mine: (memberId) => q('SELECT id, agent_ref, agent_name, status, question_count, created_at FROM cost_checks WHERE member_id = $1 ORDER BY created_at DESC LIMIT 20', [memberId]),
+      forTestRequest: (id) => one('SELECT id, status, created_at FROM cost_checks WHERE test_request_id = $1 ORDER BY created_at DESC LIMIT 1', [id]),
       countForMember: async (memberId, since) => Number((await one('SELECT count(*) AS n FROM cost_checks WHERE member_id = $1 AND created_at >= $2', [memberId, since])).n),
       forAdmin: () => q(`SELECT c.id, c.member_id, c.agent_ref, c.agent_name, c.contact_email, c.current_model, c.question_count, c.draft_sample, c.bundle,
                           c.status, c.share_ok, c.summary IS NOT NULL AS has_summary, c.wiped_at, c.created_at, m.name AS member_name

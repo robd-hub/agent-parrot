@@ -809,6 +809,7 @@ export function privacyPage({ contactEmail }) {
       <li>Agents you suggest for the directory.</li>
       <li>Reviews you write, and reviews you report. Reviews show your first name and the first letter of your last name, never your email.</li>
       <li>The tag on the link you first arrived from and who invited you, so we know which posts bring people in.</li>
+      <li>If you request a Polly Test: your agent's details, saved before you pay so you can come back to pay, and your email if you give it. The email stays private (it is never sent to the grader or put on the public request) and is used only about that request.</li>
       <li>If you order a Cost Check: your questions, system prompt, model and contact email. Only the person running it sees the questions, and they are deleted 30 days after your order. The summary card shows on your agent's page only if you say so, and never shows a question.</li></ul>
     <h2>What we don't do</h2>
     <p>We never post on your behalf, never sell your details and never show your email to other members. We don't use advertising trackers.</p>

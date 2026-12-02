@@ -1,18 +1,22 @@
-// /request: shows the model field for OpenAI-style addresses, and the "Pay with my wallet" button when the browser has
-// a wallet (MetaMask, Coinbase Wallet, Rabby...). The button asks our server to check the form and the price first
-// (POST /request/quote, which asks the grader), then asks the wallet to send USDC on Base, then sends the form with
-// the new transaction filled in. No wallet library: the wallet's own window.ethereum does the work.
+// /request (step 1) shows the model field for OpenAI-style addresses. /request/<id> (step 2, payment) shows the
+// "Pay with my wallet" button when the browser has a wallet (MetaMask, Coinbase Wallet, Rabby...). The button asks our
+// server to check the saved request and the price first (POST /request/quote with its id, which asks the grader), then
+// asks the wallet to send USDC on Base, then sends the payment form with the new transaction filled in. No wallet
+// library: the wallet's own window.ethereum does the work.
 (() => {
-  const form = document.getElementById('request-form');
-  if (!form) return;
   const $ = (id) => document.getElementById(id);
   const agent = $('rq-agent');
   const modelWrap = $('rq-model-wrap');
+  if (agent && modelWrap) {
+    agent.addEventListener('input', () => {
+      modelWrap.hidden = !/\/chat\/completions\/?$/.test(agent.value.trim().split(/\s+/)[0] || '');
+    });
+  }
+
+  const form = $('request-pay-form');
+  if (!form) return;
   const status = $('rq-status');
   const say = (text) => { status.textContent = text; };
-  agent.addEventListener('input', () => {
-    modelWrap.hidden = !/\/chat\/completions\/?$/.test(agent.value.trim().split(/\s+/)[0] || '');
-  });
 
   const wallet = window.ethereum;
   if (!wallet || typeof wallet.request !== 'function') return;
@@ -41,16 +45,11 @@
 
   button.addEventListener('click', async () => {
     const payment = $('rq-payment');
-    payment.required = false; // checked below, once paid
-    const ok = form.reportValidity();
-    payment.required = true;
-    if (!ok) return;
     button.disabled = true;
     let quote;
     try {
       say('Checking your details…');
-      const fields = new URLSearchParams(new FormData(form));
-      fields.delete('payment');
+      const fields = new URLSearchParams({ id: form.dataset.id });
       const res = await fetch('/request/quote', { method: 'POST', body: fields });
       quote = await res.json();
     } catch {

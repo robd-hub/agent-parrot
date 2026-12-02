@@ -47,7 +47,7 @@ order form `/cost-check/order`, the builder's private order page `/cost-check/<i
    It shows on the agent's page only if the order is "Report sent" and the builder ticked that it may.
 9. **Clean up.** Delete `pilots/cost-check-<id>/` and the downloaded files. Use "Delete questions now" on the admin
    page if the builder asks, otherwise the site deletes them after 30 days.
-10. **Bundle orders ($25).** Also request the Polly Test for their agent at `/request` (Rob pays the grader as usual).
+10. **Bundle orders ($25).** Also request the Polly Test for their agent at `/request` (Rob pays the grader as usual). Bundles started on `/request` already have the agent details saved: find the row at `/admin/requests` (linked from the order), send the test, then paste its grade request link there.
 
 ## Settings (Rob adds them in Vercel)
 

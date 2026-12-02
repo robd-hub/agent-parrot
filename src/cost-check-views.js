@@ -174,7 +174,7 @@ export function orderStatusPage({ row, from, pay, price, statuses, limits, saved
     ? `<section class="card section"><h2>Pay $${Number(amount)}</h2>
         ${pay ? `<p>Pay by card through Stripe. Your order number goes with the payment, so we can match them up.</p>
           <p><a class="btn" href="${esc(pay)}" rel="noopener">Pay $${Number(amount)} by card</a></p>
-          <p class="muted small">Already paid? We'll mark it here once we see it, usually within a few hours.</p>`
+          <p class="muted small">${pay.startsWith('/') ? 'Stripe asks only for your card. Once it\'s paid, this page says so straight away and your order joins the queue.' : 'Already paid? We\'ll mark it here once we see it, usually within a few hours.'}</p>`
           : '<p>We\'ll email you a payment link within a day. Nothing to do until then.</p>'}</section>`
     : '';
   const s = row.summary;

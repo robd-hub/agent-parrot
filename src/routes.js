@@ -35,6 +35,8 @@ import { jobRoutes, jobIndex } from './jobs.js';
 import { liteCheckRoutes, myLiteBlock, peekIsOpen, peekFitsTested } from './lite-checks.js';
 import { peekBadgeRoutes, peekedSection } from './peek-badges.js';
 import { costCheckRoutes, costCheckedSection, myCostChecksBlock } from './cost-checks.js';
+import { checkout as makeCheckout } from './checkout.js';
+import { sendToGrader } from './test-requests.js';
 import { cronGuard } from './cron-auth.js';
 import { serverTiming } from './timing.js';
 
@@ -83,6 +85,15 @@ export function createRoutes({
 
   app.use(serverTiming);
   app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
+  // Automatic card checkout (src/checkout.js). Stripe's webhook needs the raw body for its signature, so it comes
+  // before the body parsers.
+  const pay = makeCheckout({ db, config, fetchFn, sendEmail, sendToGrader: (body) => sendToGrader({ graderUrl: config.graderUrl, fetchFn, secret: config.parrotGraderSecret }, body) });
+  app.post('/api/stripe/webhook', express.raw({ type: '*/*', limit: '200kb' }), async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!config.stripeWebhookSecret) return res.status(503).json({ error: 'Card checkout is not switched on here.' });
+    const out = await pay.webhook(Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '', req.get('stripe-signature'));
+    res.status(out.status).json(out.body);
+  });
   // A Cost Check order carries up to 100 of the builder's questions, so that one form may be bigger.
   app.use('/cost-check/order', express.urlencoded({ extended: false, limit: '300kb' }));
   app.use(express.urlencoded({ extended: false, limit: '10kb' }));
@@ -459,11 +470,17 @@ export function createRoutes({
   app.use(claimRoutes({ db, config, adminOnly, fetchFn, lookup }));
   app.use(findingsRoutes({ db, adminOnly }));
   app.use(digestRoutes({ db, config, adminOnly, now }));
-  app.use(testRequestRoutes({ db, config, adminOnly, fetchFn, now }));
+  app.use(testRequestRoutes({ db, config, adminOnly, fetchFn, now, checkout: pay }));
   app.use(liteCheckRoutes({ db, config, adminOnly, fetchFn, now }));
   app.use(peekBadgeRoutes({ db, now }));
   app.use(jobRoutes({ db, config }));
-  app.use(costCheckRoutes({ db, config, adminOnly, sendEmail, now }));
+  app.use(costCheckRoutes({ db, config, adminOnly, sendEmail, now, checkout: pay }));
+  // Hourly: paid Polly Tests the grader couldn't take yet (src/checkout.js).
+  app.get('/api/cron/payments', async (req, res) => {
+    if (!cronGuard(config, req, res)) return;
+    res.set('Cache-Control', 'no-store');
+    res.json(await pay.retry());
+  });
 
   app.get('/admin', adminOnly, async (req, res) => {
     res.set('Cache-Control', 'private, no-store');

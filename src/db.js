@@ -242,6 +242,15 @@ const SCHEMA = `
   ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS card_started_at TIMESTAMPTZ;
   ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS sent_at TIMESTAMPTZ;
   CREATE INDEX IF NOT EXISTS test_requests_created ON test_requests (created_at);
+  -- Automatic card checkout (src/checkout.js): our own Stripe Checkout Session. paid_at is set once (the webhook and the
+  -- buyer coming back race; only the first wins). send_attempts counts tries to hand a paid test to the grader.
+  ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS stripe_session TEXT;
+  ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS payment_intent TEXT;
+  ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
+  ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS refunded_at TIMESTAMPTZ;
+  ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS send_attempts INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS send_error TEXT;
+  CREATE INDEX IF NOT EXISTS test_requests_payment_intent ON test_requests (payment_intent);
   -- Free Polly Peeks (src/lite-checks.js). The grader runs them (POST <GRADER_URL>/api/lite/); we keep the result here,
   -- private to the member who ran it (member_id empty for Rob's own runs from /admin/lite). Never part of grades, the
   -- Pecking Order, the digest or maker reputation. agent_key is the cleaned-up address, for the once-a-month rule.
@@ -307,6 +316,11 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS cost_checks_agent ON cost_checks (agent_ref) WHERE share_ok;
   -- A $25 bundle ordered from /request carries the Polly Test request it came from.
   ALTER TABLE cost_checks ADD COLUMN IF NOT EXISTS test_request_id TEXT;
+  -- Automatic card checkout (src/checkout.js), as for test_requests.
+  ALTER TABLE cost_checks ADD COLUMN IF NOT EXISTS stripe_session TEXT;
+  ALTER TABLE cost_checks ADD COLUMN IF NOT EXISTS payment_intent TEXT;
+  ALTER TABLE cost_checks ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
+  ALTER TABLE cost_checks ADD COLUMN IF NOT EXISTS refunded_at TIMESTAMPTZ;
   -- Grades API keys (src/api-keys.js). Only a hash of each key is kept; prefix is the first few characters, for display.
   -- plan is starter (free), developer or business. A paid plan counts until paid_until, then the key acts as starter.
   CREATE TABLE IF NOT EXISTS api_keys (
@@ -916,6 +930,13 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
                    issue_checked_at = NULL WHERE id = $1`, [id, requestUrl, tx, priceUsd, paidBy]);
         return one('SELECT * FROM test_requests WHERE id = $1', [id]);
       },
+      // A card payment for this row, marked once. Null if it was already paid (or already sent some other way).
+      cardPaid: (id, { sessionId, paymentIntent, paidBy = 'card' }) => one(`UPDATE test_requests SET stripe_session = $2, payment_intent = $3, paid_at = now(), paid_by = $4
+                   WHERE id = $1 AND paid_at IS NULL AND request_url IS NULL RETURNING *`, [id, sessionId, paymentIntent, paidBy]),
+      sendFailed: async (id, error) => Number((await one('UPDATE test_requests SET send_attempts = send_attempts + 1, send_error = $2 WHERE id = $1 RETURNING send_attempts', [id, error]))?.send_attempts ?? 0),
+      paidNotSent: (maxAttempts) => q(`SELECT * FROM test_requests WHERE paid_at IS NOT NULL AND request_url IS NULL AND refunded_at IS NULL
+                   AND stripe_session IS NOT NULL AND send_attempts < $1 ORDER BY paid_at LIMIT 20`, [maxAttempts]),
+      refunded: (paymentIntent) => q('UPDATE test_requests SET refunded_at = coalesce(refunded_at, now()) WHERE payment_intent = $1 RETURNING *', [paymentIntent]),
       forAdmin: () => q(`SELECT r.*, m.name AS member_name,
                            (SELECT c.id FROM cost_checks c WHERE c.test_request_id = r.id ORDER BY c.created_at DESC LIMIT 1) AS cost_check_id
                          FROM test_requests r LEFT JOIN members m ON m.id = r.member_id ORDER BY r.created_at DESC LIMIT 200`),
@@ -973,6 +994,10 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
                         FROM cost_checks c LEFT JOIN members m ON m.id = c.member_id ORDER BY c.created_at DESC LIMIT 200`),
       setStatus: (id, status) => q(`UPDATE cost_checks SET status = $2, updated_at = now(),
                                      delivered_at = CASE WHEN $2 = 'delivered' THEN coalesce(delivered_at, now()) ELSE delivered_at END WHERE id = $1`, [id, status]),
+      cardPaid: (id, { sessionId, paymentIntent }) => one(`UPDATE cost_checks SET stripe_session = $2, payment_intent = $3, paid_at = now(), updated_at = now(),
+                   status = CASE WHEN status = 'new' THEN 'paid' ELSE status END WHERE id = $1 AND paid_at IS NULL RETURNING *`, [id, sessionId, paymentIntent]),
+      refunded: (paymentIntent) => q(`UPDATE cost_checks SET refunded_at = coalesce(refunded_at, now()), status = 'cancelled', updated_at = now()
+                   WHERE payment_intent = $1 RETURNING *`, [paymentIntent]),
       setNote: (id, note) => q('UPDATE cost_checks SET admin_note = $2, updated_at = now() WHERE id = $1', [id, note]),
       setSummary: (id, summary) => q('UPDATE cost_checks SET summary = $2, updated_at = now() WHERE id = $1', [id, summary ? JSON.stringify(summary) : null]),
       setShare: (id, on) => q('UPDATE cost_checks SET share_ok = $2, updated_at = now() WHERE id = $1', [id, Boolean(on)]),

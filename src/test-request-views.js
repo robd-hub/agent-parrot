@@ -93,7 +93,7 @@ function nextSteps() {
 }
 
 // Step 2: the saved request, waiting for payment.
-export function requestPayPage({ row, tested = null, cardLink = false, payAddress, costCheck = null, bundlePrice = 25, error, field: badField, payment = '', fallback = false }) {
+export function requestPayPage({ row, tested = null, cardLink = false, ownCheckout = false, payAddress, costCheck = null, bundlePrice = 25, error, field: badField, payment = '', fallback = false }) {
   const bundle = row.plan === 'bundle';
   const price = Number(row.price_usd) || (tested ? PRICE.retest : PRICE.test);
   const note = row.check_note ?? {};
@@ -111,7 +111,10 @@ export function requestPayPage({ row, tested = null, cardLink = false, payAddres
     </section>`;
   const errorBlock = error ? `<p class="error" role="alert">${esc(error)}${fallback ? ` You can also <a href="${esc(GITHUB_FORM)}" target="_blank" rel="noopener">send the request on GitHub</a>.` : ''}</p>` : '';
   let pay;
-  if (bundle) {
+  if (row.paid_at) {
+    pay = `<section class="card section"><p class="eyebrow">Step 2 of 2 · Paid ✓</p><h2>${row.refunded_at ? 'Refunded' : 'Paid. Starting your test'}</h2>
+      <p>${row.refunded_at ? 'This payment was refunded, so Polly won\'t test it.' : `Your card payment went through${row.email ? ' and we emailed you a receipt link' : ''}. We're handing your agent to Polly now: this page turns into its status page as soon as the request is open, usually within a minute. If it takes longer, we're on it and will email you.`}</p></section>`;
+  } else if (bundle) {
     pay = costCheck
       ? `<section class="card section"><p class="eyebrow">Step 2 of 2 · Pay</p><h2>Your Cost Check order is in</h2>
           <p>Your questions are with us. <a href="/cost-check/${encodeURIComponent(costCheck.id)}">Open your Cost Check order</a> to pay the $${Number(bundlePrice)} by card if you haven't yet. Once it's paid we send your Polly Test, and this page turns into its status page.</p></section>`
@@ -125,8 +128,10 @@ export function requestPayPage({ row, tested = null, cardLink = false, payAddres
       <h2>Pay $${price} and Polly starts</h2>
       ${cardLink ? `<div class="rq-pay-option">
         <h3>By card</h3>
-        <p><a class="btn" href="/request/${encodeURIComponent(row.id)}/card">Pay $${PRICE.test} by card</a></p>
-        <p class="muted small">Stripe asks for your agent's link once more: paste <code class="wrap">${esc(row.agent)}</code>. After paying, Stripe shows you the link to your grade request.${price < PRICE.test ? ` Card payments are $${PRICE.test}; the $${PRICE.retest} retest price is for USDC.` : ''}</p>
+        ${ownCheckout ? `<p><a class="btn" href="/request/${encodeURIComponent(row.id)}/card">Pay $${price} by card</a></p>
+        <p class="muted small">Stripe only asks for your card: your agent's details are already saved. Polly starts as soon as it's paid, and you come straight back here.</p>`
+        : `<p><a class="btn" href="/request/${encodeURIComponent(row.id)}/card">Pay $${PRICE.test} by card</a></p>
+        <p class="muted small">Stripe asks for your agent's link once more: paste <code class="wrap">${esc(row.agent)}</code>. After paying, Stripe shows you the link to your grade request.${price < PRICE.test ? ` Card payments are $${PRICE.test}; the $${PRICE.retest} retest price is for USDC.` : ''}</p>`}
       </div>` : ''}
       <form method="post" action="/request/${encodeURIComponent(row.id)}/pay" class="stack rq-pay-option" id="request-pay-form" data-id="${esc(row.id)}">
         <h3>In USDC on Base</h3>
@@ -146,8 +151,8 @@ export function requestPayPage({ row, tested = null, cardLink = false, payAddres
   return layout(`Pay for your Polly Test: ${row.name || 'your agent'}`, `
     <section class="page-head">
       <p class="eyebrow">Request a Polly Test</p>
-      <h1>${bundle ? 'Nearly there' : 'Choose how to pay'}</h1>
-      <p class="lead">${row.card_started_at && !bundle ? 'Already paid by card? Stripe showed you the link to your grade request, and we link it here too once we match your payment.' : 'Polly checked your agent and can test it. Nothing has been paid yet.'}</p>
+      <h1>${row.paid_at ? 'Payment received' : bundle ? 'Nearly there' : 'Choose how to pay'}</h1>
+      <p class="lead">${row.paid_at ? 'Thanks. Nothing else to do.' : row.card_started_at && !bundle && !ownCheckout ? 'Already paid by card? Stripe showed you the link to your grade request, and we link it here too once we match your payment.' : 'Polly checked your agent and can test it. Nothing has been paid yet.'}</p>
     </section>
     ${errorBlock}
     ${summary}
@@ -179,7 +184,7 @@ export function requestStatusPage({ row, live, tested, existing = false }) {
     </section>
     <section class="card section"><h2>Agent</h2>
       <p><code class="wrap">${esc(row.agent)}</code></p>
-      ${row.tx ? `<p class="small">Payment: <a href="https://basescan.org/tx/${esc(row.tx)}" target="_blank" rel="noopener"><code class="wrap">${esc(row.tx)}</code></a></p>` : ''}
+      ${row.tx && /^0x/i.test(row.tx) ? `<p class="small">Payment: <a href="https://basescan.org/tx/${esc(row.tx)}" target="_blank" rel="noopener"><code class="wrap">${esc(row.tx)}</code></a></p>` : row.paid_by ? `<p class="small">Paid by card${row.refunded_at ? ' (refunded)' : ''}.</p>` : ''}
       <p><a href="/request">Request another test</a></p>
     </section>`, { description: 'The status of a Polly Test request.' });
 }
@@ -188,6 +193,8 @@ export function requestStatusPage({ row, live, tested, existing = false }) {
 export function adminRequestsPage({ rows = [], notice = '', error = '', cardLink = '' }) {
   const state = (r) => r.request_url ? (r.issue_state === 'closed' ? 'Graded' : 'Sent to grader')
     : r.plan === 'bundle' ? (r.cost_check_id ? 'Bundle: Cost Check ordered' : 'Bundle: no questions yet')
+    : r.refunded_at ? 'Refunded'
+    : r.paid_at ? `Paid, not sent yet${r.send_attempts ? ` (${Number(r.send_attempts)} tries: ${r.send_error || 'no answer'})` : ''}`
     : r.card_started_at ? 'Went to card payment' : 'Details only';
   const list = rows.map((r) => `<tr>
       <td><a href="/request/${encodeURIComponent(r.id)}">${esc(r.name || '(no name)')}</a><br><code class="small wrap">${esc(r.agent)}</code></td>
@@ -200,7 +207,7 @@ export function adminRequestsPage({ rows = [], notice = '', error = '', cardLink
   return layout('Test requests: admin', `<section class="card">
     <div class="card-head"><h1>Test requests</h1><nav class="tabs inline-tabs"><a href="/admin">Admin</a><a href="/admin/cost-checks">Cost Checks</a><a href="/request">Public page</a></nav></div>
     <p class="muted small">Everyone who filled in /request, newest first. Details are saved before payment, so rows still on "Details only" or "Went to card payment" are people who stopped at paying.
-      USDC payments go to the grader and link themselves. A card payment shows in Stripe with the row's number as its client reference: once the grader has opened its grade request, paste that link here so the buyer's page shows it.
+      USDC payments go to the grader and link themselves, and so do card payments once STRIPE_SECRET_KEY is set (src/checkout.js; a paid row the grader couldn't take yet is retried hourly). Otherwise a card payment shows in Stripe with the row's number as its client reference: once the grader has opened its grade request, paste that link here so the buyer's page shows it.
       Bundle rows ($25) carry on to a Cost Check order; request their Polly Test from the details here (docs/cost-check.md), then link it. Emails are private: never put them on GitHub.</p>
     ${cardLink ? '' : '<p class="muted small">CARD_PAYMENT_LINK is empty, so card payment is hidden.</p>'}
     ${notice ? `<p class="notice">${esc(notice)}</p>` : ''}${error ? `<p class="error">${esc(error)}</p>` : ''}

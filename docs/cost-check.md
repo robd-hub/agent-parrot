@@ -20,7 +20,8 @@ order form `/cost-check/order`, the builder's private order page `/cost-check/<i
 
 1. **An order arrives.** Rob gets an email (when `ADMIN_EMAIL` and a sender are set) with the outline and a link to
    `/admin/cost-checks/<id>`. The questions are not in the email.
-2. **Check the payment.** In Stripe, find the payment whose client reference is the order number. Set the order to
+2. **Check the payment.** With automatic checkout on (`STRIPE_SECRET_KEY` set, `src/checkout.js`) a card payment
+   moves the order to "Paid, in the queue" by itself and you get an email: skip to step 3. Otherwise, in Stripe, find the payment whose client reference is the order number. Set the order to
    "Paid, in the queue" on its admin page. No payment within a few days: email the builder, or cancel.
 3. **Get the files.** On the order's admin page, download the questions (saved as `cost-check-<id>.csv` or `.txt`)
    and the system prompt if there is one (`cost-check-<id>-prompt.txt`). Put them in the cheap-first folder.
@@ -53,6 +54,9 @@ order form `/cost-check/order`, the builder's private order page `/cost-check/<i
 
 - `COST_CHECK_LINK`: Stripe Payment Link for $19 named "Cost Check".
 - `COST_CHECK_BUNDLE_LINK`: Stripe Payment Link for $25, "Cost Check + Polly Test".
+- `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PARROT_GRADER_SECRET`: automatic checkout (`src/checkout.js`). With
+  them the site makes its own Stripe checkout ($19 or $25), the order is marked paid by itself, and a bundle's Polly Test
+  is sent to the grader by itself (step 10 is then done for you). The two links above are only a fallback.
 - Without them the order page says Rob will email a payment link. The site adds `client_reference_id=<order id>`
   and the builder's email to the link, so payments match orders in Stripe.
 

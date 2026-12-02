@@ -216,6 +216,7 @@ legend { font-weight: 700; padding: 0 6px; }
 .daily-teaser:hover { border-color: var(--green); }
 .daily-teaser strong { font-size: 1.05rem; }
 .daily-teaser .go { font-weight: 800; color: var(--green-ink); }
+.two-col > .daily-teaser { align-content: center; gap: 10px; }
 .daily-teaser.accent { background: var(--green-deep); color: #fff; border-color: var(--green-deep); }
 .daily-teaser.accent .eyebrow, .daily-teaser.accent .go { color: var(--yellow); }
 
@@ -418,7 +419,7 @@ th.num { font-family: var(--body); }
 .market-head h1 em { font-style: normal; color: var(--green); }
 .market-pitch { font-weight: 600; margin: 0 0 .4em; }
 .market-line { color: var(--muted); max-width: 60rem; }
-.market-line strong { color: var(--ink); font-family: var(--mono); }
+.market-line strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 .highlights { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
 .hl-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
 .hl-card h2 { font-size: 1.05rem; }
@@ -659,9 +660,12 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .cc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .cc-card { border-color: color-mix(in srgb, var(--green) 40%, var(--line)); }
 .price-grid.three { grid-template-columns: repeat(3, 1fr); }
+.price-grid.four { grid-template-columns: repeat(2, 1fr); }
+.price.free { border-color: var(--green); }
 .price-grid > .card + .card { margin-top: 0; }
 .cc-card .facts + p { margin-top: 12px; }
 @media (max-width: 900px) { .price-grid.three { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .price-grid.four { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .cc-tiles, .cc-pair { grid-template-columns: 1fr; } }
 /* Polly Peek result: the two next steps side by side, stacked on phones. */
 .next-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 12px 0; }
@@ -727,3 +731,8 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .rq-pay-option h3 { margin: 0 0 6px; }
 .rq-pay-option [hidden] { display: none; }
 @media (max-width: 560px) { .rq-summary { grid-template-columns: 1fr; gap: 2px; } .rq-summary dd { margin-bottom: 8px; } }
+
+/* Ranked list / Cards switch on the Pecking Order (/agents). */
+.view-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin: 0 0 16px; background: var(--surface); }
+.view-toggle a { padding: 6px 14px; border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: .85rem; }
+.view-toggle a[aria-current="page"] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }

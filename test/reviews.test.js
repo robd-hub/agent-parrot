@@ -116,7 +116,7 @@ test('members review an agent once, can change and delete it, and see it on page
   assert.equal((await bob.req('/reviews', { method: 'POST', form: { ref: 'nope', stars: '3' } })).status, 404);
 
   // Directory cards and compare show the average.
-  assert.match((await visitor.req('/agents')).text, /★ 3\.5 <span class="muted">\(2\)/);
+  assert.match((await visitor.req('/agents?view=cards')).text, /★ 3\.5 <span class="muted">\(2\)/);
   const cmp = await visitor.req('/compare?a=coder&b=general-assistant');
   assert.match(cmp.text, /Member reviews/);
   assert.match(cmp.text, /from 2 reviews/);
@@ -250,7 +250,7 @@ test("a maker's page puts all their agents' reviews together, apart from the rep
   // Compact versions: agent pages and directory cards.
   assert.match((await visitor.req('/agents/cheap-first')).text, /4\.0<\/b> member rating across this maker's agents, from 3 reviews of 2 agents\./);
   assert.match((await visitor.req('/listed/mcp/io.github.robd-hub/notes')).text, /member rating across this maker's agents/);
-  assert.match((await visitor.req('/agents')).text, /Maker ★ 4\.0 <span class="muted">\(3\)/);
+  assert.match((await visitor.req('/agents?view=cards')).text, /Maker ★ 4\.0 <span class="muted">\(3\)/);
   assert.match((await visitor.req('/listed')).text, /Maker ★ 4\.0/);
 
   // Hidden reviews drop out of the combined rating too.

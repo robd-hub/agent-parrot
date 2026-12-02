@@ -73,6 +73,11 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   "Cost Checked" card (builder's OK only) and a Cost Check button on every agent page. Run by hand with the Cheap First
   pilot: **runbook in `docs/cost-check.md`** (always `--dry-run` first, quote higher over $10, hard cap $15).
   Rob creates the $19 and $25 Stripe links and sets `COST_CHECK_LINK` / `COST_CHECK_BUNDLE_LINK` in Vercel.
+- Automatic card checkout (built 2 Dec 2026, PR on top of #69, plan https://claude.ai/artifact/Hp37eJ9S9iBoSpBevrxgSL):
+  `src/checkout.js`. Our own Stripe Checkout Sessions for Polly Test, Cost Check and the bundle; webhook
+  `/api/stripe/webhook`; paid tests go to the grader with `PARROT_GRADER_SECRET` (grader PR #79); emails to buyer and
+  Rob; hourly retry `/api/cron/payments`; refunds by hand in Stripe. Off until Rob sets `STRIPE_SECRET_KEY`,
+  `STRIPE_WEBHOOK_SECRET` and `PARROT_GRADER_SECRET` (setup steps in `docs/card-checkout.md`).
   Phase 2 (automatic runs) only after 3 paid orders.
 
 - Launch story (1 Dec 2026): `/articles/the-agent-economy-is-full-of-fake-numbers`, pinned (`pinned: true` in

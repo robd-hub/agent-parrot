@@ -90,11 +90,12 @@ export function checkForm(f, { needPayment = true } = {}) {
 }
 
 // Sends the form to the grader. Always resolves to a reply object, never throws.
-export async function sendToGrader({ graderUrl, fetchFn = fetch }, body) {
+// secret (PARROT_GRADER_SECRET) goes with card-paid requests, the only ones the grader needs it for.
+export async function sendToGrader({ graderUrl, fetchFn = fetch, secret = '' }, body) {
   try {
     const res = await fetchFn(`${graderUrl}/api/request/`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'agent-parrot' },
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'agent-parrot', ...(secret ? { Authorization: `Bearer ${secret}` } : {}) },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(GRADER_MS),
       redirect: 'error',
@@ -171,7 +172,7 @@ export async function prefill(db, query) {
   return out;
 }
 
-export function testRequestRoutes({ db, config, adminOnly, fetchFn = fetch, now = () => new Date() }) {
+export function testRequestRoutes({ db, config, adminOnly, fetchFn = fetch, now = () => new Date(), checkout = null }) {
   const app = express.Router();
   const grader = { graderUrl: config.graderUrl, fetchFn };
   const cardLink = config.cardPaymentLink;
@@ -306,11 +307,18 @@ export function testRequestRoutes({ db, config, adminOnly, fetchFn = fetch, now 
     res.redirect(303, `/request/${encodeURIComponent(row.id)}`);
   });
 
-  // Card: note when they left for Stripe, then hand over with our id as the client reference.
+  // Card: note when they left for Stripe, then hand over with our id as the client reference. With our own checkout
+  // (src/checkout.js) Stripe asks only for the card and the test starts by itself once it's paid; otherwise the
+  // grader's Payment Link, which asks for the agent's link again.
+  const ownCheckout = Boolean(checkout?.on);
   app.get('/request/:id/card', async (req, res) => {
     const any = validId(req.params.id) ? await db.testRequests.get(req.params.id) : null;
-    const row = any && !any.request_url ? any : null;
-    const link = row && row.plan !== 'bundle' ? payLinkFor(row) : null;
+    const row = any && !any.request_url && !any.paid_at ? any : null;
+    const price = Number(row?.price_usd);
+    const own = row && row.plan !== 'bundle' && ownCheckout && [GRADE_PRICE_USD, REGRADE_PRICE_USD].includes(price)
+      ? await checkout.start({ kind: 'test', id: row.id, amountUsd: price, name: `Polly Test: ${row.name || 'your agent'}${price === REGRADE_PRICE_USD ? ' (retest)' : ''}`, email: row.email, back: `/request/${encodeURIComponent(row.id)}` })
+      : null;
+    const link = own || (row && row.plan !== 'bundle' ? payLinkFor(row) : null);
     if (!link) return res.redirect(303, any ? `/request/${encodeURIComponent(any.id)}` : '/request');
     await db.testRequests.cardStarted(row.id);
     res.redirect(303, link);
@@ -332,13 +340,18 @@ export function testRequestRoutes({ db, config, adminOnly, fetchFn = fetch, now 
   });
 
   const payPageFor = async (row, extra = {}) => requestPayPage({
-    row, tested: (row.agent_ref && agentById(row.agent_ref)) || testedFor(row.agent), cardLink: Boolean(payLinkFor(row)), payAddress: PAY_ADDRESS,
+    row, tested: (row.agent_ref && agentById(row.agent_ref)) || testedFor(row.agent), cardLink: ownCheckout || Boolean(payLinkFor(row)), ownCheckout, payAddress: PAY_ADDRESS,
     costCheck: row.plan === 'bundle' ? await db.costChecks.forTestRequest(row.id) : null, bundlePrice: BUNDLE_PRICE_USD, ...extra,
   });
 
   app.get('/request/:id', async (req, res) => {
-    const row = validId(req.params.id) ? await db.testRequests.get(req.params.id) : null;
+    let row = validId(req.params.id) ? await db.testRequests.get(req.params.id) : null;
     if (!row) return res.status(404).send(pageNotFound());
+    // Back from Stripe: start the test now rather than wait for the webhook (whichever comes first wins).
+    if (req.query.paid && !row.paid_at && !row.request_url && checkout) {
+      await checkout.cameBack(String(req.query.paid), 'test', row.id);
+      row = await db.testRequests.get(row.id);
+    }
     res.set('Cache-Control', 'no-store');
     if (!row.request_url) return res.send(await payPageFor(row));
     let live = row.issue_state ? { state: row.issue_state, comments: row.issue_comments, closedAt: row.issue_closed_at } : null;

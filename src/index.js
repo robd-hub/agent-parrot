@@ -52,6 +52,12 @@ const config = {
   // Without them the order page says Rob will email a payment link. Rob marks orders paid at /admin/cost-checks.
   costCheckLink: env.COST_CHECK_LINK,
   costCheckBundleLink: env.COST_CHECK_BUNDLE_LINK,
+  // Automatic card checkout (src/checkout.js): a restricted Stripe key that can write Checkout Sessions, the signing
+  // secret of the webhook https://agentparrot.app/api/stripe/webhook, and the secret shared with the grader
+  // (PARROT_GRADER_SECRET on both) so it accepts card-paid requests from us. Without the key the Payment Links above stay.
+  stripeSecretKey: env.STRIPE_SECRET_KEY,
+  stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET,
+  parrotGraderSecret: env.PARROT_GRADER_SECRET,
   // Pay-per-call grade history over x402: the wallet that receives USDC on Base. Off until it is set.
   x402PayTo: env.X402_PAY_TO,
   x402Facilitator: (env.X402_FACILITATOR_URL || 'https://facilitator.payai.network').replace(/\/$/, ''),

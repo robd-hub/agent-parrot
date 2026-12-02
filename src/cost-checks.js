@@ -141,7 +141,7 @@ export function summaryFrom(body = {}) {
   return { summary: s };
 }
 
-export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now = () => new Date() }) {
+export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now = () => new Date(), checkout = null }) {
   const app = express.Router();
   const member = async (req) => (req.session.uid && (await db.get(req.session.uid))) || null;
   const newId = () => randomBytes(9).toString('base64url');
@@ -228,12 +228,30 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
     return row && row.member_id === m.id ? row : null;
   };
 
-  app.get('/cost-check/:id', async (req, res) => {
+  // With our own checkout (src/checkout.js) the pay button goes through /cost-check/<id>/pay and the order moves to
+  // "Paid, in the queue" by itself; otherwise it is the fixed Payment Link and Rob marks it paid.
+  const payFor = (row) => (checkout?.on ? `/cost-check/${encodeURIComponent(row.id)}/pay` : payLink(row, config));
+
+  app.get('/cost-check/:id/pay', async (req, res) => {
     const row = await ownRow(req);
     if (!row) return res.status(404).send(pageNotFound());
+    const back = `/cost-check/${encodeURIComponent(row.id)}`;
+    if (row.status !== 'new' || row.paid_at) return res.redirect(303, back);
+    const url = checkout?.on ? await checkout.start({ kind: 'costcheck', id: row.id, amountUsd: row.bundle ? PRICE.bundle : PRICE.single,
+      name: row.bundle ? `Cost Check + Polly Test: ${row.agent_name || 'your agent'}` : `Cost Check: ${row.agent_name || 'your agent'}`, email: row.contact_email, back }) : null;
+    res.redirect(303, url || payLink(row, config) || back);
+  });
+
+  app.get('/cost-check/:id', async (req, res) => {
+    let row = await ownRow(req);
+    if (!row) return res.status(404).send(pageNotFound());
     res.set('Cache-Control', 'private, no-store');
+    if (req.query.paid && !row.paid_at && checkout) {
+      await checkout.cameBack(String(req.query.paid), 'costcheck', row.id);
+      row = await db.costChecks.get(row.id);
+    }
     const from = row.agent_ref ? await claimable(db, row.agent_ref).catch(() => null) : null;
-    res.send(orderStatusPage({ row, from, pay: payLink(row, config), price: PRICE, statuses: STATUSES, limits: LIMITS, saved: req.query.saved }));
+    res.send(orderStatusPage({ row, from, pay: payFor(row), price: PRICE, statuses: STATUSES, limits: LIMITS, saved: req.query.saved }));
   });
 
   // The builder's choice to show (or stop showing) the summary card on their agent's page.

@@ -126,26 +126,33 @@ export function requestPayPage({ row, tested = null, cardLink = false, ownChecko
     pay = `<section class="card section stack">
       <p class="eyebrow">Step 2 of 2 · Pay</p>
       <h2>Pay $${price} and Polly starts</h2>
+      <div class="rq-pay-grid${cardLink ? '' : ' one'}">
       ${cardLink ? `<div class="rq-pay-option">
-        <h3>By card</h3>
-        ${ownCheckout ? `<p><a class="btn" href="/request/${encodeURIComponent(row.id)}/card">Pay $${price} by card</a></p>
-        <p class="muted small">Stripe only asks for your card: your agent's details are already saved. Polly starts as soon as it's paid, and you come straight back here.</p>`
-        : `<p><a class="btn" href="/request/${encodeURIComponent(row.id)}/card">Pay $${PRICE.test} by card</a></p>
-        <p class="muted small">Stripe asks for your agent's link once more: paste <code class="wrap">${esc(row.agent)}</code>. After paying, Stripe shows you the link to your grade request.${price < PRICE.test ? ` Card payments are $${PRICE.test}; the $${PRICE.retest} retest price is for USDC.` : ''}</p>`}
+        <h3>By card${ownCheckout ? ' <span class="tag tag-pass">Quickest</span>' : ''}</h3>
+        ${ownCheckout ? `<p class="muted small">Stripe only asks for your card. Your agent's details are already saved, Polly starts as soon as it's paid, and you come straight back here.</p>
+        <p class="rq-pay-action"><a class="btn" href="/request/${encodeURIComponent(row.id)}/card">Pay $${price} by card</a></p>`
+        : `<p class="muted small">Stripe asks for your agent's link once more: paste <code class="wrap">${esc(row.agent)}</code>. After paying, Stripe shows you the link to your grade request.${price < PRICE.test ? ` Card payments are $${PRICE.test}; the $${PRICE.retest} retest price is for USDC.` : ''}</p>
+        <p class="rq-pay-action"><a class="btn" href="/request/${encodeURIComponent(row.id)}/card">Pay $${PRICE.test} by card</a></p>`}
       </div>` : ''}
-      <form method="post" action="/request/${encodeURIComponent(row.id)}/pay" class="stack rq-pay-option" id="request-pay-form" data-id="${esc(row.id)}">
+      <form method="post" action="/request/${encodeURIComponent(row.id)}/pay" class="rq-pay-option" id="request-pay-form" data-id="${esc(row.id)}">
         <h3>In USDC on Base</h3>
-        <p>Send <b>$${price}</b> in USDC on Base to <a href="${esc(basescan(payAddress))}" target="_blank" rel="noopener"><code class="wrap">${esc(payAddress)}</code></a>. The grader checks the payment on Base before it opens your request, and a payment can only be used once.</p>
-        <div class="row" id="rq-wallet" hidden>
+        <p class="muted small">Send exactly <b>$${price}</b> in USDC on Base. The grader checks the payment before it opens your request, and each payment works once.</p>
+        <div class="rq-wallet" id="rq-wallet" hidden>
           <button type="button" id="rq-wallet-pay">Pay with my wallet</button>
-          <span class="muted small">MetaMask, Coinbase Wallet or similar. You need the USDC on Base plus a little ETH for the network fee (under a cent).</span>
+          <span class="muted small">MetaMask, Coinbase Wallet or similar. Needs a little ETH on Base for the fee (under a cent).</span>
+        </div>
+        <div class="rq-address">
+          <span class="small muted">Send to</span>
+          <a href="${esc(basescan(payAddress))}" target="_blank" rel="noopener"><code id="rq-address">${esc(payAddress)}</code></a>
+          <button type="button" class="ghost small" data-copy="rq-address">Copy</button>
         </div>
         <p class="muted small" id="rq-status" role="status" aria-live="polite"></p>
         ${field({ name: 'payment', label: 'Payment transaction', required: true, max: 300, value: payment, bad: badField === 'payment', placeholder: 'https://basescan.org/tx/0x...',
-          help: 'The Basescan link or transaction hash for your USDC payment. The wallet button fills this in for you.' })}
-        <p><button type="submit">Send my request</button></p>
-        <p class="muted small">Your request becomes a public page on Agent Report Card's GitHub, the grading service behind Polly (your email stays private). This page then shows how it's going.</p>
+          help: 'The Basescan link or transaction hash. The wallet button fills this in for you.' })}
+        <p class="rq-pay-action"><button type="submit">Send my request</button></p>
       </form>
+      </div>
+      <p class="muted small">Your request becomes a public page on Agent Report Card's GitHub, the grading service behind Polly (your email stays private). This page then shows how it's going.</p>
     </section>`;
   }
   return layout(`Pay for your Polly Test: ${row.name || 'your agent'}`, `
@@ -158,7 +165,7 @@ export function requestPayPage({ row, tested = null, cardLink = false, ownChecko
     ${summary}
     ${pay}
     ${nextSteps()}
-    ${bundle ? '' : '<script src="/request.js" defer></script>'}`, { description: 'Pay for a Polly Test request.' });
+    ${bundle ? '' : '<script src="/request.js" defer></script><script src="/copy.js" defer></script>'}`, { description: 'Pay for a Polly Test request.' });
 }
 
 export function requestStatusPage({ row, live, tested, existing = false }) {

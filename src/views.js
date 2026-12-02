@@ -508,6 +508,10 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
         <li>Up to 100 of your own questions, on your model and cheap first</li><li>The cost each way, the quality answer by answer, and the speed</li>
         <li>A private report within a day. $25 with a Polly Test</li></ul>
         <a class="btn ghost" href="/cost-check">See Cost Check</a></div>
+      <div class="card price bundle"><div><h2>Polly Test + Cost Check <span class="tag tag-pass">Save $4</span></h2><p class="amount">$25</p></div>
+        <ul><li>Everything in the Polly Test: a public grade, the answers and a badge</li><li>Plus a private Cost Check on up to 100 of your own questions</li>
+        <li>One payment, by card</li></ul>
+        <a class="btn ghost" href="${esc(request)}${agent ? '&amp;' : '?'}plan=bundle">Get both for $25</a></div>
     </div>
     <section class="card section">
       <h2>How it works</h2>

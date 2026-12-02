@@ -719,6 +719,19 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .job-row.baseline { border-style: dashed; background: var(--surface-2); }
 @media (max-width: 600px) { .job-row .agent-main { flex-basis: calc(100% - 82px); } .job-row .agent-tags { padding-left: 80px; } }
 
+/* /request: details first, then payment */
+.rq-plans { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 16px; display: grid; gap: 12px; margin: 0; }
+.rq-plans legend { font-weight: 700; padding: 0 6px; }
+.rq-extras > summary { margin-bottom: 8px; }
+.rq-extras[open] { display: grid; gap: 14px; }
+.rq-summary { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 8px 0 12px; }
+.rq-summary dt { font-weight: 700; }
+.rq-summary dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.rq-pay-option { border-top: 1px solid var(--line); padding-top: 14px; }
+.rq-pay-option h3 { margin: 0 0 6px; }
+.rq-pay-option [hidden] { display: none; }
+@media (max-width: 560px) { .rq-summary { grid-template-columns: 1fr; gap: 2px; } .rq-summary dd { margin-bottom: 8px; } }
+
 /* Ranked list / Cards switch on the Pecking Order (/agents). */
 .view-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin: 0 0 16px; background: var(--surface); }
 .view-toggle a { padding: 6px 14px; border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: .85rem; }

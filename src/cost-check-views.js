@@ -99,12 +99,12 @@ function field({ name, label, help = '', value = '', bad, textarea = false, requ
       ${help ? `<small class="muted">${help}</small>` : ''}</label>`;
 }
 
-export function orderPage({ member, form = {}, agentRef = '', from = null, price, limits, error, field: badField }) {
+export function orderPage({ member, form = {}, agentRef = '', from = null, price, limits, error, field: badField, requestId = '' }) {
   const bad = (n) => badField === n;
   const signIn = member ? '' : `<p class="notice"><a href="/signin">Sign in</a> to order a Cost Check. Your order and report stay private to you.</p>`;
   return layout('Order a Cost Check', `
     <section class="page-head">
-      <p class="eyebrow">Cost Check · $${Number(price.single)}</p>
+      <p class="eyebrow">${requestId ? `Polly Test + Cost Check · $${Number(price.bundle)}` : `Cost Check · $${Number(price.single)}`}</p>
       <h1>Order a Cost Check</h1>
       <p class="lead">Send up to ${Number(limits.maxQuestions)} of your agent's real questions. You pay on the next step, and the report comes back by email within a day.</p>
     </section>
@@ -113,6 +113,7 @@ export function orderPage({ member, form = {}, agentRef = '', from = null, price
     ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ''}
     <form method="post" action="/cost-check/order" class="card section stack" id="cc-form">
       <input type="hidden" name="agentRef" value="${esc(agentRef)}">
+      ${requestId ? `<input type="hidden" name="requestId" value="${esc(requestId)}">` : ''}
       <input type="hidden" name="fileName" id="cc-fileName" value="${esc(form.fileName ?? '')}">
       ${field({ name: 'agentName', label: 'Agent name', max: 100, value: form.agentName, placeholder: 'My Support Agent' })}
       ${field({ name: 'contactEmail', label: 'Email for the report', type: 'email', required: true, max: 200, value: form.contactEmail, bad: bad('contactEmail') })}
@@ -130,7 +131,7 @@ export function orderPage({ member, form = {}, agentRef = '', from = null, price
       <label class="check"><input type="checkbox" name="draftSample" value="yes"${form.draftSample ? ' checked' : ''}> I don't have enough questions ready. Draft a sample from my agent's description (the report says it's a sample).</label>
       ${field({ name: 'whatItDoes', label: "What does your agent do?", textarea: true, max: 2000, value: form.whatItDoes, bad: bad('whatItDoes'), placeholder: 'A couple of sentences. Needed only if we draft sample questions.' })}
       ${field({ name: 'systemPrompt', label: 'Your system prompt (optional)', textarea: true, rows: 4, max: 20000, value: form.systemPrompt, help: 'Sent to both models, so the test matches how your agent really runs. Kept private and deleted with your questions.' })}
-      <label class="check"><input type="checkbox" name="bundle" value="yes"${form.bundle ? ' checked' : ''}> Add a full Polly Test: $${Number(price.bundle)} for both</label>
+      ${requestId ? `<p class="notice">Your Polly Test details are saved. This order covers both, $${Number(price.bundle)}.</p>` : `<label class="check"><input type="checkbox" name="bundle" value="yes"${form.bundle ? ' checked' : ''}> Add a full Polly Test: $${Number(price.bundle)} for both</label>`}
       ${agentRef ? `<label class="check"><input type="checkbox" name="shareOk" value="yes"${form.shareOk ? ' checked' : ''}> When it's done, you may show the summary card on ${esc(from?.name ?? 'my agent')}'s page (no questions or answers). You can change this later.</label>` : ''}
       <button type="submit"${member ? '' : ' disabled'}>Continue to payment</button>
       <p class="muted small">Your questions are only seen by the person running your Cost Check, never shown on the site, and deleted 30 days after your order. ${esc(HONEST)}</p>

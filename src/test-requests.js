@@ -9,13 +9,20 @@
 // Card payments go through the grader's Stripe Payment Link, which collects the agent's link itself and opens its
 // own request, so a card buyer never comes back through this form.
 //
-// We keep a row per request we sent (test_requests) so the buyer has a status page here, /request/<id>. Its live
-// state comes from the public GitHub issue the grader opened (open = being tested, closed = graded).
+// Details first, payment second (Rob, 2 Dec 2026). Step 1 (/request) takes the agent's details, asks the grader to check
+// it can test the agent (check: true, nothing paid) and saves a row in test_requests before anyone pays. Step 2
+// (/request/<id>) is the payment page: USDC on Base (wallet button or a pasted transaction, then we send the saved
+// details to the grader), the grader's Stripe card link (client_reference_id = our id, so Rob can match the payment),
+// or the $25 bundle (Polly Test + Cost Check), which carries on to the Cost Check order and its own Stripe link.
+// Unpaid rows are leads: Rob sees every row at /admin/requests and links a card payment's grade request there.
+//
+// Once the grader has opened the request, /request/<id> is its status page. Its live state comes from the public
+// GitHub issue the grader opened (open = being tested, closed = graded).
 import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { allAgents, agentById, OLD_LINKS } from './agents.js';
 import { claimable } from './claims.js';
-import { requestPage, requestStatusPage, myRequestsBlock } from './test-request-views.js';
+import { requestPage, requestPayPage, requestStatusPage, myRequestsBlock, adminRequestsPage } from './test-request-views.js';
 import { pageNotFound } from './views.js';
 
 // Rob's public Base wallet for USDC grade payments (same as PAY_ADDRESS in agent-report-card src/lib/links.ts).
@@ -32,8 +39,18 @@ const STATUS_EVERY_MS = 2 * 60 * 1000;
 const PER_IP = { max: 10, windowMs: 10 * 60 * 1000 };
 const clean = (v, max) => String(v ?? '').replace(/\r/g, '').trim().slice(0, max);
 
-export const FIELDS = { agent: 500, model: 100, whatItDoes: 2000, name: 80, task: 1000, contact: 200, payment: 300 };
-export const formFrom = (body = {}) => Object.fromEntries(Object.entries(FIELDS).map(([k, max]) => [k, clean(body[k], max)]));
+export const FIELDS = { agent: 500, model: 100, whatItDoes: 2000, name: 80, task: 1000, contact: 200, payment: 300, email: 200 };
+export const PLANS = ['test', 'bundle'];
+export const BUNDLE_PRICE_USD = 25;
+export const formFrom = (body = {}) => {
+  const f = Object.fromEntries(Object.entries(FIELDS).map(([k, max]) => [k, clean(body[k], max)]));
+  f.plan = body.plan === 'bundle' ? 'bundle' : 'test';
+  return f;
+};
+// What the grader gets: never the private email or our plan.
+const forGrader = ({ email, plan, ...rest }) => rest;
+// A saved row back into form fields.
+export const formOfRow = (r) => formFrom({ agent: r.agent, model: r.model, whatItDoes: r.what_it_does, name: r.name, task: r.task, contact: r.contact, email: r.email, plan: r.plan });
 
 // The grader tests an OpenServ marketplace agent, a public https address that answers POST {"prompt": "..."}, an
 // OpenAI-style /chat/completions address (with a model name), or a remote MCP server (agent-report-card PR #57).
@@ -67,6 +84,7 @@ export function checkForm(f, { needPayment = true } = {}) {
     if (/\/chat\/completions\/?$/.test(u.pathname) && !f.model) return { field: 'model', error: 'OpenAI-style addresses also need the model name.' };
   }
   if (f.whatItDoes.length < 10) return { field: 'whatItDoes', error: 'Tell us in a sentence what your agent does, so Polly can pick fair test tasks.' };
+  if (f.email && !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(f.email)) return { field: 'email', error: 'That email doesn\'t look right. It\'s optional, so you can leave it blank.' };
   if (needPayment && !/0x[0-9a-f]{64}/i.test(f.payment)) return { field: 'payment', error: 'Paste the Basescan link or the transaction hash (it starts with 0x) for your USDC payment.' };
   return null;
 }
@@ -153,10 +171,11 @@ export async function prefill(db, query) {
   return out;
 }
 
-export function testRequestRoutes({ db, config, fetchFn = fetch, now = () => new Date() }) {
+export function testRequestRoutes({ db, config, adminOnly, fetchFn = fetch, now = () => new Date() }) {
   const app = express.Router();
   const grader = { graderUrl: config.graderUrl, fetchFn };
   const cardLink = config.cardPaymentLink;
+  const bundleOn = Boolean(config.costCheckBundleLink);
   const hits = new Map();
   const tooMany = (req) => {
     const key = req.ip ?? 'unknown';
@@ -168,79 +187,160 @@ export function testRequestRoutes({ db, config, fetchFn = fetch, now = () => new
     hits.set(key, list);
     return false;
   };
-  const memberId = async (req) => (req.session.uid && (await db.get(req.session.uid)) ? req.session.uid : null);
+  const member = async (req) => (req.session.uid && (await db.get(req.session.uid))) || null;
+  const memberId = async (req) => (await member(req))?.id ?? null;
+  const validId = (id) => /^[\w-]{6,40}$/.test(String(id ?? ''));
   const render = async (req, res, extra) => {
     const uid = await memberId(req);
-    res.send(requestPage({ cardLink, payAddress: PAY_ADDRESS, mine: uid ? await db.testRequests.mine(uid) : [], ...extra }));
+    res.set('Cache-Control', 'private, no-store');
+    res.send(requestPage({ cardLink, bundleOn, bundlePrice: BUNDLE_PRICE_USD, payAddress: PAY_ADDRESS, mine: uid ? await db.testRequests.mine(uid) : [], ...extra }));
+  };
+  const okPrice = (reply) => reply.status === 'ok' && [GRADE_PRICE_USD, REGRADE_PRICE_USD].includes(Number(reply.priceUsd));
+  // Asks the grader whether it can test this agent and at what price. Nothing is paid.
+  const check = async (f) => {
+    const reply = await sendToGrader(grader, { ...forGrader(f), payment: undefined, check: true });
+    return okPrice(reply) ? { ok: true, ...quoteOf(reply) } : { ok: false, field: reply.field, error: reply.error ?? "We couldn't check your agent just now. Nothing was paid; try again in a minute." };
+  };
+  const payLinkFor = (row) => {
+    if (!cardLink) return null;
+    try {
+      const u = new URL(cardLink);
+      u.searchParams.set('client_reference_id', row.id);
+      if (row.email) u.searchParams.set('prefilled_email', row.email);
+      return u.toString();
+    } catch {
+      return null;
+    }
+  };
+  const unpaid = async (id) => {
+    const row = validId(id) ? await db.testRequests.get(id) : null;
+    return row && !row.request_url ? row : null;
   };
 
   app.get('/request', async (req, res) => {
+    const draft = req.query.edit ? await unpaid(req.query.edit) : null;
+    if (draft) {
+      const form = formOfRow(draft);
+      return render(req, res, { form, agentRef: draft.agent_ref ?? '', draftId: draft.id, tested: testedFor(form.agent) });
+    }
     const p = await prefill(db, req.query);
+    if (!p.form.email) p.form.email = (await member(req))?.email ?? '';
+    if (req.query.plan === 'bundle') p.form.plan = 'bundle';
     await render(req, res, { ...p, tested: p.from?.tested ?? testedFor(p.form.agent) });
   });
 
-  // The wallet button asks first, so the buyer pays only once the form is right and pays the right price.
+  // The wallet button asks first, so the buyer pays only once the details are right and pays the right price.
+  // From the payment page it sends the saved request's id; older pages send the form itself.
   app.post('/request/quote', async (req, res) => {
     res.set('Cache-Control', 'no-store');
     if (tooMany(req)) return res.status(429).json({ status: 'invalid', error: 'Too many tries. Wait a few minutes and try again.' });
-    const f = formFrom(req.body);
+    const row = req.body.id ? await unpaid(req.body.id) : null;
+    if (req.body.id && !row) return res.status(404).json({ status: 'invalid', error: 'That request was already sent, or we can\'t find it. Reload the page.' });
+    const f = row ? formOfRow(row) : formFrom(req.body);
     const bad = checkForm(f, { needPayment: false });
     if (bad) return res.status(400).json({ status: 'invalid', ...bad });
-    const { payment, ...rest } = f;
-    const reply = await sendToGrader(grader, { ...rest, check: true });
-    if (reply.status === 'ok' && [GRADE_PRICE_USD, REGRADE_PRICE_USD].includes(Number(reply.priceUsd))) {
-      return res.json({ ...quoteOf(reply), payTo: PAY_ADDRESS, usdc: USDC_ON_BASE });
-    }
+    const reply = await sendToGrader(grader, { ...forGrader(f), payment: undefined, check: true });
+    if (okPrice(reply)) return res.json({ ...quoteOf(reply), payTo: PAY_ADDRESS, usdc: USDC_ON_BASE });
     res.status(reply.status === 'invalid' ? 400 : 503).json({ status: reply.status === 'invalid' ? 'invalid' : 'unavailable', field: reply.field, error: reply.error ?? "We couldn't check your details just now, so nothing was paid." });
   });
 
-  // "Check it first (free)": the same check without JavaScript, before paying by pasting a transaction.
-  const checkFirst = async (req, res, f, agentRef) => {
-    const bad = checkForm(f, { needPayment: false });
-    let check;
-    if (bad) check = { ok: false, ...bad };
-    else {
-      const { payment, ...rest } = f;
-      const reply = await sendToGrader(grader, { ...rest, check: true });
-      check = reply.status === 'ok' && [GRADE_PRICE_USD, REGRADE_PRICE_USD].includes(Number(reply.priceUsd))
-        ? { ok: true, ...quoteOf(reply) }
-        : { ok: false, field: reply.field, error: reply.error ?? "We couldn't check your agent just now. Nothing was paid; try again in a minute." };
+  // Sends a request with its payment to the grader. Returns {row} or {status, error, field}.
+  const sendPaid = async (req, f, { agentRef, rowId = null }) => {
+    const reply = await sendToGrader(grader, forGrader(f));
+    if (reply.status !== 'opened' || !issueOf(reply.request)) {
+      if (reply.status === 'invalid') return { status: 400, error: reply.error ?? 'Please check the form.', field: reply.field };
+      return { status: 503, error: reply.error ?? "We couldn't open your request just now." };
     }
-    res.status(check.ok ? 200 : 400);
-    await render(req, res, { form: f, agentRef, check, field: check.ok ? undefined : check.field, tested: testedFor(f.agent) });
+    const tx = (/0x[0-9a-f]{64}/i.exec(f.payment) ?? [''])[0].toLowerCase();
+    const known = await db.testRequests.byRequestUrl(reply.request);
+    if (known) return { row: known, existing: reply.existing };
+    if (rowId) return { row: await db.testRequests.sent(rowId, { requestUrl: reply.request, tx, priceUsd: Number(reply.priceUsd) || null, paidBy: 'usdc' }), existing: reply.existing };
+    const row = await db.testRequests.save({
+      id: randomBytes(9).toString('base64url'), memberId: await memberId(req), agentRef: agentRef || null,
+      agent: f.agent, name: f.name || testedFor(f.agent)?.name || '', requestUrl: reply.request, tx, priceUsd: Number(reply.priceUsd) || null,
+    });
+    return { row, existing: reply.existing };
   };
 
   app.post('/request', async (req, res) => {
     const f = formFrom(req.body);
     const agentRef = clean(req.body.agentRef, 300);
-    const again = async (status, error, field) => {
+    const draftId = validId(req.body.draftId) ? req.body.draftId : '';
+    const tested = testedFor(f.agent);
+    const again = async (status, error, field, extra = {}) => {
       res.status(status);
-      await render(req, res, { form: f, agentRef, error, field, tested: testedFor(f.agent), fallback: status >= 500 });
+      await render(req, res, { form: f, agentRef, draftId, error, field, tested, fallback: status >= 500, ...extra });
     };
     if (tooMany(req)) return again(429, 'Too many tries. Wait a few minutes and try again (you never pay twice for one transaction).');
-    if (req.body.intent === 'check') return checkFirst(req, res, f, agentRef);
+
+    // Older pages (paid first, then sent the whole form): still works, so nobody who already paid gets stuck.
+    if (f.payment) {
+      const bad = checkForm(f);
+      if (bad) return again(400, bad.error, bad.field);
+      const out = await sendPaid(req, f, { agentRef });
+      if (!out.row) return again(out.status, out.error, out.field);
+      return res.redirect(303, `/request/${encodeURIComponent(out.row.id)}${out.existing ? '?existing=1' : ''}`);
+    }
+
+    // Step 1: check the details with the grader, save them, then on to payment.
+    const bad = checkForm(f, { needPayment: false });
+    if (bad) return again(400, bad.error, bad.field, { check: req.body.intent === 'check' ? { ok: false, ...bad } : null });
+    if (tested || !bundleOn) f.plan = 'test';
+    const result = await check(f);
+    if (!result.ok || req.body.intent === 'check') {
+      res.status(result.ok ? 200 : 400);
+      return render(req, res, { form: f, agentRef, draftId, check: result, field: result.ok ? undefined : result.field, tested });
+    }
+    const fields = {
+      agentRef: agentRef || null, agent: f.agent, name: f.name || tested?.name || '', whatItDoes: f.whatItDoes, model: f.model, task: f.task,
+      contact: f.contact, email: f.email, plan: f.plan, checkNote: { mcp: result.mcp, regrade: result.regrade }, priceUsd: f.plan === 'bundle' ? BUNDLE_PRICE_USD : result.priceUsd,
+    };
+    const draft = draftId ? await unpaid(draftId) : null;
+    let row;
+    if (draft) {
+      await db.testRequests.updateDraft(draft.id, fields);
+      row = draft;
+    } else {
+      row = await db.testRequests.draft({ id: randomBytes(9).toString('base64url'), memberId: await memberId(req), ...fields });
+    }
+    res.redirect(303, `/request/${encodeURIComponent(row.id)}`);
+  });
+
+  // Card: note when they left for Stripe, then hand over with our id as the client reference.
+  app.get('/request/:id/card', async (req, res) => {
+    const any = validId(req.params.id) ? await db.testRequests.get(req.params.id) : null;
+    const row = any && !any.request_url ? any : null;
+    const link = row && row.plan !== 'bundle' ? payLinkFor(row) : null;
+    if (!link) return res.redirect(303, any ? `/request/${encodeURIComponent(any.id)}` : '/request');
+    await db.testRequests.cardStarted(row.id);
+    res.redirect(303, link);
+  });
+
+  // USDC: the saved details plus the payment go to the grader, which checks the payment on Base and opens the request.
+  app.post('/request/:id/pay', async (req, res) => {
+    const row = validId(req.params.id) ? await db.testRequests.get(req.params.id) : null;
+    if (!row) return res.status(404).send(pageNotFound());
+    if (row.request_url) return res.redirect(303, `/request/${encodeURIComponent(row.id)}`);
+    const f = { ...formOfRow(row), payment: clean(req.body.payment, FIELDS.payment) };
+    const again = async (status, error, field) => res.status(status).set('Cache-Control', 'no-store').send(await payPageFor(row, { error, field, payment: f.payment, fallback: status >= 500 }));
+    if (tooMany(req)) return again(429, 'Too many tries. Wait a few minutes and try again (you never pay twice for one transaction).');
     const bad = checkForm(f);
     if (bad) return again(400, bad.error, bad.field);
-    const reply = await sendToGrader(grader, f);
-    if (reply.status !== 'opened' || !issueOf(reply.request)) {
-      if (reply.status === 'invalid') return again(400, reply.error ?? 'Please check the form.', reply.field);
-      return again(503, reply.error ?? "We couldn't open your request just now.");
-    }
-    const tx = (/0x[0-9a-f]{64}/i.exec(f.payment) ?? [''])[0].toLowerCase();
-    let row = await db.testRequests.byRequestUrl(reply.request);
-    if (!row) {
-      row = await db.testRequests.save({
-        id: randomBytes(9).toString('base64url'), memberId: await memberId(req), agentRef: agentRef || null,
-        agent: f.agent, name: f.name || testedFor(f.agent)?.name || '', requestUrl: reply.request, tx,
-        priceUsd: Number(reply.priceUsd) || null,
-      });
-    }
-    res.redirect(303, `/request/${encodeURIComponent(row.id)}${reply.existing ? '?existing=1' : ''}`);
+    const out = await sendPaid(req, f, { agentRef: row.agent_ref, rowId: row.id });
+    if (!out.row) return again(out.status, out.error, out.field);
+    res.redirect(303, `/request/${encodeURIComponent(out.row.id)}${out.existing ? '?existing=1' : ''}`);
+  });
+
+  const payPageFor = async (row, extra = {}) => requestPayPage({
+    row, tested: (row.agent_ref && agentById(row.agent_ref)) || testedFor(row.agent), cardLink: Boolean(payLinkFor(row)), payAddress: PAY_ADDRESS,
+    costCheck: row.plan === 'bundle' ? await db.costChecks.forTestRequest(row.id) : null, bundlePrice: BUNDLE_PRICE_USD, ...extra,
   });
 
   app.get('/request/:id', async (req, res) => {
-    const row = /^[\w-]{6,40}$/.test(req.params.id) ? await db.testRequests.get(req.params.id) : null;
+    const row = validId(req.params.id) ? await db.testRequests.get(req.params.id) : null;
     if (!row) return res.status(404).send(pageNotFound());
+    res.set('Cache-Control', 'no-store');
+    if (!row.request_url) return res.send(await payPageFor(row));
     let live = row.issue_state ? { state: row.issue_state, comments: row.issue_comments, closedAt: row.issue_closed_at } : null;
     const stale = !row.issue_checked_at || now() - new Date(row.issue_checked_at) > STATUS_EVERY_MS;
     if (stale && row.issue_state !== 'closed') {
@@ -251,9 +351,25 @@ export function testRequestRoutes({ db, config, fetchFn = fetch, now = () => new
       }
     }
     const tested = (row.agent_ref && agentById(row.agent_ref)) || testedFor(row.agent);
-    res.set('Cache-Control', 'no-store');
     res.send(requestStatusPage({ row, live, tested, existing: req.query.existing === '1' }));
   });
+
+  // Rob's list: every request, paid or not (unpaid ones are leads), and where a card or bundle payment's request goes.
+  if (adminOnly) {
+    app.get('/admin/requests', adminOnly, async (req, res) => {
+      res.set('Cache-Control', 'private, no-store');
+      res.send(adminRequestsPage({ rows: await db.testRequests.forAdmin(), notice: req.query.saved ? 'Linked.' : '', error: req.query.error, cardLink }));
+    });
+    app.post('/admin/requests/:id/link', adminOnly, async (req, res) => {
+      const row = validId(req.params.id) ? await db.testRequests.get(req.params.id) : null;
+      if (!row) return res.status(404).send(pageNotFound());
+      const url = clean(req.body.requestUrl, 300);
+      if (!issueOf(url)) return res.redirect(303, '/admin/requests?error=' + encodeURIComponent('Paste the GitHub link of the grade request (https://github.com/.../issues/123).'));
+      const out = await db.testRequests.sent(row.id, { requestUrl: url, paidBy: row.plan === 'bundle' ? 'bundle' : 'card' });
+      if (out.id !== row.id) return res.redirect(303, '/admin/requests?error=' + encodeURIComponent('That grade request is already linked to another row.'));
+      res.redirect(303, '/admin/requests?saved=1');
+    });
+  }
 
   return app;
 }

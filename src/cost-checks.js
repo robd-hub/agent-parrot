@@ -158,14 +158,22 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
     res.send(costCheckPage({ from, price: PRICE }));
   });
 
+  const bundleRequest = async (id) => {
+    if (!validId(String(id ?? ''))) return null;
+    const row = await db.testRequests.get(id);
+    return row && !row.request_url && row.plan === 'bundle' ? row : null;
+  };
+
   app.get('/cost-check/order', async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
     const m = await member(req);
     const ref = clean(req.query.ref, 300);
     const from = ref ? await claimable(db, ref).catch(() => null) : null;
-    const form = { agentName: from?.name ?? '', contactEmail: m?.email ?? '', bundle: req.query.bundle === '1' && !from?.tested,
-      whatItDoes: clean(from?.tested?.description || from?.row?.description, FIELDS.whatItDoes) };
-    res.send(orderPage({ member: m, form, agentRef: from?.ref ?? '', from, price: PRICE, limits: LIMITS }));
+    // From /request's $25 option: the saved Polly Test request fills in what it can, and the order is a bundle.
+    const tr = await bundleRequest(req.query.request);
+    const form = { agentName: tr?.name || from?.name || '', contactEmail: m?.email || tr?.email || '', bundle: Boolean(tr) || (req.query.bundle === '1' && !from?.tested),
+      whatItDoes: clean(tr?.what_it_does || from?.tested?.description || from?.row?.description, FIELDS.whatItDoes) };
+    res.send(orderPage({ member: m, form, agentRef: from?.ref ?? '', from, price: PRICE, limits: LIMITS, requestId: tr?.id ?? '' }));
   });
 
   app.post('/cost-check/order', async (req, res) => {
@@ -175,8 +183,10 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
     const f = formFrom(req.body);
     const agentRef = clean(req.body.agentRef, 300);
     const from = agentRef ? await claimable(db, agentRef).catch(() => null) : null;
+    const tr = await bundleRequest(req.body.requestId);
+    if (tr) f.bundle = true;
     const again = (status, error, field) => res.status(status).set('Cache-Control', 'private, no-store')
-      .send(orderPage({ member: m, form: f, agentRef: from?.ref ?? '', from, price: PRICE, limits: LIMITS, error, field }));
+      .send(orderPage({ member: m, form: f, agentRef: from?.ref ?? '', from, price: PRICE, limits: LIMITS, error, field, requestId: tr?.id ?? '' }));
     const dayAgo = new Date(now() - 864e5).toISOString();
     if ((await db.costChecks.countForMember(m.id, dayAgo)) >= LIMITS.perMemberDay) return again(429, `You've placed ${LIMITS.perMemberDay} orders today. Get in touch if you need more.`);
     const bad = checkOrder(f);
@@ -187,7 +197,7 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
       id: newId(), memberId: m.id, agentRef: from?.ref ?? null, agentName: f.agentName || from?.name || '', contactEmail: f.contactEmail,
       currentModel: f.currentModel, priceIn, priceOut, monthlyVolume: volume, systemPrompt: f.systemPrompt, questions: count ? f.questions : null,
       fileName: count ? (f.fileName || `questions.${ext}`) : '', questionCount: count, draftSample: f.draftSample, whatItDoes: f.whatItDoes,
-      bundle: f.bundle, shareOk: f.shareOk && Boolean(from), createdAt: now().toISOString(),
+      bundle: f.bundle, shareOk: f.shareOk && Boolean(from), createdAt: now().toISOString(), testRequestId: tr?.id ?? null,
     });
     if (sendEmail && config.adminEmail) {
       // Only the order's outline goes in the email. The questions stay in the database, behind the admin password.
@@ -200,6 +210,7 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
           `Their model: ${row.current_model}${priceIn !== null || priceOut !== null ? ` at $${priceIn ?? '?'} / $${priceOut ?? '?'} per million tokens` : ''}`,
           `Questions: ${count}${row.draft_sample ? ' (asked us to draft a sample)' : ''}. Monthly volume: ${volume ?? 'not given'}.`,
           `Payment: waiting. Look for client reference ${row.id} in Stripe.`,
+          ...(tr ? [`Its Polly Test details (from /request): ${config.baseUrl}/admin/requests`] : []),
           '',
           `Open the order: ${config.baseUrl}/admin/cost-checks/${row.id}`,
           'Runbook: docs/cost-check.md in the agent-parrot repo. Always --dry-run first.',

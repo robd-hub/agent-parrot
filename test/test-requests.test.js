@@ -11,7 +11,7 @@ const TX = `0x${'ab'.repeat(32)}`;
 const ISSUE = 'https://github.com/robd-hub/agent-report-card/issues/42';
 const META = 'io.modelcontextprotocol.registry/official';
 
-async function start() {
+async function start(extra = {}) {
   const db = await connect();
   const sent = [];
   let clock = Date.now();
@@ -34,14 +34,14 @@ async function start() {
     server: { name: 'com.acme/weather', description: 'Weather forecasts for anywhere', version: '1.0.0', remotes: [{ type: 'streamable-http', url: 'https://weather.acme.example/mcp' }] },
     _meta: { [META]: { status: 'active', isLatest: true, publishedAt: '2026-11-10T00:00:00Z', updatedAt: '2026-11-20T10:00:00Z' } },
   })]));
-  const app = createApp({ db, config, fetchFn, now: () => new Date(clock), lookup: async () => [{ address: '93.184.216.34', family: 4 }], getHeadlines: async () => [], writeStories: null, sendEmail: null });
+  const app = createApp({ db, config: { ...config, ...extra }, fetchFn, now: () => new Date(clock), lookup: async () => [{ address: '93.184.216.34', family: 4 }], getHeadlines: async () => [], writeStories: null, sendEmail: null });
   const server = app.listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
   const req = async (path, { form } = {}) => {
     const res = await fetch(base + path, form ? { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(form).toString(), redirect: 'manual' } : { redirect: 'manual' });
     return { status: res.status, location: res.headers.get('location'), text: await res.text() };
   };
-  return { db, sent, req, setIssue: (i) => (issue = i), tick: (ms) => (clock += ms), close: () => server.close() };
+  return { db, sent, req, base, setIssue: (i) => (issue = i), tick: (ms) => (clock += ms), close: () => server.close() };
 }
 
 const good = { agent: 'https://my-agent.example/api', whatItDoes: 'Answers questions about invoices.', name: 'Invoice Bot', payment: `https://basescan.org/tx/${TX}` };
@@ -76,8 +76,9 @@ test('the form is prefilled from a listing, MCP servers included', async () => {
     assert.match(page.text, /value="https:\/\/weather\.acme\.example\/mcp"/);
     assert.match(page.text, /Weather forecasts for anywhere<\/textarea>/);
     assert.match(page.text, /It(&#39;|')s an MCP server/);
-    assert.match(page.text, /Check it first \(free\)/);
-    assert.match(page.text, /buy\.stripe\.example/);
+    assert.match(page.text, /Continue to payment/);
+    assert.match(page.text, /Just check it \(free\)/);
+    assert.doesNotMatch(page.text, /name="payment"/, 'payment comes after the details');
     const mp = allAgents().find((a) => a.marketplaceId);
     const retest = await s.req(`/request?ref=${encodeURIComponent(mp.id)}`);
     assert.match(retest.text, /\$5 retest/);
@@ -161,6 +162,144 @@ test('the wallet quote asks the grader for the price without a payment', async (
     const mcp = await s.req('/request/quote', { form: { agent: 'https://x.example/mcp', whatItDoes: good.whatItDoes } });
     assert.equal(mcp.status, 200);
     assert.deepEqual(JSON.parse(mcp.text).mcp, { name: 'weather', tools: 3, usable: ['get_forecast', 'get_alerts'] });
+  } finally {
+    s.close();
+  }
+});
+
+test('details first: saved before payment, then card, USDC or edit from the payment page', async () => {
+  const s = await start();
+  try {
+    const details = { agent: good.agent, whatItDoes: good.whatItDoes, name: good.name, email: 'ada@example.com', contact: '@ada' };
+    // A bad email is caught before the grader is asked.
+    const badEmail = await s.req('/request', { form: { ...details, email: 'nope' } });
+    assert.equal(badEmail.status, 400);
+    assert.match(badEmail.text, /email doesn(&#39;|')t look right/);
+    // An agent Polly can't reach is not saved and nothing is paid.
+    const locked = await s.req('/request', { form: { ...details, agent: 'https://locked.example/mcp' } });
+    assert.equal(locked.status, 400);
+    assert.match(locked.text, /Check failed, nothing was paid/);
+
+    const saved = await s.req('/request', { form: details });
+    assert.equal(saved.status, 303);
+    const id = saved.location.split('/').pop();
+    const check = s.sent.at(-1);
+    assert.equal(check.check, true);
+    assert.equal(check.email, undefined, 'the private email never goes to the grader');
+    assert.equal(check.plan, undefined);
+    const row = await s.db.testRequests.get(id);
+    assert.equal(row.request_url, null);
+    assert.equal(row.email, 'ada@example.com');
+    assert.equal(row.what_it_does, good.whatItDoes);
+    assert.equal(row.plan, 'test');
+    assert.equal(Number(row.price_usd), 10);
+
+    const pay = await s.req(saved.location);
+    assert.equal(pay.status, 200);
+    assert.match(pay.text, /Choose how to pay/);
+    assert.match(pay.text, /Polly can reach it/);
+    assert.match(pay.text, new RegExp(`/request/${id}/card`));
+    assert.match(pay.text, /id="request-pay-form"/);
+
+    // Card: goes to Stripe with our id as the client reference and the email filled in.
+    const card = await s.req(`/request/${id}/card`);
+    assert.equal(card.status, 303);
+    const stripe = new URL(card.location);
+    assert.equal(stripe.origin + stripe.pathname, 'https://buy.stripe.example/x');
+    assert.equal(stripe.searchParams.get('client_reference_id'), id);
+    assert.equal(stripe.searchParams.get('prefilled_email'), 'ada@example.com');
+    assert.ok((await s.db.testRequests.get(id)).card_started_at);
+
+    // Edit keeps the same row.
+    const edit = await s.req(`/request?edit=${id}`);
+    assert.match(edit.text, new RegExp(`name="draftId" value="${id}"`));
+    assert.match(edit.text, /value="ada@example.com"/);
+    const edited = await s.req('/request', { form: { ...details, name: 'Invoice Bot 2', draftId: id } });
+    assert.equal(edited.location, `/request/${id}`);
+    assert.equal((await s.db.testRequests.get(id)).name, 'Invoice Bot 2');
+
+    // The wallet quote works from the saved id alone.
+    const quote = JSON.parse((await s.req('/request/quote', { form: { id } })).text);
+    assert.equal(quote.status, 'ok');
+    assert.equal(s.sent.at(-1).agent, good.agent);
+
+    // USDC: a bad transaction stays on the payment page; a good one sends the saved details to the grader.
+    const dead = await s.req(`/request/${id}/pay`, { form: { payment: `0xdead${'0'.repeat(60)}` } });
+    assert.equal(dead.status, 400);
+    assert.match(dead.text, /wasn(&#39;|')t found on Base/);
+    const paid = await s.req(`/request/${id}/pay`, { form: { payment: good.payment } });
+    assert.equal(paid.location, `/request/${id}`);
+    const sent = s.sent.at(-1);
+    assert.equal(sent.whatItDoes, good.whatItDoes);
+    assert.equal(sent.contact, '@ada');
+    assert.equal(sent.email, undefined);
+    assert.match(sent.payment, new RegExp(TX));
+    const after = await s.db.testRequests.get(id);
+    assert.equal(after.request_url, ISSUE);
+    assert.equal(after.paid_by, 'usdc');
+    const status = await s.req(`/request/${id}`);
+    assert.match(status.text, /Polly is testing it/);
+    // Once sent, it can't be edited or paid again.
+    assert.doesNotMatch((await s.req(`/request?edit=${id}`)).text, /name="draftId"/);
+    assert.equal((await s.req(`/request/${id}/card`)).location, `/request/${id}`);
+  } finally {
+    s.close();
+  }
+});
+
+test('Rob sees every request at /admin/requests and links a card payment to its grade request', async () => {
+  const s = await start();
+  try {
+    const saved = await s.req('/request', { form: { agent: good.agent, whatItDoes: good.whatItDoes, name: 'Lead Bot', email: 'lead@example.com' } });
+    const id = saved.location.split('/').pop();
+    const admin = { Authorization: `Basic ${Buffer.from('rob:pw').toString('base64')}` };
+    const page = async (path, opts = {}) => {
+      const res = await fetch(`${s.base}${path}`, { redirect: 'manual', ...opts, headers: { ...admin, ...(opts.headers ?? {}) } });
+      return { status: res.status, location: res.headers.get('location'), text: await res.text() };
+    };
+    assert.equal((await fetch(`${s.base}/admin/requests`)).status, 401);
+    const list = await page('/admin/requests');
+    assert.equal(list.status, 200);
+    assert.match(list.text, /Lead Bot/);
+    assert.match(list.text, /lead@example\.com/);
+    assert.match(list.text, /Details only/);
+    const bad = await page(`/admin/requests/${id}/link`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'requestUrl=nope' });
+    assert.match(bad.location, /error=/);
+    const linked = await page(`/admin/requests/${id}/link`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: `requestUrl=${encodeURIComponent(ISSUE)}` });
+    assert.equal(linked.location, '/admin/requests?saved=1');
+    const row = await s.db.testRequests.get(id);
+    assert.equal(row.request_url, ISSUE);
+    assert.equal(row.paid_by, 'card');
+    assert.match((await s.req(`/request/${id}`)).text, /Polly is testing it/);
+  } finally {
+    s.close();
+  }
+});
+
+test('the $25 option (Polly Test + Cost Check) carries on to the Cost Check order and is recorded', async () => {
+  const s = await start({ costCheckBundleLink: 'https://buy.stripe.example/bundle' });
+  try {
+    const page = await s.req('/request');
+    assert.match(page.text, /Polly Test \+ Cost Check · \$25/);
+    // Not offered for a retest of an agent Polly already tested.
+    assert.doesNotMatch((await s.req('/request?ref=cheap-first')).text, /Cost Check · \$25/);
+
+    const saved = await s.req('/request', { form: { agent: good.agent, whatItDoes: good.whatItDoes, name: 'Bundle Bot', email: 'b@example.com', plan: 'bundle' } });
+    const id = saved.location.split('/').pop();
+    const row = await s.db.testRequests.get(id);
+    assert.equal(row.plan, 'bundle');
+    assert.equal(Number(row.price_usd), 25);
+    const pay = await s.req(saved.location);
+    assert.match(pay.text, /Add your Cost Check questions/);
+    assert.match(pay.text, new RegExp(`/cost-check/order\\?bundle=1&amp;request=${id}`));
+    assert.doesNotMatch(pay.text, /\/card"/, 'no $10 card link for the bundle');
+    assert.equal((await s.req(`/request/${id}/card`)).location, `/request/${id}`);
+    // The Cost Check order page picks up the saved details.
+    const order = await s.req(`/cost-check/order?bundle=1&request=${id}`);
+    assert.match(order.text, /Polly Test \+ Cost Check · \$25/);
+    assert.match(order.text, new RegExp(`name="requestId" value="${id}"`));
+    assert.match(order.text, /value="Bundle Bot"/);
+    assert.match(order.text, /value="b@example.com"/);
   } finally {
     s.close();
   }

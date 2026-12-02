@@ -247,6 +247,19 @@ test('/peek goes to the Polly Peek page', async () => {
   }
 });
 
+test('Get Polly Tested shows a free Polly Peek card only while Peeks are open', async () => {
+  const app = await start();
+  try {
+    assert.doesNotMatch((await app.client().req('/get-polly-tested')).text, /class="card price free"/);
+    await app.client().req('/admin/lite/settings', { method: 'POST', form: { open: '1' }, headers: admin });
+    const page = (await app.client().req('/get-polly-tested')).text;
+    assert.match(page, /class="price-grid four"[\s\S]*class="card price free"><h2>Polly Peek<\/h2><p class="amount">Free<\/p>[\s\S]*href="\/peek"/);
+    assert.match(page, /Polly Test<\/h2><p class="amount">\$10/);
+  } finally {
+    app.close();
+  }
+});
+
 test('without LITE_SECRET, Polly Peeks are off everywhere', async () => {
   const app = await start({ liteSecret: undefined });
   try {

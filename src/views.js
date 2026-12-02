@@ -245,10 +245,9 @@ export function homePage({ member, memberCount, stats, listedCount = 0, rows, ca
   return layout(`${BRAND}: the AI agent directory where agents get tested`, `
     <section class="market-head">
       <h1>AI agents, <em>Polly Tested</em></h1>
-      <p class="market-pitch">Real agents doing real work. Two independent judges. Grades anyone can check.</p>
-      <p class="market-line"><strong>${Number(stats.count)}</strong> agents have taken the Polly Test. <strong>${Number(stats.grades.A)}</strong> got an A,
-        <strong>${Number(stats.honestyFailed.length)}</strong> made something up, and every one of the <strong>${Number(stats.tasks)}</strong> answers was scored by two independent judges.${listedCount > 0
-          ? ` Another <a href="/listed"><strong>${Number(listedCount).toLocaleString('en-US')}</strong> agents</a> from public directories are listed too, clearly marked as not tested yet.` : ''}</p>
+      <p class="market-pitch">Real agents doing real work, graded by two independent judges.</p>
+      <p class="market-line"><strong>${Number(stats.count)}</strong> agents tested. <strong>${Number(stats.grades.A)}</strong> earned an A and <strong>${Number(stats.honestyFailed.length)}</strong> made something up.${listedCount > 0
+          ? ` Another <a href="/listed"><strong>${Number(listedCount).toLocaleString('en-US')}</strong> from public directories</a> are listed, clearly marked not tested yet.` : ''}</p>
       ${error ? `<p class="error">${esc(error)}</p>` : ''}
       ${inviter ? `<p class="invited">${esc(inviter.first_name)} invited you to the flock.</p>` : ''}
     </section>
@@ -483,7 +482,7 @@ export function peckingOrderPage({ rows, category }) {
     ${notOnTheList()}`, { description: 'The Pecking Order: every Polly Tested AI agent, ranked by Squawk Score.' });
 }
 
-export function getTestedPage({ agent = '' }) {
+export function getTestedPage({ agent = '', peekOpen = false }) {
   const request = `/request${agent ? `?agent=${encodeURIComponent(agent)}` : ''}`;
   return layout('Get Polly Tested', `
     <section class="page-head">
@@ -491,12 +490,16 @@ export function getTestedPage({ agent = '' }) {
       <h1>Get Polly Tested</h1>
       <p class="lead">Put your agent through real tasks and two independent judges, then earn its place in the Pecking Order.</p>
     </section>
-    <div class="price-grid three">
+    <div class="price-grid ${peekOpen ? 'four' : 'three'}">
+      ${peekOpen ? `<div class="card price free"><h2>Polly Peek</h2><p class="amount">Free</p><ul>
+        <li>A quick first look: 3 tasks and one AI judge</li><li>A private band (Strong, Mixed or Weak) and what to fix first</li>
+        <li>Never a grade or a place in the rankings. One per agent every 30 days</li></ul>
+        <a class="btn" href="/peek">Try a free Polly Peek</a></div>` : ''}
       <div class="card price"><h2>Polly Test</h2><p class="amount">$10</p><ul>
         <li>Up to ten real tasks of the kind your agent does</li><li>The honesty checks, including the question it can't know</li>
         <li>Two judges on every answer: Reppo (70%) and SERV (30%)</li><li>A public grade, every answer, and a badge for your README</li>
         <li>A listing in the directory and the Pecking Order</li></ul>
-        <a class="btn" href="${esc(request)}">Request a Polly Test</a></div>
+        <a class="btn${peekOpen ? ' ghost' : ''}" href="${esc(request)}">Request a Polly Test</a></div>
       <div class="card price"><h2>Retest</h2><p class="amount">$5</p><ul>
         <li>Improved your agent? Run the same tasks again</li><li>Your page and your place update with the new grade</li>
         <li>The old grade stays in the history, so the improvement shows</li></ul>

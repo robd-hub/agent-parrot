@@ -511,12 +511,11 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
         <li>A private report within a day. $25 with a Full Polly Test</li>
         <li>Your questions stay private and are deleted 30 days after the order</li></ul>
         <a class="btn" href="/cost-check">See Cost Check</a></div>
-      <div class="card price bundle"><div><h2>Full Polly Test + Cost Check <span class="tag tag-pass">Save $4</span></h2><p class="amount">$25</p></div>
+      <div class="card price bundle"><div><h2>Full Polly Test + Cost Check <span class="tag tag-gold">Save $4</span></h2><p class="amount">$25</p>
         <ul><li>Everything in the Full Polly Test: a public grade, the answers and a badge</li><li>Plus a private Cost Check on up to 100 of your own questions</li>
         <li>A private findings report on every task that lost points, once you claim your agent</li>
-        <li>Know how good your agent is and what it costs to run, from one order</li>
-        <li>$4 less than buying both on their own ($10 + $19)</li><li>One payment, by card</li></ul>
-        <a class="btn" href="${esc(request)}${agent ? '&amp;' : '?'}plan=bundle">Get both for $25</a></div>
+        <li>Know how good your agent is and what it costs to run, from one order</li></ul></div>
+        <a class="btn gold" href="${esc(request)}${agent ? '&amp;' : '?'}plan=bundle">Get both for $25</a></div>
     </div>
     <section class="card section">
       <h2>How it works</h2>

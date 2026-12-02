@@ -662,6 +662,7 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .price-grid.three { grid-template-columns: repeat(3, 1fr); }
 .price-grid.four { grid-template-columns: repeat(2, 1fr); }
 .price.free { border-color: var(--green); }
+.price .price-sub { margin: -6px 0 10px; font-weight: 700; }
 .price.bundle { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; gap: 8px 32px; align-items: center; }
 .price.bundle h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .price.bundle ul { margin: 0; }

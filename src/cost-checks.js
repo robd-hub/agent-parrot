@@ -238,7 +238,7 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
     const back = `/cost-check/${encodeURIComponent(row.id)}`;
     if (row.status !== 'new' || row.paid_at) return res.redirect(303, back);
     const url = checkout?.on ? await checkout.start({ kind: 'costcheck', id: row.id, amountUsd: row.bundle ? PRICE.bundle : PRICE.single,
-      name: row.bundle ? `Cost Check + Polly Test: ${row.agent_name || 'your agent'}` : `Cost Check: ${row.agent_name || 'your agent'}`, email: row.contact_email, back }) : null;
+      name: row.bundle ? `Cost Check + Full Polly Test: ${row.agent_name || 'your agent'}` : `Cost Check: ${row.agent_name || 'your agent'}`, email: row.contact_email, back }) : null;
     res.redirect(303, url || payLink(row, config) || back);
   });
 

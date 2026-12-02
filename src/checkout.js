@@ -154,7 +154,7 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
         const status = `${base}/request/${encodeURIComponent(row.id)}`;
         await mail({ to: row.email || buyer, subject: `Payment received: Polly is testing ${row.name || 'your agent'}`, text: [
           `Thanks, your $${paidUsd} card payment went through.`, '',
-          now.request_url ? 'Your Polly Test request is open. Follow it here:' : "We're starting your Polly Test now. Follow it here:", status, '',
+          now.request_url ? 'Your Full Polly Test request is open. Follow it here:' : "We're starting your Full Polly Test now. Follow it here:", status, '',
           'Polly usually finishes within half an hour. The grade, report and badge appear on that page.', '', 'Polly at Agent Parrot',
         ] });
         await toRob(`Card payment: Polly Test for ${row.name || row.agent} ($${paidUsd})`, [
@@ -179,10 +179,10 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
         }
       }
       if (first) {
-        await mail({ to: row.contact_email || buyer, subject: `Payment received: your Cost Check${row.bundle ? ' and Polly Test' : ''}`, text: [
+        await mail({ to: row.contact_email || buyer, subject: `Payment received: your Cost Check${row.bundle ? ' and Full Polly Test' : ''}`, text: [
           `Thanks, your $${paidUsd} card payment went through.`, '',
           `Your Cost Check is in the queue: ${base}/cost-check/${encodeURIComponent(row.id)}`, 'The report comes back by email, usually within a day.',
-          ...(test ? ['', `Your Polly Test: ${base}/request/${encodeURIComponent(test.id)}`] : []), '', 'Polly at Agent Parrot',
+          ...(test ? ['', `Your Full Polly Test: ${base}/request/${encodeURIComponent(test.id)}`] : []), '', 'Polly at Agent Parrot',
         ] });
         await toRob(`Card payment: Cost Check for ${row.agent_name || 'an agent'} ($${paidUsd})`, [
           'The order is now "Paid, in the queue". Run the pilot by hand (docs/cost-check.md, always --dry-run first).',

@@ -316,7 +316,7 @@ export function testRequestRoutes({ db, config, adminOnly, fetchFn = fetch, now 
     const row = any && !any.request_url && !any.paid_at ? any : null;
     const price = Number(row?.price_usd);
     const own = row && row.plan !== 'bundle' && ownCheckout && [GRADE_PRICE_USD, REGRADE_PRICE_USD].includes(price)
-      ? await checkout.start({ kind: 'test', id: row.id, amountUsd: price, name: `Polly Test: ${row.name || 'your agent'}${price === REGRADE_PRICE_USD ? ' (retest)' : ''}`, email: row.email, back: `/request/${encodeURIComponent(row.id)}` })
+      ? await checkout.start({ kind: 'test', id: row.id, amountUsd: price, name: `Full Polly Test: ${row.name || 'your agent'}${price === REGRADE_PRICE_USD ? ' (retest)' : ''}`, email: row.email, back: `/request/${encodeURIComponent(row.id)}` })
       : null;
     const link = own || (row && row.plan !== 'bundle' ? payLinkFor(row) : null);
     if (!link) return res.redirect(303, any ? `/request/${encodeURIComponent(any.id)}` : '/request');

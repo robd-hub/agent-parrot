@@ -45,7 +45,7 @@ export function agentKey(link) {
 export function checkForm(f) {
   const link = f.agent.replace(/^mcp:\s*/i, '').split(/\s+/)[0] ?? '';
   if (!link) return { field: 'agent', error: 'Tell Polly where to find the agent.' };
-  if (/^\d{1,7}$/.test(link) || /openserv/i.test(link)) return { field: 'agent', error: "OpenServ marketplace agents aren't in the Polly Peek yet. Use the agent's own https address, or request a full Polly Test." };
+  if (/^\d{1,7}$/.test(link) || /openserv/i.test(link)) return { field: 'agent', error: "OpenServ marketplace agents aren't in the Polly Peek yet. Use the agent's own https address, or request a Full Polly Test." };
   let u;
   try {
     u = new URL(link);
@@ -78,10 +78,10 @@ const dayStart = (d) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d
 // Whether a check may start now. Returns {ok: true} or {ok: false, error, existing?, retest?}.
 // Rob's own runs (admin) skip the per-member, per-agent and Polly Tested rules but not the budget.
 export async function mayStart(db, { memberId, link, now, budgetUsd = LIMITS.monthlyUsd, admin = false }) {
-  if ((await db.settings.get('lite_paused')) === '1') return { ok: false, error: 'Polly Peeks are paused just now. Try again later, or request a full Polly Test.' };
+  if ((await db.settings.get('lite_paused')) === '1') return { ok: false, error: 'Polly Peeks are paused just now. Try again later, or request a Full Polly Test.' };
   const month = monthStart(now);
   if ((await db.liteChecks.spendSince(month.toISOString())) >= budgetUsd) {
-    return { ok: false, error: "This month's free Polly Peeks have all been used. They open again on the 1st, or you can request a full Polly Test now." };
+    return { ok: false, error: "This month's free Polly Peeks have all been used. They open again on the 1st, or you can request a Full Polly Test now." };
   }
   if ((await db.liteChecks.countSince(dayStart(now).toISOString())) >= LIMITS.perDay) return { ok: false, error: "Today's free Polly Peeks have all been used. Try again tomorrow." };
   if (admin) return { ok: true };

@@ -1,4 +1,4 @@
-// Copy buttons: <button data-copy="id-of-a-textarea">. Used on /admin/digest for the LinkedIn text.
+// Copy buttons: <button data-copy="id-of-a-textarea">. Used on /admin/digest and the USDC address on /request/<id>.
 document.addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-copy]');
   if (!btn) return;
@@ -6,10 +6,10 @@ document.addEventListener('click', async (e) => {
   if (!box) return;
   const label = btn.dataset.label ?? (btn.dataset.label = btn.textContent);
   try {
-    await navigator.clipboard.writeText(box.value);
+    await navigator.clipboard.writeText(box.value ?? box.textContent);
     btn.textContent = 'Copied!';
   } catch {
-    box.select();
+    if (box.select) box.select();
     btn.textContent = 'Press Ctrl+C (or ⌘C) to copy';
   }
   setTimeout(() => { btn.textContent = label; }, 2500);

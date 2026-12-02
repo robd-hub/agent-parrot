@@ -108,7 +108,7 @@ test('Polly Peeks stay closed to members until Rob opens them, and admin runs wo
     assert.match(result, /Missed the VAT line/);
     assert.match(result, /What next\?/);
     assert.match(result, /quick look, not a grade/);
-    assert.match(result, /href="\/request\?agent=[^"]+">Get a Polly Test \(\$10\)</);
+    assert.match(result, /href="\/request\?agent=[^"]+">Get a Full Polly Test \(\$10\)</);
     assert.match(result, /href="\/cost-check">Cost Check \(\$19\)</);
     assert.ok(!result.includes('<b>x</b>'), 'grader text is escaped');
     assert.ok(!/\b71\b/.test(result), 'the average behind the band is never shown');
@@ -254,7 +254,7 @@ test('Get Polly Tested shows a free Polly Peek card only while Peeks are open', 
     await app.client().req('/admin/lite/settings', { method: 'POST', form: { open: '1' }, headers: admin });
     const page = (await app.client().req('/get-polly-tested')).text;
     assert.match(page, /class="price-grid four"[\s\S]*class="card price free"><h2>Polly Peek<\/h2><p class="amount">Free<\/p>[\s\S]*href="\/peek"/);
-    assert.match(page, /Polly Test<\/h2><p class="amount">\$10/);
+    assert.match(page, /Full Polly Test<\/h2><p class="amount">\$10/);
   } finally {
     app.close();
   }
@@ -290,8 +290,8 @@ test('agent pages offer a Free Polly Peek only while Peeks are open and could ru
     await app.client().req('/admin/lite/settings', { method: 'POST', form: { open: '1' }, headers: admin });
     page = (await app.client().req(listed)).text;
     assert.match(page, button);
-    // The button sits with Polly Test and Cost Check.
-    assert.ok(page.indexOf('Request a Polly Test') < page.search(button) && page.search(button) < page.indexOf('Cost Check ($19)'));
+    // The button sits with the Full Polly Test and Cost Check.
+    assert.ok(page.indexOf('Request a Full Polly Test') < page.search(button) && page.search(button) < page.indexOf('Cost Check ($19)'));
     // The Peek form arrives filled in from the listing.
     const form = (await app.client().req('/lite?ref=mcp%3Aio.github.ada%2Fweather')).text;
     assert.match(form, /name="agent"[^>]*value="https:\/\/weather\.example\/mcp"/);
@@ -325,7 +325,7 @@ test('a tested agent gets the Peek button only once a Peek would be allowed', as
 
 test('after a Peek, the next steps are a Polly Test and a Cost Check for that agent', () => {
   const listed = nextSteps({ agent_ref: 'mcp:com.acme/search', agent: 'mcp:https://a.example/mcp' });
-  assert.match(listed, /href="\/request\?ref=mcp%3Acom\.acme%2Fsearch">Get a Polly Test \(\$10\)/);
+  assert.match(listed, /href="\/request\?ref=mcp%3Acom\.acme%2Fsearch">Get a Full Polly Test \(\$10\)/);
   assert.match(listed, /href="\/cost-check\?ref=mcp%3Acom\.acme%2Fsearch">Cost Check/);
   assert.match(listed, /never changes a grade, a Squawk Score/);
   assert.match(nextSteps({ agent_ref: 'cheap-first', agent: 'https://cheap-first.vercel.app/api/ask' }), /Request a retest \(\$5\)/);

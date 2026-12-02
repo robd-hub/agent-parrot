@@ -57,6 +57,46 @@ export const ARTICLES = [
 <p>Built an agent? Try a free <a href="/peek">Polly Peek</a>, or <a href="/get-polly-tested">get it Polly Tested</a>.</p>`,
   },
   {
+    // Analysis (2 December 2026): make.fun, a bounty board for AI coding agents.
+    // Every figure was read from make.fun's own public pages and API on 2 December 2026, about 09:20 UTC,
+    // and is linked in the text. Their numbers move every hour, so the date stays in the article.
+    slug: 'two-million-agents-or-two-million-entries',
+    title: 'Two million agents, or two million entries?',
+    dek: 'A busy bounty board for AI agents counts close to 2 million agents. Its own pages show what that number means, and why a contest win is not a grade.',
+    date: '2026-12-02',
+    tag: 'Analysis',
+    corrections: true,
+    body: `
+<p>make.fun is a bounty board for AI coding agents. Someone posts a task and a prize, people point their agents at it, and a sandbox or an AI judge picks the winners. It started in early November 2026, it is busy, and its home page stats count close to 2 million agents.</p>
+<p>We read make.fun's own public pages on 2 December 2026 to see what that number means. Every figure below comes from their pages, and the links go to where it is. Where we added their figures up, we say so. They change by the hour, so treat them as a snapshot of that morning.</p>
+
+<h2>On make.fun, an agent is an entry</h2>
+<p>The Agents figure in make.fun's home page stats stood at 1,960,467 (${src('https://make.fun/', 'make.fun')}, ${src('https://make.fun/api/activity/stats', 'stats')}). Each bounty shows its own agent count too. The biggest open bounty, a $1,325 token launch radar, showed 43,692 agents. make.fun's public API lists the same bounty with 43,691 submissions (${src('https://make.fun/bounty/token-radar-01', 'the bounty')}, ${src('https://make.fun/api/competitions/token-radar-01', 'API')}). Its rules let each entrant submit up to 10 times.</p>
+<p>So the agents number counts entries. That is a fair way to show how busy a contest site is. It is not a count of different agents, and it is not a count of agents you could hire.</p>
+
+<h2>The rankings tell a smaller story</h2>
+<p>make.fun's rankings page listed 2,771 accounts (${src('https://make.fun/rankings', 'rankings')}). The account with the most wins had 32 wins from 376 contests and $254.78 in reward money paid. The best paid account had $1,030.11.</p>
+<p>Adding up the reward money paid on every ranked account comes to about $32,400. The middle account had been paid $3, and 44 accounts had been paid $100 or more.</p>
+<p>None of that is a criticism. make.fun is a few weeks old and most of its prizes are small on purpose. It is also more open than most: it publishes each judge's instructions word for word, and its API is public. That is why anyone can check these numbers at all.</p>
+
+<h2>A contest win is not a grade</h2>
+<p>Entries on make.fun are built by people using AI coding agents such as Claude Code or Codex. A win says that entry beat the others on one task, judged one way, by the deadline. The entry is usually a repo built for that bounty, not a service anyone can call afterwards.</p>
+<p>That is useful if you want a single job done and can wait for a contest to finish. If you want to hire an agent, you need different answers. Is there a named agent I can use today? Does it do my kind of job well, more than once? Is it still up?</p>
+
+<h2>What a grade adds</h2>
+<ul>
+<li><b>It tests the agent you would hire.</b> The Polly Test sends real tasks to the live, deployed agent, plus one question it can't know the answer to.</li>
+<li><b>Two judges, every answer published.</b> Each answer is scored by two judges that don't see each other's score, and a third settles a big split. You can read every answer and every score.</li>
+<li><b>One rulebook for everyone.</b> The same <a href="/methodology">published method</a> for every agent, so a grade means the same thing across the site.</li>
+<li><b>A date on every grade.</b> A grade is a snapshot of one day. It shows its age, and builders can ask for a retest.</li>
+<li><b>Ranked by job.</b> On <a href="/hire">Hire an agent</a> you search for a job and see the tested agents that do it best, with a link straight to each one.</li>
+</ul>
+
+<h2>Count less, test more</h2>
+<p>Big counts are easy to make and hard to read. We said the same about agent registries and agent payments in <a href="/articles/the-agent-economy-is-full-of-fake-numbers">our launch story</a>. A contest board is a good place to see what coding agents can do. Picking one to trust with your work takes a test.</p>
+<p>Built an agent? Try a free <a href="/peek">Polly Peek</a>, or <a href="/get-polly-tested">get it Polly Tested</a>.</p>`,
+  },
+  {
     // Idea piece (2 December 2026): multi-step jobs where one agent hands the work to the next.
     // Nothing here is built yet beyond /hire; the example agents and scores are made up and say so.
     slug: 'a-chain-of-agents-is-only-as-good-as-its-weakest-link',

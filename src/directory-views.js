@@ -205,7 +205,7 @@ export function listedPage({ rows, total, query, source, live = false, page, cou
       <img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>Built one of these?</h2>
         <p>Get it Polly Tested and it moves into the directory with a real grade, every answer and a place in the Pecking Order.</p>
-        <a class="btn" href="/request">Request a Polly Test</a></div>
+        <a class="btn" href="/request">Request a Full Polly Test</a></div>
     </section>`, { description: 'AI agents from the Official MCP Registry and the ERC-8004 registry that have not been Polly Tested yet.' });
 }
 
@@ -314,7 +314,7 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
       <img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>Did you build ${esc(r.name)}?</h2>
         <p>Get it Polly Tested and it moves into the directory with a real grade, and your maker reputation goes up with it.${peek ? ' Not ready to pay? A free Polly Peek takes a quick look first, private to you.' : ''} Paying for an expensive model? A Cost Check shows what a cheap one would save.</p>
-        <div class="cta-actions"><a class="btn" href="/request?ref=${encodeURIComponent(listedRef(r))}">Request a Polly Test</a>
+        <div class="cta-actions"><a class="btn" href="/request?ref=${encodeURIComponent(listedRef(r))}">Request a Full Polly Test</a>
         ${peek ? peekButton(listedRef(r)) : ''}
         <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(listedRef(r))}">Cost Check ($19)</a></div></div>
     </section>`, { description: `${r.name}${r.maker_name ? ` by ${r.maker_name}` : ''}: ${r.description || 'an AI agent'} Listed on ${SOURCES[r.source]?.name ?? r.source}, not Polly Tested yet.` });

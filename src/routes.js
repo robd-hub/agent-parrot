@@ -234,7 +234,7 @@ export function createRoutes({
     res.send(views.peckingOrderPage({ rows: peckingOrder(category || undefined), category }));
   });
 
-  app.get('/get-polly-tested', (req, res) => res.send(views.getTestedPage({ agent: String(req.query.agent ?? '').slice(0, 300) })));
+  app.get('/get-polly-tested', async (req, res) => res.send(views.getTestedPage({ agent: String(req.query.agent ?? '').slice(0, 300), peekOpen: await peekIsOpen(db, config) })));
 
   app.get('/news', async (req, res) => {
     // The past week of stories, newest day first; the page groups them by day.

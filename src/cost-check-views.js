@@ -61,15 +61,15 @@ export function costCheckPage({ from = null, price }) {
         <li>A one-line verdict, from "Cheap is enough for 9 in 10" to "Stay on your model"</li>
         <li>A private report, back within a day</li></ul>
         <a class="btn" href="${esc(orderHref)}">Order a Cost Check</a></div>
-      <div class="card price"><h2>Cost Check + Polly Test</h2><p class="amount">$${Number(price.bundle)}</p><ul>
+      <div class="card price"><h2>Cost Check + Full Polly Test</h2><p class="amount">$${Number(price.bundle)}</p><ul>
         <li>Everything in the Cost Check</li>
-        <li>A full Polly Test: up to ten real tasks, two independent judges and a public grade</li>
+        <li>A Full Polly Test: up to ten real tasks, two independent judges and a public grade</li>
         <li>How good your agent is, and how much it overpays, in one go</li></ul>
         <a class="btn ghost" href="${esc(`${orderHref}${from ? '&' : '?'}bundle=1`)}">Order both</a></div>
     </div>
     <section class="card section">
       <h2>Who it's for</h2>
-      <p>Builders running an agent on an expensive model, such as GPT-5.5 or Claude Opus, with a real monthly bill. The Polly Test says how good your agent is. Cost Check says how much it overpays.</p>
+      <p>Builders running an agent on an expensive model, such as GPT-5.5 or Claude Opus, with a real monthly bill. The Full Polly Test says how good your agent is. Cost Check says how much it overpays.</p>
       <p>A "Stay on your model" result is still worth having: it saves you testing it yourself.</p>
       <h2>How it works</h2>
       <ol class="plain-list">
@@ -104,7 +104,7 @@ export function orderPage({ member, form = {}, agentRef = '', from = null, price
   const signIn = member ? '' : `<p class="notice"><a href="/signin">Sign in</a> to order a Cost Check. Your order and report stay private to you.</p>`;
   return layout('Order a Cost Check', `
     <section class="page-head">
-      <p class="eyebrow">${requestId ? `Polly Test + Cost Check · $${Number(price.bundle)}` : `Cost Check · $${Number(price.single)}`}</p>
+      <p class="eyebrow">${requestId ? `Full Polly Test + Cost Check · $${Number(price.bundle)}` : `Cost Check · $${Number(price.single)}`}</p>
       <h1>Order a Cost Check</h1>
       <p class="lead">Send up to ${Number(limits.maxQuestions)} of your agent's real questions. You pay on the next step, and the report comes back by email within a day.</p>
     </section>
@@ -131,7 +131,7 @@ export function orderPage({ member, form = {}, agentRef = '', from = null, price
       <label class="check"><input type="checkbox" name="draftSample" value="yes"${form.draftSample ? ' checked' : ''}> I don't have enough questions ready. Draft a sample from my agent's description (the report says it's a sample).</label>
       ${field({ name: 'whatItDoes', label: "What does your agent do?", textarea: true, max: 2000, value: form.whatItDoes, bad: bad('whatItDoes'), placeholder: 'A couple of sentences. Needed only if we draft sample questions.' })}
       ${field({ name: 'systemPrompt', label: 'Your system prompt (optional)', textarea: true, rows: 4, max: 20000, value: form.systemPrompt, help: 'Sent to both models, so the test matches how your agent really runs. Kept private and deleted with your questions.' })}
-      ${requestId ? `<p class="notice">Your Polly Test details are saved. This order covers both, $${Number(price.bundle)}.</p>` : `<label class="check"><input type="checkbox" name="bundle" value="yes"${form.bundle ? ' checked' : ''}> Add a full Polly Test: $${Number(price.bundle)} for both</label>`}
+      ${requestId ? `<p class="notice">Your Full Polly Test details are saved. This order covers both, $${Number(price.bundle)}.</p>` : `<label class="check"><input type="checkbox" name="bundle" value="yes"${form.bundle ? ' checked' : ''}> Add a Full Polly Test: $${Number(price.bundle)} for both</label>`}
       ${agentRef ? `<label class="check"><input type="checkbox" name="shareOk" value="yes"${form.shareOk ? ' checked' : ''}> When it's done, you may show the summary card on ${esc(from?.name ?? 'my agent')}'s page (no questions or answers). You can change this later.</label>` : ''}
       <button type="submit"${member ? '' : ' disabled'}>Continue to payment</button>
       <p class="muted small">Your questions are only seen by the person running your Cost Check, never shown on the site, and deleted 30 days after your order. ${esc(HONEST)}</p>
@@ -195,7 +195,7 @@ export function orderStatusPage({ row, from, pay, price, statuses, limits, saved
         <span><b>${Number(row.question_count)}</b> questions${row.draft_sample ? ' (plus a sample we draft)' : ''}</span>
         <span>Your model: <b>${esc(row.current_model)}</b></span>
         ${row.monthly_volume ? `<span><b>${Number(row.monthly_volume).toLocaleString('en-GB')}</b> a month</span>` : ''}
-        ${row.bundle ? '<span>With a Polly Test</span>' : ''}
+        ${row.bundle ? '<span>With a Full Polly Test</span>' : ''}
       </div>
     </section>
     ${payBlock}

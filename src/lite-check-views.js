@@ -3,13 +3,13 @@
 import { layout, esc, dateLabel } from './views.js';
 
 const BAND = {
-  strong: { label: 'Strong', meaning: 'Likely an A or B on a full Polly Test', cls: 'good' },
-  mixed: { label: 'Mixed', meaning: 'Likely a C or D on a full Polly Test', cls: 'warn' },
-  weak: { label: 'Weak', meaning: 'Likely an F on a full Polly Test, or something broke', cls: 'bad' },
+  strong: { label: 'Strong', meaning: 'Likely an A or B on a Full Polly Test', cls: 'good' },
+  mixed: { label: 'Mixed', meaning: 'Likely a C or D on a Full Polly Test', cls: 'warn' },
+  weak: { label: 'Weak', meaning: 'Likely an F on a Full Polly Test, or something broke', cls: 'bad' },
   'couldnt-check': { label: "Couldn't check", meaning: "The Polly Peek couldn't finish, so there's no band", cls: 'muted' },
 };
 const MARK = { pass: '✓', warn: '!', fail: '✗', skip: '–' };
-export const LITE_NOTE = 'A Polly Peek uses 3 tasks and one AI judge. A full Polly Test uses 10 tasks and two independent judges, and is the only thing that gives a grade and a place in the rankings.';
+export const LITE_NOTE = 'A Polly Peek uses 3 tasks and one AI judge. A Full Polly Test uses 10 tasks and two independent judges, and is the only thing that gives a grade and a place in the rankings.';
 
 const requestLink = (row) => `/request?${row.agent_ref ? `ref=${encodeURIComponent(row.agent_ref)}` : `agent=${encodeURIComponent(row.agent)}&name=${encodeURIComponent(row.name || '')}`}`;
 
@@ -23,8 +23,8 @@ export function nextSteps(row) {
       <p>This Polly Peek is a quick look, not a grade. It never changes a grade, a Squawk Score or a place in the rankings, and nobody else sees it.</p>
       <div class="next-steps">
         <div><h3>Get a real grade</h3>
-          <p>A full Polly Test runs 10 tasks with two independent judges. It's the only way to get a grade, a Squawk Score and a place in the Pecking Order.</p>
-          <a class="btn" href="${esc(requestLink(row))}">${retest ? 'Request a retest ($5)' : 'Get a Polly Test ($10)'}</a></div>
+          <p>A Full Polly Test runs 10 tasks with two independent judges. It's the only way to get a grade, a Squawk Score and a place in the Pecking Order.</p>
+          <a class="btn" href="${esc(requestLink(row))}">${retest ? 'Request a retest ($5)' : 'Get a Full Polly Test ($10)'}</a></div>
         <div><h3>See what you could save</h3>
           <p>Paying for an expensive model? A Cost Check runs your own questions on a cheaper one and shows the savings, with the quality and speed beside them.</p>
           <a class="btn ghost" href="${esc(costCheckLink(row))}">Cost Check ($19)</a></div>
@@ -66,7 +66,7 @@ export function litePage({ open, member, form = {}, agentRef = '', from = null, 
   if (!open) {
     return layout('Free Polly Peek', `${head}
       <section class="card section"><p>Polly Peeks aren't open yet. Polly is still trying them out.</p>
-        <p>Want a real grade now? <a href="/request${agentRef ? `?ref=${encodeURIComponent(agentRef)}` : ''}">Request a full Polly Test</a>.</p></section>`);
+        <p>Want a real grade now? <a href="/request${agentRef ? `?ref=${encodeURIComponent(agentRef)}` : ''}">Request a Full Polly Test</a>.</p></section>`);
   }
   const signIn = member
     ? ''
@@ -102,7 +102,7 @@ export function liteResultPage({ row, runUrl, admin = false, share = '' }) {
     return layout(`Polly Peek: ${name}`, `${back}
       <section class="card section"><h1>The Polly Peek didn't finish</h1>
         <p>${esc(row.error || 'Something went wrong.')} It doesn't count against your free checks.</p>
-        <p><a href="/lite">Try again</a> or <a href="${esc(requestLink(row))}">request a full Polly Test</a>.</p></section>`);
+        <p><a href="/lite">Try again</a> or <a href="${esc(requestLink(row))}">request a Full Polly Test</a>.</p></section>`);
   }
   const b = BAND[r.band] ?? BAND['couldnt-check'];
   return layout(`Polly Peek: ${name}`, `${back}

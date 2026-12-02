@@ -72,7 +72,7 @@ test('the form is prefilled from a listing, MCP servers included', async () => {
   try {
     const page = await s.req(`/request?ref=${encodeURIComponent('mcp:com.acme/weather')}`);
     assert.equal(page.status, 200);
-    assert.match(page.text, /Request a Polly Test/);
+    assert.match(page.text, /Request a Full Polly Test/);
     assert.match(page.text, /value="https:\/\/weather\.acme\.example\/mcp"/);
     assert.match(page.text, /Weather forecasts for anywhere<\/textarea>/);
     assert.match(page.text, /It(&#39;|')s an MCP server/);

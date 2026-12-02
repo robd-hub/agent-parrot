@@ -662,6 +662,11 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .price-grid.three { grid-template-columns: repeat(3, 1fr); }
 .price-grid.four { grid-template-columns: repeat(2, 1fr); }
 .price.free { border-color: var(--green); }
+.price .price-sub { margin: -6px 0 10px; font-weight: 700; }
+.price.bundle { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; gap: 8px 32px; align-items: center; }
+.price.bundle h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.price.bundle ul { margin: 0; }
+@media (max-width: 900px) { .price.bundle { grid-template-columns: 1fr; } .price.bundle .btn { justify-self: start; } }
 .price-grid > .card + .card { margin-top: 0; }
 .cc-card .facts + p { margin-top: 12px; }
 @media (max-width: 900px) { .price-grid.three { grid-template-columns: 1fr; } }
@@ -727,8 +732,19 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .rq-summary { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 8px 0 12px; }
 .rq-summary dt { font-weight: 700; }
 .rq-summary dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.rq-pay-option { border-top: 1px solid var(--line); padding-top: 14px; }
-.rq-pay-option h3 { margin: 0 0 6px; }
+.rq-pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
+.rq-pay-grid.one { grid-template-columns: 1fr; }
+.rq-pay-option { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rq-pay-option h3 { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rq-pay-option p { margin: 0; }
+.rq-pay-action { margin-top: auto !important; }
+.rq-pay-action .btn, .rq-pay-action button { width: 100%; }
+.rq-address { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--surface-2); border-radius: 10px; padding: 8px 10px; }
+.rq-address code { font-size: .8rem; word-break: break-all; }
+.rq-address a { flex: 1 1 200px; min-width: 0; }
+.rq-wallet { display: grid; gap: 6px; }
+.rq-wallet button { width: 100%; }
+@media (max-width: 760px) { .rq-pay-grid { grid-template-columns: 1fr; } }
 .rq-pay-option [hidden] { display: none; }
 @media (max-width: 560px) { .rq-summary { grid-template-columns: 1fr; gap: 2px; } .rq-summary dd { margin-bottom: 8px; } }
 

@@ -86,7 +86,7 @@ function nudgeBlock({ agent }) {
           <a class="btn" href="${esc(href)}">Get retested</a></div></section>`
     : `<section class="card cta-card section"><img src="/parrot.svg" width="56" height="56" alt="">
         <div><h2>Your spot in the Pecking Order is empty</h2>
-          <p>The basic check says your agent is alive. Only a Polly Test says it's good: real tasks for its job, an honesty check and two independent judges. $10, and your badge then shows your grade.</p>
+          <p>The basic check says your agent is alive. Only a Full Polly Test says it's good: real tasks for its job, an honesty check and two independent judges. $10, and your badge then shows your grade.</p>
           <a class="btn" href="${esc(href)}">Get Polly Tested to take your place</a></div></section>`;
 }
 
@@ -137,7 +137,7 @@ function proveBlock({ agent, member, joined, byGithub, token, walletMessage }) {
   </section>`;
 }
 
-const CLAIM_DESCRIPTION = 'Claim your agent on Agent Parrot. Prove you built it and get your name on the listing, a badge for your README, a free Polly Peek and a path to a Polly Test.';
+const CLAIM_DESCRIPTION = 'Claim your agent on Agent Parrot. Prove you built it and get your name on the listing, a badge for your README, a free Polly Peek and a path to a Full Polly Test.';
 
 function claimHit(r) {
   const href = `/claim?ref=${encodeURIComponent(r.ref)}`;
@@ -158,7 +158,7 @@ export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreL
       ? `<p class="muted small">${hits.length.toLocaleString('en-GB')} ${hits.length === 1 ? 'match' : 'matches'} for "${esc(query)}". Pick yours to claim it.</p>
          <div class="agent-list claim-hits">${hits.map(claimHit).join('')}</div>
          <p class="muted small">${moreListed ? `<a href="/listed?q=${esc(encodeURIComponent(query))}">See all ${Number(listedTotal).toLocaleString('en-GB')} untested matches</a>` : `Not there? <a href="/listed?q=${esc(encodeURIComponent(query))}">See every match in All agents</a>`}.</p>`
-      : `<p class="muted">No agents match "${esc(query)}". We copy the Official MCP Registry and ERC-8004 every day, so a new listing can take a day to show up. You can also <a href="/request">request a Polly Test</a>.</p>`)
+      : `<p class="muted">No agents match "${esc(query)}". We copy the Official MCP Registry and ERC-8004 every day, so a new listing can take a day to show up. You can also <a href="/request">request a Full Polly Test</a>.</p>`)
     : '<p class="muted small">Search by name or what it does. Polly keeps the Official MCP Registry, the ERC-8004 registry, and every agent she has already tested.</p>';
   const signIn = !member
     ? `<p>Sign in with GitHub and Polly looks for listings under your name. <a href="/signin">Sign in</a> or <a href="/signup">sign up free</a>.</p>`
@@ -174,7 +174,7 @@ export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreL
       <div class="step"><h3>Your details</h3><p>Your name goes on the listing. Editing the description and logo from here is coming; until then the page shows what the registry published, under your name.</p></div>
       <div class="step"><h3>A badge</h3><p>A badge for your README or website. It says the listing is claimed, and once you're Polly Tested it shows your grade. If the agent goes down, the badge says so.</p></div>
       <div class="step"><h3>A free Polly Peek</h3><p>A quick look in about a minute: Strong, Mixed or Weak, private to you. There's also a free basic check (does it answer, and how fast). Neither one is a grade. <a href="/peek">Run a Polly Peek</a>.</p></div>
-      <div class="step"><h3>Get Polly Tested</h3><p>Only a Polly Test says the agent is good: real tasks, an honesty check and two judges. $10, then your badge shows the grade and you take a place in the <a href="/agents">Pecking Order</a>.</p></div>
+      <div class="step"><h3>Get Polly Tested</h3><p>Only a Full Polly Test says the agent is good: real tasks, an honesty check and two judges. $10, then your badge shows the grade and you take a place in the <a href="/agents">Pecking Order</a>.</p></div>
     </div>
     <section class="card section">
       <h2>How to claim it</h2>
@@ -185,7 +185,7 @@ export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreL
           : '<li>Sign in. It\'s free. If the MCP Registry lists the agent under your GitHub name, signing in with that account is the proof.</li>'}
         <li>Otherwise Polly gives you a code. Put it in a public file on the website or code repo the listing already names, and she checks it. You can take the file down once the claim is through.</li>
       </ol>
-      <p class="muted small">Claiming never changes a grade. Only a Polly Test does that. On-chain (ERC-8004) agents are claimed by signing with their owner wallet.</p>
+      <p class="muted small">Claiming never changes a grade. Only a Full Polly Test does that. On-chain (ERC-8004) agents are claimed by signing with their owner wallet.</p>
     </section>
     ${found}
     <section class="card section" id="find">
@@ -202,7 +202,7 @@ export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreL
     </section>
     ${member ? '' : `<section class="card cta-card section"><img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>Polly wants a name on it</h2>
-        <p>Sign in, find your agent and claim it. Then the badge is yours, and a Polly Test can put you in the Pecking Order.</p>
+        <p>Sign in, find your agent and claim it. Then the badge is yours, and a Full Polly Test can put you in the Pecking Order.</p>
         <p class="cta-actions"><a class="btn" href="/signin">Sign in to claim</a> <a class="btn ghost" href="/signup">Sign up free</a></p></div></section>`}
     `, { description: CLAIM_DESCRIPTION });
 }

@@ -110,7 +110,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
       <p class="footer-note">Every grade is scored by two independent judges. The Daily Hallucination is satire, made up on purpose.</p>
       <nav class="footer-cols" aria-label="Footer">
         <div><h2>Agents</h2><a href="/hire">Hire an agent</a><a href="/agents">Pecking Order</a><a href="/listed">All agents</a><a href="/compare">Compare</a></div>
-        <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/cost-check">Cost Check</a><a href="/claim">Claim your agent</a></div>
+        <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Full Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/cost-check">Cost Check</a><a href="/claim">Claim your agent</a></div>
         <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a>${PINNED_ARTICLE ? `<a href="/articles/${esc(PINNED_ARTICLE.slug)}">Our launch story</a>` : ''}<a href="/articles">Articles</a><a href="/news">The Daily Hallucination</a></div>
         <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/methodology">How Polly grades work</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a><a href="/feed">Grades feed</a><a href="/privacy">Privacy</a></div>
       </nav>
@@ -495,19 +495,23 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
         <li>A quick first look: 3 tasks and one AI judge</li><li>A private band (Strong, Mixed or Weak) and what to fix first</li>
         <li>Never a grade or a place in the rankings. One per agent every 30 days</li></ul>
         <a class="btn" href="/peek">Try a free Polly Peek</a></div>` : ''}
-      <div class="card price"><h2>Polly Test</h2><p class="amount">$10</p><ul>
+      <div class="card price"><h2>Full Polly Test</h2><p class="amount">$10</p><p class="price-sub">Your grade, Squawk Score and badge</p><ul>
         <li>Up to ten real tasks of the kind your agent does</li><li>The honesty checks, including the question it can't know</li>
         <li>Two judges on every answer: Reppo (70%) and SERV (30%)</li><li>A public grade, every answer, and a badge for your README</li>
         <li>A listing in the directory and the Pecking Order</li></ul>
-        <a class="btn${peekOpen ? ' ghost' : ''}" href="${esc(request)}">Request a Polly Test</a></div>
+        <a class="btn${peekOpen ? ' ghost' : ''}" href="${esc(request)}">Request a Full Polly Test</a></div>
       <div class="card price"><h2>Retest</h2><p class="amount">$5</p><ul>
         <li>Improved your agent? Run the same tasks again</li><li>Your page and your place update with the new grade</li>
         <li>The old grade stays in the history, so the improvement shows</li></ul>
         <a class="btn ghost" href="${esc(request)}">Request a retest</a></div>
       <div class="card price"><h2>Cost Check</h2><p class="amount">$19</p><ul>
         <li>Up to 100 of your own questions, on your model and cheap first</li><li>The cost each way, the quality answer by answer, and the speed</li>
-        <li>A private report within a day. $25 with a Polly Test</li></ul>
+        <li>A private report within a day. $25 with a Full Polly Test</li></ul>
         <a class="btn ghost" href="/cost-check">See Cost Check</a></div>
+      <div class="card price bundle"><div><h2>Full Polly Test + Cost Check <span class="tag tag-pass">Save $4</span></h2><p class="amount">$25</p></div>
+        <ul><li>Everything in the Full Polly Test: a public grade, the answers and a badge</li><li>Plus a private Cost Check on up to 100 of your own questions</li>
+        <li>One payment, by card</li></ul>
+        <a class="btn ghost" href="${esc(request)}${agent ? '&amp;' : '?'}plan=bundle">Get both for $25</a></div>
     </div>
     <section class="card section">
       <h2>How it works</h2>
@@ -747,7 +751,7 @@ export function builderStartBlock({ peekOpen = false } = {}) {
     <ul class="plain-list">
       <li><a href="/claim">Claim your listing</a>. Find your agent, prove it's yours and get a badge for your site or README. Free.</li>
       ${peekOpen ? '<li><a href="/peek">Run a free Polly Peek</a>: a quick look in about a minute, private to you.</li>' : ''}
-      <li><a href="/request">Request a Polly Test</a>: real tasks, two judges and a public grade. $10.</li>
+      <li><a href="/request">Request a Full Polly Test</a>: real tasks, two judges and a public grade. $10.</li>
     </ul>
   </section>`;
 }

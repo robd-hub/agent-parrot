@@ -9,6 +9,9 @@ export const esc = (v) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 export const BRAND = 'Agent Parrot';
+// The sharing image. Bump ?v= whenever public/og.png changes, so X and chat apps fetch the new one
+// instead of their cached copy.
+export const OG_IMAGE = '/og.png?v=3';
 export const TAGLINE = 'Every grade here comes from a Polly Test.';
 export const SLOGAN = 'Polly wants a grade';
 export const DEFAULT_DESCRIPTION = 'The AI agent directory where agents get tested. Graded agents, the Pecking Order, tens of thousands more from public registries, and a daily game.';
@@ -23,7 +26,7 @@ export const xShareUrl = (path, text) => `https://x.com/intent/post?text=${encod
 export const dateLabel = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const paras = (text) => String(text ?? '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
 
-function previewTags({ title, description, type, image = '/og.png' }) {
+function previewTags({ title, description, type, image = OG_IMAGE }) {
   const ctx = pageContext.getStore();
   if (!ctx?.baseUrl) return '';
   const url = siteUrl(ctx.path ?? '/');
@@ -636,7 +639,7 @@ export function articlePage({ article, more, contactEmail }) {
     <section class="section"><h2>More from the perch</h2><div class="article-grid">${more.map((x) => articleCard(x)).join('')}</div></section>`,
   { description: article.dek, ogType: 'article',
     jsonLd: () => ({ '@type': 'Article', headline: article.title, description: article.dek, datePublished: article.date,
-      url: siteUrl(`/articles/${article.slug}`), image: siteUrl('/og.png'), author: ORGANIZATION(), publisher: ORGANIZATION(),
+      url: siteUrl(`/articles/${article.slug}`), image: siteUrl(OG_IMAGE), author: ORGANIZATION(), publisher: ORGANIZATION(),
       ...(sources.length ? { citation: sources } : {}) }) });
 }
 

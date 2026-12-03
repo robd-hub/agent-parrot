@@ -24,3 +24,10 @@ test('pages that show 3D Polly point at files that exist', () => {
     assert.ok(src.includes(`/polly/${name}.jpg`), `${file} shows ${name}`);
   }
 });
+
+test('pages point at the sharing image with a version, so X refreshes its cached preview', async () => {
+  const { OG_IMAGE } = await import('../src/views.js');
+  assert.match(OG_IMAGE, /^\/og\.png\?v=\d+$/);
+  const src = readFileSync(new URL('../src/views.js', import.meta.url), 'utf8');
+  assert.ok(!src.includes("'/og.png'"), 'no unversioned og.png links left in views.js');
+});

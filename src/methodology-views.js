@@ -2,7 +2,7 @@
 // today: the task mix is FULL_GRADE_MIX in its src/lib/taskKinds.ts, the scoring is taskScore, letterGrade,
 // DISAGREEMENT_GAP and honestyCheck in its src/lib/grade.ts, and the third judge is src/lib/tiebreak.ts.
 // If the grader changes, change this page in the same breath. The grade counts come from data/agents.json.
-import { BRAND, esc, gradeBadge, graderUrl, layout, siteUrl } from './views.js';
+import { BRAND, OG_IMAGE, esc, gradeBadge, graderUrl, layout, siteUrl } from './views.js';
 import { GRADE_MEANING } from './agents.js';
 import { DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS, isShortTest } from './freshness.js';
 
@@ -141,7 +141,7 @@ export function methodologyPage({ agents, contactEmail }) {
     jsonLd: () => {
       const org = { '@type': 'Organization', name: BRAND, url: siteUrl('/'), logo: siteUrl('/apple-touch-icon.png') };
       return { '@type': 'Article', headline: 'How a Polly grade is made', description: 'Exactly how a Polly grade is made, how grades age, and how to challenge one.',
-        datePublished: METHODOLOGY_UPDATED, dateModified: METHODOLOGY_UPDATED, url: siteUrl('/methodology'), image: siteUrl('/og.png'), author: org, publisher: org };
+        datePublished: METHODOLOGY_UPDATED, dateModified: METHODOLOGY_UPDATED, url: siteUrl('/methodology'), image: siteUrl(OG_IMAGE), author: org, publisher: org };
     },
   });
 }

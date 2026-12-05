@@ -98,6 +98,11 @@ test('the Cost Check page and the buttons on agent pages', async () => {
     assert.match((await app.client().req(`/cost-check?ref=${agent.id}`)).text, new RegExp(`For <a href="/agents/${agent.id}">`));
     assert.match((await app.client().req(`/agents/${agent.id}`)).text, new RegExp(`/cost-check\\?ref=${agent.id}`));
     assert.match((await app.client().req('/get-polly-tested')).text, /Cost Check/);
+    // The $25 bundle starts on /request (details first), never as a bare tick box on the order form.
+    assert.match(page, /href="\/request\?plan=bundle"/);
+    assert.doesNotMatch((await app.client().req(`/cost-check?ref=${agent.id}`)).text, /Order both/, 'no bundle for an agent Polly already tested');
+    assert.equal((await app.client().req('/cost-check/order?bundle=1')).location, '/request?plan=bundle');
+    assert.doesNotMatch((await app.client().req('/cost-check/order')).text, /name="bundle"/);
     // Signed out, the form shows but can't be sent.
     const form = (await app.client().req('/cost-check/order')).text;
     assert.match(form, /Sign in<\/a> to order a Cost Check/);
@@ -116,11 +121,13 @@ test('an order stays private, Rob gets the outline, and the card shows only with
     // 100 questions is well over the site's usual 10 KB form limit.
     const big = csv(100).replace(/with a comma/g, 'with a comma '.repeat(12));
     assert.ok(big.length > 10_000);
-    let r = await ada.req('/cost-check/order', { method: 'POST', form: { ...ORDER, questions: big, agentRef: agent.id, shareOk: 'yes' } });
+    let r = await ada.req('/cost-check/order', { method: 'POST', form: { ...ORDER, questions: big, agentRef: agent.id, shareOk: 'yes', bundle: 'yes' } });
     assert.equal(r.status, 303);
     const orderPath = r.location;
     assert.match(orderPath, /^\/cost-check\/[\w-]+$/);
     const id = orderPath.split('/').pop();
+    // A stray bundle tick without saved Polly Test details stays a $19 Cost Check.
+    assert.equal((await app.db.costChecks.get(id)).bundle, false);
 
     // Rob's email has the outline and the admin link, never a question.
     assert.equal(app.mails.length, 1);

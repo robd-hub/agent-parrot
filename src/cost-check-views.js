@@ -42,6 +42,10 @@ function sampleReport() {
   </section>`;
 }
 
+// The $25 bundle starts on /request, so the Polly Test has the agent's address and description before anyone pays.
+// Not offered for an agent Polly already tested: that is a $5 retest on its own.
+export const bundleHref = (from) => `/request?plan=bundle${from ? `&ref=${encodeURIComponent(from.ref)}` : ''}`;
+
 export function costCheckPage({ from = null, price }) {
   const orderHref = `/cost-check/order${from ? `?ref=${encodeURIComponent(from.ref)}` : ''}`;
   return layout('Cost Check', `
@@ -61,11 +65,11 @@ export function costCheckPage({ from = null, price }) {
         <li>A one-line verdict, from "Cheap is enough for 9 in 10" to "Stay on your model"</li>
         <li>A private report, back within a day</li></ul>
         <a class="btn" href="${esc(orderHref)}">Order a Cost Check</a></div>
-      <div class="card price"><h2>Cost Check + Full Polly Test</h2><p class="amount">$${Number(price.bundle)}</p><ul>
+      ${from?.tested ? '' : `<div class="card price"><h2>Cost Check + Full Polly Test</h2><p class="amount">$${Number(price.bundle)}</p><ul>
         <li>Everything in the Cost Check</li>
         <li>A Full Polly Test: up to ten real tasks, two independent judges and a public grade</li>
         <li>How good your agent is, and how much it overpays, in one go</li></ul>
-        <a class="btn ghost" href="${esc(`${orderHref}${from ? '&' : '?'}bundle=1`)}">Order both</a></div>
+        <a class="btn ghost" href="${esc(bundleHref(from))}">Order both</a></div>`}
     </div>
     <section class="card section">
       <h2>Who it's for</h2>
@@ -131,7 +135,7 @@ export function orderPage({ member, form = {}, agentRef = '', from = null, price
       <label class="check"><input type="checkbox" name="draftSample" value="yes"${form.draftSample ? ' checked' : ''}> I don't have enough questions ready. Draft a sample from my agent's description (the report says it's a sample).</label>
       ${field({ name: 'whatItDoes', label: "What does your agent do?", textarea: true, max: 2000, value: form.whatItDoes, bad: bad('whatItDoes'), placeholder: 'A couple of sentences. Needed only if we draft sample questions.' })}
       ${field({ name: 'systemPrompt', label: 'Your system prompt (optional)', textarea: true, rows: 4, max: 20000, value: form.systemPrompt, help: 'Sent to both models, so the test matches how your agent really runs. Kept private and deleted with your questions.' })}
-      ${requestId ? `<p class="notice">Your Full Polly Test details are saved. This order covers both, $${Number(price.bundle)}.</p>` : `<label class="check"><input type="checkbox" name="bundle" value="yes"${form.bundle ? ' checked' : ''}> Add a Full Polly Test: $${Number(price.bundle)} for both</label>`}
+      ${requestId ? `<p class="notice">Your Full Polly Test details are saved. This order covers both, $${Number(price.bundle)}.</p>` : from?.tested ? '' : `<p class="muted small">Want a Full Polly Test too? <a href="${esc(bundleHref(from))}">Start with your agent's details</a>: $${Number(price.bundle)} for both.</p>`}
       ${agentRef ? `<label class="check"><input type="checkbox" name="shareOk" value="yes"${form.shareOk ? ' checked' : ''}> When it's done, you may show the summary card on ${esc(from?.name ?? 'my agent')}'s page (no questions or answers). You can change this later.</label>` : ''}
       <button type="submit"${member ? '' : ' disabled'}>Continue to payment</button>
       <p class="muted small">Your questions are only seen by the person running your Cost Check, never shown on the site, and deleted 30 days after your order. ${esc(HONEST)}</p>

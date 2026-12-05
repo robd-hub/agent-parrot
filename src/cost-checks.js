@@ -12,7 +12,7 @@
 import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { claimable } from './claims.js';
-import { costCheckPage, orderPage, orderStatusPage, adminCostChecksPage, adminCostCheckPage, myCostChecksBlock, costCheckedCard, STATUSES } from './cost-check-views.js';
+import { costCheckPage, bundleHref, orderPage, orderStatusPage, adminCostChecksPage, adminCostCheckPage, myCostChecksBlock, costCheckedCard, STATUSES } from './cost-check-views.js';
 import { pageNotFound } from './views.js';
 
 export const PRICE = { single: 19, bundle: 25 };
@@ -171,7 +171,9 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
     const from = ref ? await claimable(db, ref).catch(() => null) : null;
     // From /request's $25 option: the saved Polly Test request fills in what it can, and the order is a bundle.
     const tr = await bundleRequest(req.query.request);
-    const form = { agentName: tr?.name || from?.name || '', contactEmail: m?.email || tr?.email || '', bundle: Boolean(tr) || (req.query.bundle === '1' && !from?.tested),
+    // An old "Order both" link without saved Polly Test details: the bundle starts on /request instead.
+    if (req.query.bundle === '1' && !tr && !from?.tested) return res.redirect(303, bundleHref(from));
+    const form = { agentName: tr?.name || from?.name || '', contactEmail: m?.email || tr?.email || '', bundle: Boolean(tr),
       whatItDoes: clean(tr?.what_it_does || from?.tested?.description || from?.row?.description, FIELDS.whatItDoes) };
     res.send(orderPage({ member: m, form, agentRef: from?.ref ?? '', from, price: PRICE, limits: LIMITS, requestId: tr?.id ?? '' }));
   });
@@ -184,7 +186,8 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
     const agentRef = clean(req.body.agentRef, 300);
     const from = agentRef ? await claimable(db, agentRef).catch(() => null) : null;
     const tr = await bundleRequest(req.body.requestId);
-    if (tr) f.bundle = true;
+    // Only a saved Polly Test request makes an order the $25 bundle; without one the test would have no agent address.
+    f.bundle = Boolean(tr);
     const again = (status, error, field) => res.status(status).set('Cache-Control', 'private, no-store')
       .send(orderPage({ member: m, form: f, agentRef: from?.ref ?? '', from, price: PRICE, limits: LIMITS, error, field, requestId: tr?.id ?? '' }));
     const dayAgo = new Date(now() - 864e5).toISOString();

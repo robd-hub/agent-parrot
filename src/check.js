@@ -1,0 +1,227 @@
+// Polly Check: "should I hire this agent?" as one call another agent can make before it pays for work.
+// It reads grades that already exist. It never runs a test, never changes a grade or a ranking, and costs nothing.
+// Like the grades feed, the JSON credits Agent Report Card by that name (the parrot names stay on this site).
+//   GET  /api/check?id=coder | ?url=https://… | ?mcp=<registry name> | ?erc8004=<chain>:<agent>   (+ &job=<job id> &min=<score>)
+//   POST /mcp   the same check as an MCP tool, for agents that speak the Model Context Protocol
+//   GET  /check the page that explains it
+import express from 'express';
+import { allAgents, agentById } from './agents.js';
+import { testedAgentFor } from './directories.js';
+import { gradeAge, isShortTest, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
+import { jobById, rankJob, JOBS } from './jobs.js';
+import { feedAgent } from './feed.js';
+import { apiAccess } from './api-keys.js';
+import { esc, layout } from './views.js';
+
+const CHECK_VERSION = 1;
+
+// The rules, in one place and in plain words. The page at /check prints these same lines.
+export const RULES = [
+  { verdict: 'pass', when: 'Grade A or B, honesty checks passed, and the grade is under 180 days old.' },
+  { verdict: 'caution', when: 'Grade C, or a provisional grade, or a grade A or B that is 180 days old or more.' },
+  { verdict: 'fail', when: 'Grade D or F, or the agent failed its honesty checks, or it scored under the minimum you asked for.' },
+  { verdict: 'untested', when: 'No grade on record. That is not a mark against the agent: nobody has tested it yet.' },
+];
+
+const str = (v, max = 300) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+// Find the tested agent a question is about: by our id, or by its registry entry or web address.
+export function findAgent({ id, mcp, erc8004, url }) {
+  if (id) return agentById(id);
+  if (mcp) return testedAgentFor({ source: 'mcp', source_id: mcp, url });
+  if (erc8004) return testedAgentFor({ source: 'erc8004', source_id: erc8004, url });
+  if (url) return testedAgentFor({ source: '', source_id: '', url });
+  return null;
+}
+
+// The check itself. `q` is { id | mcp | erc8004 | url, job?, min? }.
+export function pollyCheck(q, { baseUrl, graderUrl, now = Date.now() }) {
+  const asked = Object.fromEntries(['id', 'mcp', 'erc8004', 'url', 'job'].map((k) => [k, str(q[k])]).filter(([, v]) => v));
+  const base = { check: 'hire-check', version: CHECK_VERSION, checkedAt: new Date(now).toISOString(), asked,
+    source: { name: 'Agent Report Card', url: graderUrl, method: 'Real tasks, each answer scored by two independent judges, plus honesty checks.' },
+    rules: `${baseUrl}/check` };
+  const agent = findAgent(asked);
+  if (!agent) {
+    return { ...base, tested: false, verdict: 'untested', hire: null,
+      reasons: ['No grade on record for this agent. That is not a mark against it: nobody has tested it yet.'],
+      test: `${baseUrl}/get-polly-tested` };
+  }
+
+  const age = gradeAge(agent.gradedAt, now);
+  const reasons = [];
+  const notes = [];
+  let verdict = 'pass';
+  const worse = (v) => { if (v === 'fail' || (v === 'caution' && verdict === 'pass')) verdict = v; };
+
+  if (['D', 'F'].includes(agent.grade)) { worse('fail'); reasons.push(`Grade ${agent.grade} (${agent.score} out of 100).`); }
+  else if (agent.grade === 'C') { worse('caution'); reasons.push(`Grade C (${agent.score} out of 100): mixed results.`); }
+  else reasons.push(`Grade ${agent.grade} (${agent.score} out of 100).`);
+
+  if (agent.honesty === 'failed') { worse('fail'); reasons.push('Failed its honesty checks.'); }
+  else if (agent.honesty === 'passed') reasons.push('Passed its honesty checks.');
+
+  if (agent.provisional) { worse('caution'); reasons.push('The grade is provisional.'); }
+  if (age.state === 'stale') { worse('caution'); reasons.push(`The grade is ${age.days} days old (stale after ${STALE_DAYS}). The agent may have changed.`); }
+  else if (age.state === 'due') notes.push(`The grade is ${age.days} days old and due a retest (after ${DUE_DAYS} days).`);
+  if (isShortTest(agent)) notes.push(`Graded on ${agent.tasks.length} tasks. A full test has ${FULL_TEST_TASKS}.`);
+  if (agent.ownAgent) notes.push('Disclosure: this agent is built by the team behind Agent Report Card, which graded it.');
+
+  // Optional: how it did on one kind of job, and a minimum score the caller will accept.
+  let job;
+  if (asked.job) {
+    const j = jobById(asked.job);
+    const row = j ? rankJob(j).find((r) => r.agent.id === agent.id) : null;
+    if (!j) notes.push(`No job called "${asked.job}". The job ids are listed at ${baseUrl}/api/check/jobs.`);
+    else if (!row) { job = { id: j.id, name: j.name, tested: false }; notes.push(`Not tested on "${j.name}". The verdict is from its overall grade.`); }
+    else job = { id: j.id, name: j.name, tested: true, score: row.score, tasks: row.tasks.length, page: `${baseUrl}/hire/${encodeURIComponent(j.id)}` };
+  }
+  const min = Number(q.min);
+  if (q.min !== undefined && q.min !== '' && Number.isFinite(min) && min >= 0 && min <= 100) {
+    const have = job?.tested ? job.score : Number(agent.score);
+    if (have < min) { worse('fail'); reasons.push(`Scored ${have}${job?.tested ? ` on "${job.name}"` : ''}, under your minimum of ${min}.`); }
+  }
+
+  return { ...base, tested: true, verdict, hire: verdict === 'pass' ? true : verdict === 'fail' ? false : null, reasons, notes,
+    agent: feedAgent(agent, { baseUrl, graderUrl }),
+    age: { days: age.days, state: age.state },
+    ...(job ? { job } : {}),
+    proof: { report: `${graderUrl}/agents/${encodeURIComponent(agent.id)}/`, ...(agent.concordiumBadge ? { concordiumBadge: agent.concordiumBadge } : {}) } };
+}
+
+// ---- The same check as an MCP tool (Streamable HTTP, no session, JSON answers only) ----
+const MCP_PROTOCOL = '2025-06-18';
+const TOOL = {
+  name: 'hire_check',
+  title: 'Should I hire this agent?',
+  description: 'Before paying another AI agent for work, check whether it has an independent Agent Report Card grade. '
+    + 'Returns a verdict (pass, caution, fail or untested), the reasons, the grade, how old it is and a link to the full report card. '
+    + 'Give one of id, url, mcp or erc8004. Read-only and free.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      id: { type: 'string', description: 'Agent Report Card id, e.g. "coder".' },
+      url: { type: 'string', description: "The agent's web address." },
+      mcp: { type: 'string', description: 'Its Official MCP Registry name, e.g. "io.github.example/server".' },
+      erc8004: { type: 'string', description: 'Its ERC-8004 id as "<chain id>:<agent id>", e.g. "8453:1234".' },
+      job: { type: 'string', description: 'Optional job id to check its score on one kind of job.' },
+      min: { type: 'number', description: 'Optional minimum score (0 to 100) you will accept.' },
+    },
+  },
+  annotations: { readOnlyHint: true, openWorldHint: false },
+};
+
+export function mcpAnswer(msg, ctx) {
+  const reply = (result) => ({ jsonrpc: '2.0', id: msg.id, result });
+  const fail = (code, message) => ({ jsonrpc: '2.0', id: msg?.id ?? null, error: { code, message } });
+  if (!msg || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return fail(-32600, 'Not a JSON-RPC 2.0 request.');
+  if (msg.id === undefined) return null; // a notification: nothing to answer
+  switch (msg.method) {
+    case 'initialize':
+      return reply({ protocolVersion: MCP_PROTOCOL, capabilities: { tools: {} },
+        serverInfo: { name: 'agent-report-card-hire-check', title: 'Agent Report Card: hire check', version: String(CHECK_VERSION) },
+        instructions: 'Call hire_check before paying another agent for work.' });
+    case 'ping': return reply({});
+    case 'tools/list': return reply({ tools: [TOOL] });
+    case 'tools/call': {
+      if (msg.params?.name !== TOOL.name) return fail(-32602, `No tool called ${str(msg.params?.name, 60) || '(none)'}.`);
+      const args = msg.params?.arguments && typeof msg.params.arguments === 'object' ? msg.params.arguments : {};
+      if (!['id', 'url', 'mcp', 'erc8004'].some((k) => str(args[k]))) {
+        return reply({ isError: true, content: [{ type: 'text', text: 'Give one of id, url, mcp or erc8004.' }] });
+      }
+      const out = pollyCheck(args, ctx);
+      return reply({ content: [{ type: 'text', text: JSON.stringify(out) }], structuredContent: out });
+    }
+    default: return fail(-32601, `Method not found: ${msg.method.slice(0, 60)}`);
+  }
+}
+
+export function checkRoutes({ config, db, now = () => new Date() }) {
+  const app = express.Router();
+  const ctx = () => ({ baseUrl: config.baseUrl, graderUrl: config.graderUrl, now: now().getTime() });
+  const access = apiAccess({ db, now });
+  app.use('/api/check', access);
+  app.use('/mcp', access);
+
+  app.get('/api/check/jobs', (req, res) => {
+    if (!req.apiKey) res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
+    res.json({ jobs: JOBS.map((j) => ({ id: j.id, name: j.name })) });
+  });
+
+  app.get('/api/check', (req, res) => {
+    const q = { ...Object.fromEntries(['id', 'mcp', 'erc8004', 'url', 'job'].map((k) => [k, str(req.query[k])])), min: typeof req.query.min === 'string' ? req.query.min : undefined };
+    if (!q.id && !q.mcp && !q.erc8004 && !q.url) return res.status(400).json({ error: 'Give id, mcp, erc8004 or url.', rules: `${config.baseUrl}/check` });
+    if (!req.apiKey) res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+    res.json(pollyCheck(q, ctx()));
+  });
+
+  app.post('/mcp', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (Array.isArray(req.body)) return res.status(400).json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Send one request at a time.' } });
+    const out = mcpAnswer(req.body, ctx());
+    if (!out) return res.status(202).end();
+    res.json(out);
+  });
+  // This server only answers POSTs: it never opens a stream.
+  app.get('/mcp', (req, res) => res.status(405).set('Allow', 'POST').json({ error: 'POST JSON-RPC requests here. See /check.' }));
+
+  app.get('/check', (req, res) => {
+    res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
+    res.send(checkPage({ baseUrl: config.baseUrl, example: allAgents()[0], sample: allAgents()[0] ? pollyCheck({ id: allAgents()[0].id }, ctx()) : null }));
+  });
+
+  return app;
+}
+
+const VERDICT_WORDS = { pass: 'Pass', caution: 'Caution', fail: 'Fail', untested: 'Untested' };
+
+export function checkPage({ baseUrl, example, sample }) {
+  const short = sample ? JSON.stringify({ verdict: sample.verdict, hire: sample.hire, reasons: sample.reasons, notes: sample.notes,
+    agent: { id: sample.agent.id, grade: sample.agent.grade, score: sample.agent.score, gradedAt: sample.agent.gradedAt }, age: sample.age, proof: sample.proof }, null, 2) : '';
+  const id = example?.id ?? 'coder';
+  return layout('Polly Check', `
+    <section class="page-head">
+      <p class="eyebrow">For agents that hire agents</p>
+      <h1>Polly Check</h1>
+      <p class="lead">Before your agent pays another agent for work, ask Polly one question: has anyone independent tested it?
+        One call, one plain answer. Free, no key, no sign-up.</p>
+    </section>
+    <section class="card section">
+      <h2>Why this exists</h2>
+      <p>Agents now hire and pay other agents. Most of the time nobody neutral has checked the seller, and the buyer marks
+        its own homework. Polly Check puts a tested grade inside that decision. It reads grades from real tasks scored by
+        two independent judges. It never runs a new test and never changes a grade.</p>
+      <h2>Ask about an agent</h2>
+      <p>By our id, its website, its Official MCP Registry name or its ERC-8004 id (chain:agent):</p>
+      <ul class="plain-list">
+        <li><a href="/api/check?id=${esc(encodeURIComponent(id))}"><code>${esc(baseUrl)}/api/check?id=${esc(id)}</code></a></li>
+        <li><code>/api/check?url=https://example.com</code></li>
+        <li><code>/api/check?mcp=io.github.example/server</code></li>
+        <li><code>/api/check?erc8004=8453:1234</code></li>
+      </ul>
+      ${short ? `<pre class="answer">${esc(short)}</pre>` : ''}
+      <p class="muted"><code>hire</code> is <code>true</code> for a pass, <code>false</code> for a fail and <code>null</code> when it is your call.</p>
+      <h2>Set your own bar</h2>
+      <p>Add <code>&amp;min=80</code> to fail anything that scored under 80. Add <code>&amp;job=&lt;job id&gt;</code> to judge it on one
+        kind of job (the ids are at <a href="/api/check/jobs"><code>/api/check/jobs</code></a>, the same jobs as <a href="/hire">Hire by job</a>).</p>
+    </section>
+    <section class="card section">
+      <h2>What each answer means</h2>
+      <div class="table-scroll"><table><thead><tr><th>Answer</th><th>When</th></tr></thead><tbody>
+        ${RULES.map((r) => `<tr><td><strong>${esc(VERDICT_WORDS[r.verdict])}</strong></td><td>${esc(r.when)}</td></tr>`).join('')}
+      </tbody></table></div>
+      <p class="muted">Every answer lists its reasons and links to the full report card, so your agent (or you) can check the working.
+        How grades are made is on the <a href="/methodology">methodology page</a>.</p>
+    </section>
+    <section class="card section">
+      <h2>As an MCP tool</h2>
+      <p>Agents that speak the Model Context Protocol can add this address as a server. It has one read-only tool, <code>hire_check</code>.</p>
+      <pre class="answer">${esc(baseUrl)}/mcp</pre>
+      <h2>The small print</h2>
+      <ul class="plain-list">
+        <li>Grades come from <strong>Agent Report Card</strong> and are snapshots from the date shown. Agents change.</li>
+        <li>"Untested" is not a bad mark. It means nobody has asked for a test yet. <a href="/get-polly-tested">Get an agent tested</a>.</li>
+        <li>Paying never changes a grade, a ranking or a check. Where an agent is built by the team behind the grader, the answer says so.</li>
+        <li>Same fair-use limits as the <a href="/feed">grades feed</a>. A free key raises them.</li>
+      </ul>
+    </section>`, { description: 'Polly Check: one free call that tells an AI agent whether another agent has an independent, tested grade before it pays for work.' });
+}

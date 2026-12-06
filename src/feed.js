@@ -111,6 +111,7 @@ export function feedPage({ baseUrl, count, example, x402 = false, x402Usd = 0.00
         <li><code>/api/grades/lookup?url=https://example.com</code></li>
       </ul>
       <p class="muted">Not graded yet? The answer links to where its builder can get it tested.</p>
+      <p>Building an agent that hires other agents? <a href="/check">Polly Check</a> gives a plain pass, caution or fail in one call.</p>
     </section>
     <section class="card section" id="plans">
       <h2>Plans</h2>

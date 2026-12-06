@@ -17,6 +17,7 @@ import { emailSender } from './email.js';
 import { squawkRoutes } from './squawk.js';
 import { directoryRoutes } from './directory-routes.js';
 import { feedRoutes } from './feed.js';
+import { checkRoutes } from './check.js';
 import { apiKeyRoutes } from './api-keys.js';
 import { listedOn } from './directories.js';
 import { listedOnBlock, testedDetailsBlock } from './directory-views.js';
@@ -124,6 +125,8 @@ export function createRoutes({
   // Forms that change something must come from this site. (The weekly email's one-click unsubscribe sends no origin.)
   app.use((req, res, next) => {
     if (req.method !== 'POST') return next();
+    // The MCP address is a read-only API for other agents and websites: it changes nothing and uses no sign-in.
+    if (req.path === '/mcp') return next();
     const origin = req.get('origin');
     if (!origin || origin === 'null') return next();
     try {
@@ -463,6 +466,7 @@ export function createRoutes({
   app.use(squawkRoutes({ db, config, adminOnly, sendEmail, now }));
   app.use(directoryRoutes({ db, config, adminOnly, fetchFn, lookup, sendEmail, now }));
   app.use(feedRoutes({ config, db, fetchFn, now }));
+  app.use(checkRoutes({ config, db, now }));
   app.use(apiKeyRoutes({ db, config, adminOnly, fetchFn, lookup, now }));
   app.use(compareRoutes({ db }));
   app.use(reviewRoutes({ db, adminOnly }));
@@ -565,7 +569,7 @@ export function createRoutes({
 
   app.get('/sitemap.xml', async (req, res) => {
     const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/request', '/feed', '/squawk', '/digest', '/about', '/privacy'].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/request', '/feed', '/check', '/squawk', '/digest', '/about', '/privacy'].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
     // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.

@@ -144,3 +144,7 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 - No public listing API was found for OpenServ, NEAR AI Market, Concordium or mcptry. x402 Bazaar is a possible
   third directory source.
 - Business plan: https://claude.ai/artifact/Cgr4y3TzZiDA9FfHg3SAwE
+- Polly Check (`/check`, `/api/check`, MCP tool at `/mcp`; PR "Polly Check", 6 Dec 2026) is step 1 of the agent-to-agent
+  verification idea: https://claude.ai/artifact/RxBNQRetn5QpHMuj8A3i1H. Not started: writing grades to the ERC-8004
+  Validation Registry on Base (costs gas, Rob's OK needed) and a neutral evaluator pilot on Virtuals ACP. Polly must never
+  evaluate jobs that involve Cheap First or the grader itself.

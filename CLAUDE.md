@@ -30,7 +30,7 @@ Postgres via `pg` on Vercel (Neon), PGlite locally and in tests (`./.data/pg`). 
 ```bash
 npm install         # once
 npm run dev         # http://localhost:3000, reloads on save, reads .env if present
-npm test            # node --test, every file in test/ (165 tests, all passing; CI runs them on every PR)
+npm test            # node --test, every file in test/ (174 tests, all passing; CI runs them on every PR)
 npm run sync-grades # copy grades from ../agent-report-card/data into data/ (both repos side by side)
 npm start           # what Vercel runs
 ```
@@ -94,6 +94,7 @@ npm start           # what Vercel runs
 | `src/cost-checks.js`, `src/cost-check-views.js`, `public/cost-check.js` | Cost Check ($19, or $25 with a Polly Test): `/cost-check` (what you get, sample report), `/cost-check/order` (questions file read in the browser and sent with the form, up to 100), `/cost-check/<id>` (private to the member who ordered), `/admin/cost-checks` (download the questions, status, summary card). Paid through Stripe links `COST_CHECK_LINK` / `COST_CHECK_BUNDLE_LINK`; Rob runs the Cheap First pilot by hand (`docs/cost-check.md`). Questions are private and deleted 30 days after the order. The "Cost Checked" card shows on an agent page only with the builder's OK. Never changes a grade |
 | `data/agent-facts.json` | Hand-kept facts the grade data lacks (maker, website, pricing). Only confirmed facts; leave blanks blank |
 | `src/feed.js` | Public grades feed: `/api/grades.json`, `/api/grades/<id>.json`, `/api/grades/lookup`, and the `/feed` page |
+| `src/check.js` | Polly Check, "should I hire this agent?" for agents that hire agents: `GET /api/check?id=|url=|mcp=|erc8004=` (optional `job`, `min`) answers pass, caution, fail or untested with reasons, grade age and the report card link; `/api/check/jobs`; the same check as a read-only MCP tool `hire_check` at `POST /mcp` (the one POST allowed from other websites); the `/check` page. Rules live in `RULES` and in `pollyCheck`. Reads grades only, free, same limits as the feed; the JSON keeps the Agent Report Card name and discloses our own agents |
 | `src/api-keys.js`, `src/api-key-views.js` | Grades API plans: keys (`/api-keys`, hash stored only, shown once), Starter (free, 1,000 a day), Developer ($29) and Business ($99) with grade history `/api/grades/<id>/history.json` and daily grade webhooks (`/api/cron/webhooks`, 05:30 UTC, signed `X-Signature-256`), `/api/account`, pay-per-call history over x402 (`X402_PAY_TO`), `/admin/api` where Rob sets a key's plan after a Stripe payment. The keyless feed stays free. Never changes grades |
 | `data/listed-on.json` | Hand-kept: where our own tested agents are registered, and entries never shown as untested |
 | `scripts/sync-grades.mjs` | Copies grades from the Agent Report Card repo into `data/`, including every past run's score (`history`) for the grade history chart. Scores tasks exactly like the grader, including the middle-of-three rule when a third judge settled a split |

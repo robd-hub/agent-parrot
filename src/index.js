@@ -62,6 +62,12 @@ const config = {
   x402PayTo: env.X402_PAY_TO,
   x402Facilitator: (env.X402_FACILITATOR_URL || 'https://facilitator.payai.network').replace(/\/$/, ''),
   x402LookupUsd: Number(env.X402_LOOKUP_USD) || 0.002,
+  // On-chain grades through the ERC-8004 Validation Registry on Base (src/validations.js). The address is public and
+  // switches on the read-only list; the key (a wallet used for this only) allows sending, one button press at a time.
+  validatorAddress: env.VALIDATOR_ADDRESS,
+  validatorKey: env.VALIDATOR_PRIVATE_KEY,
+  baseRpcUrl: env.BASE_RPC_URL || 'https://mainnet.base.org',
+  validationMaxWei: env.VALIDATION_MAX_WEI,
   logEmails: !isProd && !env.VERCEL,
   devFakeLogin: !isProd && !env.VERCEL && env.DEV_FAKE_LOGIN === '1',
 };

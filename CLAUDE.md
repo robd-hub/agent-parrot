@@ -30,7 +30,7 @@ Postgres via `pg` on Vercel (Neon), PGlite locally and in tests (`./.data/pg`). 
 ```bash
 npm install         # once
 npm run dev         # http://localhost:3000, reloads on save, reads .env if present
-npm test            # node --test, every file in test/ (174 tests, all passing; CI runs them on every PR)
+npm test            # node --test, every file in test/ (179 tests, all passing; CI runs them on every PR)
 npm run sync-grades # copy grades from ../agent-report-card/data into data/ (both repos side by side)
 npm start           # what Vercel runs
 ```
@@ -95,6 +95,7 @@ npm start           # what Vercel runs
 | `data/agent-facts.json` | Hand-kept facts the grade data lacks (maker, website, pricing). Only confirmed facts; leave blanks blank |
 | `src/feed.js` | Public grades feed: `/api/grades.json`, `/api/grades/<id>.json`, `/api/grades/lookup`, and the `/feed` page |
 | `src/check.js` | Polly Check, "should I hire this agent?" for agents that hire agents: `GET /api/check?id=|url=|mcp=|erc8004=` (optional `job`, `min`) answers pass, caution, fail or untested with reasons, grade age and the report card link; `/api/check/jobs`; the same check as a read-only MCP tool `hire_check` at `POST /mcp` (the one POST allowed from other websites); the `/check` page. Rules live in `RULES` and in `pollyCheck`. Reads grades only, free, same limits as the feed; the JSON keeps the Agent Report Card name and discloses our own agents |
+| `src/validations.js` | On-chain grades through the ERC-8004 Validation Registry on Base (`0x8004Cc84…AB58`). An agent's owner must ask first (`validationRequest` naming our validator wallet); only then can we answer (`validationResponse`: score, report card link, hash of the evidence, tag `agent-report-card`). `/admin/validations` lists requests that name `VALIDATOR_ADDRESS` and what would be written (dry run). A grade is sent only by the organiser's button and only with `VALIDATOR_PRIVATE_KEY` set (a wallet used for this only); fee cap `VALIDATION_MAX_WEI`. Never answers for our own agents or provisional grades. Rows kept in `validations`. `/check` shows the how-to once the address is set. Uses `viem` for signing |
 | `src/api-keys.js`, `src/api-key-views.js` | Grades API plans: keys (`/api-keys`, hash stored only, shown once), Starter (free, 1,000 a day), Developer ($29) and Business ($99) with grade history `/api/grades/<id>/history.json` and daily grade webhooks (`/api/cron/webhooks`, 05:30 UTC, signed `X-Signature-256`), `/api/account`, pay-per-call history over x402 (`X402_PAY_TO`), `/admin/api` where Rob sets a key's plan after a Stripe payment. The keyless feed stays free. Never changes grades |
 | `data/listed-on.json` | Hand-kept: where our own tested agents are registered, and entries never shown as untested |
 | `scripts/sync-grades.mjs` | Copies grades from the Agent Report Card repo into `data/`, including every past run's score (`history`) for the grade history chart. Scores tasks exactly like the grader, including the middle-of-three rule when a third judge settled a split |

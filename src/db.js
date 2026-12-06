@@ -168,6 +168,18 @@ const SCHEMA = `
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
   );
+  -- Grades we sent to the ERC-8004 Validation Registry (src/validations.js), one row per request we answered, with the
+  -- evidence whose hash went on-chain. Sent only by the organiser's button; never changes a grade.
+  CREATE TABLE IF NOT EXISTS validations (
+    request_hash TEXT PRIMARY KEY,
+    chain_id     INTEGER NOT NULL,
+    agent_id     TEXT NOT NULL,
+    tested_id    TEXT NOT NULL,
+    score        INTEGER NOT NULL,
+    evidence     JSONB NOT NULL,
+    tx           TEXT NOT NULL,
+    written_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
   -- Members reporting an agent (scam, broken, misleading, unsafe permissions, other). One open report per member per
   -- agent. The organiser confirms or dismisses each one; only confirmed reports show as a community flag on the agent.
   CREATE TABLE IF NOT EXISTS agent_reports (
@@ -549,6 +561,15 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       byCode: async (code) =>
         (await one('SELECT id, COALESCE(first_name, name) AS first_name FROM members WHERE invite_code = $1 AND consent_at IS NOT NULL', [String(code).toLowerCase()])) ?? null,
       count: async (memberId) => (await one('SELECT count(*)::int AS n FROM members WHERE referred_by = $1 AND consent_at IS NOT NULL', [memberId])).n,
+    },
+
+    // Grades sent to the ERC-8004 Validation Registry (see src/validations.js).
+    validations: {
+      save: ({ hash, chainId, agentId, testedId, score, evidence, tx }) => q(`INSERT INTO validations (request_hash, chain_id, agent_id, tested_id, score, evidence, tx)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        ON CONFLICT (request_hash) DO UPDATE SET score = excluded.score, evidence = excluded.evidence, tx = excluded.tx, written_at = now()`,
+        [hash, chainId, agentId, testedId, score, JSON.stringify(evidence), tx]),
+      list: () => q('SELECT request_hash, chain_id, agent_id, tested_id, score, tx, written_at FROM validations ORDER BY written_at DESC LIMIT 200'),
     },
 
     // The weekly digest (see src/digest.js).

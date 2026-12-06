@@ -145,6 +145,9 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   third directory source.
 - Business plan: https://claude.ai/artifact/Cgr4y3TzZiDA9FfHg3SAwE
 - Polly Check (`/check`, `/api/check`, MCP tool at `/mcp`; PR "Polly Check", 6 Dec 2026) is step 1 of the agent-to-agent
-  verification idea: https://claude.ai/artifact/RxBNQRetn5QpHMuj8A3i1H. Not started: writing grades to the ERC-8004
-  Validation Registry on Base (costs gas, Rob's OK needed) and a neutral evaluator pilot on Virtuals ACP. Polly must never
+  verification idea: https://claude.ai/artifact/RxBNQRetn5QpHMuj8A3i1H. Step 2 is built but switched off (`src/validations.js`, `/admin/validations`): answering ERC-8004
+  Validation Registry requests on Base. The agent's owner must ask first, so we cannot write grades unasked. To switch on,
+  Rob makes a wallet for this only and sets `VALIDATOR_ADDRESS` (dry run), then `VALIDATOR_PRIVATE_KEY` plus a few cents of
+  ETH on Base (sending, one button press at a time). Not checked against the live contract yet: do one small real answer
+  first. Not started: a neutral evaluator pilot on Virtuals ACP. Polly must never
   evaluate jobs that involve Cheap First or the grader itself.

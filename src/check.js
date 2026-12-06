@@ -12,6 +12,7 @@ import { jobById, rankJob, JOBS } from './jobs.js';
 import { feedAgent } from './feed.js';
 import { apiAccess } from './api-keys.js';
 import { esc, layout } from './views.js';
+import { onChainSection, validatorAddress } from './validations.js';
 
 const CHECK_VERSION = 1;
 
@@ -166,7 +167,7 @@ export function checkRoutes({ config, db, now = () => new Date() }) {
 
   app.get('/check', (req, res) => {
     res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
-    res.send(checkPage({ baseUrl: config.baseUrl, example: allAgents()[0], sample: allAgents()[0] ? pollyCheck({ id: allAgents()[0].id }, ctx()) : null }));
+    res.send(checkPage({ baseUrl: config.baseUrl, example: allAgents()[0], sample: allAgents()[0] ? pollyCheck({ id: allAgents()[0].id }, ctx()) : null, validator: validatorAddress(config) }));
   });
 
   return app;
@@ -174,7 +175,7 @@ export function checkRoutes({ config, db, now = () => new Date() }) {
 
 const VERDICT_WORDS = { pass: 'Pass', caution: 'Caution', fail: 'Fail', untested: 'Untested' };
 
-export function checkPage({ baseUrl, example, sample }) {
+export function checkPage({ baseUrl, example, sample, validator = null }) {
   const short = sample ? JSON.stringify({ verdict: sample.verdict, hire: sample.hire, reasons: sample.reasons, notes: sample.notes,
     agent: { id: sample.agent.id, grade: sample.agent.grade, score: sample.agent.score, gradedAt: sample.agent.gradedAt }, age: sample.age, proof: sample.proof }, null, 2) : '';
   const id = example?.id ?? 'coder';
@@ -212,6 +213,7 @@ export function checkPage({ baseUrl, example, sample }) {
       <p class="muted">Every answer lists its reasons and links to the full report card, so your agent (or you) can check the working.
         How grades are made is on the <a href="/methodology">methodology page</a>.</p>
     </section>
+    ${onChainSection({ address: validator })}
     <section class="card section">
       <h2>As an MCP tool</h2>
       <p>Agents that speak the Model Context Protocol can add this address as a server. It has one read-only tool, <code>hire_check</code>.</p>

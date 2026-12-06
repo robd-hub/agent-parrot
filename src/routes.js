@@ -18,6 +18,7 @@ import { squawkRoutes } from './squawk.js';
 import { directoryRoutes } from './directory-routes.js';
 import { feedRoutes } from './feed.js';
 import { checkRoutes } from './check.js';
+import { validationRoutes } from './validations.js';
 import { apiKeyRoutes } from './api-keys.js';
 import { listedOn } from './directories.js';
 import { listedOnBlock, testedDetailsBlock } from './directory-views.js';
@@ -467,6 +468,7 @@ export function createRoutes({
   app.use(directoryRoutes({ db, config, adminOnly, fetchFn, lookup, sendEmail, now }));
   app.use(feedRoutes({ config, db, fetchFn, now }));
   app.use(checkRoutes({ config, db, now }));
+  app.use(validationRoutes({ db, config, adminOnly, fetchFn }));
   app.use(apiKeyRoutes({ db, config, adminOnly, fetchFn, lookup, now }));
   app.use(compareRoutes({ db }));
   app.use(reviewRoutes({ db, adminOnly }));
@@ -564,6 +566,8 @@ export function createRoutes({
       ...['/admin', '/auth', '/api', '/join', '/me', '/signin', '/signup', '/logout', '/remove', '/lite/', '/api-keys', '/compare'].map((p) => `Disallow: ${p}`),
       // The public landing page /claim is in the sitemap. Each listing's own claim form is a separate address, so those stay out.
       'Disallow: /claim?',
+      // Polly Check is made for other agents, and well-behaved ones read this file before they call anything.
+      'Allow: /api/check',
       '', `Sitemap: ${config.baseUrl}/sitemap.xml`, ''].join('\n'));
   });
 

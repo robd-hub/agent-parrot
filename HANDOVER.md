@@ -149,5 +149,9 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   Validation Registry requests on Base. The agent's owner must ask first, so we cannot write grades unasked. To switch on,
   Rob makes a wallet for this only and sets `VALIDATOR_ADDRESS` (dry run), then `VALIDATOR_PRIVATE_KEY` plus a few cents of
   ETH on Base (sending, one button press at a time). Not checked against the live contract yet: do one small real answer
-  first. Not started: a neutral evaluator pilot on Virtuals ACP. Polly must never
-  evaluate jobs that involve Cheap First or the grader itself.
+  first. Step 3, the neutral-checker pilot, is built by hand and switched off (`src/work-checks.js`, `/admin/work-checks`,
+  7 Dec 2026): Rob enters a job, the grader's cheap judge pair judges it (`POST /api/pair/`, grader PRs #81 and #82), and the
+  page keeps the record, limits, objection window and appeals. Rules: https://claude.ai/artifact/T72hZopJhzpp6s2xaw4TtV.
+  To switch on: the same `PAIR_SECRET` in both Vercel projects and `PAIR_ENABLED=1` on the grader. Not built: running the
+  full check (Reppo) from the page (its result is typed in), anything public, any marketplace link (Virtuals ACP). Polly must
+  never evaluate jobs that involve Cheap First or the grader itself.

@@ -168,6 +168,32 @@ const SCHEMA = `
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
   );
+  -- The neutral-checker pilot (src/work-checks.js): one row per paid job whose work we were asked to check. Entered by
+  -- the organiser only, never public. pair_verdict is what the two cheap judges said; final_verdict is set once a
+  -- verdict stands (straight away when the pair was sure, or when the full check's result is recorded).
+  CREATE TABLE IF NOT EXISTS work_checks (
+    id             TEXT PRIMARY KEY,
+    ref            TEXT NOT NULL UNIQUE,
+    usd            NUMERIC NOT NULL,
+    task           TEXT NOT NULL,
+    criteria       TEXT NOT NULL,
+    output         TEXT NOT NULL,
+    worker         TEXT NOT NULL,
+    buyer          TEXT NOT NULL,
+    pair_verdict   TEXT NOT NULL,
+    result         JSONB NOT NULL,
+    final_verdict  TEXT,
+    full_note      TEXT,
+    window_ends    TIMESTAMPTZ,
+    objected_at    TIMESTAMPTZ,
+    objection_by   TEXT,
+    objection_text TEXT,
+    decision       TEXT,
+    decision_note  TEXT,
+    decided_at     TIMESTAMPTZ,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS work_checks_created ON work_checks (created_at);
   -- Grades we sent to the ERC-8004 Validation Registry (src/validations.js), one row per request we answered, with the
   -- evidence whose hash went on-chain. Sent only by the organiser's button; never changes a grade.
   CREATE TABLE IF NOT EXISTS validations (
@@ -561,6 +587,25 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       byCode: async (code) =>
         (await one('SELECT id, COALESCE(first_name, name) AS first_name FROM members WHERE invite_code = $1 AND consent_at IS NOT NULL', [String(code).toLowerCase()])) ?? null,
       count: async (memberId) => (await one('SELECT count(*)::int AS n FROM members WHERE referred_by = $1 AND consent_at IS NOT NULL', [memberId])).n,
+    },
+
+    // The neutral-checker pilot's record (see src/work-checks.js).
+    workChecks: {
+      get: (id) => one('SELECT * FROM work_checks WHERE id = $1', [id]),
+      byRef: (ref) => one('SELECT id FROM work_checks WHERE ref = $1', [ref]),
+      countSince: async (since) => (await one('SELECT count(*)::int AS n FROM work_checks WHERE created_at >= $1', [since])).n,
+      recent: () => q('SELECT * FROM work_checks ORDER BY created_at DESC LIMIT 300'),
+      create: ({ id, ref, usd, task, criteria, output, worker, buyer, pairVerdict, result, finalVerdict, windowEnds, createdAt }) =>
+        q(`INSERT INTO work_checks (id, ref, usd, task, criteria, output, worker, buyer, pair_verdict, result, final_verdict, window_ends, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+        [id, ref, usd, task, criteria, output, worker, buyer, pairVerdict, JSON.stringify(result), finalVerdict, windowEnds, createdAt]),
+      // Each step only works from the stage before it, so a double click can't record anything twice.
+      setFull: (id, { verdict, note, windowEnds }) =>
+        q('UPDATE work_checks SET final_verdict = $2, full_note = $3, window_ends = $4 WHERE id = $1 AND final_verdict IS NULL', [id, verdict, note, windowEnds]),
+      object: (id, { by, text, at }) =>
+        q('UPDATE work_checks SET objected_at = $4, objection_by = $2, objection_text = $3 WHERE id = $1 AND objected_at IS NULL AND final_verdict IS NOT NULL', [id, by, text, at]),
+      decide: (id, { decision, verdict, note, at }) =>
+        q('UPDATE work_checks SET decision = $2, final_verdict = $3, decision_note = $4, decided_at = $5 WHERE id = $1 AND objected_at IS NOT NULL AND decision IS NULL', [id, decision, verdict, note, at]),
     },
 
     // Grades sent to the ERC-8004 Validation Registry (see src/validations.js).

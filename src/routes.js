@@ -19,6 +19,7 @@ import { directoryRoutes } from './directory-routes.js';
 import { feedRoutes } from './feed.js';
 import { checkRoutes } from './check.js';
 import { validationRoutes } from './validations.js';
+import { workCheckRoutes } from './work-checks.js';
 import { apiKeyRoutes } from './api-keys.js';
 import { listedOn } from './directories.js';
 import { listedOnBlock, testedDetailsBlock } from './directory-views.js';
@@ -469,6 +470,7 @@ export function createRoutes({
   app.use(feedRoutes({ config, db, fetchFn, now }));
   app.use(checkRoutes({ config, db, now }));
   app.use(validationRoutes({ db, config, adminOnly, fetchFn }));
+  app.use(workCheckRoutes({ db, config, adminOnly, fetchFn, now }));
   app.use(apiKeyRoutes({ db, config, adminOnly, fetchFn, lookup, now }));
   app.use(compareRoutes({ db }));
   app.use(reviewRoutes({ db, adminOnly }));

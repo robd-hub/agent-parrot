@@ -43,6 +43,8 @@ const config = {
   // Free Polly Peeks (src/lite-checks.js): the shared secret for the grader's private POST /api/lite/ (the same value
   // as LITE_SECRET on the grader). Without it Polly Peeks are off. LITE_MONTHLY_USD is the monthly AI spend stop (default 15).
   liteSecret: env.LITE_SECRET,
+  // The neutral-checker pilot (src/work-checks.js): the same value as PAIR_SECRET on the grader. Off without it.
+  pairSecret: env.PAIR_SECRET,
   liteMonthlyUsd: env.LITE_MONTHLY_USD,
   // Grades API paid plans (src/api-keys.js): Stripe Payment Links for the Developer ($29) and Business ($99) plans.
   // Without them the key page asks people to get in touch. Rob sets a key's plan at /admin/api once a payment comes in.

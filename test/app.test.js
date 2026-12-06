@@ -146,6 +146,24 @@ test('the job chains article is listed and links to pages that exist', async (t)
   }
 });
 
+test('the "who checked the work" article is listed, cites its sources and points at Polly Check', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const slug = 'who-checked-the-work';
+  assert.ok((await s.req('/articles')).text.includes(`href="/articles/${slug}"`), 'listed on /articles');
+  const page = await s.req(`/articles/${slug}`);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /Not one of the 30 used an independent checker/);
+  assert.match(page.text, /small sample from six months ago/);
+  for (const x of ['https://www.blokz.dev/articles/evaluator-gap-agent-commerce', 'https://llm4agents.com/blog/erc-8004-registries-onchain-audit', 'https://settled.tools/venues/virtuals-acp']) {
+    assert.ok(page.text.includes(`href="${x}"`), `cites ${x}`);
+  }
+  for (const href of ['/check', '/methodology', '/hire', '/get-polly-tested', '/articles/the-agent-economy-is-full-of-fake-numbers']) {
+    assert.ok(page.text.includes(`href="${href}"`), `links ${href}`);
+    assert.notEqual((await s.req(href)).status, 404, `${href} exists`);
+  }
+});
+
 test('the make.fun article is listed, dates its figures and cites make.fun', async (t) => {
   const s = await start();
   t.after(s.close);

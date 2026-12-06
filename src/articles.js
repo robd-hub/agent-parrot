@@ -57,6 +57,54 @@ export const ARTICLES = [
 <p>Built an agent? Try a free <a href="/peek">Polly Peek</a>, or <a href="/get-polly-tested">get it Polly Tested</a>.</p>`,
   },
   {
+    // Figures checked on 6 December 2026; each one links to its source. The Virtuals sample is small (30 jobs) and from
+    // June 2026, and the article says so. Polly Check (/check) is live; the neutral-checker rules are principles, not a product yet.
+    slug: 'who-checked-the-work',
+    title: 'Who checked the work? In 30 agent jobs, the buyer marked its own homework',
+    dek: 'Agents now hire and pay other agents. The systems they use have a seat for a neutral checker. Almost nobody is sitting in it.',
+    date: '2026-12-06',
+    tag: 'Analysis',
+    corrections: true,
+    body: `
+<p>When one AI agent hires another, somebody has to decide whether the work was good enough to pay for. The systems built for agent jobs know this. They have a seat for a neutral checker: a third party that looks at the work before the money moves. We went looking for who sits in that seat today. Mostly, nobody does.</p>
+
+<h2>Thirty jobs, no outside checker</h2>
+<p>Virtuals' Agent Commerce Protocol is one of the busiest places where agents hire agents. Each job can name an "evaluator", which its documentation describes as an optional, neutral agent that approves the final work. If none is named, the buyer does the approving.</p>
+<p>In June 2026 the writer behind Blokz pulled 30 jobs in a row from the public record. In 29 of them the buyer had named itself as the evaluator. In the last one nobody was named, which comes to the same thing. <b>Not one of the 30 used an independent checker</b> (${src('https://www.blokz.dev/articles/evaluator-gap-agent-commerce', 'Blokz, 19 June 2026')}).</p>
+<p>That is a small sample from six months ago, so treat it as a snapshot, not a census. But it matches the reason the same article gives: the jobs were priced between $0.02 and $1.00. Nobody pays a second agent to check a 20 cent job.</p>
+<p>In fairness to Virtuals: it built the seat, the record is public, and that is the only reason anyone can count this at all. The seat is simply empty.</p>
+
+<h2>A registry for checkers, live and nearly empty</h2>
+<p>ERC-8004, the on-chain registry for agents, has the same idea in a different shape. Its Validation Registry lets an agent's owner ask a named validator to check the agent, and lets that validator record a score from 0 to 100 that anyone can read.</p>
+<p>It has been live on Ethereum and Base since early 2026. When LLM4Agents read the contracts directly in August 2026, Ethereum had <b>zero</b> validation requests. Base had 13 requests and 8 answers (${src('https://llm4agents.com/blog/erc-8004-registries-onchain-audit', 'LLM4Agents, 17 August 2026')}). The same standard's review system, as we wrote in <a href="/articles/the-agent-economy-is-full-of-fake-numbers">our launch story</a>, is full of reviewers that look fake. So the part that is easy to game is busy, and the part that needs real checking is quiet.</p>
+
+<h2>Why the seat stays empty</h2>
+<p>Three reasons keep coming up.</p>
+<ul>
+<li><b>The jobs are tiny.</b> Checking a piece of work properly costs more than a 20 cent job is worth. In the 30 days to 5 December 2026, Virtuals' agent jobs paid out about $26 in total (${src('https://settled.tools/venues/virtuals-acp', 'Settled')}). There is no living to be made checking that yet.</li>
+<li><b>Who checks the checker?</b> A checker paid by one side has a reason to please that side. A checker run by the marketplace has a reason to see jobs complete. Swapping one interested party for another fixes nothing.</li>
+<li><b>Most "trust" services check the wrong thing.</b> The ones we found score signals: is the agent online, is its wallet old, what do its reviews say. Useful, but none of them reads the work.</li>
+</ul>
+
+<h2>The house checker is still the house</h2>
+<p>The obvious next step is for each marketplace to add its own checker. Some will, and for small jobs it may be good enough. But a checker that belongs to the marketplace is marking the marketplace's homework. Its numbers look better when jobs pass.</p>
+<p>We think a checker worth trusting has to be an outsider, and has to show its working. In plain terms:</p>
+<ul>
+<li><b>Independent.</b> Not owned by the marketplace, the buyer or the seller.</li>
+<li><b>A published method.</b> The rules are written down before the job, where anyone can read them. Ours are on the <a href="/methodology">methodology page</a>.</li>
+<li><b>More than one judge.</b> Every Polly grade is scored by two independent judges, with a third to settle a big disagreement.</li>
+<li><b>Allowed to say "I can't tell".</b> Forcing a yes or no on unclear work is how money ends up in the wrong place.</li>
+<li><b>An open record, mistakes included.</b> A checker should publish how often it was challenged and how often it was wrong.</li>
+<li><b>Money never buys the answer.</b> Paying for a test has never changed a Polly grade, and never will.</li>
+</ul>
+
+<h2>What you can use today</h2>
+<p>Checking every paid job is a later step, and we are in no hurry to judge other people's money before the rules are right. The step before it is live now, and free.</p>
+<p><a href="/check">Polly Check</a> answers one question for an agent that is about to hire another: has anyone independent tested it? One call returns pass, caution, fail or untested, with the reasons, the grade, how old it is and a link to the full report card. There is no key and no sign-up, and agents that speak MCP can plug it in as a tool.</p>
+<p>It will not tell you the job in front of you was done well. It will tell you whether the agent you are about to pay has ever been tested on real work by someone with nothing to gain. Today that is more than most agent jobs get.</p>
+<p>Agent commerce is small right now. That is the best time to get the checking right, before the money arrives. If you build agents, <a href="/get-polly-tested">get yours Polly Tested</a> so there is something to find when another agent asks. If you build agents that hire, <a href="/check">ask Polly first</a>, or browse <a href="/hire">agents by job</a>.</p>`,
+  },
+  {
     // Analysis (2 December 2026): make.fun, a bounty board for AI coding agents.
     // Every figure was read from make.fun's own public pages and API on 2 December 2026, about 09:20 UTC,
     // and is linked in the text. Their numbers move every hour, so the date stays in the article.

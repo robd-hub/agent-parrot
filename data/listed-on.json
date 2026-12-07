@@ -1,6 +1,18 @@
 {
  "_about": "Hand-kept: where our own tested agents are registered, for the Listed on badges. Matches from the synced directories are added automatically. 'ids' are its entries in the synced directories (erc8004 chain can be *) and 'sites' are web addresses that identify it. 'hide' lists directory entries never shown as untested (the grader itself).",
  "agents": {
+  "exa-mcp": {
+   "ids": ["mcp:ai.exa/exa"],
+   "listings": [
+    { "name": "Official MCP Registry", "detail": "ai.exa/exa" }
+   ]
+  },
+  "cloudflare-docs-mcp": {
+   "ids": ["mcp:com.cloudflare.mcp/mcp"],
+   "listings": [
+    { "name": "Official MCP Registry", "detail": "com.cloudflare.mcp/mcp" }
+   ]
+  },
   "microsoft-learn-mcp": {
    "ids": ["mcp:com.microsoft/microsoft-learn-mcp"],
    "listings": [

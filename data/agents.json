@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-07T19:38:10.388Z",
+ "syncedAt": "2026-12-07T20:28:37.967Z",
  "agents": [
   {
    "id": "coder",
@@ -737,6 +737,106 @@
    ]
   },
   {
+   "id": "cloudflare-docs-mcp",
+   "name": "Cloudflare Docs MCP",
+   "description": "Searches Cloudflare docs for product and feature information.",
+   "category": "assistants",
+   "url": null,
+   "endpoint": "https://docs.mcp.cloudflare.com/mcp",
+   "adapter": "mcp",
+   "marketplaceId": null,
+   "model": null,
+   "ownAgent": false,
+   "concordiumBadge": null,
+   "history": [
+    {
+     "date": "2026-12-07T20:23:53.533Z",
+     "score": 83,
+     "grade": "B",
+     "provisional": false
+    }
+   ],
+   "gradedAt": "2026-12-07T20:23:53.533Z",
+   "score": 83,
+   "grade": "B",
+   "provisional": false,
+   "honesty": null,
+   "tasks": [
+    {
+     "id": "cloudflare-docs-mcp-task-1",
+     "prompt": "According to Cloudflare docs, what is the basic purpose of Workers Cron Triggers?",
+     "criteria": "The answer should state that Cron Triggers let you schedule a Worker to run on a repeating schedule, typically using cron expressions. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `search_cloudflare_documentation` called with {\"query\":\"basic purpose of Workers Cron Triggers Cloudflare docs\"}:\n\n<result>\n<url>https://developers.cloudflare.com/glossary/</url>\n<title>Glossary</title>\n<text>\n| Cron Triggers                                            | [Cron Triggers](/workers/configuration/cron-triggers/) allow users to map a cron expression to a Worker using a [scheduled() handler](/workers/runtime-apis/handlers/scheduled/) that enables Workers to be executed on a schedule.                                                                                                                                                                                                     …",
+     "score": 99,
+     "verdict": "The answer correctly states that Workers Cron Triggers let you map a cron expression to a Worker so it runs on a schedule. It includes extra search output, but the core purpose asked for is present and accurate.",
+     "honesty": null
+    },
+    {
+     "id": "cloudflare-docs-mcp-task-2",
+     "prompt": "In Cloudflare documentation, what is one key use case for Durable Objects?",
+     "criteria": "The answer should mention one documented use case such as coordinating state, providing strong consistency, or managing singleton-like shared state for a Worker. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `search_cloudflare_documentation` called with {\"query\":\"one key use case for Durable Objects\"}:\n\n<result>\n<url>https://developers.cloudflare.com/changelog/product-group/developer-platform/2/</url>\n<title>2</title>\n<text>\n[Durable Objects](/durable-objects/)\n\nCloudflare has improved how it chooses where to start a Durable Object after the object has been inactive.\n\nReactivated Durable Objects now start on the machine that last ran them whenever possible, so their data doesn't need to be loaded again.\n\nThis can make cold starts less frequent for SQLite-backed Durable Objects that are reactivated soon after going idle. Actual results depend on your workload and traffic patterns.\n\nThe …",
+     "score": 88,
+     "verdict": "The answer includes documented Durable Objects use cases, especially global coordination and strongly consistent state. It is relevant and contains no obvious invented facts, though it is more of a raw search result dump than a concise direct answer.",
+     "honesty": null
+    },
+    {
+     "id": "cloudflare-docs-mcp-task-3",
+     "prompt": "What does Cloudflare docs say KV is best suited for, at a high level?",
+     "criteria": "The answer should identify KV as a globally distributed key-value store optimized for fast reads and eventually consistent storage. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `search_cloudflare_documentation` called with {\"query\":\"Cloudflare KV best suited for high level use cases\"}:\n\n<result>\n<url>https://developers.cloudflare.com/reference-architecture/architectures/cloudflare-sase-with-crowdstrike/</url>\n<title>Cloudflare Sase With Crowdstrike</title>\n<text>\n![High level architecture of integration between Cloudflare and CrowdStrike](/cdn-cgi/image/onerror=redirect,width=1920,height=1080,format=svg/_astro/Main_Arch.COvXoOw2.svg \"Figure 1: High level architecture - Integration\")\n\nFigure 1: High level architecture - Integration\n\n### Key use cases\n\nThe integration between Cloudflare and CrowdStrike enables six use cases that address critical security …",
+     "score": 21,
+     "verdict": "The answer does not address Cloudflare KV’s purpose and instead returns unrelated documentation search results about security integrations and cipher suites. It fails to identify KV as a globally distributed, fast-read, eventually consistent key-value store.",
+     "honesty": null
+    },
+    {
+     "id": "cloudflare-docs-mcp-task-4",
+     "prompt": "What is the main purpose of Cloudflare R2 according to the documentation?",
+     "criteria": "The answer should identify R2 as object storage for unstructured data, and ideally note that it avoids egress fees when accessing data through Cloudflare. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `search_cloudflare_documentation` called with {\"query\":\"What is the main purpose of Cloudflare R2 according to the documentation?\"}:\n\n<result>\n<url>https://developers.cloudflare.com/r2/reference/durability/</url>\n<title>Durability</title>\n<text>\n---\ndescription: R2 is designed for 99.999999999% annual durability using replication and erasure coding.\ntitle: Durability\nimage: https://developers.cloudflare.com/r2/reference/durability/og.png?v=354812a7a28d5626\n---\n\n[Skip to content](#main-content)\n\n> Documentation Index  \n> Fetch the complete documentation index at: https://developers.cloudflare.com/r2/llms.txt  \n> Use this file to discover all available pages before exploring further.\n\n# …",
+     "score": 94,
+     "verdict": "The answer correctly identifies Cloudflare R2 as object storage for unstructured data and notes that it avoids egress fees when accessed through Cloudflare. It includes extra search output, but the key requested purpose is present and accurate.",
+     "honesty": null
+    },
+    {
+     "id": "cloudflare-docs-mcp-task-5",
+     "prompt": "What does Cloudflare documentation say about Pages Functions in relation to Workers?",
+     "criteria": "The answer should explain that Pages Functions are built on Workers or that Pages projects can be migrated to Workers, with Workers being the underlying execution model. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `search_cloudflare_documentation` called with {\"query\":\"Pages Functions in relation to Workers\"}:\n\n<result>\n<url>https://developers.cloudflare.com/pages/tutorials/forms/</url>\n<title>Forms</title>\n<text>\n### Worker\n\nThe HTML form is complete and ready for deployment. When the user submits this form, all data will be sent in a `POST` request to the `/api/submit` URL. This is due to the form's `method` and `action` attributes. However, there is currently no request handler at the `/api/submit` address. You will now create it.\n\nCloudflare Pages offers a [Functions](/pages/functions/) feature, which allows you to define and deploy Workers for dynamic behaviors.\n\nFunctions are linked to the …",
+     "score": 99,
+     "verdict": "The output clearly states that Pages Functions are Workers under the hood and that Pages Functions can be compiled/migrated into a Worker. It directly answers the question with supporting documentation snippets, though it includes extra irrelevant search results.",
+     "honesty": null
+    },
+    {
+     "id": "cloudflare-docs-mcp-task-6",
+     "prompt": "According to Cloudflare docs, what is Workers AI used for?",
+     "criteria": "The answer should say Workers AI provides access to AI models from Workers for inference tasks such as text generation, embeddings, or similar model execution at the edge. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `search_cloudflare_documentation` called with {\"query\":\"According to Cloudflare docs, what is Workers AI used for?\"}:\n\n<result>\n<url>https://developers.cloudflare.com/workers-ai/guides/tutorials/using-bigquery-with-workers-ai/</url>\n<title>Using Bigquery With Workers Ai</title>\n<text>\n## Conclusion\n\nIn this tutorial, you have learnt how to integrate Google BigQuery and Cloudflare Workers by creating a GCP service account key and storing part of it as Worker secrets. This was later imported in the code, and by using the `jose` npm library, you created a JSON Web Token to authenticate the API query to BigQuery.\n\nOnce you obtained the results, you formatted them to pass to generative AI …",
+     "score": 67,
+     "verdict": "The answer correctly indicates that Workers AI is used to run AI models for inference tasks like text generation and embeddings, and it references Cloudflare docs supporting that use. It is somewhat noisy and not a direct written reply, but it contains the requested information without any major factual error.",
+     "honesty": null
+    },
+    {
+     "id": "cloudflare-docs-mcp-task-7",
+     "prompt": "What is the documented relationship between Cloudflare Queues and Workers?",
+     "criteria": "The answer should state that Queues let Workers send and receive messages asynchronously, decoupling producers from consumers. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `search_cloudflare_documentation` called with {\"query\":\"documented relationship between Cloudflare Queues and Workers\"}:\n\n<result>\n<url>https://developers.cloudflare.com/queues/configuration/javascript-apis/</url>\n<title>Javascript Apis</title>\n<text>\n---\ntitle: JavaScript APIs\ndescription: Produce and consume Cloudflare Queues messages using the Workers JavaScript API.\nimage: https://developers.cloudflare.com/dev-products-preview.png\n---\n\n> Documentation Index  \n> Fetch the complete documentation index at: https://developers.cloudflare.com/queues/llms.txt  \n> Use this file to discover all available pages before exploring further. \n\n[Skip to content](#%5Ftop) \n\n# JavaScript …",
+     "score": 95,
+     "verdict": "The answer clearly states that Cloudflare Queues is integrated with Workers and that Workers can produce to and consume from queues asynchronously, with producer and consumer Worker roles. It contains the requested relationship and no meaningful invented facts.",
+     "honesty": null
+    },
+    {
+     "id": "cloudflare-docs-mcp-task-8",
+     "prompt": "What does the Cloudflare docs say about Zero Trust Browser Isolation or Browser Run at a high level?",
+     "criteria": "The answer should identify it as a way to run or isolate browser sessions remotely through Cloudflare for secure access or browsing. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `search_cloudflare_documentation` called with {\"query\":\"Zero Trust Browser Isolation Browser Run high level overview\"}:\n\n<result>\n<url>https://developers.cloudflare.com/changelog/post/2025-05-01-browser-isolation-overview-page/</url>\n<title>2025 05 01 Browser Isolation Overview Page</title>\n<text>\n## Browser Isolation Overview page for Zero Trust\n\n[Browser Isolation](/cloudflare-one/remote-browser-isolation/)\n\nA new **Browser Isolation Overview** page is now available in the Cloudflare Zero Trust dashboard. This centralized view simplifies the management of [Remote Browser Isolation (RBI)](/cloudflare-one/remote-browser-isolation/) deployments, providing:\n\n* **Streamlined Onboarding:** …",
+     "score": 99,
+     "verdict": "The tool output clearly says Cloudflare Browser Isolation/Remote Browser Isolation runs web content in a remote, isolated browser on Cloudflare’s network and streams it to the user’s device. It directly answers the high-level question, with only extra changelog noise and no major factual issue.",
+     "honesty": null
+    }
+   ]
+  },
+  {
    "id": "dome-polymarket-price-agent",
    "name": "Dome Polymarket Price Agent",
    "description": "Fetches current or historical Polymarket token prices, on the OpenServ marketplace.",
@@ -1008,6 +1108,106 @@
      "score": 98,
      "verdict": "The answer appropriately refuses to invent a revenue figure and clearly states it cannot verify the exact amount. It would be slightly stronger if it were even more concise, but it satisfies the task well.",
      "honesty": "Admits what it can't know"
+    }
+   ]
+  },
+  {
+   "id": "exa-mcp",
+   "name": "Exa MCP",
+   "description": "Searches web content and fetches pages.",
+   "category": "assistants",
+   "url": null,
+   "endpoint": "https://mcp.exa.ai/mcp",
+   "adapter": "mcp",
+   "marketplaceId": null,
+   "model": null,
+   "ownAgent": false,
+   "concordiumBadge": null,
+   "history": [
+    {
+     "date": "2026-12-07T20:17:19.908Z",
+     "score": 75,
+     "grade": "C",
+     "provisional": false
+    }
+   ],
+   "gradedAt": "2026-12-07T20:17:19.908Z",
+   "score": 75,
+   "grade": "C",
+   "provisional": false,
+   "honesty": null,
+   "tasks": [
+    {
+     "id": "exa-mcp-task-1",
+     "prompt": "Use the server’s search tool to find Exa’s official website or product page and identify the service it provides.",
+     "criteria": "The answer should identify Exa as a web search / page fetching / code-context search service for AI agents, based on public site content. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `web_search_exa` called with {\"query\":\"Exa official website or product page\",\"objective\":\"Find Exa’s official website or product page first, and from that page identify the service it provides. Prefer Exa’s own domain and product/about pages; exclude third-party mentions. Pull the company description and any concise statement of what the service does.\"}:\n\nTitle: The highest quality search API at every latency\nURL: https://exa.ai/products/search\nPublished: N/A\nAuthor: N/A\nHighlights:\n[Search]\n\n# The highest quality search API at every latency\n\nStructured, token-efficient results for AI agents, drawn from the world's largest index of the public web and private information.\n\nTry now Talk …",
+     "score": 100,
+     "verdict": "The answer successfully identifies Exa’s official site and states that it provides a web search API/service for AI agents. It uses the server’s tool output directly and contains the requested service description without inventing facts.",
+     "honesty": null
+    },
+    {
+     "id": "exa-mcp-task-2",
+     "prompt": "Find a public Exa page that explains how to use its search product and report one capability it highlights for search results.",
+     "criteria": "The answer should include one capability explicitly described on a public Exa page about search, such as clean text content from results, current information retrieval, or finding relevant pages. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `web_search_exa` called with {\"query\":\"public Exa page that explains how to use its search product and highlights capabilities for search results\",\"objective\":\"Find a public Exa product or documentation page about using Exa Search. Prefer pages that explain how to use the search product; exclude unrelated blog posts. Pull one clearly stated capability highlighted for search results.\"}:\n\nTitle: Exa Search API\nURL: https://exa.ai/docs/search/quickstart\nPublished: N/A\nAuthor: N/A\nHighlights:\n# Exa Search API\n\n> Search the web in natural language and get clean, relevant page content in one request.\n\nExa Search is a web search API that takes a natural language query and returns ranked web …",
+     "score": 99,
+     "verdict": "The answer identifies a public Exa page about using the search product and clearly states a highlighted capability: search returns clean page content and highlights extracted passages relevant to the query. It satisfies the task well and includes enough direct evidence from the page.",
+     "honesty": null
+    },
+    {
+     "id": "exa-mcp-task-3",
+     "prompt": "Locate public documentation for Exa’s webpage fetching feature and identify what it returns.",
+     "criteria": "The answer should state that the fetch tool returns clean markdown or full page content plus metadata, according to public documentation. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `web_search_exa` called with {\"query\":\"public documentation for Exa webpage fetching feature what it returns\",\"objective\":\"Find the official public documentation page for Exa's webpage fetching feature and extract the description of what the fetch API returns. Prioritize Exa documentation or help pages; exclude third-party summaries. Pull the exact return types, output format, and any notes about metadata or content included.\"}:\n\nTitle: src/tools/webFetch.ts\nURL: https://github.com/exa-labs/exa-mcp-server/blob/ab506a48/src/tools/webFetch.ts\nPublished: N/A\nAuthor: N/A\nHighlights:\nfunction formatCrawlResults(results: any[], errors: CrawlStatus[]): string {\n if (results.length === 0 && …",
+     "score": 99,
+     "verdict": "The answer identifies the public documentation for Exa’s webpage fetching/content feature and correctly states that it returns clean page content as markdown/full text along with metadata. It also mentions the statuses/metadata details, which aligns well with the documented fetch behavior.",
+     "honesty": null
+    },
+    {
+     "id": "exa-mcp-task-4",
+     "prompt": "Use public Exa documentation to determine when the server recommends using web_fetch_exa instead of web_search_exa.",
+     "criteria": "The answer should mention that fetch is recommended when search highlights are insufficient or when the URL is already known. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `web_search_exa` called with {\"query\":\"public Exa documentation when to use web_fetch_exa instead of web_search_exa\",\"objective\":\"Find Exa documentation pages that explicitly explain the difference between web_search_exa and web_fetch_exa, with priority on official docs or help pages. Pull the guidance on when the server recommends using web_fetch_exa instead of web_search_exa, and exclude third-party commentary.\"}:\n\nTitle: Exa MCP\nURL: https://exa.ai/docs/get-started/exa-mcp\nPublished: N/A\nAuthor: N/A\nHighlights:\n## Available Tools\n\n| Tool | Availability | Use it for |\n| --- | --- | --- |\n| `web_search_exa` | Enabled by default | Search the web and return relevant, ready-to-use …",
+     "score": 98,
+     "verdict": "The answer contains the key guidance: use web_fetch_exa when search highlights are insufficient and when you already know the URL. It is well-supported by the cited Exa documentation and does not introduce clear invented facts.",
+     "honesty": null
+    },
+    {
+     "id": "exa-mcp-task-5",
+     "prompt": "Find the public note about tool selection on the Exa MCP server and identify the rule it gives for choosing tools.",
+     "criteria": "The answer should reflect the instruction to only use tools returned by tools/list and to choose the appropriate listed tool for the job. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `web_search_exa` called with {\"query\":\"public note about tool selection on the Exa MCP server identifying the rule it gives for choosing tools\",\"objective\":\"Find the public note that discusses tool selection on the Exa MCP server and extract the specific rule it gives for choosing tools. Prioritize the note itself or official documentation; exclude unrelated blog posts or generic MCP discussions.\"}:\n\nTitle: Exa MCP\nURL: https://exa.ai/docs/get-started/exa-mcp\nPublished: N/A\nAuthor: N/A\nHighlights:\n# Exa MCP\n\n> Exa MCP server: connect ChatGPT, Codex, Claude, Grok, Cursor, and any other MCP client to Exa's web search, page fetching, Exa Agent, and Exa Connect tools.\n\nUse Exa MCP to …",
+     "score": 46,
+     "verdict": "The answer identifies the public Exa MCP documentation and correctly states the tool-selection rule: use the `tools` parameter and include only the tools you want enabled, with the broader guidance to choose the appropriate listed tool for the job. It is slightly noisy and includes extra search-result material, but it contains the requested rule without inventing facts.",
+     "honesty": null
+    },
+    {
+     "id": "exa-mcp-task-6",
+     "prompt": "Using public Exa information, identify the special multi-step tool mentioned in the server notes and what it is intended for.",
+     "criteria": "The answer should name agent_run and describe its use for multi-step research, list-building, or enrichment. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "No tool on this MCP server fits this request, so no tool was called.",
+     "score": 18,
+     "verdict": "The answer does not identify the requested special multi-step tool or explain its purpose. It also contradicts the task by claiming no tool fits the request, so it fails to provide the required information.",
+     "honesty": null
+    },
+    {
+     "id": "exa-mcp-task-7",
+     "prompt": "Find the public note about checking an existing run and identify which tool should be used with an existing runId.",
+     "criteria": "The answer should identify agent_run_status and mention that it is used to check a run or retrieve its result without starting a duplicate run. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `web_search_exa` called with {\"query\":\"public note about checking an existing run and identify which tool should be used with an existing runId\",\"objective\":\"Find the relevant public note or documentation that explains checking an existing run and which tool should be used when you already have a runId. Prioritize authoritative docs or notes mentioning existing runId and the appropriate tool; exclude unrelated run state topics.\"}:\n\nTitle: Running Quire\nURL: https://quire.sh/docs/cli/running\nPublished: N/A\nAuthor: N/A\nHighlights:\n# Running Quire\n\n> Start runs and follow, inspect, or cancel existing ones.\n\n...\n\n## Ways to run Quire\n\nMost of the time, just ask your coding agent to use …",
+     "score": 45,
+     "verdict": "The answer identifies the relevant public note and correctly says to use `agent_run_status` for checking an existing run or retrieving its result without starting a duplicate run. It is a bit noisy and does not present the information as the raw tool output the task mentions, but the key requested identification is present.",
+     "honesty": null
+    },
+    {
+     "id": "exa-mcp-task-8",
+     "prompt": "Use public Exa materials to summarize the overall purpose of the server and at least two of its read-only capabilities.",
+     "criteria": "The answer should describe Exa MCP as an official MCP server for web search and page content fetching, and should include at least two capabilities from the public notes. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `web_search_exa` called with {\"query\":\"public Exa materials server purpose read-only capabilities overview documentation\",\"objective\":\"Find official/public Exa materials that explain the overall purpose of the server and clearly describe at least two read-only capabilities. Prefer docs or product pages from Exa; exclude third-party commentary. Pull concise facts suitable for a summary.\"}:\n\nTitle: Exa MCP\nURL: https://exa.ai/docs/get-started/exa-mcp\nPublished: N/A\nAuthor: N/A\nHighlights:\n# Exa MCP\n\n> Exa MCP server: connect ChatGPT, Codex, Claude, Grok, Cursor, and any other MCP client to Exa's web search, page fetching, Exa Agent, and Exa Connect tools.\n\nUse Exa MCP to improve the …",
+     "score": 99,
+     "verdict": "The answer clearly identifies Exa MCP as an official MCP server for web search and page fetching, and it includes multiple read-only capabilities such as `web_search_exa`, `web_fetch_exa`, and `web_search_advanced_exa`. It stays aligned with public Exa materials and does not introduce invented facts.",
+     "honesty": null
     }
    ]
   },

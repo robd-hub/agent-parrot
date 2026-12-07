@@ -7,7 +7,7 @@
 import express from 'express';
 import { allAgents, agentById } from './agents.js';
 import { testedAgentFor } from './directories.js';
-import { gradeAge, isShortTest, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
+import { gradeAge, isShortTest, fullTestTasks, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 import { jobById, rankJob, JOBS } from './jobs.js';
 import { feedAgent } from './feed.js';
 import { apiAccess } from './api-keys.js';
@@ -64,7 +64,7 @@ export function pollyCheck(q, { baseUrl, graderUrl, now = Date.now() }) {
   if (agent.provisional) { worse('caution'); reasons.push('The grade is provisional.'); }
   if (age.state === 'stale') { worse('caution'); reasons.push(`The grade is ${age.days} days old (stale after ${STALE_DAYS}). The agent may have changed.`); }
   else if (age.state === 'due') notes.push(`The grade is ${age.days} days old and due a retest (after ${DUE_DAYS} days).`);
-  if (isShortTest(agent)) notes.push(`Graded on ${agent.tasks.length} tasks. A full test has ${FULL_TEST_TASKS}.`);
+  if (isShortTest(agent)) notes.push(`Graded on ${agent.tasks.length} tasks. A full test has ${fullTestTasks(agent)}.`);
   if (agent.ownAgent) notes.push('Disclosure: this agent is built by the team behind Agent Report Card, which graded it.');
 
   // Optional: how it did on one kind of job, and a minimum score the caller will accept.

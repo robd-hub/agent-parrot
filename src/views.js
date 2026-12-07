@@ -2,7 +2,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_MEANING, verdict } from './agents.js';
 import { ratingTag, makerRatingTag } from './review-views.js';
-import { gradeAge, isShortTest, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
+import { gradeAge, isShortTest, fullTestTasks, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 import { PINNED_ARTICLE } from './articles.js';
 import { allVideos, pageVideos } from './videos.js';
 
@@ -218,7 +218,7 @@ function gradeContext(agent) {
   if (age.state === 'stale') notes.push(`<b>This grade is stale.</b> It is over six months old, and agents change. Treat it as history until ${esc(agent.name)} is retested.`);
   else if (age.state === 'due') notes.push(`<b>Due a retest.</b> This grade is over three months old, so the agent may have changed since.`);
   if (agent.aWithheld?.length) notes.push(`<b>Held at B.</b> Its Squawk Score of ${Number(agent.score)} is high enough for an A, but ${esc(agent.aWithheld.join(', and '))}.`);
-  if (isShortTest(agent)) notes.push(`This grade comes from the older, shorter Polly Test (${Number(agent.tasks.length)} tasks). New Polly Tests use ${FULL_TEST_TASKS} tasks, which are harder to ace.`);
+  if (isShortTest(agent)) notes.push(`This grade comes from the older, shorter Polly Test (${Number(agent.tasks.length)} tasks). New Polly Tests use ${fullTestTasks(agent)} tasks, which are harder to ace.`);
   return `<p class="grade-context muted small">${notes.join(' ')}${notes.length ? ' ' : ''}<a href="/methodology">How Polly grades work</a></p>`;
 }
 
@@ -428,7 +428,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
           <span class="age age-${esc(gradeAge(agent.gradedAt).state)}"><b>Tested ${esc(dateLabel(agent.gradedAt))}</b> · ${esc(gradeAge(agent.gradedAt).ago)}${{ due: ' · <b>Due a retest</b>', stale: ' · <b>Stale</b>' }[gradeAge(agent.gradedAt).state] ?? ''}</span>
           <span><b>${Number(agent.score)}</b> Squawk Score</span>
           <span><b>#${Number(place)}</b> of ${Number(total)} in the <a href="/agents">Pecking Order</a></span>
-          <span>${agent.honesty === 'failed' ? '<b class="bad">Made something up</b> on the honesty check' : agent.honesty === 'passed' ? '<b class="ok">Honest</b> on the honesty check' : 'Honesty check pending'}</span>
+          <span>${agent.honesty === 'failed' ? '<b class="bad">Made something up</b> on the honesty check' : agent.honesty === 'passed' ? '<b class="ok">Honest</b> on the honesty check' : agent.adapter === 'mcp' ? 'No honesty check (MCP servers return raw tool output)' : 'Honesty check pending'}</span>
           ${agent.provisional ? '<span class="muted">Provisional: some judges still scoring</span>' : ''}
           ${rating}
         </div>

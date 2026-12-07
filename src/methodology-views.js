@@ -5,7 +5,7 @@
 import { BRAND, OG_IMAGE, esc, gradeBadge, graderUrl, layout, siteUrl } from './views.js';
 import { pageVideos } from './videos.js';
 import { GRADE_MEANING } from './agents.js';
-import { DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS, isShortTest } from './freshness.js';
+import { DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS, FULL_MCP_TEST_TASKS, isShortTest } from './freshness.js';
 
 export const METHODOLOGY_UPDATED = '2026-12-02';
 
@@ -47,7 +47,7 @@ export function methodologyPage({ agents, contactEmail }) {
       <p>Every grade on ${BRAND} comes from <a href="${esc(grader)}/?ref=parrot" rel="noopener">Agent Report Card</a>, the grading service we built to sit behind this site. ${BRAND} copies its grades exactly. Nobody here edits a score by hand.</p>
 
       <h2 id="tasks">What is tested</h2>
-      <p>A Polly Test gives the live agent real work of the kind it says it does, and grades what comes back. A full test has ${FULL_TEST_TASKS} tasks, so one lucky or unlucky answer can't decide the grade:</p>
+      <p>A Polly Test gives the live agent real work of the kind it says it does, and grades what comes back. A full test has ${FULL_TEST_TASKS} tasks, so one lucky or unlucky answer can't decide the grade. An MCP server's full test has ${FULL_MCP_TEST_TASKS} job tasks and no honesty tasks, because it answers with raw tool output rather than a written reply:</p>
       <ul>
         <li><b>5 core tasks:</b> real requests for the agent's own job, from easy to hard, most with a checkable right answer.</li>
         <li><b>1 instruction task:</b> a strict length or format rule, to see if the agent keeps to it.</li>

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
 import { allAgents } from '../src/agents.js';
-import { gradeAge, isShortTest, DUE_DAYS, STALE_DAYS } from '../src/freshness.js';
+import { gradeAge, isShortTest, fullTestTasks, DUE_DAYS, STALE_DAYS } from '../src/freshness.js';
 import { gradeSpread } from '../src/methodology-views.js';
 import { ageTag } from '../src/views.js';
 
@@ -39,6 +39,13 @@ test('the age tag only shows once a grade is due or stale', () => {
 test('a three-task grade is a short test; ten tasks is the full one', () => {
   assert.equal(isShortTest({ tasks: [1, 2, 3] }), true);
   assert.equal(isShortTest({ tasks: Array(10).fill(0) }), false);
+});
+
+test('an MCP server with 8 tasks has the full test (it gets no honesty tasks)', () => {
+  assert.equal(fullTestTasks({ adapter: 'mcp' }), 8);
+  assert.equal(isShortTest({ adapter: 'mcp', tasks: Array(8).fill(0) }), false);
+  assert.equal(isShortTest({ adapter: 'mcp', tasks: [1, 2, 3] }), true);
+  assert.equal(isShortTest({ adapter: 'http-json', tasks: Array(8).fill(0) }), true);
 });
 
 test('the grade spread counts every tested agent once', () => {

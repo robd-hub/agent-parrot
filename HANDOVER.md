@@ -91,9 +91,9 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   sync fix (1 Dec 2026, branch `claude/polly-methodology`). The PR description holds the proposal for making an A
   harder to earn (full 10-task test, fresh unseen tasks, gates). Waiting on Rob's decisions.
 
-- Site videos (7 Dec 2026, PR waiting on Rob): `data/videos.json` slots on home, `/about`, `/lite`, `/methodology`,
-  `/cost-check` and three articles, plus `/videos`. Only the Polly Peek clip (v8) is in; the others go in as Rob approves
-  the re-made cuts (`docs/videos.md`).
+- Site videos (7 Dec 2026): `data/videos.json` puts a video on home, `/about`, `/lite`, `/methodology`, `/cost-check`
+  and three articles, plus `/videos`. All seven are self-hosted in `public/video/` (Rob doesn't want YouTube embeds).
+  How to swap in a new cut: `docs/videos.md`.
 
 ## The domain (done 30 Nov 2026)
 

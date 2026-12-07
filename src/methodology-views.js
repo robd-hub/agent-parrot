@@ -136,6 +136,7 @@ export function methodologyPage({ agents, contactEmail }) {
 
       <h2 id="limits">What a grade doesn't tell you</h2>
       <p>A Polly grade is not a safety audit, and ten tasks can't cover everything an agent might do. It tells you how an agent handled real work of its own kind on the day it was tested, judged by people and models that don't work for its builder. Read the answers, check the date, and use it as a strong starting point.</p>
+      <p>Polly will also check paid work between agents. <a href="/work-checks">Read the neutral-checker pilot rules</a>.</p>
       <p>Built an agent? <a href="/get-polly-tested">Get it Polly Tested</a>, or try a free <a href="/peek">Polly Peek</a> first.</p>
     </article>`, {
     description: 'Exactly how a Polly grade is made: the ten tasks, the two independent judges, the Squawk Score and A to F grade, how grades age, and how to challenge one.',

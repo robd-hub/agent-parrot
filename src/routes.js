@@ -10,6 +10,7 @@ import { adminHome, adminNewsPage, adminListingsPage } from './admin-views.js';
 import { allAgents, agentById, peckingOrder, stats, CATEGORIES, SYNCED_AT } from './agents.js';
 import { ARTICLES, articleBySlug } from './articles.js';
 import { methodologyPage } from './methodology-views.js';
+import { workCheckRulesPage } from './work-check-views.js';
 import { roundsFor, gameNumber, ROUNDS_PER_DAY } from './game.js';
 import { cachedHeadlines } from './news.js';
 import { claudeWriter, runDaily, regenerateStory, today } from './hallucination.js';
@@ -301,6 +302,7 @@ export function createRoutes({
   });
 
   app.get('/methodology', (req, res) => res.send(methodologyPage({ agents: allAgents(), contactEmail: config.contactEmail })));
+  app.get('/work-checks', (req, res) => res.send(workCheckRulesPage({ contactEmail: config.contactEmail })));
   app.get('/about', (req, res) => res.send(views.aboutPage({ cheapFirst: agentById('cheap-first') })));
   app.get('/videos', (req, res) => res.send(videosPage()));
   app.get('/privacy', (req, res) => res.send(views.privacyPage({ contactEmail: config.contactEmail })));
@@ -595,7 +597,7 @@ export function createRoutes({
   });
 
   app.get('/sitemap-pages.xml', async (req, res) => {
-    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/request', '/feed', '/check', '/squawk', '/digest', '/about', '/privacy', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/work-checks', '/request', '/feed', '/check', '/squawk', '/digest', '/about', '/privacy', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
     // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.

@@ -73,3 +73,16 @@ test('a grade the grader held at B says why on the agent page', async (t) => {
   assert.match(page.text, /<b>Held at B\.<\/b> Its Squawk Score of 100 is high enough for an A, but it took the short test \(3 tasks\); an A needs the full 10\./);
   assert.match((await req('/methodology')).text, /held at B/);
 });
+
+test('/work-checks publishes the neutral-checker pilot rules from the same limits the pilot uses', async (t) => {
+  const { LIMITS } = await import('../src/work-checks.js');
+  const req = await start(t);
+  const page = await req('/work-checks');
+  assert.equal(page.status, 200);
+  for (const words of ['Polly as a neutral checker', 'The pilot is not open yet', `no job over $${LIMITS.maxUsd}`, `${LIMITS.windowHours} hours to object`,
+    `within ${LIMITS.appealDays} days`, 'Cannot judge', 'A check is evidence, not a guarantee', 'Polly does not repay', 'overturn rate',
+    'Cheap First', 'polly@example.com', '"@type":"Article"']) assert.ok(page.text.includes(words), words);
+  assert.match((await req('/sitemap-pages.xml')).text, /<loc>http:\/\/localhost\/work-checks<\/loc>/);
+  assert.match((await req('/methodology')).text, /href="\/work-checks"/);
+  assert.match((await req('/check')).text, /href="\/work-checks"/);
+});

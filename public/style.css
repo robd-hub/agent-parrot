@@ -778,3 +778,10 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .site-video details { margin-top: 4px; }
 .site-video details p { margin: 6px 0 0; }
 .methodology .site-video { clear: none; }
+
+/* Polly Trust Chains: the plan check form (/trust-chains/check) */
+.chain-step { border: 1px solid var(--line); margin: 0 0 12px; }
+.chain-step legend { padding: 0 6px; }
+.chain-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 700px) { .chain-grid { grid-template-columns: 1fr; } }
+.chain-score { font-size: 2rem; vertical-align: middle; margin-left: 6px; }

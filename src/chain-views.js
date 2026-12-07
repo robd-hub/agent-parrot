@@ -129,3 +129,60 @@ chain score = weakest step score × ${HOP_TRIM}^(steps − 1)</pre>
         <a href="/about">get in touch</a>.</p>
     </article>`, { description: 'Polly Trust Chains (early draft): one trust score for a chain of AI agents from independent Polly grades, the weakest step named, and a signed receipt.' });
 }
+
+// ---- The plan check as a form (/trust-chains/check). GET only: it changes nothing. ----
+export const FORM_ROWS = 6;
+const VERDICT_TAG = { pass: 'tag-pass', caution: 'tag-mid', fail: 'tag-fail' };
+
+export function chainCheckPage({ plan, answer, agents, jobs }) {
+  const sorted = [...agents].sort((a, b) => a.name.localeCompare(b.name));
+  const opt = (value, label, on) => `<option value="${esc(value)}"${on ? ' selected' : ''}>${esc(label)}</option>`;
+  const rows = Array.from({ length: FORM_ROWS }, (_, i) => {
+    const s = plan.steps[i] ?? {};
+    const known = sorted.some((a) => a.id === s.agent);
+    return `<fieldset class="card section chain-step"><legend><strong>Step ${i + 1}</strong>${i >= 2 ? ' <span class="muted small">(optional)</span>' : ''}</legend>
+      <div class="chain-grid">
+        <label>Tested agent<select name="agent">${opt('', '(none)', !s.agent)}${sorted.map((a) => opt(a.id, `${a.name} (${a.grade})`, a.id === s.agent)).join('')}</select></label>
+        <label>Or another agent <span class="muted small">web address, mcp:&lt;name&gt; or erc8004:&lt;chain&gt;:&lt;id&gt;</span>
+          <input name="other" maxlength="300" value="${esc(!known && s.agent ? s.agent : '')}"></label>
+        <label>Job <span class="muted small">(optional)</span><select name="job">${opt('', 'Any job (overall grade)', !s.job)}${jobs.map((j) => opt(j.id, j.name, j.id === s.job)).join('')}</select></label>
+        <label>Its output into the next step<select name="handoff">${opt('', 'Not said', !s.handoff)}${Object.entries(HANDOFF).map(([k, h]) => opt(k, h.label, k === s.handoff)).join('')}</select></label>
+      </div></fieldset>`;
+  }).join('');
+
+  const result = answer ? (() => {
+    const c = answer.chain;
+    const head = c.score === null
+      ? `<p><span class="tag">${esc(VERDICT_WORD[c.verdict])}</span> No chain score.</p>`
+      : `<p><span class="tag ${VERDICT_TAG[c.verdict] ?? ''}">${esc(VERDICT_WORD[c.verdict])}</span> <strong class="chain-score">${c.score}</strong> out of 100</p>`;
+    return `<section class="card section" id="result">
+      <h2>The answer</h2>${head}<p>${esc(c.summary)}</p>
+      <div class="table-scroll"><table><thead><tr><th>Step</th><th>Agent</th><th class="num">Grade used</th><th>Age</th><th>Handoff</th><th class="num">Step score</th></tr></thead><tbody>
+        ${answer.steps.map((s) => `<tr><td>${s.step}</td>
+          <td>${s.agent ? `<a href="/agents/${esc(encodeURIComponent(s.agent.id))}">${esc(s.agent.name)}</a>` : esc(s.asked)}
+            ${(s.notes ?? []).concat(s.working?.caps ?? []).map((n) => `<div class="muted small">${esc(n)}</div>`).join('')}</td>
+          <td class="num">${s.working ? `${s.working.grade}${s.working.gradeFrom === 'job' ? ' <span class="muted small">(job)</span>' : ''}` : '–'}</td>
+          <td>${s.working ? `${s.working.ageDays} days (${s.working.age})` : '–'}</td>
+          <td>${s.working ? esc(HANDOFF[s.working.handoff]?.label ?? 'Not said') : '–'}</td>
+          <td class="num">${s.score === null ? `<span class="muted">${s.status === 'not-judged' ? 'Not judged' : 'No number'}</span>` : s.step === c.weakestStep ? `<strong>${s.score} (weakest)</strong>` : s.score}</td></tr>`).join('')}
+      </tbody></table></div>
+      ${c.untestedSteps ? '<p>An untested agent is not a bad mark. <a href="/lite">Peek it for free</a> or <a href="/get-polly-tested">get it Polly Tested</a>.</p>' : ''}
+      <p class="muted small">Checked ${esc(answer.checkedAt.slice(0, 10))}, rule version ${answer.version}. Nothing was saved. Not a guarantee: agents change.</p>
+    </section>`;
+  })() : '';
+
+  return layout('Check a chain of agents', `
+    <section class="page-head">
+      <p class="eyebrow">Polly Trust Chains · Early</p>
+      <h1>Check a chain of agents</h1>
+      <p class="lead">Pick the agents in your job, in order. Polly scores the chain by its weakest step, from independent grades.
+        Free, and nothing is saved. <a href="/trust-chains">How the score works</a>.</p>
+    </section>
+    ${result}
+    <form method="get" action="/trust-chains/check#result" class="chain-form">
+      ${rows}
+      <p><button class="btn" type="submit">Check the chain</button></p>
+    </form>
+    <p class="muted small">For agents and scripts: <code>POST /api/chains/check</code> with <code>{"steps": [{"agent": "&lt;id&gt;", "job": "&lt;job id&gt;"}]}</code>. See the <a href="/trust-chains#api">spec</a>.</p>`,
+  { description: 'Check a chain of AI agents before you hire it: one score from independent Polly grades, with the weakest step named. Free.' });
+}

@@ -12,6 +12,7 @@ import { ARTICLES, articleBySlug } from './articles.js';
 import { methodologyPage } from './methodology-views.js';
 import { workCheckRulesPage } from './work-check-views.js';
 import { trustChainsPage } from './chain-views.js';
+import { chainRoutes } from './chain-routes.js';
 import { roundsFor, gameNumber, ROUNDS_PER_DAY } from './game.js';
 import { cachedHeadlines } from './news.js';
 import { claudeWriter, runDaily, regenerateStory, today } from './hallucination.js';
@@ -106,6 +107,8 @@ export function createRoutes({
   app.use(express.urlencoded({ extended: false, limit: '10kb' }));
   // A paid work check carries the question, the documentation and the answer, so it may be bigger.
   app.use('/api/work-check', express.json({ limit: '64kb' }));
+  // A chain plan lists up to 20 steps, so the chain API takes a bigger JSON body than the site's forms.
+  app.use('/api/chains', express.json({ limit: '32kb' }));
   app.use(express.json({ limit: '2kb' }));
   app.use((req, res, next) => {
     req.session = readSession(req, config.sessionSecret);
@@ -135,6 +138,8 @@ export function createRoutes({
     if (req.method !== 'POST') return next();
     // The MCP address is a read-only API for other agents and websites: it changes nothing and uses no sign-in.
     if (req.path === '/mcp') return next();
+    // The chain API is the same: other agents call it, with an API key or none, never with a sign-in.
+    if (req.path.startsWith('/api/chains')) return next();
     const origin = req.get('origin');
     if (!origin || origin === 'null') return next();
     try {
@@ -311,7 +316,7 @@ export function createRoutes({
   // Polly Trust Chains (working name): the public draft spec (src/chains.js has the rule).
   app.get('/trust-chains', (req, res) => {
     res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
-    res.send(trustChainsPage({ baseUrl: config.baseUrl }));
+    res.send(trustChainsPage({ baseUrl: config.baseUrl, live: { check: true } }));
   });
   app.get('/about', (req, res) => res.send(views.aboutPage({ cheapFirst: agentById('cheap-first') })));
   app.get('/videos', (req, res) => res.send(videosPage()));
@@ -483,6 +488,7 @@ export function createRoutes({
   app.use(directoryRoutes({ db, config, adminOnly, fetchFn, lookup, sendEmail, now }));
   app.use(feedRoutes({ config, db, fetchFn, now }));
   app.use(checkRoutes({ config, db, now }));
+  app.use(chainRoutes({ config, db, now }));
   app.use(validationRoutes({ db, config, adminOnly, fetchFn }));
   app.use(workCheckRoutes({ db, config, adminOnly, fetchFn, now }));
   app.use(workCheckApiRoutes({ db, config, adminOnly, fetchFn, sendEmail, now }));
@@ -580,7 +586,7 @@ export function createRoutes({
 
   app.get('/robots.txt', (req, res) => {
     res.type('text/plain').send(['User-agent: *',
-      ...['/admin', '/auth', '/api', '/join', '/me', '/signin', '/signup', '/logout', '/remove', '/lite/', '/api-keys', '/compare'].map((p) => `Disallow: ${p}`),
+      ...['/admin', '/auth', '/api', '/join', '/me', '/signin', '/signup', '/logout', '/remove', '/lite/', '/api-keys', '/compare', '/trust-chains/check'].map((p) => `Disallow: ${p}`),
       // The public landing page /claim is in the sitemap. Each listing's own claim form is a separate address, so those stay out.
       'Disallow: /claim?',
       // Polly Check is made for other agents, and well-behaved ones read this file before they call anything.

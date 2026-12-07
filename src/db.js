@@ -661,6 +661,12 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
         WHERE up IS TRUE AND (source || ':' || source_id) = ANY($1::text[]) ORDER BY (tested_id IS NULL), up_checks DESC, lower(name)`, [refs]),
     },
 
+    chains: {
+      // Tested agents (by id) whose latest health check found them down, after answering at least once before.
+      testedDown: async (ids) => (ids.length ? (await q(`SELECT DISTINCT tested_id FROM listed_agents
+        WHERE tested_id = ANY($1::text[]) AND checked_at IS NOT NULL AND up IS FALSE AND up_checks > 0`, [ids])).map((r) => r.tested_id) : []),
+    },
+
     settings: {
       get: async (key) => (await one('SELECT value FROM settings WHERE key = $1', [key]))?.value ?? null,
       set: (key, value) => q('INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2', [key, value]),

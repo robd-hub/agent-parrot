@@ -82,7 +82,7 @@ export function scoreStep(step, n, { now = Date.now() } = {}) {
   const agent = findAgent(q);
   if (!agent) {
     return { ...base, tested: false, score: null, status: 'untested', ...(job ? { job: job.id } : {}),
-      notes: [...notes, 'No Polly grade on record, so this step has no number. That is not a mark against the agent: nobody has tested it yet.'] };
+      notes: [...notes, 'No grade on record, so this step has no number. That is not a mark against the agent: nobody has tested it yet.'] };
   }
   const who = { id: agent.id, name: agent.name, grade: agent.grade, score: Number(agent.score), gradedAt: agent.gradedAt };
   if (agent.ownAgent) {
@@ -123,7 +123,7 @@ export function chainResult(steps) {
   const out = { steps: n, hopTrimPercent: trim };
   if (untested.length) {
     return { ...out, score: null, verdict: 'not-fully-tested', untestedSteps: untested, ...(ownSteps.length ? { notJudgedSteps: ownSteps } : {}),
-      summary: `Not fully tested: step${untested.length > 1 ? 's' : ''} ${untested.join(', ')} ${untested.length > 1 ? 'have' : 'has'} no Polly grade, so the chain gets no number.` };
+      summary: `Not fully tested: step${untested.length > 1 ? 's' : ''} ${untested.join(', ')} ${untested.length > 1 ? 'have' : 'has'} no grade on record, so the chain gets no number.` };
   }
   if (!scored.length) return { ...out, score: null, verdict: 'not-judged', notJudgedSteps: ownSteps, summary: VERDICTS['not-judged'] };
   const weakest = scored.reduce((w, s) => (s.score < w.score ? s : w));

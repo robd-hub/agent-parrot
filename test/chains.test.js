@@ -187,3 +187,102 @@ test('/trust-chains/check is a form that shows the answer, and /hire links to it
     app.close();
   }
 });
+
+// ---- Stage 2: receipts ----
+import { canonical, signingKey, verifyReceipt, stepFrom, adminChainsPage } from '../src/chain-receipts.js';
+
+const fp = (c) => `sha256:${c.repeat(64)}`;
+let keyNo = 0;
+async function withKey(app) {
+  const { newKey, hashKey } = await import('../src/api-keys.js');
+  const raw = newKey();
+  await app.db.apiKeys.create({ id: `k${++keyNo}${Date.now()}`, memberId: null, keyHash: hashKey(raw), prefix: raw.slice(0, 10), label: 'test' });
+  return raw;
+}
+
+test('receipts are signed over sorted JSON, and a changed receipt fails the check', () => {
+  assert.equal(canonical({ b: 1, a: [{ d: 2, c: 3 }] }), '{"a":[{"c":3,"d":2}],"b":1}');
+  const k = signingKey({ sessionSecret: 'x' });
+  assert.equal(signingKey({ sessionSecret: 'x' }).keyId, k.keyId, 'the derived key is stable');
+  assert.notEqual(signingKey({ sessionSecret: 'y' }).keyId, k.keyId);
+  assert.equal(signingKey({ sessionSecret: 'x', chainsSigningKey: 'ab'.repeat(32) }).keyId.length, 16);
+});
+
+test('a step must send fingerprints, never content', () => {
+  assert.match(stepFrom({ step: 1, agent: 'coder', input: 'the whole document' }).error, /fingerprint/);
+  assert.match(stepFrom({ step: 0, agent: 'coder' }).error, /step/);
+  assert.match(stepFrom({ step: 2, parent: 2, agent: 'coder' }).error, /parent/);
+  assert.equal(stepFrom({ step: 2, parent: 1, agent: 'coder', input: fp('a'), output: fp('b'), ms: 10, costUsd: 0.01 }).error, undefined);
+});
+
+test('recording is off until the organiser opens it, and needs a free key', async () => {
+  const app = await start();
+  try {
+    assert.equal((await app.post('/api/chains', { job: 'x' })).status, 401);
+    const key = await withKey(app);
+    const off = await app.post('/api/chains', { job: 'x' }, { 'x-api-key': key });
+    assert.equal(off.status, 503);
+    assert.match((await app.get('/trust-chains')).body, /Being built/);
+  } finally {
+    app.close();
+  }
+});
+
+test('a chain is opened, steps are recorded with grade snapshots, and the closed receipt is signed', async () => {
+  const app = await start();
+  try {
+    await app.db.settings.set('chains_receipts_open', '1');
+    const key = await withKey(app);
+    const other = await withKey(app);
+    const a = outside((x) => Number(x.score) >= 60);
+    const opened = await app.post('/api/chains', { job: 'Research report', steps: [{ agent: a.id }, { agent: a.id }] }, { 'x-api-key': key, origin: 'https://builder.example' });
+    assert.equal(opened.status, 201);
+    assert.match(opened.body.id, /^ch_/);
+    assert.equal(opened.body.header, `Polly-Chain: ${opened.body.id}; step=1`);
+    assert.equal(typeof opened.body.planCheck.score, 'number');
+    const id = opened.body.id;
+
+    const s1 = await app.post(`/api/chains/${id}/steps`, { step: 1, agent: a.id, input: fp('a'), output: fp('b'), ms: 1200, costUsd: 0.02 }, { 'x-api-key': key });
+    assert.equal(s1.status, 201);
+    assert.equal(s1.body.stepScore, Number(a.score));
+    // Another agent in the chain records the next step with its own key.
+    const s2 = await app.post(`/api/chains/${id}/steps`, { step: 2, parent: 1, agent: 'https://untested.example/x', input: fp('b'), output: fp('c') }, { 'x-api-key': other });
+    assert.equal(s2.status, 201);
+    assert.equal(s2.body.chainSoFar.verdict, 'not-fully-tested');
+    assert.equal((await app.post(`/api/chains/${id}/steps`, { step: 2, agent: a.id }, { 'x-api-key': key })).status, 409, 'a step number is recorded once');
+    assert.equal((await app.post(`/api/chains/${id}/steps`, { step: 3, agent: a.id, output: 'raw text' }, { 'x-api-key': key })).status, 400);
+
+    assert.equal((await app.post(`/api/chains/${id}/close`, {}, { 'x-api-key': other })).status, 403, 'only the opener closes it');
+    const closed = await app.post(`/api/chains/${id}/close`, {}, { 'x-api-key': key });
+    assert.equal(closed.body.status, 'done');
+    assert.equal(closed.body.steps.length, 2);
+    assert.equal(closed.body.steps[0].gradeThen, Number(a.score));
+    assert.equal(closed.body.steps[0].selfReported, true);
+    assert.equal(closed.body.chain.verdict, 'not-fully-tested');
+    assert.equal((await app.post(`/api/chains/${id}/steps`, { step: 3, agent: a.id }, { 'x-api-key': key })).status, 409, 'closed chains take no more steps');
+
+    const pub = (await app.get('/api/chains/key')).body.publicKey;
+    const receipt = (await app.get(`/api/chains/${id}`)).body;
+    assert.equal(verifyReceipt(receipt, pub), true);
+    assert.equal(verifyReceipt({ ...receipt, job: 'Changed' }, pub), false);
+    assert.doesNotMatch(JSON.stringify(receipt), /Polly|Parrot|Squawk/, 'parrot names stay on this site');
+    assert.doesNotMatch(JSON.stringify(receipt), /raw text/);
+
+    const page = await app.get(`/r/${id}`);
+    assert.equal(page.status, 200);
+    assert.equal(page.headers.get('x-robots-tag'), 'noindex');
+    assert.match(page.body, /Chain receipt/);
+    assert.equal((await app.get('/r/ch_nope')).status, 404);
+    assert.match((await app.get('/robots.txt')).body, /Disallow: \/r\//);
+    assert.match((await app.get('/trust-chains')).body, /Live, early/);
+  } finally {
+    app.close();
+  }
+});
+
+test('the admin page shows the switch and the counts', () => {
+  const html = adminChainsPage({ open: false, stats: { chains: 2, done: 1, steps: 5, builders: 1 }, recent: [], keyId: 'abc', ownKey: false });
+  assert.match(html, /Open receipts to builders/);
+  assert.doesNotMatch(html, /checked>/);
+  assert.match(html, /derived from SESSION_SECRET/);
+});

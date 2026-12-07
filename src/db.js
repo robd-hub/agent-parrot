@@ -194,6 +194,34 @@ const SCHEMA = `
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
   );
   CREATE INDEX IF NOT EXISTS work_checks_created ON work_checks (created_at);
+  -- Polly Trust Chains receipts (src/chain-receipts.js): one row per chain, one per recorded step. Only fingerprints of
+  -- what passed between agents are kept, never the content. Each step keeps the grade as it stood when it was recorded
+  -- (snapshot), so a receipt never changes afterwards.
+  CREATE TABLE IF NOT EXISTS chains (
+    id          TEXT PRIMARY KEY,
+    api_key_id  TEXT NOT NULL,
+    job         TEXT,
+    plan        JSONB,
+    status      TEXT NOT NULL DEFAULT 'open',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    closed_at   TIMESTAMPTZ
+  );
+  CREATE INDEX IF NOT EXISTS chains_key_created ON chains (api_key_id, created_at);
+  CREATE TABLE IF NOT EXISTS chain_steps (
+    chain_id        TEXT NOT NULL,
+    step_no         INTEGER NOT NULL,
+    parent_step     INTEGER,
+    api_key_id      TEXT NOT NULL,
+    snapshot        JSONB NOT NULL,
+    input_hash      TEXT,
+    output_hash     TEXT,
+    ms              INTEGER,
+    cost_usd        NUMERIC,
+    agent_signature TEXT,
+    authority_token TEXT,
+    recorded_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (chain_id, step_no)
+  );
   -- The paid work-check service (src/work-check-api.js) adds jobs sent by a buyer or escrow over the API. source is
   -- 'admin' (typed in at /admin/work-checks) or 'api'; worker_key is the worker in a form an agent page can match.
   ALTER TABLE work_checks ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'admin';
@@ -662,6 +690,21 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
     },
 
     chains: {
+      create: ({ id, keyId, job, plan, at }) => one('INSERT INTO chains (id, api_key_id, job, plan, created_at) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+        [id, keyId, job, plan ? JSON.stringify(plan) : null, at]),
+      get: (id) => one('SELECT * FROM chains WHERE id = $1', [id]),
+      steps: (id) => q('SELECT * FROM chain_steps WHERE chain_id = $1 ORDER BY step_no', [id]),
+      countSince: async (keyId, since) => (await one('SELECT count(*)::int AS n FROM chains WHERE api_key_id = $1 AND created_at >= $2', [keyId, since])).n,
+      // Inserts a step unless that number is already taken. Returns the row, or null when it was taken.
+      addStep: async (s) => (await one(`INSERT INTO chain_steps (chain_id, step_no, parent_step, api_key_id, snapshot, input_hash, output_hash, ms, cost_usd,
+          agent_signature, authority_token, recorded_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          ON CONFLICT (chain_id, step_no) DO NOTHING RETURNING *`,
+        [s.chainId, s.step, s.parent, s.keyId, JSON.stringify(s.snapshot), s.input, s.output, s.ms, s.costUsd, s.agentSignature, s.authorityToken, s.at])) ?? null,
+      stepCount: async (id) => (await one('SELECT count(*)::int AS n FROM chain_steps WHERE chain_id = $1', [id])).n,
+      close: (id, at) => one("UPDATE chains SET status = 'done', closed_at = $2 WHERE id = $1 AND status = 'open' RETURNING *", [id, at]),
+      stats: () => one(`SELECT (SELECT count(*)::int FROM chains) AS chains, (SELECT count(*)::int FROM chains WHERE status = 'done') AS done,
+        (SELECT count(*)::int FROM chain_steps) AS steps, (SELECT count(DISTINCT api_key_id)::int FROM chains) AS builders`),
+      recent: () => q(`SELECT c.*, (SELECT count(*)::int FROM chain_steps s WHERE s.chain_id = c.id) AS step_count FROM chains c ORDER BY created_at DESC LIMIT 100`),
       // Tested agents (by id) whose latest health check found them down, after answering at least once before.
       testedDown: async (ids) => (ids.length ? (await q(`SELECT DISTINCT tested_id FROM listed_agents
         WHERE tested_id = ANY($1::text[]) AND checked_at IS NOT NULL AND up IS FALSE AND up_checks > 0`, [ids])).map((r) => r.tested_id) : []),

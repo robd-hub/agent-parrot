@@ -13,6 +13,7 @@ import { methodologyPage } from './methodology-views.js';
 import { workCheckRulesPage } from './work-check-views.js';
 import { trustChainsPage } from './chain-views.js';
 import { chainRoutes } from './chain-routes.js';
+import { receiptRoutes, receiptsOpen } from './chain-receipts.js';
 import { roundsFor, gameNumber, ROUNDS_PER_DAY } from './game.js';
 import { cachedHeadlines } from './news.js';
 import { claudeWriter, runDaily, regenerateStory, today } from './hallucination.js';
@@ -314,9 +315,9 @@ export function createRoutes({
   app.get('/methodology', (req, res) => res.send(methodologyPage({ agents: allAgents(), contactEmail: config.contactEmail })));
   app.get('/work-checks', (req, res) => res.send(workCheckRulesPage({ contactEmail: config.contactEmail })));
   // Polly Trust Chains (working name): the public draft spec (src/chains.js has the rule).
-  app.get('/trust-chains', (req, res) => {
+  app.get('/trust-chains', async (req, res) => {
     res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
-    res.send(trustChainsPage({ baseUrl: config.baseUrl, live: { check: true } }));
+    res.send(trustChainsPage({ baseUrl: config.baseUrl, live: { check: true, receipts: await receiptsOpen(db) } }));
   });
   app.get('/about', (req, res) => res.send(views.aboutPage({ cheapFirst: agentById('cheap-first') })));
   app.get('/videos', (req, res) => res.send(videosPage()));
@@ -489,6 +490,7 @@ export function createRoutes({
   app.use(feedRoutes({ config, db, fetchFn, now }));
   app.use(checkRoutes({ config, db, now }));
   app.use(chainRoutes({ config, db, now }));
+  app.use(receiptRoutes({ config, db, adminOnly, now }));
   app.use(validationRoutes({ db, config, adminOnly, fetchFn }));
   app.use(workCheckRoutes({ db, config, adminOnly, fetchFn, now }));
   app.use(workCheckApiRoutes({ db, config, adminOnly, fetchFn, sendEmail, now }));
@@ -586,7 +588,7 @@ export function createRoutes({
 
   app.get('/robots.txt', (req, res) => {
     res.type('text/plain').send(['User-agent: *',
-      ...['/admin', '/auth', '/api', '/join', '/me', '/signin', '/signup', '/logout', '/remove', '/lite/', '/api-keys', '/compare', '/trust-chains/check'].map((p) => `Disallow: ${p}`),
+      ...['/admin', '/auth', '/api', '/join', '/me', '/signin', '/signup', '/logout', '/remove', '/lite/', '/api-keys', '/compare', '/trust-chains/check', '/r/'].map((p) => `Disallow: ${p}`),
       // The public landing page /claim is in the sitemap. Each listing's own claim form is a separate address, so those stay out.
       'Disallow: /claim?',
       // Polly Check is made for other agents, and well-behaved ones read this file before they call anything.

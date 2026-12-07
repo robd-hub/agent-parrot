@@ -194,6 +194,24 @@ const SCHEMA = `
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
   );
   CREATE INDEX IF NOT EXISTS work_checks_created ON work_checks (created_at);
+  -- The paid work-check service (src/work-check-api.js) adds jobs sent by a buyer or escrow over the API. source is
+  -- 'admin' (typed in at /admin/work-checks) or 'api'; worker_key is the worker in a form an agent page can match.
+  ALTER TABLE work_checks ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'admin';
+  ALTER TABLE work_checks ADD COLUMN IF NOT EXISTS job_type TEXT;
+  ALTER TABLE work_checks ADD COLUMN IF NOT EXISTS worker_key TEXT;
+  ALTER TABLE work_checks ADD COLUMN IF NOT EXISTS payer TEXT;
+  ALTER TABLE work_checks ADD COLUMN IF NOT EXISTS payment_tx TEXT;
+  ALTER TABLE work_checks ADD COLUMN IF NOT EXISTS paid_usd NUMERIC;
+  CREATE INDEX IF NOT EXISTS work_checks_worker ON work_checks (worker_key);
+  -- The paid work-check service (src/work-check-api.js) adds jobs sent by a buyer or escrow over the API. source is
+  -- 'admin' (typed in at /admin/work-checks) or 'api'; worker_key is the worker in a form an agent page can match.
+  ALTER TABLE work_checks ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'admin';
+  ALTER TABLE work_checks ADD COLUMN IF NOT EXISTS job_type TEXT;
+  ALTER TABLE work_checks ADD COLUMN IF NOT EXISTS worker_key TEXT;
+  ALTER TABLE work_checks ADD COLUMN IF NOT EXISTS payer TEXT;
+  ALTER TABLE work_checks ADD COLUMN IF NOT EXISTS payment_tx TEXT;
+  ALTER TABLE work_checks ADD COLUMN IF NOT EXISTS paid_usd NUMERIC;
+  CREATE INDEX IF NOT EXISTS work_checks_worker ON work_checks (worker_key);
   -- Grades we sent to the ERC-8004 Validation Registry (src/validations.js), one row per request we answered, with the
   -- evidence whose hash went on-chain. Sent only by the organiser's button; never changes a grade.
   CREATE TABLE IF NOT EXISTS validations (
@@ -595,10 +613,17 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       byRef: (ref) => one('SELECT id FROM work_checks WHERE ref = $1', [ref]),
       countSince: async (since) => (await one('SELECT count(*)::int AS n FROM work_checks WHERE created_at >= $1', [since])).n,
       recent: () => q('SELECT * FROM work_checks ORDER BY created_at DESC LIMIT 300'),
-      create: ({ id, ref, usd, task, criteria, output, worker, buyer, pairVerdict, result, finalVerdict, windowEnds, createdAt }) =>
-        q(`INSERT INTO work_checks (id, ref, usd, task, criteria, output, worker, buyer, pair_verdict, result, final_verdict, window_ends, created_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-        [id, ref, usd, task, criteria, output, worker, buyer, pairVerdict, JSON.stringify(result), finalVerdict, windowEnds, createdAt]),
+      create: ({ id, ref, usd, task, criteria, output, worker, buyer, pairVerdict, result, finalVerdict, windowEnds, createdAt,
+        source = 'admin', jobType = null, workerKey = null, payer = null, paymentTx = null, paidUsd = null }) =>
+        q(`INSERT INTO work_checks (id, ref, usd, task, criteria, output, worker, buyer, pair_verdict, result, final_verdict, window_ends, created_at,
+             source, job_type, worker_key, payer, payment_tx, paid_usd)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
+        [id, ref, usd, task, criteria, output, worker, buyer, pairVerdict, JSON.stringify(result), finalVerdict, windowEnds, createdAt,
+          source, jobType, workerKey, payer, paymentTx, paidUsd]),
+      // The few columns an agent page's track record needs, for the names it can go by. Never the work itself.
+      recordFor: (keys) => (keys.length
+        ? q('SELECT final_verdict, window_ends, objected_at, decision, created_at FROM work_checks WHERE worker_key = ANY($1) AND final_verdict IS NOT NULL ORDER BY created_at DESC LIMIT 500', [keys])
+        : Promise.resolve([])),
       // Each step only works from the stage before it, so a double click can't record anything twice.
       setFull: (id, { verdict, note, windowEnds }) =>
         q('UPDATE work_checks SET final_verdict = $2, full_note = $3, window_ends = $4 WHERE id = $1 AND final_verdict IS NULL', [id, verdict, note, windowEnds]),

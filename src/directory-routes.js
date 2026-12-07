@@ -1,6 +1,7 @@
 // Routes for agents pulled in from other directories: the public /listed page, the daily sync and its admin page.
 import express from 'express';
 import { costCheckedSection, LIMITS as COST_CHECK_LIMITS } from './cost-checks.js';
+import { workRecordSection } from './work-check-api.js';
 import { peekIsOpen } from './lite-checks.js';
 import { peekedSection } from './peek-badges.js';
 import { syncDirectories, SOURCES } from './directories.js';
@@ -81,6 +82,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=600, stale-while-revalidate=3600');
     res.send(listedAgentPage({ r, rep: maker?.rep, more, reviews, report, claim: claimTag(claimed), makerRating: makerRating[r.maker_key],
       costCheck: await costCheckedSection(db, listedRef(r)),
+      workRecord: await workRecordSection(db, [listedRef(r), r.url, r.endpoint], now()),
       peeked: await peekedSection(db, listedRef(r), now()),
       // A Polly Peek needs a public https address to try, so listings without one don't get the button.
       peek: /^https:\/\//i.test(r.endpoint || r.url || '') && (await peekIsOpen(db, config)) }));

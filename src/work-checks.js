@@ -37,6 +37,34 @@ const host = (s) => {
   }
 };
 
+// A worker in a form an agent page can match: a web address becomes its host and path (no "www.", no trailing slash),
+// anything else (an id or a wallet) is kept as it is, in lower case.
+export function workerKey(s) {
+  const v = String(s ?? '').trim().toLowerCase();
+  if (!v) return null;
+  try {
+    const u = new URL(v);
+    if (!/^https?:$/.test(u.protocol)) return v;
+    return `${u.hostname.replace(/^www\./, '')}${u.pathname.replace(/\/+$/, '')}`;
+  } catch {
+    return v;
+  }
+}
+// Every key a page's agent could have been named by in a work check.
+export const workerKeysFor = (...names) => [...new Set(names.map(workerKey).filter(Boolean))];
+
+// Settings for the paid service (src/work-check-api.js). Both start off; Rob turns them on at /admin/work-checks.
+export const SERVICE_OPEN = 'work_api_open';
+export const RECORD_PUBLIC = 'work_record_public';
+// What the paid service still needs before it can open, in plain words. Empty when it is ready.
+export function serviceMissing(config) {
+  return [
+    !config.pairSecret && 'PAIR_SECRET (the same value as on the grader)',
+    !config.x402PayTo && 'X402_PAY_TO (the wallet that receives the fees)',
+    !config.workCheckKey && 'WORK_CHECK_SIGNING_KEY (a new wallet key used only to sign verdicts)',
+  ].filter(Boolean);
+}
+
 // True when a party is one of our own agents (by tested id or web address, never by name) or the grader itself.
 export function isOwnParty(party, graderUrl) {
   const p = String(party ?? '').trim().toLowerCase();
@@ -140,7 +168,9 @@ export function workCheckRoutes({ db, config, adminOnly, fetchFn = fetch, now = 
   const page = async (res, extra = {}, status = 200) => {
     res.set('Cache-Control', 'private, no-store');
     const rows = await db.workChecks.recent();
-    res.status(status).send(adminWorkChecksPage({ rows, now: now(), switchedOn: switchedOn(), paused: (await db.settings.get('work_paused')) === '1', ...extra }));
+    const [paused, open, recordPublic] = await Promise.all(['work_paused', SERVICE_OPEN, RECORD_PUBLIC].map(async (k) => (await db.settings.get(k)) === '1'));
+    const service = { missing: serviceMissing(config), open, recordPublic, usd: config.workCheckUsd };
+    res.status(status).send(adminWorkChecksPage({ rows, now: now(), switchedOn: switchedOn(), paused, service, ...extra }));
   };
 
   app.get('/admin/work-checks', adminOnly, (req, res) => page(res));
@@ -159,7 +189,7 @@ export function workCheckRoutes({ db, config, adminOnly, fetchFn = fetch, now = 
     if (reply.status !== 'ok') return page(res, { form: f, error: clean(reply.error ?? 'The check could not run.', 300) }, 502);
     const result = tidyResult(reply);
     await db.workChecks.create({
-      id: newId(), ...f, usd, pairVerdict: result.verdict, result,
+      id: newId(), ...f, usd, pairVerdict: result.verdict, result, workerKey: workerKey(f.worker),
       finalVerdict: result.final ? result.verdict : null, windowEnds: result.final ? windowEnd(t) : null, createdAt: t.toISOString(),
     });
     await page(res, { notice: result.final
@@ -209,13 +239,22 @@ export function workCheckRoutes({ db, config, adminOnly, fetchFn = fetch, now = 
     res.redirect(303, '/admin/work-checks');
   });
 
+  // The paid service's two switches. It can only open once everything it needs is set.
+  app.post('/admin/work-checks/service', adminOnly, async (req, res) => {
+    const open = req.body.open === '1';
+    if (open && serviceMissing(config).length) return page(res, { error: `The paid service can't open yet. Still needed: ${serviceMissing(config).join('; ')}.` }, 409);
+    await db.settings.set(SERVICE_OPEN, open ? '1' : '0');
+    await db.settings.set(RECORD_PUBLIC, req.body.record === '1' ? '1' : '0');
+    res.redirect(303, '/admin/work-checks');
+  });
+
   return app;
 }
 
 const when = (d) => new Date(d).toISOString().slice(0, 16).replace('T', ' ');
 const verdictSelect = (skip) => `<select name="verdict">${[...VERDICTS].filter((v) => v !== skip).map((v) => `<option value="${v}">${VERDICT_LABEL[v]}</option>`).join('')}</select>`;
 
-export function adminWorkChecksPage({ rows, now, switchedOn, paused, form = {}, error, field, notice }) {
+export function adminWorkChecksPage({ rows, now, switchedOn, paused, service = { missing: [] }, form = {}, error, field, notice }) {
   const rate = overturnRate(rows, now);
   const openUsd = rows.filter((r) => isOpen(r, now)).reduce((n, r) => n + Number(r.usd), 0);
   const today = rows.filter((r) => new Date(r.created_at) >= dayStart(now)).length;
@@ -224,7 +263,9 @@ export function adminWorkChecksPage({ rows, now, switchedOn, paused, form = {}, 
   const action = (r, stage) => {
     const id = esc(encodeURIComponent(r.id));
     if (stage === 'needs-full-check') return `<form method="post" action="/admin/work-checks/${id}/full" class="inline">${verdictSelect()}
-      <input type="text" name="note" placeholder="Note (optional)"><button type="submit">Record full check</button></form>`;
+      <input type="text" name="note" placeholder="Note (optional)"><button type="submit">${r.source === 'api' ? 'Record your review' : 'Record full check'}</button></form>
+      ${r.source === 'api' ? `<details><summary>Read the job</summary><p><strong>Task:</strong></p><pre class="answer">${esc(r.task)}</pre>
+        <p><strong>Agreed criteria:</strong></p><pre class="answer">${esc(r.criteria)}</pre><p><strong>The work:</strong></p><pre class="answer">${esc(r.output)}</pre></details>` : ''}`;
     if (stage === 'window' || stage === 'settled') return `<form method="post" action="/admin/work-checks/${id}/object" class="inline">
       <select name="by"><option value="buyer">Buyer</option><option value="worker">Worker</option></select>
       <input type="text" name="text" placeholder="Why they object" required><button type="submit">Record objection</button></form>`;
@@ -238,7 +279,8 @@ export function adminWorkChecksPage({ rows, now, switchedOn, paused, form = {}, 
   const row = (r) => {
     const stage = stageOf(r, now);
     const judges = (r.result?.judges ?? []).map((j) => `${esc(j.model)} ${Number(j.score)}`).join(', ');
-    return `<tr><td>${esc(when(r.created_at))}</td><td>${esc(r.ref)}<br><span class="muted">$${Number(r.usd).toFixed(2)}</span></td>
+    const via = r.source === 'api' ? `<br><span class="muted">Paid check${r.paid_usd ? ` ($${Number(r.paid_usd).toFixed(2)})` : ''}${r.payer ? ` from ${esc(r.payer.slice(0, 10))}…` : ''}</span>` : '';
+    return `<tr><td>${esc(when(r.created_at))}</td><td>${esc(r.ref)}<br><span class="muted">$${Number(r.usd).toFixed(2)}</span>${via}</td>
       <td>${esc(VERDICT_LABEL[r.pair_verdict] ?? r.pair_verdict)}<br><span class="muted">${judges || 'No scores'}</span></td>
       <td>${r.final_verdict ? `<strong>${esc(VERDICT_LABEL[r.final_verdict])}</strong>` : '<span class="muted">Not yet</span>'}</td>
       <td>${esc(STAGE_LABEL[stage])}${stage === 'window' ? `<br><span class="muted">until ${esc(when(r.window_ends))} UTC</span>` : ''}${stage === 'needs-full-check' && r.result?.why?.length ? `<br><span class="muted">${esc(r.result.why.join(' '))}</span>` : ''}</td>
@@ -257,6 +299,15 @@ export function adminWorkChecksPage({ rows, now, switchedOn, paused, form = {}, 
       ${rate.read} read, ${rate.overturned} changed the verdict.</p>
     <form method="post" action="/admin/work-checks/settings" class="inline">
       <label class="check"><input type="checkbox" name="paused" value="1"${paused ? ' checked' : ''}> Pause new work checks</label>
+      <button type="submit">Save</button></form>
+    <h2>Paid work-check service</h2>
+    <p>Buyer agents and escrows send documentation answers to <code>POST /api/work-check</code> and pay $${esc(String(service.usd ?? ''))} a check
+      in USDC over x402. Clear results come back signed. Jobs of $5 or more, close calls and 1 in 10 at random come to you here as
+      "Needs the full check": read the job, record your verdict, and it is signed then. Rules for buyers: <a href="/work-check">/work-check</a>.</p>
+    ${service.missing?.length ? `<p class="notice">Can't open yet. Still needed in Vercel: ${service.missing.map(esc).join('; ')}.</p>` : ''}
+    <form method="post" action="/admin/work-checks/service" class="stack">
+      <label class="check"><input type="checkbox" name="open" value="1"${service.open ? ' checked' : ''}${service.missing?.length ? ' disabled' : ''}> Open the paid service (the API and the /work-check page)</label>
+      <label class="check"><input type="checkbox" name="record" value="1"${service.recordPublic ? ' checked' : ''}> Show each agent's work-check record on its page (counts only, never the work)</label>
       <button type="submit">Save</button></form>
     <h2>Check a job</h2>
     <form method="post" action="/admin/work-checks" class="stack">

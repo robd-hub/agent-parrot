@@ -61,39 +61,65 @@ export function ipLimiter({ perHour = PLANS.free.perHour, max = 20000 } = {}) {
 }
 
 // Payment details for one x402 call, in the "exact" scheme (x402 version 1). USDC has 6 decimals.
-export function x402Requirements({ config, resource, description }) {
+// `usd` defaults to the grade history price; the work-check service passes its own.
+export function x402Requirements({ config, resource, description, usd = config.x402LookupUsd }) {
   return {
     scheme: 'exact', network: 'base',
-    maxAmountRequired: String(Math.round(Number(config.x402LookupUsd) * 1e6)),
+    maxAmountRequired: String(Math.round(Number(usd) * 1e6)),
     resource, description, mimeType: 'application/json',
     payTo: config.x402PayTo, maxTimeoutSeconds: 60, asset: USDC_ON_BASE,
     extra: { name: 'USD Coin', version: '2' },
   };
 }
 
-// Checks and settles an x402 payment with the facilitator. Returns {ok: true, settled} or {ok: false, error}.
-export async function takePayment({ header, requirements, config, fetchFn = fetch }) {
-  let paymentPayload;
+// Reads the X-PAYMENT header. Returns the payment payload, or null when it is not base64 JSON.
+export function readPayment(header) {
   try {
-    paymentPayload = JSON.parse(Buffer.from(header, 'base64').toString('utf8'));
+    const p = JSON.parse(Buffer.from(String(header ?? ''), 'base64').toString('utf8'));
+    return p && typeof p === 'object' ? p : null;
   } catch {
-    return { ok: false, error: 'The X-PAYMENT header is not valid base64 JSON.' };
+    return null;
   }
+}
+// The wallet paying, as the payment itself says (the "exact" scheme's signed transfer authorisation), lower case.
+export const payerOf = (payload) => String(payload?.payload?.authorization?.from ?? '').toLowerCase() || null;
+
+async function facilitator({ config, fetchFn, path, paymentPayload, requirements }) {
   const body = JSON.stringify({ x402Version: 1, paymentPayload, paymentRequirements: requirements });
-  const call = async (path) => {
-    const res = await fetchFn(`${config.x402Facilitator}/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(20000) });
-    return res.json().catch(() => ({}));
-  };
+  const res = await fetchFn(`${config.x402Facilitator}/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(20000) });
+  return res.json().catch(() => ({}));
+}
+const NO_ANSWER = 'The payment service did not answer. Nothing was charged; please try again.';
+
+// Asks the facilitator whether a payment is good, without taking it. Returns {ok: true} or {ok: false, error}.
+export async function verifyPayment({ paymentPayload, requirements, config, fetchFn = fetch }) {
   try {
-    const verified = await call('verify');
-    if (!verified.isValid) return { ok: false, error: `Payment not accepted: ${verified.invalidReason || 'invalid'}.` };
-    const settled = await call('settle');
-    if (!settled.success) return { ok: false, error: `Payment could not be settled: ${settled.errorReason || 'unknown reason'}.` };
-    return { ok: true, settled };
+    const verified = await facilitator({ config, fetchFn, path: 'verify', paymentPayload, requirements });
+    return verified.isValid ? { ok: true } : { ok: false, error: `Payment not accepted: ${verified.invalidReason || 'invalid'}.` };
   } catch (err) {
     console.error('x402 facilitator error:', err);
-    return { ok: false, error: 'The payment service did not answer. Nothing was charged; please try again.' };
+    return { ok: false, error: NO_ANSWER };
   }
+}
+
+// Takes a payment that has been verified. Returns {ok: true, settled} or {ok: false, error}.
+export async function settlePayment({ paymentPayload, requirements, config, fetchFn = fetch }) {
+  try {
+    const settled = await facilitator({ config, fetchFn, path: 'settle', paymentPayload, requirements });
+    return settled.success ? { ok: true, settled } : { ok: false, error: `Payment could not be settled: ${settled.errorReason || 'unknown reason'}.` };
+  } catch (err) {
+    console.error('x402 facilitator error:', err);
+    return { ok: false, error: NO_ANSWER };
+  }
+}
+
+// Checks and settles an x402 payment with the facilitator. Returns {ok: true, settled} or {ok: false, error}.
+export async function takePayment({ header, requirements, config, fetchFn = fetch }) {
+  const paymentPayload = readPayment(header);
+  if (!paymentPayload) return { ok: false, error: 'The X-PAYMENT header is not valid base64 JSON.' };
+  const verified = await verifyPayment({ paymentPayload, requirements, config, fetchFn });
+  if (!verified.ok) return verified;
+  return settlePayment({ paymentPayload, requirements, config, fetchFn });
 }
 
 // Every grade that is new or different since the last run, compared with the saved snapshots.

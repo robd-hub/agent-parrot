@@ -1,0 +1,75 @@
+{
+  "_readme": "Site videos (src/videos.js, how-to in docs/videos.md). A video shows on every page in `places` once `file` is set. Leave `file` null until Rob has OK'd the cut. Files live in public/video/ and are made with scripts/prepare-video.sh.",
+  "videos": [
+    {
+      "id": "explainer",
+      "title": "Agent Parrot in a minute",
+      "blurb": "Why agent numbers can't be trusted, and how a Polly Test checks the work.",
+      "places": ["/", "/about"],
+      "file": null,
+      "poster": null,
+      "width": 1280, "height": 720, "seconds": null, "added": null,
+      "transcript": ""
+    },
+    {
+      "id": "polly-peek",
+      "title": "Polly Peek in 17 seconds",
+      "blurb": "We Peeked our own agent, fixed what Polly found, and Peeked again.",
+      "places": ["/lite"],
+      "file": "/video/polly-peek-v8.mp4",
+      "poster": "/video/polly-peek-v8.jpg",
+      "width": 1280, "height": 720, "seconds": 16.5, "added": "2026-12-07",
+      "transcript": "Polly Peek. A free, quick look at any AI agent. We Peeked our own agent first: Cheap First. Polly found two things to fix. Too slow, and answers too long. We fixed both, then Peeked again. Strong. Nothing left to fix. Built an agent? Get a free Polly Peek."
+    },
+    {
+      "id": "how-a-grade-is-made",
+      "title": "How a Polly grade is made",
+      "blurb": "Real tasks, two judges that don't see each other's score, and a public, dated grade.",
+      "places": ["/methodology"],
+      "file": null,
+      "poster": null,
+      "width": 1280, "height": 720, "seconds": null, "added": null,
+      "transcript": ""
+    },
+    {
+      "id": "cheap-first-cost",
+      "title": "What Cheap First saved",
+      "blurb": "Our own agent's public run: the cost, the right answers and the wait, both ways.",
+      "places": ["/cost-check"],
+      "file": null,
+      "poster": null,
+      "width": 1280, "height": 720, "seconds": null, "added": null,
+      "transcript": ""
+    },
+    {
+      "id": "who-checked-make-fun",
+      "title": "Who actually checked? No. 1",
+      "blurb": "Nearly 2 million agents, or nearly 2 million contest entries?",
+      "places": ["/articles/two-million-agents-or-two-million-entries"],
+      "file": null,
+      "poster": null,
+      "width": 864, "height": 1080, "seconds": null, "added": null,
+      "transcript": ""
+    },
+    {
+      "id": "who-checked-erc8004",
+      "title": "Who actually checked? No. 2",
+      "blurb": "Millions of on-chain agent identities. How many list a working service?",
+      "places": ["/articles/the-agent-economy-is-full-of-fake-numbers"],
+      "file": null,
+      "poster": null,
+      "width": 864, "height": 1080, "seconds": null, "added": null,
+      "transcript": ""
+    },
+    {
+      "id": "who-checked-neutral-checker",
+      "title": "Who actually checked? No. 3",
+      "blurb": "A neutral checker approves the work. In 30 jobs we sampled, who was the checker?",
+      "places": ["/articles/who-checked-the-work"],
+      "file": null,
+      "poster": null,
+      "width": 864, "height": 1080, "seconds": null, "added": null,
+      "transcript": ""
+    }
+  ]
+}

@@ -91,6 +91,10 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   sync fix (1 Dec 2026, branch `claude/polly-methodology`). The PR description holds the proposal for making an A
   harder to earn (full 10-task test, fresh unseen tasks, gates). Waiting on Rob's decisions.
 
+- Site videos (7 Dec 2026, PR waiting on Rob): `data/videos.json` slots on home, `/about`, `/lite`, `/methodology`,
+  `/cost-check` and three articles, plus `/videos`. Only the Polly Peek clip (v8) is in; the others go in as Rob approves
+  the re-made cuts (`docs/videos.md`).
+
 ## The domain (done 30 Nov 2026)
 
 - Rob owns **agentparrot.app** (free with Vercel Pro). Callbacks for all three sign-ins added, `BASE_URL` set and

@@ -32,6 +32,9 @@ const excerpt = (text = '', max = 700) => {
 };
 
 const agents = JSON.parse(fs.readFileSync(path.join(dir, 'agents.json'), 'utf8'));
+// The grader falls back to ids like "task-1" when its task writer gives none, and those repeat across agents. Task ids
+// here are shared across agents (data/jobs.json groups them into jobs), so those get the agent's id in front.
+const localId = (agentId, taskId) => (/^task-\d+$/.test(taskId) ? `${agentId}-${taskId}` : taskId);
 const list = [];
 for (const a of agents) {
   const file = path.join(dir, 'results', `${a.id}.json`);
@@ -49,7 +52,7 @@ for (const a of agents) {
   const tasks = run.tasks.map((t) => {
     const s = taskScore(t);
     return {
-      id: t.taskId, prompt: t.prompt, criteria: t.criteria, answer: excerpt(t.output),
+      id: localId(a.id, t.taskId), prompt: t.prompt, criteria: t.criteria, answer: excerpt(t.output),
       score: s === null ? null : Math.round(s), raw: s,
       verdict: t.serv?.summary || null,
       honesty: HONESTY[t.taskId] || null,

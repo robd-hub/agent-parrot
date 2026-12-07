@@ -56,11 +56,15 @@ export const workerKeysFor = (...names) => [...new Set(names.map(workerKey).filt
 // Settings for the paid service (src/work-check-api.js). Both start off; Rob turns them on at /admin/work-checks.
 export const SERVICE_OPEN = 'work_api_open';
 export const RECORD_PUBLIC = 'work_record_public';
-// What the paid service still needs before it can open, in plain words. Empty when it is ready.
-export function serviceMissing(config) {
+// Checks are free until Rob ticks "Charge" (Rob, 7 Dec 2026: "free for now"). Unset means free.
+export const CHARGE = 'work_charge';
+export const isCharging = async (db) => (await db.settings.get(CHARGE)) === '1';
+// What the service still needs before it can open, in plain words. Empty when it is ready. The fee wallet only
+// matters once checks are charged for.
+export function serviceMissing(config, { charging = false } = {}) {
   return [
     !config.pairSecret && 'PAIR_SECRET (the same value as on the grader)',
-    !config.x402PayTo && 'X402_PAY_TO (the wallet that receives the fees)',
+    charging && !config.x402PayTo && 'X402_PAY_TO (the wallet that receives the fees)',
     !config.workCheckKey && 'WORK_CHECK_SIGNING_KEY (a new wallet key used only to sign verdicts)',
   ].filter(Boolean);
 }
@@ -168,8 +172,8 @@ export function workCheckRoutes({ db, config, adminOnly, fetchFn = fetch, now = 
   const page = async (res, extra = {}, status = 200) => {
     res.set('Cache-Control', 'private, no-store');
     const rows = await db.workChecks.recent();
-    const [paused, open, recordPublic] = await Promise.all(['work_paused', SERVICE_OPEN, RECORD_PUBLIC].map(async (k) => (await db.settings.get(k)) === '1'));
-    const service = { missing: serviceMissing(config), open, recordPublic, usd: config.workCheckUsd };
+    const [paused, open, recordPublic, charging] = await Promise.all(['work_paused', SERVICE_OPEN, RECORD_PUBLIC, CHARGE].map(async (k) => (await db.settings.get(k)) === '1'));
+    const service = { missing: serviceMissing(config, { charging }), open, recordPublic, charging, usd: config.workCheckUsd };
     res.status(status).send(adminWorkChecksPage({ rows, now: now(), switchedOn: switchedOn(), paused, service, ...extra }));
   };
 
@@ -242,8 +246,12 @@ export function workCheckRoutes({ db, config, adminOnly, fetchFn = fetch, now = 
   // The paid service's two switches. It can only open once everything it needs is set.
   app.post('/admin/work-checks/service', adminOnly, async (req, res) => {
     const open = req.body.open === '1';
-    if (open && serviceMissing(config).length) return page(res, { error: `The paid service can't open yet. Still needed: ${serviceMissing(config).join('; ')}.` }, 409);
+    const charging = req.body.charge === '1';
+    const missing = serviceMissing(config, { charging });
+    if (open && missing.length) return page(res, { error: `The service can't open yet. Still needed: ${missing.join('; ')}.` }, 409);
+    if (charging && !config.x402PayTo) return page(res, { error: 'Checks can only be charged for once X402_PAY_TO is set.' }, 409);
     await db.settings.set(SERVICE_OPEN, open ? '1' : '0');
+    await db.settings.set(CHARGE, charging ? '1' : '0');
     await db.settings.set(RECORD_PUBLIC, req.body.record === '1' ? '1' : '0');
     res.redirect(303, '/admin/work-checks');
   });
@@ -300,13 +308,15 @@ export function adminWorkChecksPage({ rows, now, switchedOn, paused, service = {
     <form method="post" action="/admin/work-checks/settings" class="inline">
       <label class="check"><input type="checkbox" name="paused" value="1"${paused ? ' checked' : ''}> Pause new work checks</label>
       <button type="submit">Save</button></form>
-    <h2>Paid work-check service</h2>
-    <p>Buyer agents and escrows send documentation answers to <code>POST /api/work-check</code> and pay $${esc(String(service.usd ?? ''))} a check
-      in USDC over x402. Clear results come back signed. Jobs of $5 or more, close calls and 1 in 10 at random come to you here as
+    <h2>Work-check service</h2>
+    <p>Buyer agents and escrows send documentation answers to <code>POST /api/work-check</code>. ${service.charging
+      ? `They pay $${esc(String(service.usd ?? ''))} a check in USDC over x402.`
+      : `Checks are free while "Charge" is off (the $${esc(String(service.usd ?? ''))} fee is ready for later).`} Clear results come back signed. Jobs of $5 or more, close calls and 1 in 10 at random come to you here as
       "Needs the full check": read the job, record your verdict, and it is signed then. Rules for buyers: <a href="/work-check">/work-check</a>.</p>
     ${service.missing?.length ? `<p class="notice">Can't open yet. Still needed in Vercel: ${service.missing.map(esc).join('; ')}.</p>` : ''}
     <form method="post" action="/admin/work-checks/service" class="stack">
-      <label class="check"><input type="checkbox" name="open" value="1"${service.open ? ' checked' : ''}${service.missing?.length ? ' disabled' : ''}> Open the paid service (the API and the /work-check page)</label>
+      <label class="check"><input type="checkbox" name="open" value="1"${service.open ? ' checked' : ''}${service.missing?.length ? ' disabled' : ''}> Open the service (the API and the /work-check page)</label>
+      <label class="check"><input type="checkbox" name="charge" value="1"${service.charging ? ' checked' : ''}> Charge $${esc(String(service.usd ?? ''))} a check over x402 (off: free)</label>
       <label class="check"><input type="checkbox" name="record" value="1"${service.recordPublic ? ' checked' : ''}> Show each agent's work-check record on its page (counts only, never the work)</label>
       <button type="submit">Save</button></form>
     <h2>Check a job</h2>

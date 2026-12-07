@@ -161,6 +161,6 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   never evaluate jobs that involve Cheap First or the grader itself.
 - The paid work-check service (`src/work-check-api.js`, 7 Dec 2026; runbook `docs/work-check-service.md`) opens the pilot to
   buyer agents and escrows: `POST /api/work-check` for documentation answers only, paid per check over x402
-  (`WORK_CHECK_USD`, default $0.25), verdicts signed as EIP-712 with `WORK_CHECK_SIGNING_KEY`, human review at
-  `/admin/work-checks`, optional track record on agent pages. Shut until Rob ticks "Open the paid service" there, which needs
-  `PAIR_SECRET`, `X402_PAY_TO` and `WORK_CHECK_SIGNING_KEY`. Never takes payment from the worker's wallet.
+  (`WORK_CHECK_USD`, default $0.25, only once "Charge" is ticked; free until then), verdicts signed as EIP-712 with `WORK_CHECK_SIGNING_KEY`, human review at
+  `/admin/work-checks`, optional track record on agent pages. Shut until Rob ticks "Open the service" there, which needs
+  `PAIR_SECRET` and `WORK_CHECK_SIGNING_KEY` (plus `X402_PAY_TO` to charge). Never takes payment from the worker's wallet.

@@ -59,7 +59,8 @@ async function start(config, w, clock = { t: new Date('2026-12-08T10:00:00Z') })
   const form = (path, body) => fetch(`${url}${path}`, { method: 'POST', headers: { ...admin, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body).toString(), redirect: 'manual' });
   return { db, url, send, form, clock, close: () => server.close() };
 }
-const open = async (s) => assert.equal((await s.form('/admin/work-checks/service', { open: '1' })).status, 303);
+// Opens the service charging the fee, as the paid tests need. Free mode has its own test.
+const open = async (s, extra = { charge: '1' }) => assert.equal((await s.form('/admin/work-checks/service', { open: '1', ...extra })).status, 303);
 
 test('the paid service is shut by default, and cannot open until everything it needs is set', async (t) => {
   const w = world();
@@ -212,7 +213,7 @@ test("an agent's page shows its record only when Rob makes it public, and only v
   await s.send(job({ ref: 'acp-2', worker: agent.id }));
   const page = async () => (await fetch(`${s.url}/agents/${encodeURIComponent(agent.id)}`)).text();
   assert.doesNotMatch(await page(), /Independent work checks/);
-  await s.form('/admin/work-checks/service', { open: '1', record: '1' });
+  await s.form('/admin/work-checks/service', { open: '1', charge: '1', record: '1' });
   assert.doesNotMatch(await page(), /Independent work checks/, 'nothing has settled yet');
   s.clock.t = new Date('2026-12-08T13:00:00Z');
   const html = await page();
@@ -232,4 +233,27 @@ test('helpers: job building, worker keys and counts', () => {
     { final_verdict: 'fail', window_ends: '2026-12-08T00:00:00Z', objected_at: '2026-12-08T01:00:00Z', created_at: '2026-12-07T22:00:00Z' },
   ];
   assert.deepEqual(recordCounts(rows, now), { checked: 1, pass: 1, fail: 0, cannot: 0, last: '2026-12-07T22:00:00Z' });
+});
+
+test('free mode (the default): no payment asked for, no fee wallet needed, and charging needs the wallet', async (t) => {
+  const w = world();
+  const { x402PayTo, ...noWallet } = READY;
+  const s = await start(noWallet, w);
+  t.after(s.close);
+  assert.equal((await s.form('/admin/work-checks/service', { open: '1', charge: '1' })).status, 409);
+  await open(s, {});
+  const info = await (await fetch(`${s.url}/api/work-check`)).json();
+  assert.equal(info.open, true);
+  assert.equal(info.priceUsd, 0);
+  assert.match(await (await fetch(`${s.url}/work-check`)).text(), /Free while we start/);
+  const r = await s.send(job(), null);
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('x-payment-response'), null);
+  const c = await r.json();
+  assert.equal(c.verdict, 'pass');
+  assert.ok(c.signed.signature);
+  assert.equal(w.calls.verify + w.calls.settle, 0);
+  const [row] = await s.db.workChecks.recent();
+  assert.equal(Number(row.paid_usd), 0);
+  assert.equal(row.payer, null);
 });

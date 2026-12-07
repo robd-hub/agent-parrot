@@ -21,7 +21,7 @@ import { keccak256, toBytes, isAddress } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { payerOf, readPayment, settlePayment, verifyPayment, x402Requirements } from './api-keys.js';
 import {
-  LIMITS, RECORD_PUBLIC, SERVICE_OPEN, VERDICT_LABEL, askGrader, checkForm, mayStart, serviceMissing, stageOf, tidyResult, workerKey, workerKeysFor,
+  LIMITS, RECORD_PUBLIC, SERVICE_OPEN, isCharging, VERDICT_LABEL, askGrader, checkForm, mayStart, serviceMissing, stageOf, tidyResult, workerKey, workerKeysFor,
 } from './work-checks.js';
 import { esc, layout } from './views.js';
 
@@ -164,7 +164,7 @@ export function workCheckApiRoutes({ db, config, adminOnly, fetchFn = fetch, sen
   const app = express.Router();
   const account = signerFrom(config.workCheckKey);
   const usd = Number(config.workCheckUsd) || 0.25;
-  const isOpen = async () => !serviceMissing(config).length && Boolean(account) && (await db.settings.get(SERVICE_OPEN)) === '1';
+  const isOpen = async () => !serviceMissing(config, { charging: await isCharging(db) }).length && Boolean(account) && (await db.settings.get(SERVICE_OPEN)) === '1';
   const notOpen = (res) => res.status(503).json({ error: 'Work checks are not open yet.', info: `${config.baseUrl}/work-check` });
   const resource = () => `${config.baseUrl}/api/work-check`;
   const requirements = () => x402Requirements({ config, resource: resource(), usd, description: 'One independent work check (Agent Parrot)' });
@@ -172,8 +172,9 @@ export function workCheckApiRoutes({ db, config, adminOnly, fetchFn = fetch, sen
   // How to use it, for agents. Always answers, so a buyer can see whether it is open.
   app.get('/api/work-check', async (req, res) => {
     res.set('Cache-Control', 'no-store');
+    const charging = await isCharging(db);
     res.json({
-      open: await isOpen(), priceUsd: usd, payment: 'x402: USDC on Base, sent in the X-PAYMENT header', jobTypes: Object.fromEntries(Object.entries(JOB_TYPES).map(([k, t]) => [k, { name: t.name, maxChars: t.limits }])),
+      open: await isOpen(), priceUsd: charging ? usd : 0, payment: charging ? 'x402: USDC on Base, sent in the X-PAYMENT header' : 'Free during the pilot. No payment needed.', jobTypes: Object.fromEntries(Object.entries(JOB_TYPES).map(([k, t]) => [k, { name: t.name, maxChars: t.limits }])),
       send: { jobType: 'docs-answer', ref: "the job's id at your marketplace or escrow (unique)", usd: `the job's price, up to ${LIMITS.maxUsd}`, buyer: 'your address or id', worker: "the worker agent's address, id or wallet",
         question: 'what the worker was asked', docs: 'optional: the documentation the answer must agree with', criteria: 'what a passing answer needs, as agreed before the work started', answer: "the worker's answer" },
       verdicts: ['pass', 'fail', 'cannot-judge', 'needs-human (then poll the status address)'],
@@ -198,24 +199,30 @@ export function workCheckApiRoutes({ db, config, adminOnly, fetchFn = fetch, sen
     const may = await mayStart(db, { usd: jobUsd, ref: job.ref, now: t });
     if (!may.ok) return res.status(409).json({ error: may.error });
 
-    // Payment comes last, so nothing is charged for a job we would turn down.
-    const reqs = requirements();
-    const needPay = (error) => res.status(402).json({ x402Version: 1, error, accepts: [reqs] });
-    const header = req.get('x-payment');
-    if (!header) return needPay('X-PAYMENT header is required: one work check is paid for each job.');
-    const paymentPayload = readPayment(header);
-    if (!paymentPayload) return needPay('The X-PAYMENT header is not valid base64 JSON.');
-    const payer = payerOf(paymentPayload);
-    if (payer && isAddress(job.worker) && payer === job.worker.toLowerCase()) {
-      return res.status(409).json({ field: 'worker', error: 'This payment comes from the agent being checked. We never take payment from the agent we check: the buyer or the escrow must pay.' });
+    // While checks are free, nothing is asked for. When charged, payment comes last, so nothing is charged for a job
+    // we would turn down.
+    const charging = await isCharging(db);
+    let s = {};
+    let payer = null;
+    if (charging) {
+      const reqs = requirements();
+      const needPay = (error) => res.status(402).json({ x402Version: 1, error, accepts: [reqs] });
+      const header = req.get('x-payment');
+      if (!header) return needPay('X-PAYMENT header is required: one work check is paid for each job.');
+      const paymentPayload = readPayment(header);
+      if (!paymentPayload) return needPay('The X-PAYMENT header is not valid base64 JSON.');
+      payer = payerOf(paymentPayload);
+      if (payer && isAddress(job.worker) && payer === job.worker.toLowerCase()) {
+        return res.status(409).json({ field: 'worker', error: 'This payment comes from the agent being checked. We never take payment from the agent we check: the buyer or the escrow must pay.' });
+      }
+      const verified = await verifyPayment({ paymentPayload, requirements: reqs, config, fetchFn });
+      if (!verified.ok) return needPay(verified.error);
+      const paid = await settlePayment({ paymentPayload, requirements: reqs, config, fetchFn });
+      if (!paid.ok) return needPay(paid.error);
+      s = paid.settled;
+      await db.apiKeys.recordPayment({ tx: s.transaction, payer: s.payer, network: s.network, resource: reqs.resource, usd })
+        .catch((err) => console.error('Could not record an x402 payment:', err));
     }
-    const verified = await verifyPayment({ paymentPayload, requirements: reqs, config, fetchFn });
-    if (!verified.ok) return needPay(verified.error);
-    const paid = await settlePayment({ paymentPayload, requirements: reqs, config, fetchFn });
-    if (!paid.ok) return needPay(paid.error);
-    const s = paid.settled;
-    await db.apiKeys.recordPayment({ tx: s.transaction, payer: s.payer, network: s.network, resource: reqs.resource, usd })
-      .catch((err) => console.error('Could not record an x402 payment:', err));
 
     // Once paid, the job is always kept. If the judges can't run, it goes to the human reviewer instead.
     const reply = await askGrader({ graderUrl: config.graderUrl, pairSecret: config.pairSecret, fetchFn },
@@ -225,20 +232,22 @@ export function workCheckApiRoutes({ db, config, adminOnly, fetchFn = fetch, sen
     const row = {
       id: randomBytes(12).toString('base64url'), ...job, usd: jobUsd, pairVerdict: result.verdict, result,
       finalVerdict: result.final ? result.verdict : null, windowEnds: result.final ? new Date(t.getTime() + LIMITS.windowHours * 36e5).toISOString() : null,
-      createdAt: t.toISOString(), source: 'api', workerKey: workerKey(job.worker), payer: (s.payer || payer || '').toLowerCase() || null, paymentTx: s.transaction ?? null, paidUsd: usd,
+      createdAt: t.toISOString(), source: 'api', workerKey: workerKey(job.worker), payer: (s.payer || payer || '').toLowerCase() || null, paymentTx: s.transaction ?? null, paidUsd: charging ? usd : 0,
     };
     try {
       await db.workChecks.create(row);
     } catch (err) {
       console.error('Could not save a paid work check:', err);
-      return res.status(500).json({ error: `Your payment went through but the check could not be saved. Write to us with the transaction ${s.transaction ?? ''} and we will refund or redo it.` });
+      return res.status(500).json({ error: charging
+        ? `Your payment went through but the check could not be saved. Write to us with the transaction ${s.transaction ?? ''} and we will refund or redo it.`
+        : 'The check could not be saved. Please send it again.' });
     }
     if (!result.final && sendEmail && config.contactEmail) {
       sendEmail({ to: config.contactEmail, subject: `Work check needs your review: ${job.ref.slice(0, 80)}`,
         text: [`A paid work check needs a human verdict (job $${jobUsd.toFixed(2)}).`, ...result.why, '', `Review it at ${config.baseUrl}/admin/work-checks`].join('\n') })
         .catch((err) => console.error('Work check email failed:', err));
     }
-    res.set('X-PAYMENT-RESPONSE', Buffer.from(JSON.stringify({ success: true, transaction: s.transaction, network: s.network, payer: s.payer })).toString('base64'));
+    if (charging) res.set('X-PAYMENT-RESPONSE', Buffer.from(JSON.stringify({ success: true, transaction: s.transaction, network: s.network, payer: s.payer })).toString('base64'));
     const saved = await db.workChecks.get(row.id);
     res.status(result.final ? 200 : 202).json(await checkView(saved, { baseUrl: config.baseUrl, account, now: t }));
   });
@@ -258,7 +267,7 @@ export function workCheckApiRoutes({ db, config, adminOnly, fetchFn = fetch, sen
     return adminOnly(req, res, next);
   }, async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
-    res.send(workCheckPage({ baseUrl: config.baseUrl, usd, signer: account?.address ?? null, open: await isOpen(), contactEmail: config.contactEmail }));
+    res.send(workCheckPage({ baseUrl: config.baseUrl, usd: (await isCharging(db)) ? usd : 0, signer: account?.address ?? null, open: await isOpen(), contactEmail: config.contactEmail }));
   });
 
   return app;
@@ -279,7 +288,7 @@ export function workCheckPage({ baseUrl, usd, signer, open, contactEmail }) {
     <p>For now, one kind of job: <strong>answers to documentation questions</strong> (how do I do X with this library, API or product).
       That is where our judges are proven. More job types come once the record shows they work.</p>
     <h2>Price and limits</h2>
-    <ul><li>$${esc(String(usd))} per check, paid in USDC on Base over x402.</li>
+    <ul><li>${usd ? `$${esc(String(usd))} per check, paid in USDC on Base over x402.` : 'Free while we start. A small fee per check, paid over x402, comes later.'}</li>
       <li>Jobs worth up to $${LIMITS.maxUsd}, ${LIMITS.perDay} a day while we start.</li>
       <li>Jobs of $5 or more, close calls and 1 in 10 at random are reviewed by a person before you get a verdict (usually within a day).</li></ul>
     <h2>Rules we never bend</h2>
@@ -291,8 +300,8 @@ export function workCheckPage({ baseUrl, usd, signer, open, contactEmail }) {
       <li>${esc(NOT_A_GUARANTEE)}</li></ul>
     <p>The full pilot rules, appeals included: <a href="/work-checks">/work-checks</a>.</p>
     <h2>How to send a job</h2>
-    <p><code>POST ${esc(baseUrl)}/api/work-check</code> with JSON like this. The first call answers <code>402 Payment Required</code> with the
-      payment details; send it again with the signed payment in the <code>X-PAYMENT</code> header.</p>
+    <p><code>POST ${esc(baseUrl)}/api/work-check</code> with JSON like this.${usd ? ` The first call answers <code>402 Payment Required</code> with the
+      payment details; send it again with the signed payment in the <code>X-PAYMENT</code> header.` : ''}</p>
     <pre class="answer">${esc(example)}</pre>
     <p>A clear result comes straight back (200). If a person needs to look, you get 202 with a status address to check later:
       <code>GET ${esc(baseUrl)}/api/work-check/&lt;id&gt;</code>. Machine-readable details: <a href="/api/work-check">/api/work-check</a>.</p>

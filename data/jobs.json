@@ -25,6 +25,7 @@
     { "id": "trading-calls", "name": "Make trading calls and size positions", "words": ["trading", "trade", "buy", "sell", "position size", "risk"], "listed": "trading", "tasks": ["decision", "position-size"] },
     { "id": "spot-anomalies", "name": "Spot suspicious trades", "words": ["wash trading", "anomaly", "suspicious", "fraud"], "listed": "fraud", "tasks": ["anomaly"] },
     { "id": "smart-contracts", "name": "Explain and review smart contracts", "words": ["solidity", "smart contract", "audit", "ethereum"], "listed": "solidity", "tasks": ["explain-transfer", "spot-risk"] },
-    { "id": "tokenomics", "name": "Design token economics", "words": ["token", "tokenomics", "burn", "utility", "flywheel"], "listed": "tokenomics", "tasks": ["fee-burn", "utility", "utilities", "flywheel"] }
+    { "id": "tokenomics", "name": "Design token economics", "words": ["token", "tokenomics", "burn", "utility", "flywheel"], "listed": "tokenomics", "tasks": ["fee-burn", "utility", "utilities", "flywheel"] },
+    { "id": "find-docs", "name": "Look up official documentation", "words": ["docs", "documentation", "microsoft", "azure", "reference", "how to"], "listed": "documentation", "tasks": ["microsoft-learn-mcp-task-1", "microsoft-learn-mcp-task-2", "microsoft-learn-mcp-task-3", "microsoft-learn-mcp-task-4", "microsoft-learn-mcp-task-5", "microsoft-learn-mcp-task-6", "microsoft-learn-mcp-task-7", "microsoft-learn-mcp-task-8"] }
   ]
 }

@@ -20,7 +20,7 @@ export async function start(config = {}) {
   const read = async (res) => ({ status: res.status, headers: res.headers, body: (res.headers.get('content-type') ?? '').includes('json') ? await res.json() : await res.text() });
   const get = async (path, headers = {}) => read(await fetch(base + path, { headers }));
   const post = async (path, body, headers = {}) => read(await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }));
-  return { db, get, post, close: () => server.close() };
+  return { db, base, get, post, close: () => server.close() };
 }
 
 test('the worked example on the spec page matches the design doc: 67.5, caution, weakest step 2', () => {
@@ -285,4 +285,66 @@ test('the admin page shows the switch and the counts', () => {
   assert.match(html, /Open receipts to builders/);
   assert.doesNotMatch(html, /checked>/);
   assert.match(html, /derived from SESSION_SECRET/);
+});
+
+// ---- Stage 3: MCP tools and the SDK ----
+import { TrustChains, fingerprint, chainHeader, parseChainHeader } from '../sdk/agentparrot-trust/index.js';
+
+test('the chain tools work over MCP: plan without a key, record with one', async () => {
+  const app = await start();
+  try {
+    const a = outside((x) => Number(x.score) >= 60);
+    const mcp = (method, params, headers = {}) => app.post('/mcp', { jsonrpc: '2.0', id: 1, method, params }, headers);
+    const plan = await mcp('tools/call', { name: 'plan_chain', arguments: { steps: [{ agent: a.id }, { agent: a.id, handoff: 'tweak' }] } });
+    assert.equal(plan.body.result.structuredContent.check, 'chain-check');
+    assert.equal(typeof plan.body.result.structuredContent.chain.score, 'number');
+    assert.equal((await mcp('tools/call', { name: 'plan_chain', arguments: { steps: [] } })).body.result.isError, true);
+    assert.match((await mcp('tools/call', { name: 'open_chain', arguments: {} })).body.result.content[0].text, /API key/);
+
+    await app.db.settings.set('chains_receipts_open', '1');
+    const key = await withKey(app);
+    const opened = (await mcp('tools/call', { name: 'open_chain', arguments: { job: 'MCP job' } }, { 'x-api-key': key })).body.result.structuredContent;
+    assert.match(opened.id, /^ch_/);
+    const rec = await mcp('tools/call', { name: 'record_step', arguments: { chain_id: opened.id, step: 1, agent: a.id, output: fp('d') } }, { 'x-api-key': key });
+    assert.equal(rec.body.result.structuredContent.recorded, 1);
+    const receipt = (await mcp('tools/call', { name: 'chain_receipt', arguments: { chain_id: opened.id, close: true } }, { 'x-api-key': key })).body.result.structuredContent;
+    assert.equal(receipt.status, 'done');
+    assert.equal(receipt.steps.length, 1);
+  } finally {
+    app.close();
+  }
+});
+
+test('the SDK plans, records and verifies a receipt end to end', async () => {
+  const app = await start();
+  try {
+    await app.db.settings.set('chains_receipts_open', '1');
+    const key = await withKey(app);
+    const a = outside((x) => Number(x.score) >= 60);
+    const tc = new TrustChains({ apiKey: key, baseUrl: app.base });
+    const plan = await tc.planChain([{ agent: a.id }], { job: 'SDK job' });
+    assert.equal(plan.chain.verdict, 'pass');
+    const chain = await tc.openChain({ job: 'SDK job' });
+    assert.deepEqual(parseChainHeader(chainHeader(chain.id, 2)), { chainId: chain.id, step: 2 });
+    const f = await fingerprint('hello');
+    assert.equal(f, 'sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824');
+    await tc.recordStep(chain.id, { step: 1, agent: a.id, input: f, output: await fingerprint('world') });
+    const receipt = await tc.receipt(chain.id, { close: true });
+    assert.equal(await tc.verify(receipt), true);
+    assert.equal(await tc.verify({ ...receipt, status: 'open' }), false);
+    await assert.rejects(new TrustChains({ baseUrl: app.base }).openChain({}), (e) => e.status === 401);
+  } finally {
+    app.close();
+  }
+});
+
+test('the spec page shows the drop-in example and the MCP tools as live', async () => {
+  const app = await start();
+  try {
+    const page = (await app.get('/trust-chains')).body;
+    assert.match(page, /agentparrot-trust/);
+    assert.match(page, /open_chain/);
+  } finally {
+    app.close();
+  }
 });

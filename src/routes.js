@@ -15,6 +15,7 @@ import { workCheckRulesPage } from './work-check-views.js';
 import { trustChainsPage } from './chain-views.js';
 import { chainRoutes } from './chain-routes.js';
 import { receiptRoutes, receiptsOpen } from './chain-receipts.js';
+import { chainMcp } from './chain-mcp.js';
 import { roundsFor, gameNumber, ROUNDS_PER_DAY } from './game.js';
 import { cachedHeadlines } from './news.js';
 import { claudeWriter, runDaily, regenerateStory, today } from './hallucination.js';
@@ -320,7 +321,7 @@ export function createRoutes({
   // Polly Trust Chains (working name): the public draft spec (src/chains.js has the rule).
   app.get('/trust-chains', async (req, res) => {
     res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
-    res.send(trustChainsPage({ baseUrl: config.baseUrl, live: { check: true, receipts: await receiptsOpen(db) } }));
+    res.send(trustChainsPage({ baseUrl: config.baseUrl, live: { check: true, receipts: await receiptsOpen(db), mcp: true } }));
   });
   app.get('/about', (req, res) => res.send(views.aboutPage({ cheapFirst: agentById('cheap-first') })));
   app.get('/videos', (req, res) => res.send(videosPage()));
@@ -491,7 +492,7 @@ export function createRoutes({
   app.use(squawkRoutes({ db, config, adminOnly, sendEmail, now }));
   app.use(directoryRoutes({ db, config, adminOnly, fetchFn, lookup, sendEmail, now }));
   app.use(feedRoutes({ config, db, fetchFn, now }));
-  app.use(checkRoutes({ config, db, now }));
+  app.use(checkRoutes({ config, db, now, mcpTools: chainMcp({ config, db, now }) }));
   app.use(chainRoutes({ config, db, now }));
   app.use(receiptRoutes({ config, db, adminOnly, now }));
   app.use(validationRoutes({ db, config, adminOnly, fetchFn }));

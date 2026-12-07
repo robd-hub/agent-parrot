@@ -113,103 +113,124 @@ export function stepFrom(body) {
 
 export const receiptsOpen = async (db) => (await db.settings.get(OPEN_SETTING)) === '1';
 
-export function receiptRoutes({ config, db, adminOnly, now = () => new Date() }) {
-  const app = express.Router();
+// The receipt actions, shared by the HTTP calls and the MCP tools. Each returns { status, body }.
+export function chainService({ config, db, now = () => new Date() }) {
   const key = signingKey(config);
   const keyUrl = `${config.baseUrl}/api/chains/key`;
-  const needKey = (req, res) => {
-    if (req.apiKey) return false;
-    res.status(401).json({ error: 'Recording a chain needs a free API key (header X-API-Key).', keys: `${config.baseUrl}/api-keys` });
-    return true;
-  };
-  const closed = async (res) => {
-    if (await receiptsOpen(db)) return false;
-    res.status(503).json({ error: 'Chain receipts are not open yet. The plan check works now: POST /api/chains/check.', rules: `${config.baseUrl}/trust-chains` });
-    return true;
-  };
   const load = async (id) => (validChainId(id) ? db.chains.get(id) : null);
   const signed = async (chain) => signReceipt(buildReceipt(chain, await db.chains.steps(chain.id), { baseUrl: config.baseUrl }), key, keyUrl);
+  const gate = async (apiKey) => {
+    if (!apiKey) return { status: 401, body: { error: 'Recording a chain needs a free API key (header X-API-Key).', keys: `${config.baseUrl}/api-keys` } };
+    if (!(await receiptsOpen(db))) return { status: 503, body: { error: 'Chain receipts are not open yet. The plan check works now: POST /api/chains/check.', rules: `${config.baseUrl}/trust-chains` } };
+    return null;
+  };
+
+  return {
+    key, keyUrl, load, signed,
+    publicKey: () => ({ alg: 'Ed25519', keyId: key.keyId, publicKey: Buffer.from(key.publicKey).toString('hex'),
+      how: 'The signature covers the receipt without its "signature" field, as JSON with every object\'s keys sorted, no spaces.' }),
+
+    async open(apiKey, raw) {
+      const shut = await gate(apiKey);
+      if (shut) return shut;
+      const body = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+      const plan = Array.isArray(body.steps) && body.steps.length ? { steps: body.steps } : null;
+      if (plan) {
+        const bad = planError(plan);
+        if (bad) return { status: 400, body: { error: bad } };
+      }
+      const at = now();
+      const dayStart = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()));
+      if ((await db.chains.countSince(apiKey.id, dayStart)) >= RECEIPT_LIMITS.chainsPerKeyPerDay) {
+        return { status: 429, body: { error: `Up to ${RECEIPT_LIMITS.chainsPerKeyPerDay} chains a day per key while this is early.` } };
+      }
+      const cleanPlan = plan ? { steps: plan.steps.map((s) => ({ agent: s.agent, ...(s.job !== undefined ? { job: str(s.job, 80) } : {}), ...(s.handoff !== undefined ? { handoff: s.handoff } : {}), ...(s.label !== undefined ? { label: str(s.label, 120) } : {}) })) } : null;
+      const chain = await db.chains.create({ id: newChainId(), keyId: apiKey.id, job: str(body.job, 120) || null, plan: cleanPlan, at });
+      const start = cleanPlan ? checkChain(await withHealth(cleanPlan, db), { now: at.getTime() }).chain : null;
+      return { status: 201, body: { id: chain.id, status: chain.status, header: `Polly-Chain: ${chain.id}; step=1`,
+        receipt: `${config.baseUrl}/api/chains/${chain.id}`, page: `${config.baseUrl}/r/${chain.id}`, ...(start ? { planCheck: start } : {}),
+        next: `POST ${config.baseUrl}/api/chains/${chain.id}/steps for each step, then /close.` } };
+    },
+
+    async record(apiKey, id, raw) {
+      const shut = await gate(apiKey);
+      if (shut) return shut;
+      const chain = await load(id);
+      if (!chain) return { status: 404, body: { error: 'No chain with that id.' } };
+      if (chain.status !== 'open') return { status: 409, body: { error: 'That chain is closed.' } };
+      const got = stepFrom(raw);
+      if (got.error) return { status: 400, body: { error: got.error } };
+      const s = got.step;
+      if ((await db.chains.stepCount(chain.id)) >= RECEIPT_LIMITS.stepsPerChain) return { status: 409, body: { error: `A chain can record up to ${RECEIPT_LIMITS.stepsPerChain} steps.` } };
+      const at = now();
+      const [withDown] = (await withHealth({ steps: [{ agent: s.agent, job: s.job, label: s.label, handoff: s.handoff }] }, db)).steps;
+      const snapshot = scoreStep(withDown, s.step, { now: at.getTime() });
+      const row = await db.chains.addStep({ chainId: chain.id, step: s.step, parent: s.parent, keyId: apiKey.id, snapshot,
+        input: s.input, output: s.output, ms: s.ms, costUsd: s.costUsd, agentSignature: s.agentSignature, authorityToken: s.authorityToken, at });
+      if (!row) return { status: 409, body: { error: `Step ${s.step} is already recorded on this chain.` } };
+      const rows = await db.chains.steps(chain.id);
+      const sofar = chainResult(rows.map((r) => ({ ...r.snapshot, step: r.step_no })));
+      return { status: 201, body: { recorded: s.step, stepScore: snapshot.score, status: snapshot.status, chainSoFar: { score: sofar.score, verdict: sofar.verdict, summary: sofar.summary },
+        header: `Polly-Chain: ${chain.id}; step=${s.step}`, receipt: `${config.baseUrl}/api/chains/${chain.id}` } };
+    },
+
+    async close(apiKey, id) {
+      if (!apiKey) return { status: 401, body: { error: 'Closing a chain needs the API key that opened it.' } };
+      const chain = await load(id);
+      if (!chain) return { status: 404, body: { error: 'No chain with that id.' } };
+      if (chain.api_key_id !== apiKey.id) return { status: 403, body: { error: 'Only the key that opened a chain can close it.' } };
+      const done = (await db.chains.close(chain.id, now())) ?? chain;
+      return { status: 200, body: await signed(done) };
+    },
+
+    async read(id) {
+      const chain = await load(id);
+      if (!chain) return { status: 404, body: { error: 'No chain with that id.' } };
+      return { status: 200, body: await signed(chain), done: chain.status === 'done' };
+    },
+  };
+}
+
+export function receiptRoutes({ config, db, adminOnly, now = () => new Date() }) {
+  const app = express.Router();
+  const svc = chainService({ config, db, now });
+  const send = (res, out) => res.status(out.status).json(out.body);
 
   app.get('/api/chains/key', (req, res) => {
     res.set('Cache-Control', 'public, s-maxage=3600');
-    res.json({ alg: 'Ed25519', keyId: key.keyId, publicKey: Buffer.from(key.publicKey).toString('hex'),
-      how: 'The signature covers the receipt without its "signature" field, as JSON with every object\'s keys sorted, no spaces.' });
+    res.json(svc.publicKey());
   });
-
   app.post('/api/chains', async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    if (needKey(req, res) || (await closed(res))) return;
-    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
-    const plan = Array.isArray(body.steps) && body.steps.length ? { steps: body.steps } : null;
-    if (plan) {
-      const bad = planError(plan);
-      if (bad) return res.status(400).json({ error: bad });
-    }
-    const at = now();
-    const dayStart = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()));
-    if ((await db.chains.countSince(req.apiKey.id, dayStart)) >= RECEIPT_LIMITS.chainsPerKeyPerDay) {
-      return res.status(429).json({ error: `Up to ${RECEIPT_LIMITS.chainsPerKeyPerDay} chains a day per key while this is early.` });
-    }
-    const cleanPlan = plan ? { steps: plan.steps.map((s) => ({ agent: s.agent, ...(s.job !== undefined ? { job: str(s.job, 80) } : {}), ...(s.handoff !== undefined ? { handoff: s.handoff } : {}), ...(s.label !== undefined ? { label: str(s.label, 120) } : {}) })) } : null;
-    const chain = await db.chains.create({ id: newChainId(), keyId: req.apiKey.id, job: str(body.job, 120) || null, plan: cleanPlan, at });
-    const start = cleanPlan ? checkChain(await withHealth(cleanPlan, db), { now: at.getTime() }).chain : null;
-    res.status(201).json({ id: chain.id, status: chain.status, header: `Polly-Chain: ${chain.id}; step=1`,
-      receipt: `${config.baseUrl}/api/chains/${chain.id}`, page: `${config.baseUrl}/r/${chain.id}`, ...(start ? { planCheck: start } : {}),
-      next: `POST ${config.baseUrl}/api/chains/${chain.id}/steps for each step, then /close.` });
+    send(res, await svc.open(req.apiKey, req.body));
   });
-
   app.post('/api/chains/:id/steps', async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    if (needKey(req, res) || (await closed(res))) return;
-    const chain = await load(req.params.id);
-    if (!chain) return res.status(404).json({ error: 'No chain with that id.' });
-    if (chain.status !== 'open') return res.status(409).json({ error: 'That chain is closed.' });
-    const got = stepFrom(req.body);
-    if (got.error) return res.status(400).json({ error: got.error });
-    const s = got.step;
-    if ((await db.chains.stepCount(chain.id)) >= RECEIPT_LIMITS.stepsPerChain) return res.status(409).json({ error: `A chain can record up to ${RECEIPT_LIMITS.stepsPerChain} steps.` });
-    const at = now();
-    const [withDown] = (await withHealth({ steps: [{ agent: s.agent, job: s.job, label: s.label, handoff: s.handoff }] }, db)).steps;
-    const snapshot = scoreStep(withDown, s.step, { now: at.getTime() });
-    const row = await db.chains.addStep({ chainId: chain.id, step: s.step, parent: s.parent, keyId: req.apiKey.id, snapshot,
-      input: s.input, output: s.output, ms: s.ms, costUsd: s.costUsd, agentSignature: s.agentSignature, authorityToken: s.authorityToken, at });
-    if (!row) return res.status(409).json({ error: `Step ${s.step} is already recorded on this chain.` });
-    const rows = await db.chains.steps(chain.id);
-    const sofar = chainResult(rows.map((r) => ({ ...r.snapshot, step: r.step_no })));
-    res.status(201).json({ recorded: s.step, stepScore: snapshot.score, status: snapshot.status, chainSoFar: { score: sofar.score, verdict: sofar.verdict, summary: sofar.summary },
-      header: `Polly-Chain: ${chain.id}; step=${s.step}`, receipt: `${config.baseUrl}/api/chains/${chain.id}` });
+    send(res, await svc.record(req.apiKey, req.params.id, req.body));
   });
-
   app.post('/api/chains/:id/close', async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    if (needKey(req, res)) return;
-    const chain = await load(req.params.id);
-    if (!chain) return res.status(404).json({ error: 'No chain with that id.' });
-    if (chain.api_key_id !== req.apiKey.id) return res.status(403).json({ error: 'Only the key that opened a chain can close it.' });
-    const done = (await db.chains.close(chain.id, now())) ?? chain;
-    res.json(await signed(done));
+    send(res, await svc.close(req.apiKey, req.params.id));
   });
-
   app.get('/api/chains/:id', async (req, res) => {
-    const chain = await load(req.params.id);
-    if (!chain) return res.status(404).json({ error: 'No chain with that id.' });
-    res.set('Cache-Control', chain.status === 'done' ? 'public, s-maxage=3600' : 'no-store');
+    const out = await svc.read(req.params.id);
+    res.set('Cache-Control', out.done ? 'public, s-maxage=3600' : 'no-store');
     res.set('Access-Control-Allow-Origin', '*');
-    res.json(await signed(chain));
+    send(res, out);
   });
 
   app.get('/r/:id', async (req, res) => {
-    const chain = await load(req.params.id);
-    if (!chain) return res.status(404).send(pageNotFound());
-    res.set('Cache-Control', chain.status === 'done' ? 'public, s-maxage=3600' : 'no-store');
+    const out = await svc.read(req.params.id);
+    if (out.status !== 200) return res.status(404).send(pageNotFound());
+    res.set('Cache-Control', out.done ? 'public, s-maxage=3600' : 'no-store');
     res.set('X-Robots-Tag', 'noindex');
-    res.send(receiptPage(await signed(chain)));
+    res.send(receiptPage(out.body));
   });
 
   app.get('/admin/chains', adminOnly, async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
     const [open, stats, recent] = await Promise.all([receiptsOpen(db), db.chains.stats(), db.chains.recent()]);
-    res.send(adminChainsPage({ open, stats, recent, keyId: key.keyId, ownKey: /^[0-9a-f]{64}$/i.test(str(config.chainsSigningKey, 64)) }));
+    res.send(adminChainsPage({ open, stats, recent, keyId: svc.key.keyId, ownKey: /^[0-9a-f]{64}$/i.test(str(config.chainsSigningKey, 64)) }));
   });
   app.post('/admin/chains/settings', adminOnly, async (req, res) => {
     await db.settings.set(OPEN_SETTING, req.body.open === '1' ? '1' : '0');

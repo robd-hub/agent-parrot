@@ -111,7 +111,8 @@ const TOOL = {
   annotations: { readOnlyHint: true, openWorldHint: false },
 };
 
-export function mcpAnswer(msg, ctx) {
+// `extra` adds more tools (the trust chain tools): { tools, call(name, args, { apiKey }) }, where call returns null for a name it doesn't know.
+export async function mcpAnswer(msg, ctx, extra = null) {
   const reply = (result) => ({ jsonrpc: '2.0', id: msg.id, result });
   const fail = (code, message) => ({ jsonrpc: '2.0', id: msg?.id ?? null, error: { code, message } });
   if (!msg || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return fail(-32600, 'Not a JSON-RPC 2.0 request.');
@@ -120,12 +121,16 @@ export function mcpAnswer(msg, ctx) {
     case 'initialize':
       return reply({ protocolVersion: MCP_PROTOCOL, capabilities: { tools: {} },
         serverInfo: { name: 'agent-report-card-hire-check', title: 'Agent Report Card: hire check', version: String(CHECK_VERSION) },
-        instructions: 'Call hire_check before paying another agent for work.' });
+        instructions: extra ? 'Call hire_check before paying another agent for work. For a job passed along several agents, call plan_chain first; open_chain, record_step and chain_receipt keep a signed receipt (free API key).' : 'Call hire_check before paying another agent for work.' });
     case 'ping': return reply({});
-    case 'tools/list': return reply({ tools: [TOOL] });
+    case 'tools/list': return reply({ tools: [TOOL, ...(extra?.tools ?? [])] });
     case 'tools/call': {
-      if (msg.params?.name !== TOOL.name) return fail(-32602, `No tool called ${str(msg.params?.name, 60) || '(none)'}.`);
       const args = msg.params?.arguments && typeof msg.params.arguments === 'object' ? msg.params.arguments : {};
+      if (msg.params?.name !== TOOL.name) {
+        const other = extra && typeof msg.params?.name === 'string' ? await extra.call(msg.params.name, args, { apiKey: ctx.apiKey }) : null;
+        if (other) return reply(other);
+        return fail(-32602, `No tool called ${str(msg.params?.name, 60) || '(none)'}.`);
+      }
       if (!['id', 'url', 'mcp', 'erc8004'].some((k) => str(args[k]))) {
         return reply({ isError: true, content: [{ type: 'text', text: 'Give one of id, url, mcp or erc8004.' }] });
       }
@@ -136,7 +141,7 @@ export function mcpAnswer(msg, ctx) {
   }
 }
 
-export function checkRoutes({ config, db, now = () => new Date() }) {
+export function checkRoutes({ config, db, now = () => new Date(), mcpTools = null }) {
   const app = express.Router();
   const ctx = () => ({ baseUrl: config.baseUrl, graderUrl: config.graderUrl, now: now().getTime() });
   const access = apiAccess({ db, now });
@@ -155,10 +160,10 @@ export function checkRoutes({ config, db, now = () => new Date() }) {
     res.json(pollyCheck(q, ctx()));
   });
 
-  app.post('/mcp', (req, res) => {
+  app.post('/mcp', async (req, res) => {
     res.set('Cache-Control', 'no-store');
     if (Array.isArray(req.body)) return res.status(400).json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Send one request at a time.' } });
-    const out = mcpAnswer(req.body, ctx());
+    const out = await mcpAnswer(req.body, { ...ctx(), apiKey: req.apiKey ?? null }, mcpTools);
     if (!out) return res.status(202).end();
     res.json(out);
   });

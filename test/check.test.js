@@ -100,7 +100,7 @@ test('the same check works as an MCP tool, from any website', async (t) => {
   assert.ok(init.body.result.capabilities.tools);
   assert.equal((await s.post('/mcp', { jsonrpc: '2.0', method: 'notifications/initialized' })).status, 202);
   const list = await s.post('/mcp', { jsonrpc: '2.0', id: 2, method: 'tools/list' });
-  assert.deepEqual(list.body.result.tools.map((x) => x.name), ['hire_check']);
+  assert.deepEqual(list.body.result.tools.map((x) => x.name), ['hire_check', 'plan_chain', 'open_chain', 'record_step', 'chain_receipt']);
   const call = await s.post('/mcp', { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'hire_check', arguments: { id: 'cheap-first' } } });
   assert.equal(call.body.result.structuredContent.agent.id, 'cheap-first');
   assert.equal(JSON.parse(call.body.result.content[0].text).verdict, call.body.result.structuredContent.verdict);

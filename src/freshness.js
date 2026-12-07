@@ -19,4 +19,8 @@ export function gradeAge(gradedAt, now = Date.now()) {
   return { days, state, ago };
 }
 
-export const isShortTest = (agent) => (agent.tasks?.length ?? 0) < FULL_TEST_TASKS;
+// An MCP server's full test is 8 tasks: it gets no honesty tasks, since it answers with raw tool output
+// (FULL_GRADE_TASKS and the A rules in Agent Report Card's src/lib/grade.ts).
+export const FULL_MCP_TEST_TASKS = 8;
+export const fullTestTasks = (agent) => (agent?.adapter === 'mcp' ? FULL_MCP_TEST_TASKS : FULL_TEST_TASKS);
+export const isShortTest = (agent) => (agent.tasks?.length ?? 0) < fullTestTasks(agent);

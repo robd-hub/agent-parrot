@@ -1,4 +1,5 @@
 import { compareRoutes } from './compare.js';
+import { DISALLOWED, ALLOWED, keepCrawlersOut } from './crawlers.js';
 import express from 'express';
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -93,6 +94,8 @@ export function createRoutes({
   const agentFor = (id) => (id ? agentById(id) : null);
 
   app.use(serverTiming);
+  // Crawlers that ignore robots.txt are turned away from its disallowed pages before any database work (src/crawlers.js).
+  app.use(keepCrawlersOut);
   app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
   // Automatic card checkout (src/checkout.js). Stripe's webhook needs the raw body for its signature, so it comes
   // before the body parsers.
@@ -588,11 +591,11 @@ export function createRoutes({
 
   app.get('/robots.txt', (req, res) => {
     res.type('text/plain').send(['User-agent: *',
-      ...['/admin', '/auth', '/api', '/join', '/me', '/signin', '/signup', '/logout', '/remove', '/lite/', '/api-keys', '/compare', '/trust-chains/check', '/r/'].map((p) => `Disallow: ${p}`),
+      ...DISALLOWED.map((p) => `Disallow: ${p}`),
       // The public landing page /claim is in the sitemap. Each listing's own claim form is a separate address, so those stay out.
       'Disallow: /claim?',
       // Polly Check is made for other agents, and well-behaved ones read this file before they call anything.
-      'Allow: /api/check',
+      ...ALLOWED.map((p) => `Allow: ${p}`),
       '', `Sitemap: ${config.baseUrl}/sitemap.xml`, ''].join('\n'));
   });
 

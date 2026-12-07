@@ -94,7 +94,7 @@ code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
 /* Laptops and tablets held sideways (1121px to 1240px): a slightly smaller menu so it still fits on one line. */
 @media (max-width: 1240px) and (min-width: 1121px) {
   .topbar nav { gap: 0; }
-  .topbar nav a { font-size: .82rem; padding: 6px 6px; }
+  .topbar nav a { font-size: .82rem; padding: 6px 5px; }
 }
 /* 1001px to 1120px: the same smaller menu, with Polly's head standing in for the full logo, so it stays on one line. */
 @media (max-width: 1120px) and (min-width: 1001px) {

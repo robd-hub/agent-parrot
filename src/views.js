@@ -47,7 +47,7 @@ function previewTags({ title, description, type, image = OG_IMAGE }) {
 
 const NAV = [
   ['/hire', 'Hire an agent'], ['/agents', 'Pecking Order'], ['/listed', 'All agents'], ['/compare', 'Compare'],
-  ['/news', 'News'], ['/articles', 'Articles'], ['/game', 'Game'], ['/get-polly-tested', 'Get tested'],
+  ['/news', 'News'], ['/articles', 'Articles'], ['/game', 'Game'], ['/methodology', 'How we grade'], ['/get-polly-tested', 'Get tested'],
 ];
 
 // Runs before the page paints so dark mode never flashes white. The site is light unless someone picked dark on this device.

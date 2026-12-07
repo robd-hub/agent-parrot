@@ -90,5 +90,5 @@ test('/hire pages: the job list, a ranked job, listed agents to test, and 404s',
   assert.doesNotMatch(job.text, /Free Polly Peek/, 'no Peek button while Peeks are closed');
 
   assert.equal((await s.req('/hire/nope')).status, 404);
-  assert.match((await s.req('/sitemap.xml')).text, /\/hire\/research-brief/);
+  assert.match((await s.req('/sitemap-pages.xml')).text, /\/hire\/research-brief/);
 });

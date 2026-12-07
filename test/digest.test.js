@@ -126,7 +126,7 @@ test('the weekly run keeps last week, fills in earlier weeks, and shows on the s
   assert.equal((await get('/digest/2026-11-17')).status, 404);
   assert.equal((await get('/digest/nope')).status, 404);
   assert.equal((await get('/digest/2020-01-06')).status, 404);
-  assert.match(await (await get('/sitemap.xml')).text(), new RegExp(`/digest/${week}`));
+  assert.match(await (await get('/sitemap-pages.xml')).text(), new RegExp(`/digest/${week}`));
 
   // Admin: locked, then the LinkedIn text with a copy button. Previews aren't kept.
   assert.equal((await get('/admin/digest')).status, 401);

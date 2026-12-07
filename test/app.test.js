@@ -199,7 +199,7 @@ test('the launch story is pinned, linked from home and footer, and cites its sou
   assert.ok(ld.includes('citation') && ld.includes('trmlabs.com'), 'sources in structured data');
   assert.ok(page.text.includes('mailto:hello@example.com?subject='), 'corrections line');
   assert.ok(!page.text.includes('rel="noopener noreferrer"') || page.text.includes('target="_blank" rel="noopener noreferrer"'));
-  assert.ok((await s.req('/sitemap.xml')).text.includes('/articles/the-agent-economy-is-full-of-fake-numbers'));
+  assert.ok((await s.req('/sitemap-pages.xml')).text.includes('/articles/the-agent-economy-is-full-of-fake-numbers'));
 });
 
 test('the Pecking Order shares places on ties and is sorted', () => {
@@ -490,7 +490,7 @@ test('Agent Parrot leads: /about explains the grader and Cheap First, and every 
   const home = await s.req('/');
   assert.match(home.text, /href="\/about">How Agent Parrot works</);
   assert.doesNotMatch(home.text, /cheap-first\.vercel\.app/);
-  assert.match((await s.req('/sitemap.xml')).text, /\/about</);
+  assert.match((await s.req('/sitemap-pages.xml')).text, /\/about</);
 });
 
 test('a link from an Agent Report Card report never dead-ends before the next grade sync', async (t) => {
@@ -511,7 +511,7 @@ test('links the site makes to itself use BASE_URL, so agentparrot.app is a setti
   assert.match(home.text, /<link rel="canonical" href="https:\/\/agentparrot\.app\/">/);
   assert.match(home.text, /<meta property="og:url" content="https:\/\/agentparrot\.app\/">/);
   assert.match((await s.req('/robots.txt')).text, /Sitemap: https:\/\/agentparrot\.app\/sitemap\.xml/);
-  const map = (await s.req('/sitemap.xml')).text;
+  const map = (await s.req('/sitemap-pages.xml')).text;
   assert.match(map, /<loc>https:\/\/agentparrot\.app\/agents<\/loc>/);
   assert.doesNotMatch(map, /designimp\.com|vercel\.app/);
   const signin = await s.req('/auth/github');
@@ -550,5 +550,5 @@ test('the Pecking Order and the tested agents directory are one page: ranked lis
     assert.equal(r.status, 301, from);
     assert.equal(new URL(r.location, 'http://x').pathname + new URL(r.location, 'http://x').search, to, from);
   }
-  assert.doesNotMatch((await s.req('/sitemap.xml')).text, /pecking-order/);
+  assert.doesNotMatch((await s.req('/sitemap-pages.xml')).text, /pecking-order/);
 });

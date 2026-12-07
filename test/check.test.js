@@ -119,6 +119,6 @@ test('the page explains every answer and is in the sitemap and footer', async (t
   assert.equal(page.status, 200);
   assert.match(page.body, /Polly Check/);
   for (const r of RULES) assert.ok(page.body.includes(r.when.replace(/"/g, '&quot;')) || page.body.includes(r.when), r.verdict);
-  assert.match((await s.get('/sitemap.xml')).body, /\/check</);
+  assert.match((await s.get('/sitemap-pages.xml')).body, /\/check</);
   assert.match((await s.get('/')).body, /href="\/check"/);
 });

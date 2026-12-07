@@ -187,3 +187,31 @@ test('an entry deleted from a registry is taken out here too', async () => {
   assert.equal((await db.listed.search({ query: 'Gone' })).total, 0);
   await db.close();
 });
+
+test('the sitemap is an index: site pages first, then untested listed agents newest first', async (t) => {
+  const s = await start(fakeFetch());
+  t.after(s.close);
+  await syncDirectories({ db: s.db, config, fetchFn: fakeFetch() });
+  await s.db.listed.save([{ ...fromMcp(mcp('com.example/brand-new', { title: 'Brand New' })), maker_key: null, details: null,
+    first_published_at: '2026-12-06T00:00:00Z', updated_at: '2026-12-06T00:00:00Z' }]);
+
+  const index = await s.req('/sitemap.xml');
+  assert.equal(index.status, 200);
+  assert.match(index.text, /<sitemapindex xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+  assert.match(index.text, /<loc>http:\/\/localhost\/sitemap-pages\.xml<\/loc>/);
+  assert.match(index.text, /<loc>http:\/\/localhost\/sitemap-listed-1\.xml<\/loc>/);
+  assert.doesNotMatch(index.text, /sitemap-listed-2/, 'a handful of listings fit in one file');
+
+  const listed = await s.req('/sitemap-listed-1.xml');
+  assert.equal(listed.status, 200);
+  assert.match(listed.text, /<urlset /);
+  const locs = [...listed.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  assert.equal(locs[0], 'http://localhost/listed/mcp/com.example/brand-new', 'newest first');
+  assert.match(listed.text, /<loc>http:\/\/localhost\/listed\/mcp\/com\.example\/weather<\/loc><lastmod>2026-11-20<\/lastmod>/);
+  assert.doesNotMatch(listed.text, /cheap-first/, 'tested agents have their own page in sitemap-pages.xml');
+  for (const loc of locs) assert.equal((await s.req(loc.replace('http://localhost', ''))).status, 200, loc);
+
+  const pages = await s.req('/sitemap-pages.xml');
+  assert.match(pages.text, /<loc>http:\/\/localhost\/agents\/cheap-first<\/loc>/);
+  for (const missing of ['/sitemap-listed-2.xml', '/sitemap-listed-0.xml', '/sitemap-listed-x.xml']) assert.equal((await s.req(missing)).status, 404, missing);
+});

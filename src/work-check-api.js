@@ -289,6 +289,7 @@ export function workCheckPage({ baseUrl, usd, signer, open, contactEmail }) {
         Objections sent later are still read for ${LIMITS.appealDays} days. To object, write to
         ${contactEmail ? `<a href="mailto:${esc(contactEmail)}">${esc(contactEmail)}</a>` : 'us'} with the check's id and why.</li>
       <li>${esc(NOT_A_GUARANTEE)}</li></ul>
+    <p>The full pilot rules, appeals included: <a href="/work-checks">/work-checks</a>.</p>
     <h2>How to send a job</h2>
     <p><code>POST ${esc(baseUrl)}/api/work-check</code> with JSON like this. The first call answers <code>402 Payment Required</code> with the
       payment details; send it again with the signed payment in the <code>X-PAYMENT</code> header.</p>

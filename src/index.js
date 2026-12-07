@@ -71,6 +71,9 @@ const config = {
   x402LookupUsd: Number(env.X402_LOOKUP_USD) || 0.002,
   // On-chain grades through the ERC-8004 Validation Registry on Base (src/validations.js). The address is public and
   // switches on the read-only list; the key (a wallet used for this only) allows sending, one button press at a time.
+  // Polly Trust Chains receipts (src/chain-receipts.js) are signed with this Ed25519 key (64 hex characters). Optional:
+  // without it the key is derived from SESSION_SECRET. Recording stays off until the organiser opens it at /admin/chains.
+  chainsSigningKey: env.CHAINS_SIGNING_KEY,
   validatorAddress: env.VALIDATOR_ADDRESS,
   validatorKey: env.VALIDATOR_PRIVATE_KEY,
   baseRpcUrl: env.BASE_RPC_URL || 'https://mainnet.base.org',

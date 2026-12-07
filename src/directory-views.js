@@ -249,7 +249,7 @@ export function adminDirectoriesPage({ counts, state, hasGraphKey, hasGithubToke
 }
 
 // One listed agent's page, with everything its directory says about it.
-export function listedAgentPage({ r, rep, more = [], reviews = null, report = null, claim = '', makerRating = null, costCheck = '', peek = false, peeked = '' }) {
+export function listedAgentPage({ r, rep, more = [], reviews = null, report = null, claim = '', makerRating = null, costCheck = '', peek = false, peeked = '', workRecord = '' }) {
   const d = r.details ?? {};
   const isMcp = r.source === 'mcp';
   const kind = MAKER_KINDS[String(r.maker_key).split(':')[0]];
@@ -305,6 +305,7 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
       ])}
     </section>
     ${costCheck}
+    ${workRecord}
     ${securityBlock(r, { report })}
     ${toolsBlock(r)}
     ${reviews ? reviewsBlock(reviews) : ''}

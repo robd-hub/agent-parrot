@@ -21,6 +21,7 @@ import { feedRoutes } from './feed.js';
 import { checkRoutes } from './check.js';
 import { validationRoutes } from './validations.js';
 import { workCheckRoutes } from './work-checks.js';
+import { workCheckApiRoutes, workRecordSection } from './work-check-api.js';
 import { apiKeyRoutes } from './api-keys.js';
 import { listedOn } from './directories.js';
 import { listedOnBlock, listedPath, testedDetailsBlock } from './directory-views.js';
@@ -102,6 +103,8 @@ export function createRoutes({
   // A Cost Check order carries up to 100 of the builder's questions, so that one form may be bigger.
   app.use('/cost-check/order', express.urlencoded({ extended: false, limit: '300kb' }));
   app.use(express.urlencoded({ extended: false, limit: '10kb' }));
+  // A paid work check carries the question, the documentation and the answer, so it may be bigger.
+  app.use('/api/work-check', express.json({ limit: '64kb' }));
   app.use(express.json({ limit: '2kb' }));
   app.use((req, res, next) => {
     req.session = readSession(req, config.sessionSecret);
@@ -228,7 +231,8 @@ export function createRoutes({
     const order = peckingOrder();
     // Everything that doesn't depend on another answer is asked for at the same time, so the page waits for a few
     // database round trips instead of one after another.
-    const [rows, member, claim, costCheck, peekOpen, peeked] = await Promise.all([db.listed.forTested(agent.id), memberOf(req), claimInfo(db, agent.id), costCheckedSection(db, agent.id), peekIsOpen(db, config), peekedSection(db, agent.id, now())]);
+    const [rows, member, claim, costCheck, peekOpen, peeked, workRecord] = await Promise.all([db.listed.forTested(agent.id), memberOf(req), claimInfo(db, agent.id), costCheckedSection(db, agent.id), peekIsOpen(db, config), peekedSection(db, agent.id, now()),
+      workRecordSection(db, [agent.id, agent.url, agent.endpoint], now())]);
     const listed = listedOnBlock(listedOn(agent, rows));
     const d = testedDetails(agent, rows);
     const who = { ref: agent.id, name: agent.name, makerKey: d.makerKey };
@@ -242,7 +246,7 @@ export function createRoutes({
     // Signed-in members see their own review form, so their copy of the page is never cached for others.
     res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=600, stale-while-revalidate=3600');
     res.send(views.agentPage({ agent, place: order.find((a) => a.id === agent.id).place, total: order.length, listed, details,
-      rating: ratingFact(reviews.summary), reviews: reviewsBlock(reviews, { tested: true }), claim: claimTag(claim), costCheck, peeked,
+      rating: ratingFact(reviews.summary), reviews: reviewsBlock(reviews, { tested: true }), claim: claimTag(claim), costCheck, peeked, workRecord,
       peek: peekOpen && peekFitsTested(agent, now()) }));
   });
 
@@ -475,6 +479,7 @@ export function createRoutes({
   app.use(checkRoutes({ config, db, now }));
   app.use(validationRoutes({ db, config, adminOnly, fetchFn }));
   app.use(workCheckRoutes({ db, config, adminOnly, fetchFn, now }));
+  app.use(workCheckApiRoutes({ db, config, adminOnly, fetchFn, sendEmail, now }));
   app.use(apiKeyRoutes({ db, config, adminOnly, fetchFn, lookup, now }));
   app.use(compareRoutes({ db }));
   app.use(reviewRoutes({ db, adminOnly }));

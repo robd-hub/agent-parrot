@@ -45,6 +45,11 @@ const config = {
   liteSecret: env.LITE_SECRET,
   // The neutral-checker pilot (src/work-checks.js): the same value as PAIR_SECRET on the grader. Off without it.
   pairSecret: env.PAIR_SECRET,
+  // The paid work-check service (src/work-check-api.js): a private key used ONLY to sign verdicts (a new wallet that
+  // never holds money), and the fee per check in US dollars (default 0.25). It also needs PAIR_SECRET and X402_PAY_TO,
+  // and stays shut until Rob opens it at /admin/work-checks.
+  workCheckKey: env.WORK_CHECK_SIGNING_KEY,
+  workCheckUsd: Number(env.WORK_CHECK_USD) || 0.25,
   liteMonthlyUsd: env.LITE_MONTHLY_USD,
   // Grades API paid plans (src/api-keys.js): Stripe Payment Links for the Developer ($29) and Business ($99) plans.
   // Without them the key page asks people to get in touch. Rob sets a key's plan at /admin/api once a payment comes in.

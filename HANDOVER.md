@@ -157,5 +157,10 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   7 Dec 2026): Rob enters a job, the grader's cheap judge pair judges it (`POST /api/pair/`, grader PRs #81 and #82), and the
   page keeps the record, limits, objection window and appeals. Rules: https://claude.ai/artifact/T72hZopJhzpp6s2xaw4TtV.
   To switch on: the same `PAIR_SECRET` in both Vercel projects and `PAIR_ENABLED=1` on the grader. Not built: running the
-  full check (Reppo) from the page (its result is typed in), anything public, any marketplace link (Virtuals ACP). Polly must
+  full check (Reppo) from the page (its result is typed in), any marketplace link (Virtuals ACP). Polly must
   never evaluate jobs that involve Cheap First or the grader itself.
+- The paid work-check service (`src/work-check-api.js`, 7 Dec 2026; runbook `docs/work-check-service.md`) opens the pilot to
+  buyer agents and escrows: `POST /api/work-check` for documentation answers only, paid per check over x402
+  (`WORK_CHECK_USD`, default $0.25), verdicts signed as EIP-712 with `WORK_CHECK_SIGNING_KEY`, human review at
+  `/admin/work-checks`, optional track record on agent pages. Shut until Rob ticks "Open the paid service" there, which needs
+  `PAIR_SECRET`, `X402_PAY_TO` and `WORK_CHECK_SIGNING_KEY`. Never takes payment from the worker's wallet.

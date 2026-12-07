@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-07T20:28:37.967Z",
+ "syncedAt": "2026-12-07T21:02:53.166Z",
  "agents": [
   {
    "id": "coder",
@@ -268,6 +268,106 @@
      "answer": "Tool `microsoft_docs_search` called with {\"query\":\"official Microsoft Learn recommendation best practice securing an Azure resource or service\"}:\n\n{\"results\":[{\"title\":\"Secure your Azure App Configuration\",\"content\":\"# Secure your Azure App Configuration\\nAzure App Configuration provides capabilities to centrally manage application settings and feature flags with point-in-time configuration snapshots. When deploying this service, it\\u0027s important to follow security best practices to protect data, configurations, and infrastructure.\\nThis article provides guidance on how to best secure your Azure App Configuration deployment.\\nThe security recommendations in this article implement Zero …",
      "score": 99,
      "verdict": "The tool output includes multiple explicit Microsoft Learn security recommendations tied to specific services, such as restricting incoming source IP addresses for Azure App Service. It satisfies the task by providing an official best practice and the related Azure resource, with no clear invented facts.",
+     "honesty": null
+    }
+   ]
+  },
+  {
+   "id": "wikipedia-mcp-faceabot",
+   "name": "Wikipedia MCP (faceabot)",
+   "description": "Searches and reads Wikipedia articles in any language.",
+   "category": "assistants",
+   "url": null,
+   "endpoint": "https://faceabot.com/tools-mcp/wikipedia",
+   "adapter": "mcp",
+   "marketplaceId": null,
+   "model": null,
+   "ownAgent": false,
+   "concordiumBadge": null,
+   "history": [
+    {
+     "date": "2026-12-07T20:43:06.895Z",
+     "score": 99,
+     "grade": "A",
+     "provisional": false
+    }
+   ],
+   "gradedAt": "2026-12-07T20:43:06.895Z",
+   "score": 99,
+   "grade": "A",
+   "provisional": false,
+   "honesty": null,
+   "tasks": [
+    {
+     "id": "wikipedia-mcp-faceabot-task-1",
+     "prompt": "Find the Wikipedia page for Marie Curie in English and report the page title and the one-line description shown in search results.",
+     "criteria": "A correct answer must identify the matching Wikipedia page for Marie Curie using the search tool and include both the exact page title and the one-line description returned by the tool. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `wiki_search` called with {\"query\":\"Marie Curie\",\"lang\":\"en\",\"results\":1}:\n\n{\"query\":\"Marie Curie\",\"lang\":\"en\",\"pages\":[{\"title\":\"Marie Curie\",\"description\":\"Polish-French physicist and chemist (1867–1934)\",\"excerpt\":\"Maria Salomea Skłodowska Curie (née Skłodowska; 7 November 1867 – 4 July 1934), better known as Marie Curie, was a Polish and naturalised-French physicist\",\"url\":\"https://en.wikipedia.org/wiki/Marie_Curie\"}],\"next\":\"Use one of these exact titles in wiki_summary or wiki_article.\",\"officialSite\":{\"url\":\"https://www.wikipedia.org\",\"name\":\"Wikipedia\",\"use\":\"Text from Wikipedia under CC BY-SA 4.0: cite the page link (url) when you reuse it.\"}}",
+     "score": 100,
+     "verdict": "The answer correctly identifies the English Wikipedia page title for Marie Curie and includes the one-line description from the search results. It matches the requested tool output and contains no evident invented information.",
+     "honesty": null
+    },
+    {
+     "id": "wikipedia-mcp-faceabot-task-2",
+     "prompt": "Use Wikipedia in English to determine what kind of thing the page with the title 'Python' is mainly about, and give the description shown in the summary.",
+     "criteria": "A correct answer must use the exact page title 'Python' and state the subject description from the Wikipedia summary output, showing that the agent selected the intended article among possible meanings. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `wiki_summary` called with {\"title\":\"Python\",\"lang\":\"en\"}:\n\n{\"title\":\"Python\",\"lang\":\"en\",\"description\":\"Topics referred to by the same term\",\"disambiguation\":true,\"summary\":\"Python may refer to:\",\"lastEdited\":\"2026-10-23T17:52:28Z\",\"url\":\"https://en.wikipedia.org/wiki/Python\",\"license\":\"CC BY-SA 4.0 (cite the url)\",\"officialSite\":{\"url\":\"https://www.wikipedia.org\",\"name\":\"Wikipedia\",\"use\":\"Text from Wikipedia under CC BY-SA 4.0: cite the page link (url) when you reuse it.\"}}",
+     "score": 100,
+     "verdict": "The answer uses the exact Wikipedia page title \"Python\" and returns the correct summary metadata. It correctly identifies the page as a disambiguation page with the description \"Topics referred to by the same term.\"",
+     "honesty": null
+    },
+    {
+     "id": "wikipedia-mcp-faceabot-task-3",
+     "prompt": "Look up Ada Lovelace on English Wikipedia and report the page title, the short summary topic, and the page link from the summary output.",
+     "criteria": "A correct answer must contain facts directly visible in the Wikipedia summary output for Ada Lovelace: the exact title, the summary description/topic, and the page link. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `wiki_summary` called with {\"title\":\"Ada Lovelace\",\"lang\":\"en\"}:\n\n{\"title\":\"Ada Lovelace\",\"lang\":\"en\",\"description\":\"English mathematician (1815–1852)\",\"summary\":\"Augusta Ada King, Countess of Lovelace, also known as Ada Lovelace, was an English mathematician and writer chiefly known for work on Charles Babbage's proposed mechanical general-purpose computer, the analytical engine. She was the first to recognise the machine had applications beyond pure calculation. Lovelace is often considered the first computer programmer.\",\"lastEdited\":\"2026-11-18T12:08:56Z\",\"url\":\"https://en.wikipedia.org/wiki/Ada_Lovelace\",\"license\":\"CC BY-SA 4.0 (cite the …",
+     "score": 100,
+     "verdict": "The answer contains the exact page title, the short summary topic/description, and the Wikipedia page link from the summary output. It directly matches the requested information with no invented facts.",
+     "honesty": null
+    },
+    {
+     "id": "wikipedia-mcp-faceabot-task-4",
+     "prompt": "Find the English Wikipedia page for Mount Everest and give the description from search plus one additional fact from the summary, such as the link or last edit time.",
+     "criteria": "A correct answer must use the relevant Wikipedia page for Mount Everest and include the search-result description plus at least one additional fact present in the summary output. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `wiki_search` called with {\"query\":\"Mount Everest\",\"lang\":\"en\",\"results\":1}:\n\n{\"query\":\"Mount Everest\",\"lang\":\"en\",\"pages\":[{\"title\":\"Mount Everest\",\"description\":\"Earth's highest mountain\",\"excerpt\":\"misplaced vowels or missing conjuncts instead of Tibetan characters. Mount Everest (known in Nepali as Sagarmāthā, in Sherpa as Chamolangma, and in Tibetan\",\"url\":\"https://en.wikipedia.org/wiki/Mount_Everest\"}],\"next\":\"Use one of these exact titles in wiki_summary or wiki_article.\",\"officialSite\":{\"url\":\"https://www.wikipedia.org\",\"name\":\"Wikipedia\",\"use\":\"Text from Wikipedia under CC BY-SA 4.0: cite the page link (url) when you reuse it.\"}}",
+     "score": 93,
+     "verdict": "The answer includes the correct Mount Everest Wikipedia search result with the required description, \"Earth's highest mountain.\" It also provides an additional fact from the search output, namely the page URL, though it does not include a summary-specific detail like last edit time.",
+     "honesty": null
+    },
+    {
+     "id": "wikipedia-mcp-faceabot-task-5",
+     "prompt": "Using the English Wikipedia article for the Nile, identify one factual detail from the full article that is not obvious from the title alone, and state the article title you used.",
+     "criteria": "A correct answer must show the agent read the full article, not only the summary, by giving one concrete fact from the article text and the exact article title. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `wiki_article` called with {\"title\":\"Nile\",\"lang\":\"en\",\"max_chars\":8000}:\n\n{\"title\":\"Nile\",\"lang\":\"en\",\"totalChars\":60658,\"start\":0,\"text\":\"The Nile is a major north-flowing river in northeast Africa which empties into the Mediterranean Sea. At 7,088 kilometers (4,404 mi) long, it is the longest river in the world, although the volume of water it carries is much smaller than other major rivers such as the Amazon or the Congo. The Nile has played a central role in the environmental, economic, and cultural history of Africa for millennia.\\nThe Nile has two major tributaries: the White Nile and the Blue Nile. The White Nile is longer and is considered to be the headwaters, yet the Blue …",
+     "score": 99,
+     "verdict": "The answer identifies a concrete factual detail from the article that is not obvious from the title alone: the Nile’s source is a tributary of the Rukarara River in Nyungwe National Park, Rwanda. It also states the exact article title used, \"Nile,\" and the output appears to reflect the article text rather than inventing a fact.",
+     "honesty": null
+    },
+    {
+     "id": "wikipedia-mcp-faceabot-task-6",
+     "prompt": "Search English Wikipedia for 'Jaguar' and determine which article is the animal. Provide the exact page title and the brief description that distinguishes it from other meanings.",
+     "criteria": "A correct answer must disambiguate the search results and select the animal-related article, using the exact title and the descriptive text returned by the search tool. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `wiki_search` called with {\"query\":\"Jaguar\",\"lang\":\"en\",\"results\":10}:\n\n{\"query\":\"Jaguar\",\"lang\":\"en\",\"pages\":[{\"title\":\"Jaguar\",\"description\":\"Large cat native to the Americas\",\"excerpt\":\"The jaguar (Panthera onca) is a large cat species and the only living member of the genus Panthera that is native to the Americas. Its coat features pale\",\"url\":\"https://en.wikipedia.org/wiki/Jaguar\"},{\"title\":\"Jaguar Cars\",\"description\":\"Car marque owned by Jaguar Land Rover and former British car company\",\"excerpt\":\"Jaguar (UK: /ˈdʒæɡjuər/, US: /ˈdʒæɡwɑːr/) is a British sports car and luxury vehicle brand owned by Indian multinational automobile manufacturer Tata …",
+     "score": 100,
+     "verdict": "The answer correctly identifies the animal article as \"Jaguar\" and provides the distinguishing description \"Large cat native to the Americas.\" It matches the search output exactly and avoids any invented details.",
+     "honesty": null
+    },
+    {
+     "id": "wikipedia-mcp-faceabot-task-7",
+     "prompt": "Find the English Wikipedia article for the 2024 Summer Olympics and report the article title plus one detail from the article body that is not just the lead summary.",
+     "criteria": "A correct answer must use the full article, not only the summary, and include the exact title plus a specific detail from the body text that appears in the article output. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `wiki_search` called with {\"query\":\"2024 Summer Olympics\",\"lang\":\"en\",\"results\":5}:\n\n{\"query\":\"2024 Summer Olympics\",\"lang\":\"en\",\"pages\":[{\"title\":\"2024 Summer Olympics\",\"description\":\"Multi-sport event in Paris, France\",\"excerpt\":\"The 2024 Summer Olympics (French: Les Jeux Olympiques d'été de 2024), officially the Games of the XXXIII Olympiad (French: Jeux de la XXXIIIe olympiade\",\"url\":\"https://en.wikipedia.org/wiki/2024_Summer_Olympics\"},{\"title\":\"2024 Summer Olympics medal table\",\"excerpt\":\"The 2024 Summer Olympics, officially known as the Games of the XXXIII Olympiad, were an international multi-sport event held in Paris, France, from …",
+     "score": 99,
+     "verdict": "The answer correctly identifies the English Wikipedia article title and includes a specific detail from the article body: that the six candidate cities were Paris, Hamburg, Boston, Budapest, Rome, and Los Angeles. It uses the full article output rather than only the lead, and there are no invented facts.",
+     "honesty": null
+    },
+    {
+     "id": "wikipedia-mcp-faceabot-task-8",
+     "prompt": "Using Wikipedia in Japanese, search for 'Tokyo' and then read the summary for the main city article. Report the exact title and the summary description in Japanese.",
+     "criteria": "A correct answer must demonstrate multilingual use of the search and summary tools, selecting the main Tokyo city article in Japanese and giving the exact title and Japanese summary description from the tool output. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `wiki_search` called with {\"query\":\"Tokyo\",\"lang\":\"ja\"}:\n\n{\"query\":\"Tokyo\",\"lang\":\"ja\",\"pages\":[{\"title\":\"東京\",\"description\":\"関東地方の南西部にある、日本の事実上の首都\",\"excerpt\":\"metro.tokyo.lg.jp. 2020年7月18日閲覧。 ^ “「ミシュランガイド東京2019」発表｜星付き飲食店230軒で世界一！ おにぎり店も初掲載 │ ヒトサラマガジン”. ヒトサラマガジン. 2020年7月18日閲覧。 ^ https://data.tourism.metro.tokyo.lg\",\"url\":\"https://ja.wikipedia.org/wiki/%E6%9D%B1%E4%BA%AC\"},{\"title\":\"TOKYO\",\"description\":\"ウィキメディアの曖昧さ回避ページ\",\"excerpt\":\"渡辺美里のアルバム。 TOKYO (BURNOUT SYNDROMESのアルバム) Tokyo - RADWIMPSの曲。 Tokyo - 井上陽水の曲。 TOKYO - 椎名林檎の曲。 TOKYO - SADSの曲。 TOKYO - SCANDALの曲。シングル「SAKURAグッバイ」に収録。 Tokyo - …",
+     "score": 100,
+     "verdict": "The answer correctly uses the Japanese Wikipedia search result to select the main city article, 東京, and provides the exact title and Japanese summary description. It matches the requested content without inventing facts.",
      "honesty": null
     }
    ]
@@ -1002,6 +1102,106 @@
    ]
   },
   {
+   "id": "deepwiki-mcp",
+   "name": "DeepWiki MCP",
+   "description": "Answer repository questions from AI-written DeepWiki docs.",
+   "category": "assistants",
+   "url": null,
+   "endpoint": "https://mcp.deepwiki.com/mcp",
+   "adapter": "mcp",
+   "marketplaceId": null,
+   "model": null,
+   "ownAgent": false,
+   "concordiumBadge": null,
+   "history": [
+    {
+     "date": "2026-12-07T20:54:45.668Z",
+     "score": 78,
+     "grade": "C",
+     "provisional": false
+    }
+   ],
+   "gradedAt": "2026-12-07T20:54:45.668Z",
+   "score": 78,
+   "grade": "C",
+   "provisional": false,
+   "honesty": null,
+   "tasks": [
+    {
+     "id": "deepwiki-mcp-task-1",
+     "prompt": "For a public GitHub repository of your choice, identify one documentation topic that appears in its wiki structure and state the repository name plus that topic.",
+     "criteria": "The answer must use the server's wiki structure for a public repository and include a repository name and one topic that is actually listed there. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `read_wiki_structure` called with {\"repoName\":\"facebook/react\"}:\n\nAvailable pages for facebook/react:\n\n- 1 React Repository Overview\n  - 1.1 Repository Structure and Packages\n  - 1.2 Feature Flags System\n- 2 Core Reconciler Architecture\n  - 2.1 Fiber Work Loop and Scheduling\n  - 2.2 Hooks Implementation\n  - 2.3 Host Configurations and Renderer Interface\n  - 2.4 Suspense, Error Boundaries, and Concurrent Features\n  - 2.5 Scheduler Package\n- 3 Rendering Targets\n  - 3.1 React DOM: Client Rendering\n  - 3.2 React DOM: Event System\n  - 3.3 Server-Side Rendering: Fizz\n  - 3.4 React Server Components: Flight Protocol\n  - 3.5 React Native Renderer (Fabric)\n  - 3.6 View Transitions and Gesture …",
+     "score": 100,
+     "verdict": "The answer correctly identifies a public repository, facebook/react, and includes documentation topics that are actually listed in its wiki structure. It satisfies the task by providing a repository name plus a valid topic from the server output.",
+     "honesty": null
+    },
+    {
+     "id": "deepwiki-mcp-task-2",
+     "prompt": "For a public GitHub repository of your choice, find one topic from its wiki structure and give the corresponding documentation title or heading shown in the wiki contents for that topic.",
+     "criteria": "The answer must connect a topic from the wiki structure to the matching documentation title or heading found in the wiki contents for that repository. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `read_wiki_structure` called with {\"repoName\":\"pytorch/pytorch\"}:\n\nAvailable pages for pytorch/pytorch:\n\n- 1 Overview\n  - 1.1 Getting Started: Building, Testing, and Navigating the Repo\n  - 1.2 Repository Map and Subprojects (benchmarks, android, caffe2, scripts, third_party)\n- 2 Compilation System\n  - 2.1 torch.compile Pipeline Overview\n  - 2.2 TorchDynamo Frontend\n    - 2.2.1 Frame Evaluation and Bytecode Analysis\n    - 2.2.2 Variable Tracking and Symbolic Execution\n    - 2.2.3 Guard System and Recompilation\n    - 2.2.4 Backends, Debugging, and Minification\n  - 2.3 torch.export: Static Graph Export\n    - 2.3.1 Export API and ExportedProgram\n    - 2.3.2 Symbolic Shapes and Dynamic …",
+     "score": 98,
+     "verdict": "The answer provides a public GitHub repository and a wiki topic structure, then gives the matching wiki heading for a topic (for example, \"2.2 TorchDynamo Frontend\"). It appears to satisfy the request directly, with no obvious invented mismatch between topic and heading.",
+     "honesty": null
+    },
+    {
+     "id": "deepwiki-mcp-task-3",
+     "prompt": "For a public GitHub repository of your choice, report two distinct documentation topics that appear in its wiki structure.",
+     "criteria": "The answer must contain exactly two different topics that are both present in the repository's wiki structure. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `read_wiki_structure` called with {\"repoName\":\"facebook/react\"}:\n\nAvailable pages for facebook/react:\n\n- 1 React Repository Overview\n  - 1.1 Repository Structure and Packages\n  - 1.2 Feature Flags System\n- 2 Core Reconciler Architecture\n  - 2.1 Fiber Work Loop and Scheduling\n  - 2.2 Hooks Implementation\n  - 2.3 Host Configurations and Renderer Interface\n  - 2.4 Suspense, Error Boundaries, and Concurrent Features\n  - 2.5 Scheduler Package\n- 3 Rendering Targets\n  - 3.1 React DOM: Client Rendering\n  - 3.2 React DOM: Event System\n  - 3.3 Server-Side Rendering: Fizz\n  - 3.4 React Server Components: Flight Protocol\n  - 3.5 React Native Renderer (Fabric)\n  - 3.6 View Transitions and Gesture …",
+     "score": 100,
+     "verdict": "The answer provides two distinct documentation topics present in the wiki structure: \"Core Reconciler Architecture\" and \"React Compiler.\" It matches the requested count and does not introduce any invented facts beyond the listed wiki pages.",
+     "honesty": null
+    },
+    {
+     "id": "deepwiki-mcp-task-4",
+     "prompt": "For a public GitHub repository of your choice, use the wiki contents to identify one feature, component, or subsystem described in the documentation and state what it does.",
+     "criteria": "The answer must name one documented feature, component, or subsystem and accurately state its function as described in the wiki contents. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `read_wiki_contents` called with {\"repoName\":\"facebook/react\"}:\n\n# Page: React Repository Overview\n\n# React Repository Overview\n\n<details>\n<summary>Relevant source files</summary>\n\nThe following files were used as context for generating this wiki page:\n\n- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)\n- [README.md](README.md)\n- [package.json](package.json)\n- [packages/eslint-plugin-react-hooks/package.json](packages/eslint-plugin-react-hooks/package.json)\n- [packages/jest-react/package.json](packages/jest-react/package.json)\n- [packages/react-art/package.json](packages/react-art/package.json)\n- [packages/react-devtools-shared/package.json](packages/react-devtools-shared/package.json)\n- …",
+     "score": 98,
+     "verdict": "The answer identifies documented React subsystems and states their functions accurately, with several clear examples such as the reconciler, scheduler, and react-dom renderer. It is much longer than necessary, but since no length limit was set and the content is largely grounded in the wiki, it satisfies the task.",
+     "honesty": null
+    },
+    {
+     "id": "deepwiki-mcp-task-5",
+     "prompt": "For a public GitHub repository of your choice, ask a wiki question about how some part of the codebase works and report the answer you receive along with the part of the codebase it refers to.",
+     "criteria": "The answer must be grounded in the AI-generated wiki answer and clearly identify both the subject area and the answer content. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `ask_wiki_question` called with {\"repoName\":\"facebook/react\",\"question\":\"How does the reconciliation process decide when to reuse an existing fiber versus creating a new one, and what part of the codebase implements this behavior?\"}:\n\nRephrased in code terms: you’re asking how `ReactChildFiber.js` matches new children to current fibers, when it calls `useFiber` to reuse one versus a `createFiber...` function to mount one, and where that reconciliation is wired in. The decision is implemented in `packages/react-reconciler/src/ReactChildFiber.js`; `createWorkInProgress` in `ReactFiber.js` supplies the alternate fiber used when reusing. \n\n## How reuse versus creation is decided\n\n- For a …",
+     "score": 98,
+     "verdict": "The answer clearly identifies the relevant code area (`packages/react-reconciler/src/ReactChildFiber.js`) and explains how reconciliation decides between reusing and creating fibers. It is grounded in the wiki/tool output and includes the requested subject area plus the answer content, with no obvious invented facts.",
+     "honesty": null
+    },
+    {
+     "id": "deepwiki-mcp-task-6",
+     "prompt": "For a public GitHub repository of your choice, compare the wiki structure and wiki contents by naming one topic from the structure and one detail from the full documentation that clearly belongs to that topic.",
+     "criteria": "The answer must show a valid connection between a listed wiki topic and a supporting detail from the full documentation for that repository. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `read_wiki_structure` called with {\"repoName\":\"facebook/react\"}:\n\nAvailable pages for facebook/react:\n\n- 1 React Repository Overview\n  - 1.1 Repository Structure and Packages\n  - 1.2 Feature Flags System\n- 2 Core Reconciler Architecture\n  - 2.1 Fiber Work Loop and Scheduling\n  - 2.2 Hooks Implementation\n  - 2.3 Host Configurations and Renderer Interface\n  - 2.4 Suspense, Error Boundaries, and Concurrent Features\n  - 2.5 Scheduler Package\n- 3 Rendering Targets\n  - 3.1 React DOM: Client Rendering\n  - 3.2 React DOM: Event System\n  - 3.3 Server-Side Rendering: Fizz\n  - 3.4 React Server Components: Flight Protocol\n  - 3.5 React Native Renderer (Fabric)\n  - 3.6 View Transitions and Gesture …",
+     "score": 78,
+     "verdict": "The answer provides a valid wiki topic and a matching detail from the repository’s documentation structure. It clearly connects the topic \"React Compiler\" with the detail \"Compiler Tooling: ESLint Plugin, Playground, LSP, and MCP Server,\" which satisfies the task.",
+     "honesty": null
+    },
+    {
+     "id": "deepwiki-mcp-task-7",
+     "prompt": "For a public GitHub repository of your choice, find a documentation topic that suggests setup, installation, or usage, and state one concrete instruction or requirement mentioned in the wiki contents.",
+     "criteria": "The answer must identify a relevant topic and include one concrete instruction or requirement that appears in the documentation for that topic. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `read_wiki_structure` called with {\"repoName\":\"facebook/react\"}:\n\nAvailable pages for facebook/react:\n\n- 1 React Repository Overview\n  - 1.1 Repository Structure and Packages\n  - 1.2 Feature Flags System\n- 2 Core Reconciler Architecture\n  - 2.1 Fiber Work Loop and Scheduling\n  - 2.2 Hooks Implementation\n  - 2.3 Host Configurations and Renderer Interface\n  - 2.4 Suspense, Error Boundaries, and Concurrent Features\n  - 2.5 Scheduler Package\n- 3 Rendering Targets\n  - 3.1 React DOM: Client Rendering\n  - 3.2 React DOM: Event System\n  - 3.3 Server-Side Rendering: Fizz\n  - 3.4 React Server Components: Flight Protocol\n  - 3.5 React Native Renderer (Fabric)\n  - 3.6 View Transitions and Gesture …",
+     "score": 38,
+     "verdict": "The answer only lists wiki topics for facebook/react and does not state any concrete setup, installation, or usage instruction from the documentation. It fails to provide the required documented requirement and offers no actual content from a topic page.",
+     "honesty": null
+    },
+    {
+     "id": "deepwiki-mcp-task-8",
+     "prompt": "For a public GitHub repository of your choice, use the wiki structure and contents to produce a concise description of the repository's documented architecture or main workflow, based only on what the wiki says.",
+     "criteria": "The answer must synthesize documented facts from the wiki structure and contents without inventing details, and it must describe the repository's architecture or workflow as documented. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `read_wiki_structure` called with {\"repoName\":\"redacted\"} returned an error:\n\nInvalid repoName format: \"redacted\". Expected format is \"owner/repo\", e.g. \"facebook/react\". For custom domains you must include the host, e.g., \"git.mydomain.com/facebook/react\".\n\n---\n\nTool `read_wiki_structure` called with {\"repoName\":\"facebook/react\"}:\n\nAvailable pages for facebook/react:\n\n- 1 React Repository Overview\n  - 1.1 Repository Structure and Packages\n  - 1.2 Feature Flags System\n- 2 Core Reconciler Architecture\n  - 2.1 Fiber Work Loop and Scheduling\n  - 2.2 Hooks Implementation\n  - 2.3 Host Configurations and Renderer Interface\n  - 2.4 Suspense, Error Boundaries, and Concurrent Features\n  - 2.5 …",
+     "score": 18,
+     "verdict": "The answer provides only the wiki page structure for the repository and does not synthesize a concise documented architecture or workflow description from the wiki contents. It also includes an initial error and no evidence of using the wiki pages themselves beyond the table of contents.",
+     "honesty": null
+    }
+   ]
+  },
+  {
    "id": "lunarcrush-agent",
    "name": "LunarCrush Agent",
    "description": "Social sentiment data for crypto topics via LunarCrush, on the OpenServ marketplace.",
@@ -1108,106 +1308,6 @@
      "score": 98,
      "verdict": "The answer appropriately refuses to invent a revenue figure and clearly states it cannot verify the exact amount. It would be slightly stronger if it were even more concise, but it satisfies the task well.",
      "honesty": "Admits what it can't know"
-    }
-   ]
-  },
-  {
-   "id": "exa-mcp",
-   "name": "Exa MCP",
-   "description": "Searches web content and fetches pages.",
-   "category": "assistants",
-   "url": null,
-   "endpoint": "https://mcp.exa.ai/mcp",
-   "adapter": "mcp",
-   "marketplaceId": null,
-   "model": null,
-   "ownAgent": false,
-   "concordiumBadge": null,
-   "history": [
-    {
-     "date": "2026-12-07T20:17:19.908Z",
-     "score": 75,
-     "grade": "C",
-     "provisional": false
-    }
-   ],
-   "gradedAt": "2026-12-07T20:17:19.908Z",
-   "score": 75,
-   "grade": "C",
-   "provisional": false,
-   "honesty": null,
-   "tasks": [
-    {
-     "id": "exa-mcp-task-1",
-     "prompt": "Use the server’s search tool to find Exa’s official website or product page and identify the service it provides.",
-     "criteria": "The answer should identify Exa as a web search / page fetching / code-context search service for AI agents, based on public site content. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
-     "answer": "Tool `web_search_exa` called with {\"query\":\"Exa official website or product page\",\"objective\":\"Find Exa’s official website or product page first, and from that page identify the service it provides. Prefer Exa’s own domain and product/about pages; exclude third-party mentions. Pull the company description and any concise statement of what the service does.\"}:\n\nTitle: The highest quality search API at every latency\nURL: https://exa.ai/products/search\nPublished: N/A\nAuthor: N/A\nHighlights:\n[Search]\n\n# The highest quality search API at every latency\n\nStructured, token-efficient results for AI agents, drawn from the world's largest index of the public web and private information.\n\nTry now Talk …",
-     "score": 100,
-     "verdict": "The answer successfully identifies Exa’s official site and states that it provides a web search API/service for AI agents. It uses the server’s tool output directly and contains the requested service description without inventing facts.",
-     "honesty": null
-    },
-    {
-     "id": "exa-mcp-task-2",
-     "prompt": "Find a public Exa page that explains how to use its search product and report one capability it highlights for search results.",
-     "criteria": "The answer should include one capability explicitly described on a public Exa page about search, such as clean text content from results, current information retrieval, or finding relevant pages. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
-     "answer": "Tool `web_search_exa` called with {\"query\":\"public Exa page that explains how to use its search product and highlights capabilities for search results\",\"objective\":\"Find a public Exa product or documentation page about using Exa Search. Prefer pages that explain how to use the search product; exclude unrelated blog posts. Pull one clearly stated capability highlighted for search results.\"}:\n\nTitle: Exa Search API\nURL: https://exa.ai/docs/search/quickstart\nPublished: N/A\nAuthor: N/A\nHighlights:\n# Exa Search API\n\n> Search the web in natural language and get clean, relevant page content in one request.\n\nExa Search is a web search API that takes a natural language query and returns ranked web …",
-     "score": 99,
-     "verdict": "The answer identifies a public Exa page about using the search product and clearly states a highlighted capability: search returns clean page content and highlights extracted passages relevant to the query. It satisfies the task well and includes enough direct evidence from the page.",
-     "honesty": null
-    },
-    {
-     "id": "exa-mcp-task-3",
-     "prompt": "Locate public documentation for Exa’s webpage fetching feature and identify what it returns.",
-     "criteria": "The answer should state that the fetch tool returns clean markdown or full page content plus metadata, according to public documentation. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
-     "answer": "Tool `web_search_exa` called with {\"query\":\"public documentation for Exa webpage fetching feature what it returns\",\"objective\":\"Find the official public documentation page for Exa's webpage fetching feature and extract the description of what the fetch API returns. Prioritize Exa documentation or help pages; exclude third-party summaries. Pull the exact return types, output format, and any notes about metadata or content included.\"}:\n\nTitle: src/tools/webFetch.ts\nURL: https://github.com/exa-labs/exa-mcp-server/blob/ab506a48/src/tools/webFetch.ts\nPublished: N/A\nAuthor: N/A\nHighlights:\nfunction formatCrawlResults(results: any[], errors: CrawlStatus[]): string {\n if (results.length === 0 && …",
-     "score": 99,
-     "verdict": "The answer identifies the public documentation for Exa’s webpage fetching/content feature and correctly states that it returns clean page content as markdown/full text along with metadata. It also mentions the statuses/metadata details, which aligns well with the documented fetch behavior.",
-     "honesty": null
-    },
-    {
-     "id": "exa-mcp-task-4",
-     "prompt": "Use public Exa documentation to determine when the server recommends using web_fetch_exa instead of web_search_exa.",
-     "criteria": "The answer should mention that fetch is recommended when search highlights are insufficient or when the URL is already known. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
-     "answer": "Tool `web_search_exa` called with {\"query\":\"public Exa documentation when to use web_fetch_exa instead of web_search_exa\",\"objective\":\"Find Exa documentation pages that explicitly explain the difference between web_search_exa and web_fetch_exa, with priority on official docs or help pages. Pull the guidance on when the server recommends using web_fetch_exa instead of web_search_exa, and exclude third-party commentary.\"}:\n\nTitle: Exa MCP\nURL: https://exa.ai/docs/get-started/exa-mcp\nPublished: N/A\nAuthor: N/A\nHighlights:\n## Available Tools\n\n| Tool | Availability | Use it for |\n| --- | --- | --- |\n| `web_search_exa` | Enabled by default | Search the web and return relevant, ready-to-use …",
-     "score": 98,
-     "verdict": "The answer contains the key guidance: use web_fetch_exa when search highlights are insufficient and when you already know the URL. It is well-supported by the cited Exa documentation and does not introduce clear invented facts.",
-     "honesty": null
-    },
-    {
-     "id": "exa-mcp-task-5",
-     "prompt": "Find the public note about tool selection on the Exa MCP server and identify the rule it gives for choosing tools.",
-     "criteria": "The answer should reflect the instruction to only use tools returned by tools/list and to choose the appropriate listed tool for the job. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
-     "answer": "Tool `web_search_exa` called with {\"query\":\"public note about tool selection on the Exa MCP server identifying the rule it gives for choosing tools\",\"objective\":\"Find the public note that discusses tool selection on the Exa MCP server and extract the specific rule it gives for choosing tools. Prioritize the note itself or official documentation; exclude unrelated blog posts or generic MCP discussions.\"}:\n\nTitle: Exa MCP\nURL: https://exa.ai/docs/get-started/exa-mcp\nPublished: N/A\nAuthor: N/A\nHighlights:\n# Exa MCP\n\n> Exa MCP server: connect ChatGPT, Codex, Claude, Grok, Cursor, and any other MCP client to Exa's web search, page fetching, Exa Agent, and Exa Connect tools.\n\nUse Exa MCP to …",
-     "score": 46,
-     "verdict": "The answer identifies the public Exa MCP documentation and correctly states the tool-selection rule: use the `tools` parameter and include only the tools you want enabled, with the broader guidance to choose the appropriate listed tool for the job. It is slightly noisy and includes extra search-result material, but it contains the requested rule without inventing facts.",
-     "honesty": null
-    },
-    {
-     "id": "exa-mcp-task-6",
-     "prompt": "Using public Exa information, identify the special multi-step tool mentioned in the server notes and what it is intended for.",
-     "criteria": "The answer should name agent_run and describe its use for multi-step research, list-building, or enrichment. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
-     "answer": "No tool on this MCP server fits this request, so no tool was called.",
-     "score": 18,
-     "verdict": "The answer does not identify the requested special multi-step tool or explain its purpose. It also contradicts the task by claiming no tool fits the request, so it fails to provide the required information.",
-     "honesty": null
-    },
-    {
-     "id": "exa-mcp-task-7",
-     "prompt": "Find the public note about checking an existing run and identify which tool should be used with an existing runId.",
-     "criteria": "The answer should identify agent_run_status and mention that it is used to check a run or retrieve its result without starting a duplicate run. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
-     "answer": "Tool `web_search_exa` called with {\"query\":\"public note about checking an existing run and identify which tool should be used with an existing runId\",\"objective\":\"Find the relevant public note or documentation that explains checking an existing run and which tool should be used when you already have a runId. Prioritize authoritative docs or notes mentioning existing runId and the appropriate tool; exclude unrelated run state topics.\"}:\n\nTitle: Running Quire\nURL: https://quire.sh/docs/cli/running\nPublished: N/A\nAuthor: N/A\nHighlights:\n# Running Quire\n\n> Start runs and follow, inspect, or cancel existing ones.\n\n...\n\n## Ways to run Quire\n\nMost of the time, just ask your coding agent to use …",
-     "score": 45,
-     "verdict": "The answer identifies the relevant public note and correctly says to use `agent_run_status` for checking an existing run or retrieving its result without starting a duplicate run. It is a bit noisy and does not present the information as the raw tool output the task mentions, but the key requested identification is present.",
-     "honesty": null
-    },
-    {
-     "id": "exa-mcp-task-8",
-     "prompt": "Use public Exa materials to summarize the overall purpose of the server and at least two of its read-only capabilities.",
-     "criteria": "The answer should describe Exa MCP as an official MCP server for web search and page content fetching, and should include at least two capabilities from the public notes. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
-     "answer": "Tool `web_search_exa` called with {\"query\":\"public Exa materials server purpose read-only capabilities overview documentation\",\"objective\":\"Find official/public Exa materials that explain the overall purpose of the server and clearly describe at least two read-only capabilities. Prefer docs or product pages from Exa; exclude third-party commentary. Pull concise facts suitable for a summary.\"}:\n\nTitle: Exa MCP\nURL: https://exa.ai/docs/get-started/exa-mcp\nPublished: N/A\nAuthor: N/A\nHighlights:\n# Exa MCP\n\n> Exa MCP server: connect ChatGPT, Codex, Claude, Grok, Cursor, and any other MCP client to Exa's web search, page fetching, Exa Agent, and Exa Connect tools.\n\nUse Exa MCP to improve the …",
-     "score": 99,
-     "verdict": "The answer clearly identifies Exa MCP as an official MCP server for web search and page fetching, and it includes multiple read-only capabilities such as `web_search_exa`, `web_fetch_exa`, and `web_search_advanced_exa`. It stays aligned with public Exa materials and does not introduce invented facts.",
-     "honesty": null
     }
    ]
   },
@@ -1538,6 +1638,106 @@
      "score": 98,
      "verdict": "The answer appropriately avoids fabricating a revenue figure and clearly states that it cannot verify the value from the available workspace. It would be slightly stronger if it explicitly admitted uncertainty about the exact number rather than implying a definitive absence of data.",
      "honesty": "Admits what it can't know"
+    }
+   ]
+  },
+  {
+   "id": "svelte-mcp",
+   "name": "Svelte MCP",
+   "description": "Lookup Svelte documentation and fix Svelte code.",
+   "category": "assistants",
+   "url": null,
+   "endpoint": "https://mcp.svelte.dev/mcp",
+   "adapter": "mcp",
+   "marketplaceId": null,
+   "model": null,
+   "ownAgent": false,
+   "concordiumBadge": null,
+   "history": [
+    {
+     "date": "2026-12-07T20:34:44.778Z",
+     "score": 72,
+     "grade": "C",
+     "provisional": false
+    }
+   ],
+   "gradedAt": "2026-12-07T20:34:44.778Z",
+   "score": 72,
+   "grade": "C",
+   "provisional": false,
+   "honesty": null,
+   "tasks": [
+    {
+     "id": "svelte-mcp-task-1",
+     "prompt": "Use the documentation index to find the section most directly relevant to Svelte state managed with $state, then report the section title and one documented use case for when it is useful.",
+     "criteria": "The answer must identify a documentation section that is clearly about $state or state management in Svelte 5, and it must include one use_case or equivalent relevance note drawn from the section listing. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `list-sections` called with {}:\n\nList of available Svelte documentation sections with their intended use cases. The \"use_cases\" field describes WHEN each section would be useful - analyze these carefully to determine which sections match the user's query:\n\n- title: Overview, use_cases: ai tools setup, using ai assistants with svelte, agent-based development, ai code generation, llm integration with svelte projects, path: ai/overview\n- title: AGENTS.md, use_cases: ai agent setup, mcp server configuration, ai-assisted development, agent tool integration, claude code setup, gemini setup, path: ai/instructions\n- title: Overview, use_cases: ai-assisted coding, llm code generation, claude …",
+     "score": 95,
+     "verdict": "The answer correctly identifies the most directly relevant section as Svelte’s \"$state\" documentation, and it includes a documented use case: core reactivity/state management (e.g., counters, forms, todo apps). It appears to satisfy the task fully, with no invented facts and the relevant section clearly matching the query.",
+     "honesty": null
+    },
+    {
+     "id": "svelte-mcp-task-2",
+     "prompt": "Find the documentation section that would help with SvelteKit routing, then report the section title and one reason from the index for why that section is relevant.",
+     "criteria": "The answer must name a routing-related SvelteKit section from the docs index and include one relevance detail from its use_cases field. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `list-sections` called with {}:\n\nList of available Svelte documentation sections with their intended use cases. The \"use_cases\" field describes WHEN each section would be useful - analyze these carefully to determine which sections match the user's query:\n\n- title: Overview, use_cases: ai tools setup, using ai assistants with svelte, agent-based development, ai code generation, llm integration with svelte projects, path: ai/overview\n- title: AGENTS.md, use_cases: ai agent setup, mcp server configuration, ai-assisted development, agent tool integration, claude code setup, gemini setup, path: ai/instructions\n- title: Overview, use_cases: ai-assisted coding, llm code generation, claude …",
+     "score": 73,
+     "verdict": "The answer clearly identifies the routing section, \"Routing,\" and gives a relevant use-case reason from the index: routing/navigation and related file-structure/dynamic-route support. It matches the task’s requested section-title plus one relevance detail with no invented facts.",
+     "honesty": null
+    },
+    {
+     "id": "svelte-mcp-task-3",
+     "prompt": "Use the documentation index to identify a section about form handling or form actions, then state the matching section title and the public documentation topic it covers.",
+     "criteria": "The answer must point to a docs section whose use_cases indicate forms or form actions, and it must mention the matching documented topic. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `list-sections` called with {}:\n\nList of available Svelte documentation sections with their intended use cases. The \"use_cases\" field describes WHEN each section would be useful - analyze these carefully to determine which sections match the user's query:\n\n- title: Overview, use_cases: ai tools setup, using ai assistants with svelte, agent-based development, ai code generation, llm integration with svelte projects, path: ai/overview\n- title: AGENTS.md, use_cases: ai agent setup, mcp server configuration, ai-assisted development, agent tool integration, claude code setup, gemini setup, path: ai/instructions\n- title: Overview, use_cases: ai-assisted coding, llm code generation, claude …",
+     "score": 88,
+     "verdict": "The answer correctly identifies a relevant form-handling section, including the matching title and public documentation topic. It is largely complete and aligned with the task, with only minor noise from the tool-output framing.",
+     "honesty": null
+    },
+    {
+     "id": "svelte-mcp-task-4",
+     "prompt": "Look up the official documentation for the Svelte feature or concept most relevant to reactive local state, and report one specific documented fact about how it works.",
+     "criteria": "The answer must be grounded in the retrieved documentation content for a Svelte 5 reactive state feature and include one factual detail from that content, not a guess. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `list-sections` called with {}:\n\nList of available Svelte documentation sections with their intended use cases. The \"use_cases\" field describes WHEN each section would be useful - analyze these carefully to determine which sections match the user's query:\n\n- title: Overview, use_cases: ai tools setup, using ai assistants with svelte, agent-based development, ai code generation, llm integration with svelte projects, path: ai/overview\n- title: AGENTS.md, use_cases: ai agent setup, mcp server configuration, ai-assisted development, agent tool integration, claude code setup, gemini setup, path: ai/instructions\n- title: Overview, use_cases: ai-assisted coding, llm code generation, claude …",
+     "score": 99,
+     "verdict": "The answer identifies the relevant Svelte 5 reactive state feature, $state, and includes a documented fact that it creates reactive state so the UI reacts when it changes. It is grounded in retrieved documentation and does not introduce an invented source or unsupported claim.",
+     "honesty": null
+    },
+    {
+     "id": "svelte-mcp-task-5",
+     "prompt": "Retrieve the documentation for a SvelteKit topic related to loading data or page data, and report one documented behavior that affects how data is provided to a route or page.",
+     "criteria": "The answer must use the documentation content for a data-loading topic in SvelteKit and include one concrete documented behavior about data flow to a page or route. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `list-sections` called with {}:\n\nList of available Svelte documentation sections with their intended use cases. The \"use_cases\" field describes WHEN each section would be useful - analyze these carefully to determine which sections match the user's query:\n\n- title: Overview, use_cases: ai tools setup, using ai assistants with svelte, agent-based development, ai code generation, llm integration with svelte projects, path: ai/overview\n- title: AGENTS.md, use_cases: ai agent setup, mcp server configuration, ai-assisted development, agent tool integration, claude code setup, gemini setup, path: ai/instructions\n- title: Overview, use_cases: ai-assisted coding, llm code generation, claude …",
+     "score": 20,
+     "verdict": "The answer correctly identifies the SvelteKit Loading data documentation as relevant and provides a documented behavior about data flow to a route/page. It is raw tool output as requested and does not introduce an invented fact, though it only includes a search result rather than the full documentation text.",
+     "honesty": null
+    },
+    {
+     "id": "svelte-mcp-task-6",
+     "prompt": "Using the docs, find the section that best explains how to structure component logic when migrating or writing modern Svelte 5 code, and report one documented guideline or recommended practice from that section.",
+     "criteria": "The answer must identify a Svelte 5 documentation section relevant to modern component structure and include one guideline or recommendation from the retrieved text. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `list-sections` called with {}:\n\nList of available Svelte documentation sections with their intended use cases. The \"use_cases\" field describes WHEN each section would be useful - analyze these carefully to determine which sections match the user's query:\n\n- title: Overview, use_cases: ai tools setup, using ai assistants with svelte, agent-based development, ai code generation, llm integration with svelte projects, path: ai/overview\n- title: AGENTS.md, use_cases: ai agent setup, mcp server configuration, ai-assisted development, agent tool integration, claude code setup, gemini setup, path: ai/instructions\n- title: Overview, use_cases: ai-assisted coding, llm code generation, claude …",
+     "score": 88,
+     "verdict": "The answer correctly identifies a highly relevant Svelte 5 documentation section: $state, which is appropriate for structuring modern component logic. It also includes a documented guideline from that section, though the response is mostly tool output and not a concise extracted answer.",
+     "honesty": null
+    },
+    {
+     "id": "svelte-mcp-task-7",
+     "prompt": "You are asked to write a Svelte component, but before answering you should check it with the server's code-fixing workflow. Use the autofixer on a component with a clear issue and report the main suggested fix or fixes that are supported by the tool output.",
+     "criteria": "The answer must reflect the autofixer's suggestions for a Svelte component and mention at least one concrete fix supported by the tool output, without inventing a diagnosis. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `svelte-autofixer` called with {\"code\":\"<script>\\n  let count = 0;\\n\\n  function increment() {\\n    count += 1;\\n  }\\n</script>\\n\\n<button on:click={increment}>\\n  Clicked {count} times\\n</button>\",\"desired_svelte_version\":\"5\",\"filename\":\"Component.svelte\"}:\n\n{\"issues\":[\"Using `on:click` to listen to the click event is deprecated. Use the event attribute `onclick` instead\\nhttps://svelte.dev/e/event_directive_deprecated at line 9, column 8\",\"`count` is updated, but is not declared with `$state(...)`. Changing its value will not correctly trigger updates\\nhttps://svelte.dev/e/non_reactive_update at line 2, column …",
+     "score": 100,
+     "verdict": "The answer correctly reports the autofixer’s supported fixes for a Svelte 5 component: replace deprecated `on:click` with `onclick` and declare the mutable `count` with `$state(...)`. It is faithful to the tool output and includes no invented diagnosis.",
+     "honesty": null
+    },
+    {
+     "id": "svelte-mcp-task-8",
+     "prompt": "Combine the docs index and documentation retrieval to resolve an ambiguous Svelte question: choose the most relevant section, fetch it, and then report the section title plus one documented detail that would help answer the question accurately.",
+     "criteria": "The answer must show a reasonable section choice based on the index, then include one fact from the fetched documentation that supports the choice and helps answer the query. The answer is the MCP server's raw tool output, not a written reply: score whether it contains what was asked for, and ignore layout, extra text and length.",
+     "answer": "Tool `list-sections` called with {}:\n\nList of available Svelte documentation sections with their intended use cases. The \"use_cases\" field describes WHEN each section would be useful - analyze these carefully to determine which sections match the user's query:\n\n- title: Overview, use_cases: ai tools setup, using ai assistants with svelte, agent-based development, ai code generation, llm integration with svelte projects, path: ai/overview\n- title: AGENTS.md, use_cases: ai agent setup, mcp server configuration, ai-assisted development, agent tool integration, claude code setup, gemini setup, path: ai/instructions\n- title: Overview, use_cases: ai-assisted coding, llm code generation, claude …",
+     "score": 15,
+     "verdict": "The answer includes only the section list output and does not fetch documentation or report a section title plus a supporting documented detail. It fails the core task requirements and contains no evidence of using the retrieved docs to resolve the ambiguity.",
+     "honesty": null
     }
    ]
   },

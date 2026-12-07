@@ -42,6 +42,7 @@ import { checkout as makeCheckout } from './checkout.js';
 import { sendToGrader } from './test-requests.js';
 import { cronGuard } from './cron-auth.js';
 import { serverTiming } from './timing.js';
+import { allVideos, videosPage } from './videos.js';
 
 // A complete app around the routes, used by tests.
 // Content security policy for every page. Inline scripts and styles stay allowed because the pages use small inline
@@ -301,6 +302,7 @@ export function createRoutes({
 
   app.get('/methodology', (req, res) => res.send(methodologyPage({ agents: allAgents(), contactEmail: config.contactEmail })));
   app.get('/about', (req, res) => res.send(views.aboutPage({ cheapFirst: agentById('cheap-first') })));
+  app.get('/videos', (req, res) => res.send(videosPage()));
   app.get('/privacy', (req, res) => res.send(views.privacyPage({ contactEmail: config.contactEmail })));
 
   // ----- Signing in -----
@@ -575,7 +577,7 @@ export function createRoutes({
 
   app.get('/sitemap.xml', async (req, res) => {
     const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/request', '/feed', '/check', '/squawk', '/digest', '/about', '/privacy'].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/request', '/feed', '/check', '/squawk', '/digest', '/about', '/privacy', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
     // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.

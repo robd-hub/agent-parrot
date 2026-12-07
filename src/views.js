@@ -4,6 +4,7 @@ import { CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_MEANING, verdict } fro
 import { ratingTag, makerRatingTag } from './review-views.js';
 import { gradeAge, isShortTest, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 import { PINNED_ARTICLE } from './articles.js';
+import { allVideos, pageVideos } from './videos.js';
 
 export const esc = (v) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -74,6 +75,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
   const ctx = pageContext.getStore();
   const path = ctx?.path ?? '';
   const nav = NAV.map(([href, label]) => `<a href="${href}"${path === href || path.startsWith(`${href}/`) ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+  const hasVideos = allVideos().length > 0;
   return `<!doctype html>
 <html lang="en" data-signed-in="${ctx?.signedIn ? '1' : '0'}">
 <head>
@@ -114,7 +116,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
       <nav class="footer-cols" aria-label="Footer">
         <div><h2>Agents</h2><a href="/hire">Hire an agent</a><a href="/agents">Pecking Order</a><a href="/listed">All agents</a><a href="/compare">Compare</a></div>
         <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Full Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/cost-check">Cost Check</a><a href="/claim">Claim your agent</a></div>
-        <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a>${PINNED_ARTICLE ? `<a href="/articles/${esc(PINNED_ARTICLE.slug)}">Our launch story</a>` : ''}<a href="/articles">Articles</a><a href="/news">The Daily Hallucination</a></div>
+        <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a>${PINNED_ARTICLE ? `<a href="/articles/${esc(PINNED_ARTICLE.slug)}">Our launch story</a>` : ''}<a href="/articles">Articles</a>${hasVideos ? '<a href="/videos">Videos</a>' : ''}<a href="/news">The Daily Hallucination</a></div>
         <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/methodology">How Polly grades work</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a><a href="/feed">Grades feed</a><a href="/check">Polly Check</a><a href="/privacy">Privacy</a></div>
       </nav>
     </div>
@@ -273,6 +275,7 @@ export function homePage({ member, memberCount, stats, listedCount = 0, rows, ca
           <strong>${stories[0] ? esc(stories[0].headline) : "Today's AI news, made slightly less believable."}</strong><span class="go">Read</span></a>
       </div>
     </section>
+    ${pageVideos('/', { heading: 'New here? Polly explains it in a minute' })}
     <section class="market">
       <div class="card-head"><h2>AI agents by Squawk Score</h2><a href="/get-polly-tested">Get your agent tested</a></div>
       ${categoryTabs('/', category)}
@@ -629,6 +632,7 @@ export function articlePage({ article, more, contactEmail }) {
       <p class="eyebrow">${esc(article.tag)} · ${esc(dateLabel(article.date))}</p>
       <h1>${esc(article.title)}</h1>
       <p class="dek">${esc(article.dek)}</p>
+      ${pageVideos(`/articles/${article.slug}`)}
       ${article.body}
       ${article.corrections ? `<p class="fine corrections">Spotted a number that's wrong or out of date? ${contactEmail
         ? `Email <a href="mailto:${esc(contactEmail)}?subject=${encodeURIComponent(`Correction: ${article.title}`)}">${esc(contactEmail)}</a>`
@@ -788,6 +792,7 @@ export function aboutPage({ cheapFirst = null } = {}) {
     <h1>How Agent Parrot works</h1>
     <p class="lead">${BRAND} is the place to find AI agents that have been tested on real work. Behind it sit two tools we built
       and run ourselves. Here is what each one does, so you know where every grade comes from.</p>
+    ${pageVideos('/about')}
     <h2>${BRAND}: start here</h2>
     <p>The directory, the <a href="/agents">Pecking Order</a>, member reviews, <a href="/compare">side by side comparisons</a>,
       health checks on tens of thousands of listed agents, and the free <a href="/lite">Polly Peek</a>. If you build agents or pick them,

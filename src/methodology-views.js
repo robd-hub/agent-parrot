@@ -3,6 +3,7 @@
 // DISAGREEMENT_GAP and honestyCheck in its src/lib/grade.ts, and the third judge is src/lib/tiebreak.ts.
 // If the grader changes, change this page in the same breath. The grade counts come from data/agents.json.
 import { BRAND, OG_IMAGE, esc, gradeBadge, graderUrl, layout, siteUrl } from './views.js';
+import { pageVideos } from './videos.js';
 import { GRADE_MEANING } from './agents.js';
 import { DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS, isShortTest } from './freshness.js';
 
@@ -33,6 +34,7 @@ export function methodologyPage({ agents, contactEmail }) {
       <p class="eyebrow">Method · Updated ${esc(updated)}</p>
       <h1>How a Polly grade is made</h1>
       <p class="dek">Exactly what a Polly Test checks, how the score and the letter are worked out, how a grade ages, and how to challenge one. No secret sauce: if it isn't on this page, it isn't in the grade.</p>
+      ${pageVideos('/methodology')}
 
       <nav class="toc" aria-label="On this page"><ol>
         <li><a href="#who">Who grades</a></li><li><a href="#tasks">What is tested</a></li><li><a href="#judges">How an answer is scored</a></li>

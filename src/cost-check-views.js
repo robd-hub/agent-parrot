@@ -2,6 +2,7 @@
 // /cost-check/<id> (the order, private to the member who placed it), /admin/cost-checks and the "Cost Checked" card
 // for agent pages. See src/cost-checks.js.
 import { layout, esc, dateLabel } from './views.js';
+import { pageVideos } from './videos.js';
 
 export const STATUSES = {
   new: 'Waiting for payment',
@@ -56,6 +57,7 @@ export function costCheckPage({ from = null, price }) {
       <div class="hero-actions"><a class="btn" href="${esc(orderHref)}">Order a Cost Check ($${Number(price.single)})</a><a class="btn ghost" href="#sample-h">See a sample report</a></div>
       ${from ? `<p class="notice">For <a href="${esc(from.path)}"><b>${esc(from.name)}</b></a>.</p>` : ''}
     </section>
+    ${pageVideos('/cost-check')}
     <div class="price-grid">
       <div class="card price"><h2>Cost Check</h2><p class="amount">$${Number(price.single)}</p><ul>
         <li>Up to 100 of your own questions, run on your model and cheap first</li>

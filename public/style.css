@@ -767,3 +767,14 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .view-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin: 0 0 16px; background: var(--surface); }
 .view-toggle a { padding: 6px 14px; border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: .85rem; }
 .view-toggle a[aria-current="page"] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+
+/* Site videos (src/videos.js): play on press only, poster first, never wider than the text column. */
+.video-slot { margin: 20px 0; }
+.video-slot > h2 { margin-bottom: 10px; }
+.site-video { margin: 16px 0; max-width: 760px; }
+.site-video video { display: block; width: 100%; height: auto; border-radius: 12px; background: #0E3B2A; box-shadow: var(--shadow); }
+.site-video.tall { max-width: 420px; }
+.site-video figcaption { margin-top: 8px; font-size: 0.95rem; }
+.site-video details { margin-top: 4px; }
+.site-video details p { margin: 6px 0 0; }
+.methodology .site-video { clear: none; }

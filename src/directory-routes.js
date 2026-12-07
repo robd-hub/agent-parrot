@@ -70,7 +70,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     const claimed = await claimInfo(db, listedRef(found));
     const r = withOwnerEdits(found, claimed.claim?.edits);
     const maker = await reputationFor(db, r.maker_key);
-    const more = maker ? (await db.listed.byMaker(r.maker_key, 11)).filter((m) => m.source_id !== r.source_id || m.source !== r.source).slice(0, 10) : [];
+    const more = maker ? (await db.listed.namesByMaker(r.maker_key, 11)).filter((m) => m.source_id !== r.source_id || m.source !== r.source).slice(0, 10) : [];
     const member = (req.session.uid && (await db.get(req.session.uid))) || null;
     const agent = { ref: listedRef(r), name: r.name, makerKey: r.maker_key };
     const [reviews, report, makerRating] = await Promise.all([

@@ -528,6 +528,27 @@ test('crawlers are kept off /compare: every pair of agents is its own page', asy
   assert.match((await s.req('/agents/coder')).text, /rel="nofollow" href="\/compare\?a=coder"/);
 });
 
+test('crawlers that ignore robots.txt get a 403 on disallowed pages, before any database work', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const meta = { 'user-agent': 'meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)' };
+  const claude = { 'user-agent': 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)' };
+  const blocked = await s.req('/compare?a=coder&b=writer', { headers: meta });
+  assert.equal(blocked.status, 403);
+  assert.match(blocked.headers.get('cache-control'), /s-maxage=86400/);
+  assert.equal((await s.req('/compare?a=coder', { headers: claude })).status, 403);
+  assert.equal((await s.req('/admin', { headers: claude })).status, 403);
+  // Pages crawlers are welcome on stay open, and so is Polly Check.
+  for (const p of ['/', '/agents', '/agents/coder', '/listed', '/robots.txt', '/sitemap.xml']) assert.equal((await s.req(p, { headers: claude })).status, 200, p);
+  assert.notEqual((await s.req('/api/check', { headers: claude })).status, 403);
+  // A person's own assistant and an ordinary browser still get /compare.
+  assert.equal((await s.req('/compare?a=coder', { headers: { 'user-agent': 'Mozilla/5.0 (compatible; Claude-User/1.0)' } })).status, 200);
+  assert.equal((await s.req('/compare?a=coder', { headers: { 'user-agent': 'Mozilla/5.0 (Macintosh) Safari/605' } })).status, 200);
+  const robots = (await s.req('/robots.txt')).text;
+  assert.match(robots, /^Disallow: \/compare$/m);
+  assert.match(robots, /^Allow: \/api\/check$/m);
+});
+
 test('every page loads Vercel Web Analytics', async (t) => {
   const s = await start();
   t.after(s.close);

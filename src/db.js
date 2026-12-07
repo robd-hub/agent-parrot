@@ -837,6 +837,8 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       get: (source, sourceId) => one('SELECT * FROM listed_agents WHERE source = $1 AND source_id = $2', [source, sourceId]),
       // Everything one maker has listed, newest first, and the totals their reputation is worked out from.
       byMaker: (key, limit = 100) => q('SELECT * FROM listed_agents WHERE maker_key = $1 ORDER BY updated_at DESC NULLS LAST, lower(name) LIMIT $2', [key, limit]),
+      // Just enough to link to them ("More from this maker"), without each row's JSON details, health and activity.
+      namesByMaker: (key, limit = 11) => q('SELECT source, source_id, name FROM listed_agents WHERE maker_key = $1 ORDER BY updated_at DESC NULLS LAST, lower(name) LIMIT $2', [key, limit]),
       makerStats: (key) => one(`SELECT count(*)::int AS agents, count(DISTINCT source)::int AS sources, min(first_published_at) AS since,
           coalesce(sum((details->>'feedback')::int), 0)::int AS feedback,
           count(*) FILTER (WHERE checked_at IS NOT NULL)::int AS checked,

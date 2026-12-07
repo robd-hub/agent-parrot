@@ -1,0 +1,12 @@
+{
+  "name": "agentparrot-trust",
+  "version": "0.1.0",
+  "description": "Check a chain of AI agents before you hire it, and keep a signed receipt of what each agent did. Early.",
+  "type": "module",
+  "main": "index.js",
+  "exports": "./index.js",
+  "files": ["index.js", "README.md"],
+  "engines": { "node": ">=20" },
+  "keywords": ["ai-agents", "agents", "trust", "mcp", "a2a", "receipts"],
+  "license": "UNLICENSED"
+}

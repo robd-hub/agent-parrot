@@ -46,7 +46,7 @@ export function trustChainsPage({ baseUrl, live = {} }) {
       <nav class="toc" aria-label="On this page"><ol>
         <li><a href="#what">What it does</a></li><li><a href="#score">How the chain score is worked out</a></li>
         <li><a href="#example">A worked example</a></li><li><a href="#rules">Rules that never bend</a></li>
-        <li><a href="#header">Passing the chain along</a></li><li><a href="#receipt">The receipt</a></li><li><a href="#api">Calls</a></li>
+        <li><a href="#header">Passing the chain along</a></li><li><a href="#receipt">The receipt</a></li><li><a href="#api">Calls</a></li><li><a href="#sdk">Drop-in code and MCP tools</a></li>
       </ol></nav>
 
       <h2 id="what">What it does</h2>
@@ -123,8 +123,23 @@ chain score = weakest step score × ${HOP_TRIM}^(steps − 1)</pre>
         <tr><td><code>POST /api/chains</code></td><td>Opens a chain from a plan and returns its id. Free key.</td><td>${state(live.receipts)}</td></tr>
         <tr><td><code>POST /api/chains/{id}/steps</code></td><td>Records one step. Free key.</td><td>${state(live.receipts)}</td></tr>
         <tr><td><code>GET /api/chains/{id}</code>, <code>/r/{id}</code></td><td>The signed receipt, and its page.</td><td>${state(live.receipts)}</td></tr>
-        <tr><td>MCP tools at <code>/mcp</code></td><td><code>plan_chain</code>, <code>record_step</code>, <code>chain_receipt</code>, beside <code>hire_check</code>.</td><td>${state(live.mcp)}</td></tr>
+        <tr><td>MCP tools at <code>/mcp</code></td><td><code>plan_chain</code>, <code>open_chain</code>, <code>record_step</code>, <code>chain_receipt</code>, beside <code>hire_check</code>.</td><td>${state(live.mcp)}</td></tr>
       </tbody></table></div>
+      <h2 id="sdk">Drop-in code and MCP tools</h2>
+      <p>A small JavaScript client with no dependencies, <code>agentparrot-trust</code> (its source is in our repository; not on npm yet):</p>
+      <pre class="answer">import { TrustChains, fingerprint, chainHeader } from 'agentparrot-trust';
+const tc = new TrustChains({ apiKey: process.env.AGENTPARROT_KEY });
+
+const plan = await tc.planChain([{ agent: 'coder', job: 'write-code' }, { agent: 'mcp:io.github.acme/reviewer' }]);
+if (plan.chain.verdict !== 'pass') console.log(plan.chain.summary);
+
+const chain = await tc.openChain({ job: 'Ship a fix' });
+await tc.recordStep(chain.id, { step: 1, agent: 'coder', input: await fingerprint(task), output: await fingerprint(code) });
+headers['Polly-Chain'] = chainHeader(chain.id, 1); // pass it to the next agent
+const receipt = await tc.receipt(chain.id, { close: true });
+console.log(receipt.chain.summary, await tc.verify(receipt));</pre>
+      <p>Agents that speak MCP can add <code>${esc(baseUrl)}/mcp</code> as a server: <code>plan_chain</code> is free with no key;
+        <code>open_chain</code> and <code>record_step</code> need a free key sent as <code>X-API-Key</code>; <code>chain_receipt</code> reads a receipt. ${state(live.mcp)}</p>
       <p>For a single agent, <a href="/check">Polly Check</a> answers "should I hire this one?". Questions or ideas:
         <a href="/about">get in touch</a>.</p>
     </article>`, { description: 'Polly Trust Chains (early draft): one trust score for a chain of AI agents from independent Polly grades, the weakest step named, and a signed receipt.' });

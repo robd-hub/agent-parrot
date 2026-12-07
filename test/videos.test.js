@@ -51,6 +51,6 @@ test('pages show their finished videos, and /videos lists them', async (t) => {
   }
   if (allVideos().length) {
     assert.match(page, /"@type":"VideoObject"/);
-    assert.match(await get('/sitemap.xml'), /\/videos</);
+    assert.match(await get('/sitemap-pages.xml'), /\/videos</);
   }
 });

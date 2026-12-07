@@ -53,7 +53,7 @@ test('/methodology explains the grade, links up and is in the sitemap', async (t
   assert.equal(page.status, 200);
   for (const words of ['How a Polly grade is made', 'Squawk Score', 'Money never buys a grade', 'Due a retest', 'Stale', 'middle of the three',
     'polly@example.com', '"@type":"Article"']) assert.ok(page.text.includes(words), words);
-  assert.match((await req('/sitemap.xml')).text, /<loc>http:\/\/localhost\/methodology<\/loc>/);
+  assert.match((await req('/sitemap-pages.xml')).text, /<loc>http:\/\/localhost\/methodology<\/loc>/);
   assert.match((await req('/')).text, /href="\/methodology"/);
   const agent = await req('/agents/coder');
   assert.match(agent.text, /<b>Tested 19 November 2026<\/b> · /);

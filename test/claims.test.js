@@ -273,7 +273,7 @@ test('GET /claim with no listing is a public landing page, and search leads into
   const robots = await visitor.req('/robots.txt');
   assert.match(robots.text, /^Disallow: \/claim\?$/m);
   assert.doesNotMatch(robots.text, /^Disallow: \/claim$/m);
-  const map = await visitor.req('/sitemap.xml');
+  const map = await visitor.req('/sitemap-pages.xml');
   assert.match(map.text, /<loc>http:\/\/localhost\/claim<\/loc>/);
 });
 

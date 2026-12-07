@@ -22,7 +22,7 @@ import { validationRoutes } from './validations.js';
 import { workCheckRoutes } from './work-checks.js';
 import { apiKeyRoutes } from './api-keys.js';
 import { listedOn } from './directories.js';
-import { listedOnBlock, testedDetailsBlock } from './directory-views.js';
+import { listedOnBlock, listedPath, testedDetailsBlock } from './directory-views.js';
 import { reputationFor } from './directory-routes.js';
 import { testedDetails, factsFor, makerPath } from './makers.js';
 import { reviewRoutes, reviewSection, makerRatings } from './reviews.js';
@@ -575,8 +575,26 @@ export function createRoutes({
       '', `Sitemap: ${config.baseUrl}/sitemap.xml`, ''].join('\n'));
   });
 
+  // The sitemap is an index (sitemaps.org): one file for the site's own pages and tested agents, then the
+  // listed agents (tens of thousands) newest first, SITEMAP_PAGE to a file. The protocol allows 50,000, but
+  // Vercel caps a response at 4.5 MB, and 20,000 links come to about 2.5 MB.
+  const SITEMAP_PAGE = 20000;
+  const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const day = (d) => (d instanceof Date ? d.toISOString() : String(d ?? '')).slice(0, 10);
+  const sendXml = (res, body, maxAge) => res.set('Cache-Control', `public, s-maxage=${maxAge}, stale-while-revalidate=86400`).type('application/xml')
+    .send(`<?xml version="1.0" encoding="UTF-8"?>\n${body}\n`);
+  const urlset = (urls) => `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) =>
+    `  <url><loc>${xmlEsc(config.baseUrl + u.loc)}</loc>${u.lastmod ? `<lastmod>${xmlEsc(u.lastmod)}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>`;
+  const listedFiles = async () => Math.ceil((await db.listed.counts()).reduce((n, c) => n + c.untested, 0) / SITEMAP_PAGE);
+
   app.get('/sitemap.xml', async (req, res) => {
-    const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const files = ['/sitemap-pages.xml'];
+    for (let i = 1; i <= (await listedFiles()); i++) files.push(`/sitemap-listed-${i}.xml`);
+    sendXml(res, `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${files.map((f) =>
+      `  <sitemap><loc>${xmlEsc(config.baseUrl + f)}</loc></sitemap>`).join('\n')}\n</sitemapindex>`, 3600);
+  });
+
+  app.get('/sitemap-pages.xml', async (req, res) => {
     const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/request', '/feed', '/check', '/squawk', '/digest', '/about', '/privacy', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
@@ -585,9 +603,16 @@ export function createRoutes({
     for (const x of ARTICLES) urls.push({ loc: `/articles/${x.slug}`, lastmod: x.date });
     for (const w of await db.digest.weeks()) urls.push({ loc: `/digest/${w}` });
     for (const s of (await db.stories.recent(60)).filter((s) => !s.hidden)) urls.push({ loc: `/news/${Number(s.id)}`, lastmod: s.day });
-    res.set('Cache-Control', 'public, s-maxage=3600').type('application/xml').send(
-      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) =>
-        `  <url><loc>${xmlEsc(config.baseUrl + u.loc)}</loc>${u.lastmod ? `<lastmod>${xmlEsc(u.lastmod)}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`);
+    sendXml(res, urlset(urls), 3600);
+  });
+
+  // Listed agents not Polly Tested yet (tested ones redirect to their /agents page, which is in sitemap-pages.xml).
+  app.get('/sitemap-listed-:n.xml', async (req, res) => {
+    const n = /^[1-9]\d{0,3}$/.test(req.params.n) ? Number(req.params.n) : 0;
+    if (!n || n > (await listedFiles())) return res.status(404).send(views.pageNotFound());
+    const rows = await db.listed.forSitemap(SITEMAP_PAGE, (n - 1) * SITEMAP_PAGE);
+    // Kept at the edge for 6 hours: the list only changes with the daily directory sync.
+    sendXml(res, urlset(rows.map((r) => ({ loc: listedPath(r), lastmod: r.changed ? day(r.changed) : '' }))), 21600);
   });
 
   app.use((req, res) => res.status(404).send(views.pageNotFound()));

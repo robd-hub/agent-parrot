@@ -773,6 +773,10 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
         ? Object.fromEntries((await q('SELECT maker_key, count(*)::int AS n FROM listed_agents WHERE maker_key = ANY($1::text[]) GROUP BY maker_key', [keys])).map((r) => [r.maker_key, r.n]))
         : {}),
       // Counts every listing (tens of thousands), so on the hosted database the answer is kept for a few minutes.
+      // Untested listings for the sitemap, newest first. Only the columns the sitemap needs, so a page of 20,000 stays light.
+      forSitemap: (limit, offset) => q(`SELECT source, source_id, coalesce(updated_at, first_published_at) AS changed FROM listed_agents
+        WHERE tested_id IS NULL ORDER BY first_published_at DESC NULLS LAST, updated_at DESC NULLS LAST, source, source_id
+        LIMIT ${Number(limit)} OFFSET ${Number(offset)}`),
       counts: () => remember('listed.counts', () => q('SELECT source, count(*) FILTER (WHERE tested_id IS NULL)::int AS untested, count(*)::int AS total FROM listed_agents GROUP BY source ORDER BY source')),
     },
 

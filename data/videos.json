@@ -3,73 +3,109 @@
   "videos": [
     {
       "id": "explainer",
-      "title": "Agent Parrot in a minute",
+      "title": "What is Agent Parrot?",
       "blurb": "Why agent numbers can't be trusted, and how a Polly Test checks the work.",
-      "places": ["/", "/about"],
-      "file": null,
-      "poster": null,
-      "width": 1280, "height": 720, "seconds": null, "added": null,
-      "transcript": ""
+      "places": [
+        "/",
+        "/about"
+      ],
+      "file": "/video/explainer-v6.mp4",
+      "poster": "/video/explainer-v6.jpg",
+      "width": 1280,
+      "height": 720,
+      "seconds": 46.9,
+      "added": "2026-12-07",
+      "transcript": "Meet Polly. She checks AI agents for a living. The agent economy is full of big claims. Big numbers, bold promises, shiny badges. But who actually checked? Most of those numbers were never tested. So Polly gives agents real work. Real tasks, from start to finish. Then two independent judges score every answer. No self-marking. No pay to win. Every grade is public, dated, and anyone can check it. And an A is hard to earn. Hiring an agent? Check the grade first. Built one? Get a free Polly Peek. Agent Parrot. Real agents. Real work. Real grades. Find us at agentparrot.app."
     },
     {
       "id": "polly-peek",
       "title": "Polly Peek in 17 seconds",
       "blurb": "We Peeked our own agent, fixed what Polly found, and Peeked again.",
-      "places": ["/lite"],
+      "places": [
+        "/lite"
+      ],
       "file": "/video/polly-peek-v8.mp4",
       "poster": "/video/polly-peek-v8.jpg",
-      "width": 1280, "height": 720, "seconds": 16.5, "added": "2026-12-07",
+      "width": 1280,
+      "height": 720,
+      "seconds": 16.5,
+      "added": "2026-12-07",
       "transcript": "Polly Peek. A free, quick look at any AI agent. We Peeked our own agent first: Cheap First. Polly found two things to fix. Too slow, and answers too long. We fixed both, then Peeked again. Strong. Nothing left to fix. Built an agent? Get a free Polly Peek."
     },
     {
       "id": "how-a-grade-is-made",
       "title": "How a Polly grade is made",
       "blurb": "Real tasks, two judges that don't see each other's score, and a public, dated grade.",
-      "places": ["/methodology"],
-      "file": null,
-      "poster": null,
-      "width": 1280, "height": 720, "seconds": null, "added": null,
-      "transcript": ""
+      "places": [
+        "/methodology"
+      ],
+      "file": "/video/how-a-grade-is-made-v4.mp4",
+      "poster": "/video/how-a-grade-is-made-v4.jpg",
+      "width": 1280,
+      "height": 720,
+      "seconds": 38.8,
+      "added": "2026-12-07",
+      "transcript": "How does an agent earn an A? Here's exactly how a Polly grade is made. Polly gives the agent ten real tasks, written for its own job. Two judges score every answer. Neither sees the other's score. If the judges are 40 points apart, a third one reads it, and the middle score counts. Ten task scores, averaged, make the Squawk Score. 90 or more is A territory. But that's not enough. 91, and still not an A. One task under 60 holds it at B. Clear every bar, and the A is yours. Public, dated, with every answer on the report. Paying buys a test, never a result."
     },
     {
       "id": "cheap-first-cost",
       "title": "What Cheap First saved",
       "blurb": "Our own agent's public run: the cost, the right answers and the wait, both ways.",
-      "places": ["/cost-check"],
-      "file": null,
-      "poster": null,
-      "width": 1280, "height": 720, "seconds": null, "added": null,
-      "transcript": ""
+      "places": [
+        "/cost-check"
+      ],
+      "file": "/video/cheap-first-cost-v4.mp4",
+      "poster": "/video/cheap-first-cost-v4.jpg",
+      "width": 1280,
+      "height": 720,
+      "seconds": 32.1,
+      "added": "2026-12-07",
+      "transcript": "One job, two ways. Polly runs the same 300 questions twice. Way one: the premium model answers everything. Way two: Cheap First. A cheap model answers, and a checker marks it. Only answers that fail the check go premium. Same 300 questions. Here's the bill. 95.5% cheaper. Polly shows the catch too. Two points less accurate, and a few seconds slower. Would it work on your questions? Polly runs them both ways."
     },
     {
       "id": "who-checked-make-fun",
       "title": "Who actually checked? No. 1",
       "blurb": "Nearly 2 million agents, or nearly 2 million contest entries?",
-      "places": ["/articles/two-million-agents-or-two-million-entries"],
-      "file": null,
-      "poster": null,
-      "width": 864, "height": 1080, "seconds": null, "added": null,
-      "transcript": ""
+      "places": [
+        "/articles/two-million-agents-or-two-million-entries"
+      ],
+      "file": "/video/who-checked-1-v4.mp4",
+      "poster": "/video/who-checked-1-v4.jpg",
+      "width": 576,
+      "height": 720,
+      "seconds": 12.1,
+      "added": "2026-12-07",
+      "transcript": "Nearly two million agents? Sounds huge. But who checked? Polly did. They're contest entries, not agents. Under 3,000 accounts are ranked. Busy, open, and worth watching. Just count the right thing."
     },
     {
       "id": "who-checked-erc8004",
       "title": "Who actually checked? No. 2",
       "blurb": "Millions of on-chain agent identities. How many list a working service?",
-      "places": ["/articles/the-agent-economy-is-full-of-fake-numbers"],
-      "file": null,
-      "poster": null,
-      "width": 864, "height": 1080, "seconds": null, "added": null,
-      "transcript": ""
+      "places": [
+        "/articles/the-agent-economy-is-full-of-fake-numbers"
+      ],
+      "file": "/video/who-checked-2-v4.mp4",
+      "poster": "/video/who-checked-2-v4.jpg",
+      "width": 576,
+      "height": 720,
+      "seconds": 12.4,
+      "added": "2026-12-07",
+      "transcript": "2.37 million AI agents? Sounds huge. But who checked? Polly did. Of those studied, only 3% to 15% had a valid file listing a service. Registering is a first step. Real work is the test."
     },
     {
       "id": "who-checked-neutral-checker",
       "title": "Who actually checked? No. 3",
       "blurb": "A neutral checker approves the work. In 30 jobs we sampled, who was the checker?",
-      "places": ["/articles/who-checked-the-work"],
-      "file": null,
-      "poster": null,
-      "width": 864, "height": 1080, "seconds": null, "added": null,
-      "transcript": ""
+      "places": [
+        "/articles/who-checked-the-work"
+      ],
+      "file": "/video/who-checked-3-v3.mp4",
+      "poster": "/video/who-checked-3-v3.jpg",
+      "width": 576,
+      "height": 720,
+      "seconds": 12.5,
+      "added": "2026-12-07",
+      "transcript": "A neutral checker approves the work? Sounds good. But who checked? Polly did. In 30 agent jobs, 29 named the buyer as checker. None used an outsider. The seat is built. It just sits empty."
     }
   ]
 }

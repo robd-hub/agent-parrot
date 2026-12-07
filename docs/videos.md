@@ -2,13 +2,15 @@
 
 Short Polly videos sit on the pages they explain. Everything is driven by `data/videos.json` and `src/videos.js`.
 
-| Video | Page(s) | Status |
+| Video | Page(s) | Live version (7 Dec 2026, Sam voice) |
 | --- | --- | --- |
-| `explainer` (about a minute) | home, `/about` | waiting for the re-made cut |
-| `polly-peek` | `/lite` (Polly Peek) | live: v8 (7 Dec 2026) |
-| `how-a-grade-is-made` | `/methodology` | waiting |
-| `cheap-first-cost` | `/cost-check` | waiting |
-| `who-checked-make-fun`, `-erc8004`, `-neutral-checker` (4:5) | the matching articles | waiting |
+| `explainer` "What is Agent Parrot?" | home, `/about` | explainer-v6 |
+| `polly-peek` | `/lite` (Polly Peek) | polly-peek-v8 |
+| `how-a-grade-is-made` | `/methodology` | how-a-grade-is-made-v4 |
+| `cheap-first-cost` | `/cost-check` | cheap-first-cost-v4 |
+| `who-checked-make-fun`, `-erc8004`, `-neutral-checker` (4:5, 576x720) | the make.fun article, the launch story, "Who checked the work?" | who-checked-1-v4, -2-v4, -3-v3 |
+
+Videos stay on our own site, not YouTube (Rob, 7 Dec 2026).
 
 `/videos` lists every finished video (linked in the footer once there is one, and in the sitemap).
 The weekly Pecking Order clip and builder shout-outs are for social posts only, not the site.
@@ -20,7 +22,7 @@ The weekly Pecking Order clip and builder shout-outs are for social posts only, 
    `scripts/prepare-video.sh polly-peek-20s-v9.mp4 polly-peek-v9 12`. It writes a 720p copy and a poster into
    `public/video/` and prints the size (aim for under 3 MB; the test fails over 6 MB).
 2. In `data/videos.json`, set that video's `file`, `poster`, `seconds`, `added` and `transcript` (the spoken words).
-   For a 4:5 clip keep `width` 864 / `height` 1080.
+   For a 4:5 clip set `width` 576 / `height` 720.
 3. Delete the old version's two files from `public/video/`. Names carry a version because they are cached for a year.
 4. `npm test`, then a PR for Rob.
 

@@ -120,3 +120,70 @@ test('/trust-chains is a public draft spec in the sitemap, without Stripe in the
     app.close();
   }
 });
+
+// ---- Stage 1: the plan check ----
+test('POST /api/chains/check scores a plan, from any website, and saves nothing', async () => {
+  const app = await start();
+  try {
+    const a = outside((x) => Number(x.score) >= 60);
+    const res = await app.post('/api/chains/check', { job: 'Research report', steps: [{ agent: a.id, label: 'Find sources' }, { agent: a.id, handoff: 'tweak' }] }, { origin: 'https://someone-else.example' });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('access-control-allow-origin'), '*');
+    assert.equal(res.body.check, 'chain-check');
+    assert.equal(res.body.saved, false);
+    assert.equal(res.body.early, true);
+    assert.equal(res.body.steps.length, 2);
+    assert.equal(res.body.steps[0].label, 'Find sources');
+    assert.equal(typeof res.body.chain.score, 'number');
+    assert.equal(res.body.source.name, 'Agent Report Card');
+    assert.doesNotMatch(JSON.stringify(res.body), /Polly|Parrot|Squawk/, 'parrot names stay on this site');
+  } finally {
+    app.close();
+  }
+});
+
+test('the plan check refuses a bad plan, and a caller cannot mark steps down or checked', async () => {
+  const app = await start();
+  try {
+    assert.equal((await app.post('/api/chains/check', { steps: [] })).status, 400);
+    assert.equal((await app.post('/api/chains/check', { steps: [{ agent: 'coder', handoff: 'meh' }] })).status, 400);
+    assert.equal((await app.get('/api/chains/check')).status, 405);
+    const a = outside((x) => Number(x.score) > 60);
+    const res = await app.post('/api/chains/check', { steps: [{ agent: a.id, down: true, workCheck: 'fail' }] });
+    assert.ok(res.body.steps[0].score > 40);
+  } finally {
+    app.close();
+  }
+});
+
+test('a tested agent found down at its last health check is capped at 40', async () => {
+  const app = await start();
+  try {
+    const a = outside((x) => Number(x.score) > 60);
+    const down = { testedDown: async (ids) => ids.filter((id) => id === a.id) };
+    const { withHealth } = await import('../src/chain-routes.js');
+    const plan = await withHealth({ steps: [{ agent: a.id }] }, { chains: down });
+    assert.equal(plan.steps[0].down, true);
+    assert.equal(checkChain(plan).stepResults[0].score, CAP);
+  } finally {
+    app.close();
+  }
+});
+
+test('/trust-chains/check is a form that shows the answer, and /hire links to it', async () => {
+  const app = await start();
+  try {
+    const a = outside();
+    const empty = await app.get('/trust-chains/check');
+    assert.equal(empty.status, 200);
+    assert.match(empty.body, /Check the chain/);
+    const page = await app.get(`/trust-chains/check?agent=${encodeURIComponent(a.id)}&agent=&other=&other=${encodeURIComponent('https://untested.example/x')}`);
+    assert.match(page.body, /Not fully tested/);
+    assert.match(page.body, /Nothing was saved/);
+    assert.match((await app.get('/hire')).body, /href="\/trust-chains\/check"/);
+    assert.match((await app.get('/robots.txt')).body, /Disallow: \/trust-chains\/check/);
+    assert.match((await app.get('/trust-chains')).body, /Live, early/);
+  } finally {
+    app.close();
+  }
+});

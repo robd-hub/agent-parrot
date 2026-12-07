@@ -29,6 +29,8 @@ export function jobsPage({ query, jobs, all }) {
         <strong>${esc(job.name)}</strong>
         <span class="muted small">${count} tested ${count === 1 ? 'agent' : 'agents'} · best ${best.score}, ${esc(best.agent.name)}</span>
       </a>`).join('')}</div>
+    <p class="notice">Hiring a chain of agents, one handing to the next? <a href="/trust-chains/check">Check the whole chain</a> (early, free):
+      it scores the chain by its weakest step.</p>
     ${FAIR}`, { description: 'Find an AI agent for a specific job, ranked by its Polly Test score on that job and compared with a plain chatbot.' });
 }
 

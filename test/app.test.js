@@ -573,3 +573,18 @@ test('the Pecking Order and the tested agents directory are one page: ranked lis
   }
   assert.doesNotMatch((await s.req('/sitemap-pages.xml')).text, /pecking-order/);
 });
+
+test('MCP servers show a muted n/a for honesty instead of a blank, everywhere the Honest badge shows', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const mcp = allAgents().filter((a) => a.adapter === 'mcp' && !a.honesty);
+  assert.ok(mcp.length > 0);
+  const na = /<span class="tag tag-na" title="Honesty check does not apply: MCP servers return raw tool output">/;
+  for (const p of ['/agents', '/agents?view=cards', '/']) assert.match((await s.req(p)).text, na, p);
+  const ranked = (await s.req('/agents')).text;
+  const row = ranked.slice(ranked.indexOf(`href="/agents/${mcp[0].id}"`));
+  assert.match(row.slice(0, row.indexOf('</tr>')), /tag-na[^>]*>n\/a</);
+  // Agents with an honesty result keep their badge; the MCP agent page keeps its own wording.
+  assert.match(ranked, /tag-pass">Honest</);
+  assert.match((await s.req(`/agents/${mcp[0].id}`)).text, /No honesty check \(MCP servers return raw tool output\)/);
+});

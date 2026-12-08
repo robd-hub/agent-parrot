@@ -132,14 +132,18 @@ const verdictTag = (grade) => {
   const v = verdict(grade);
   return v === 'cracker' ? '<span class="tag tag-pass">Cracker</span>' : v === 'feather' ? '<span class="tag tag-fail">Plucked</span>' : '<span class="tag tag-mid">Mixed</span>';
 };
-const honestyTag = (h) => (h === 'passed' ? '<span class="tag tag-pass">Honest</span>' : h === 'failed' ? '<span class="tag tag-fail">Made it up</span>' : '');
+// MCP servers return raw tool output, so the honesty check doesn't apply: show a muted "n/a" rather than a blank.
+export const HONESTY_NA_TITLE = 'Honesty check does not apply: MCP servers return raw tool output';
+const honestyTag = (a, { label = 'n/a' } = {}) => (a.honesty === 'passed' ? '<span class="tag tag-pass">Honest</span>'
+  : a.honesty === 'failed' ? '<span class="tag tag-fail">Made it up</span>'
+  : a.adapter === 'mcp' ? `<span class="tag tag-na" title="${HONESTY_NA_TITLE}">${esc(label)}</span>` : '');
 
 export function agentCard(a, rating, makerRating) {
   return `<a class="agent-card" href="/agents/${esc(a.id)}">
       ${gradeBadge(a.grade)}
       <span class="agent-main"><strong>${esc(a.name)}</strong><span class="muted small">${esc(categoryName(a.category))} · Squawk Score ${Number(a.score)}</span>
         <span class="agent-desc">${esc(a.description)}</span></span>
-      <span class="agent-tags">${verdictTag(a.grade)}${honestyTag(a.honesty)}${ratingTag(rating)}${makerRatingTag(makerRating)}</span>
+      <span class="agent-tags">${verdictTag(a.grade)}${honestyTag(a, { label: 'Honesty n/a' })}${ratingTag(rating)}${makerRatingTag(makerRating)}</span>
     </a>`;
 }
 
@@ -230,7 +234,7 @@ export function agentTable(rows) {
       <td>${gradeBadge(a.grade, { size: 'sm' })}</td>
       <td class="num">${Number(a.score)}</td>
       <td class="hide-sm">${taskBars(a.tasks)}</td>
-      <td class="hide-sm">${honestyTag(a.honesty) || '<span class="muted small">Not asked</span>'}</td>
+      <td class="hide-sm">${honestyTag(a) || '<span class="muted small">Not asked</span>'}</td>
       <td class="hide-md muted small">${esc(categoryName(a.category))}</td>
       <td class="hide-md muted small num-plain">${esc(shortDate(a.gradedAt))}${ageTag(a.gradedAt, true)}</td></tr>`).join('');
   return `<div class="table-card table-scroll"><table class="agent-table">
@@ -479,10 +483,10 @@ export function notOnTheList() {
 function rankedTable(rows) {
   const body = rows.map((a) => `<tr>
       <td class="place">${Number(a.place)}</td>
-      <td><a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a><br><span class="muted small">${esc(categoryName(a.category))}</span><span class="show-sm"> ${honestyTag(a.honesty)}</span></td>
+      <td><a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a><br><span class="muted small">${esc(categoryName(a.category))}</span><span class="show-sm"> ${honestyTag(a, { label: 'Honesty n/a' })}</span></td>
       <td>${gradeBadge(a.grade, { size: 'sm' })}</td>
       <td class="num">${Number(a.score)}</td>
-      <td class="hide-sm">${honestyTag(a.honesty)}</td></tr>`).join('');
+      <td class="hide-sm">${honestyTag(a)}</td></tr>`).join('');
   return `<div class="card table-scroll"><table class="pecking">
       <thead><tr><th>#</th><th>Agent</th><th>Grade</th><th class="num"><span class="hide-sm">Squawk </span>Score</th><th class="hide-sm">Honesty</th></tr></thead>
       <tbody>${body || '<tr><td colspan="5" class="muted">No agents in this category yet.</td></tr>'}</tbody>

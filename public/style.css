@@ -259,6 +259,7 @@ legend { font-weight: 700; padding: 0 6px; }
 .grade-F { background: var(--grade-f); }
 .grade-none { background: var(--surface-2); color: var(--muted); border: 1.5px dashed var(--line); }
 .tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); color: var(--ink); white-space: nowrap; }
+.tag-na { background: transparent; color: var(--muted); font-weight: 600; border: 1px dashed currentColor; cursor: help; }
 .tag-pass { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green-ink); }
 .tag-fail { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); }
 .tag-mid { background: color-mix(in srgb, var(--yellow) 25%, transparent); }

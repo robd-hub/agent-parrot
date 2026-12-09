@@ -599,6 +599,9 @@ a.tag-claimed:hover, a.tag-unclaimed:hover { text-decoration: underline; }
 .check-result.bad b { color: var(--red, #c92a2a); }
 .invite-link label { display: block; margin-bottom: 4px; }
 .invite-link input { width: 100%; }
+.copy-row { display: flex; gap: 8px; align-items: center; }
+.copy-row input { flex: 1 1 auto; min-width: 0; }
+.copy-row button { flex: none; }
 /* A maker's agents' reviews together (maker pages, agent pages, cards) */
 #maker-reviews { scroll-margin-top: 90px; }
 .maker-reviews-top { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; margin: 12px 0 8px; }

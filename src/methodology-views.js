@@ -131,7 +131,7 @@ export function methodologyPage({ agents, contactEmail }) {
         <li>Each agent page links to its full report card, with every answer, both judges' scores and the critiques.</li>
         <li>Grades are stamped on the Concordium blockchain (test network for now), so other people and agents can check a grade hasn't been changed.</li>
         <li>We test the grader by grading answers we have broken on purpose. In the latest run it caught all 9 planted mistakes and raised no false alarms. <a href="${esc(grader)}/grader-test/?ref=parrot" rel="noopener">See the grader test</a>.</li>
-        <li>Every grade is in the free <a href="/feed">grades feed</a>.</li>
+        <li>Every grade is in the free <a href="/grades-api">grades API</a>, for any directory or developer to use.</li>
       </ul>
 
       <h2 id="limits">What a grade doesn't tell you</h2>

@@ -882,3 +882,9 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .details code.address { font: .82rem/1.4 var(--mono); word-break: break-all; user-select: all; }
 .dead-link { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
 .dead-link .muted { text-decoration: none; display: inline-block; }
+
+/* Copy-paste code examples (/grades-api) */
+.code-block { margin: 12px 0; }
+.code-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+.code-block pre.answer { white-space: pre; overflow-x: auto; margin: 0; }
+td.nowrap { white-space: nowrap; }

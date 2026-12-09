@@ -224,7 +224,7 @@ export function historyHandler({ db, config, fetchFn = fetch, source }) {
     res.set('Cache-Control', 'private, no-store');
     if (PLANS[req.apiPlan]?.history) return res.json(answer());
     if (!config.x402PayTo) {
-      return res.status(403).json({ error: 'Grade history needs a Developer or Business key.', plans: `${config.baseUrl}/feed#plans` });
+      return res.status(403).json({ error: 'Grade history needs a Developer or Business key.', plans: `${config.baseUrl}/grades-api#plans` });
     }
     const requirements = x402Requirements({ config, resource: `${config.baseUrl}${req.originalUrl.split('?')[0]}`, description: `Grade history for ${agent.name} (Agent Report Card)` });
     const header = req.get('x-payment');

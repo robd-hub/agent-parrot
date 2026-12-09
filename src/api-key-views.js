@@ -35,7 +35,7 @@ export function apiKeysPage({ keys, plans, planOf, links, contactEmail, newKey, 
       <p class="eyebrow">Grades API</p>
       <h1>Your API keys</h1>
       <p class="lead">The grades feed is free without a key. A key gives you a known daily limit, and the paid plans add grade history and webhooks.
-        <a href="/feed#plans">Compare plans</a>.</p>
+        <a href="/grades-api#plans">Compare plans</a>.</p>
     </section>
     ${error ? `<p class="error">${esc(error)}</p>` : ''}${notice ? `<p class="notice">${esc(notice)}</p>` : ''}
     ${newKey ? `<section class="card section"><h2>Your new key</h2>

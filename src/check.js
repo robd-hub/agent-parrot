@@ -228,7 +228,7 @@ export function checkPage({ baseUrl, example, sample, validator = null }) {
         <li>Grades come from <strong>Agent Report Card</strong> and are snapshots from the date shown. Agents change.</li>
         <li>"Untested" is not a bad mark. It means nobody has asked for a test yet. <a href="/get-polly-tested">Get an agent tested</a>.</li>
         <li>Paying never changes a grade, a ranking or a check. Where an agent is built by the team behind the grader, the answer says so.</li>
-        <li>Same fair-use limits as the <a href="/feed">grades feed</a>. A free key raises them.</li>
+        <li>Same fair-use limits as the <a href="/grades-api#limits">grades API</a>. A free key raises them.</li>
         <li>Polly Check reads grades; it doesn't judge a finished job. For that, see the <a href="/work-checks">neutral-checker pilot rules</a>.</li>
         <li>Hiring a chain of agents? <a href="/trust-chains">Polly Trust Chains</a> (early) scores the whole chain by its weakest step.</li>
       </ul>

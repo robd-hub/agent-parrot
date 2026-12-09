@@ -71,6 +71,7 @@ npm start           # what Vercel runs
 | `src/articles.js` | Articles (hand-written HTML) |
 | `src/methodology-views.js` | `/methodology`: how a Polly grade is made (task mix, judges, Squawk Score and letters, live grade spread, Peek vs Test vs Cost Check, money never buys a grade, retests and grade age, disputes). Every rule mirrors the grader's code; change it when the grader changes |
 | `src/freshness.js` | Grade age (display only): "Due a retest" after `DUE_DAYS` (90), "Stale" after `STALE_DAYS` (180), and short-test (under 10 tasks) notes on agent pages and the ranked table. Never changes a grade or a ranking |
+| `src/share-cards.js`, `assets/og-fonts/` | Share cards (the link preview picture, 1200 x 630): each tested agent gets its own (`/og/agents/<id>.png?v=`: grade, Squawk Score, test date, test size with the short-test label, honesty, own-agent disclosure) and each article too (`/og/articles/<slug>.png?v=`). SVG drawn here, turned into PNG by `@resvg/resvg-js` only when first asked for, kept in memory and at the CDN for a month; `?v=` changes with what the card shows, so a new grade gets a new address. No database reads, no cookies. Untested listed agents use the still `og/listed.png`, never a generated card. Fonts are static TTF copies of the site fonts (OFL); `metrics.json` holds their letter widths for line breaks. Bump `CARD_DESIGN` when the drawing changes |
 | `src/squawk.js` | The Squawk weekly email |
 | `src/oauth.js`, `src/linkedin.js` | Google, GitHub and LinkedIn sign-in |
 | `src/session.js`, `src/email.js`, `src/news.js` | Cookies, email sending, RSS feeds |
@@ -105,7 +106,7 @@ npm start           # what Vercel runs
 | `data/listed-on.json` | Hand-kept: where our own tested agents are registered, and entries never shown as untested |
 | `scripts/sync-grades.mjs` | Copies grades from the Agent Report Card repo into `data/`, including every past run's score (`history`) for the grade history chart. Scores tasks exactly like the grader, including the middle-of-three rule when a third judge settled a split |
 | `src/claim-views.js` + `public/badge.js` | Badge style picker (dark/light card, maker colour) on the claim page |
-| `public/` | `style.css`, `parrot.svg` (Polly, the signature parrot: flat logo and favicon), `polly/` (3D Polly artwork beside page titles: peek, detective, phone, portrait), `og.png` (sharing image), `og/` (share images for /game, /hire, /methodology, /squawk, /get-polly-tested; `pageOgImage()` in views.js, bump `OG_PAGE_VERSION` when one changes), `game.js`, `request.js`, `lite.js`, `badge.js`, icons |
+| `public/` | `style.css`, `parrot.svg` (Polly, the signature parrot: flat logo and favicon), `polly/` (3D Polly artwork beside page titles: peek, detective, phone, portrait), `og.png` (sharing image), `og/` (still share images for /game, /hire, /methodology, /squawk, /get-polly-tested, and, drawn by `scripts/make-og-images.mjs`, /agents, /listed and every listed agent page, /claim, /articles, /lite; `pageOgImage()` in views.js, bump `OG_PAGE_VERSION` when one changes), `game.js`, `request.js`, `lite.js`, `badge.js`, icons |
 
 ## Sibling repos
 

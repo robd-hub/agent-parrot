@@ -1,6 +1,6 @@
 // Pages for the free Polly Peek: /lite (the form), /lite/<id> (a result, private to its member) and /admin/lite.
 // See src/lite-checks.js.
-import { layout, esc, dateLabel, gradeProof, SAMPLE_REPORT, testReassurance, badgeExample } from './views.js';
+import { layout, esc, dateLabel, gradeProof, SAMPLE_REPORT, testReassurance, badgeExample, pageOgImage } from './views.js';
 import { pageVideos } from './videos.js';
 
 const BAND = {
@@ -106,6 +106,9 @@ export function myLiteBlock(rows = []) {
       <span class="muted small">${esc(dateLabel(r.created_at))} · ${r.status === 'done' ? esc(BAND[r.band]?.label ?? '') : r.status === 'failed' ? "didn't finish" : 'not finished'}</span></li>`).join('')}</ul></section>`;
 }
 
+// What a shared /lite link shows: its own picture and words, not the home page's.
+const PEEK_PREVIEW = { description: 'Free Polly Peek: a quick look at your AI agent in about a minute. A band (Strong, Mixed or Weak), the checks Polly ran and what to fix first. Free, and not a grade.', ogImage: pageOgImage('peek') };
+
 export function litePage({ open, member, form = {}, agentRef = '', from = null, error, field: badField, existing = null, retest = null, mine = [], limits }) {
   const head = `<section class="page-head with-art"><div>
       <p class="eyebrow">For builders · free</p>
@@ -117,7 +120,7 @@ export function litePage({ open, member, form = {}, agentRef = '', from = null, 
   if (!open) {
     return layout('Free Polly Peek', `${head}
       <section class="card section"><p>Polly Peeks aren't open yet. Polly is still trying them out.</p>
-        <p>Want a real grade now? <a href="/request${agentRef ? `?ref=${encodeURIComponent(agentRef)}` : ''}">Request a Full Polly Test</a>.</p></section>`);
+        <p>Want a real grade now? <a href="/request${agentRef ? `?ref=${encodeURIComponent(agentRef)}` : ''}">Request a Full Polly Test</a>.</p></section>`, PEEK_PREVIEW);
   }
   const signIn = member
     ? ''
@@ -132,7 +135,7 @@ export function litePage({ open, member, form = {}, agentRef = '', from = null, 
       <button type="submit">Run a free Polly Peek</button>
       <p class="muted small">One Polly Peek per agent every ${Number(limits.perAgentDays)} days, and ${Number(limits.perMemberMonth)} per member a month. Your band and findings are only shown to you${member ? '' : ', once you sign in'}. ${esc(LITE_NOTE)}</p>
     </form>
-    ${myLiteBlock(mine)}`);
+    ${myLiteBlock(mine)}`, PEEK_PREVIEW);
 }
 
 // locked: 'signin' for a visitor who started a Peek before signing in (they can follow it, but the result waits for

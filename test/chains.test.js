@@ -360,3 +360,13 @@ test('npm client package is ready to publish: MIT licence file included, repo li
   const lic = await readFile(new URL('../sdk/agentparrot-trust/LICENSE', import.meta.url), 'utf8');
   assert.match(lic, /MIT License/);
 });
+
+test('MCP Registry listing: right name, address and tools, no parrot names', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const s = JSON.parse(await readFile(new URL('../registry/server.json', import.meta.url), 'utf8'));
+  assert.match(s.name, /^io\.github\.robd-hub\//);
+  assert.ok(s.description.length <= 100);
+  assert.equal(s.remotes[0].url, 'https://agentparrot.app/mcp');
+  assert.equal(s.remotes[0].headers[0].isRequired, false);
+  assert.doesNotMatch(s.title + s.description + s.name, /Polly|Parrot|Squawk/i);
+});

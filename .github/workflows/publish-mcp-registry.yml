@@ -1,0 +1,30 @@
+name: List MCP tools in the Official MCP Registry
+
+# Runs only when Rob presses "Run workflow" on the Actions tab.
+# Signs in to the registry with GitHub's own short-lived identity (no secret needed)
+# and publishes registry/server.json. To update the listing, bump "version" there first.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  MCP_PUBLISHER_VERSION: v1.8.1
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install mcp-publisher
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher --help > /dev/null
+      - name: Sign in with GitHub
+        run: ./mcp-publisher login github-oidc
+      - name: Publish
+        run: cp registry/server.json server.json && ./mcp-publisher publish

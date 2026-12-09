@@ -64,10 +64,10 @@ export function tailorBlock({ path, key, value, link, alt, idp, title, intro, no
       <p class="badge-colour"><label class="small muted" for="${idp}-accent">Your colour</label><input type="color" id="${idp}-accent" data-b="accent" value="#12b76a"> <button type="button" class="ghost small" data-b="reset">Use Agent Parrot green</button></p>
     </div>
     <p class="badge-preview" data-b="preview"><img data-b="img" src="${esc(`${path}?${q}`)}" alt="${esc(alt)}"></p>
-    <p class="invite-link"><label class="small muted" for="${idp}-md">For a GitHub README</label><input id="${idp}-md" data-b="md" readonly value="${esc(md)}" onclick="this.select()"></p>
-    <p class="invite-link"><label class="small muted" for="${idp}-html">For a website</label><input id="${idp}-html" data-b="html" readonly value="${esc(html)}" onclick="this.select()"></p>
+    <p class="invite-link"><label class="small muted" for="${idp}-md">For a GitHub README</label><span class="copy-row"><input id="${idp}-md" data-b="md" readonly value="${esc(md)}" onclick="this.select()"><button type="button" class="ghost small" data-copy="${idp}-md" aria-label="Copy the README code">Copy</button></span></p>
+    <p class="invite-link"><label class="small muted" for="${idp}-html">For a website</label><span class="copy-row"><input id="${idp}-html" data-b="html" readonly value="${esc(html)}" onclick="this.select()"><button type="button" class="ghost small" data-copy="${idp}-html" aria-label="Copy the website code">Copy</button></span></p>
     ${note ? `<p class="small muted">${note}</p>` : ''}
-  </section><script src="/badge.js" defer></script>`;
+  </section><script src="/badge.js" defer></script><script src="/copy.js" defer></script>`;
 }
 
 // "Your badge": the maker picks a look and their own colour, sees it live and copies the code.

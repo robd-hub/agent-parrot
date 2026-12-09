@@ -9,8 +9,9 @@
 // are never counted in grades, the Pecking Order, the digest or maker reputation.
 //
 // Rob runs checks from /admin/lite first. Nobody else can start one until he switches "open to members" on there.
-// Since 9 Dec 2026 a visitor can start one before signing in: the check runs straight away, but the band and findings
-// stay hidden until they sign in, and then the Peek becomes theirs (and counts as one of their three that month).
+// Since 9 Dec 2026 a visitor can start one before signing in, and sees the result free with no sign-in: only the browser
+// that started it can open it (a random token in the ap_peek cookie, only its hash stored). Signing in later moves it to
+// their account (as one of their three that month) so it shows on /me and can get the Peeked badge.
 import express from 'express';
 import { randomBytes, createHash, createHmac } from 'node:crypto';
 import { claimable } from './claims.js';
@@ -102,7 +103,7 @@ export async function mayStart(db, { memberId, visitorHash = null, link, now, bu
   if (existing) return { ok: false, existing, error: `This agent had a Polly Peek in the last ${LIMITS.perAgentDays} days. Each agent gets one a month.` };
   if (!memberId) {
     if (visitorHash && (await db.liteChecks.countForVisitor(visitorHash, month.toISOString())) >= LIMITS.perVisitorMonth) {
-      return { ok: false, error: `${LIMITS.perVisitorMonth} free Polly Peeks have already been started from here this month. Sign in to see yours, or come back on the 1st.` };
+      return { ok: false, error: `${LIMITS.perVisitorMonth} free Polly Peeks have already been started from here this month. Sign in free to run your own, or come back on the 1st.` };
     }
     return { ok: true };
   }
@@ -223,9 +224,9 @@ export function liteCheckRoutes({ db, config, adminOnly, fetchFn = fetch, now = 
     res.redirect(303, `/lite/${encodeURIComponent(row.id)}`);
   });
 
-  // Each check's page is only for the member who ran it: a band is private, so nobody can show a Weak band for a rival.
-  // A Peek started before signing in can be followed by the browser that started it (its cookie), but its result is
-  // only shown once that visitor signs in and it becomes theirs. Returns {row, guest} or null.
+  // Each check's page is only for whoever ran it: a band is private, so nobody can show a Weak band for a rival.
+  // A Peek started before signing in belongs to the browser that started it (its cookie), which sees the result free.
+  // Returns {row, m, guest} or null.
   const ownRow = async (req) => {
     if (!validId(req.params.id)) return null;
     const row = await db.liteChecks.get(req.params.id);
@@ -241,19 +242,22 @@ export function liteCheckRoutes({ db, config, adminOnly, fetchFn = fetch, now = 
     const own = await ownRow(req);
     if (!own) return res.status(404).send(pageNotFound());
     res.set('Cache-Control', 'private, no-store');
+    res.set('X-Robots-Tag', 'noindex');
     let { row } = own;
     const { m } = own;
     const runUrl = `/lite/${encodeURIComponent(row.id)}/run`;
+    const signInUrl = `/signin?next=${encodeURIComponent(`/lite/${row.id}`)}`;
     if (own.guest && m) {
-      // Signed in now: the Peek becomes theirs, as long as it fits in their three a month.
+      // Signed in now: the Peek moves to their account if it fits in their three a month. If it doesn't, they still
+      // see it here in this browser, it just isn't added to their account.
       if (!m.consent_at) return res.redirect(303, '/join');
       const counts = row.status !== 'failed' && row.band !== 'couldnt-check';
       if (counts && (await db.liteChecks.countForMember(m.id, monthStart(now()).toISOString())) >= LIMITS.perMemberMonth) {
-        return res.status(409).send(liteResultPage({ row, runUrl, locked: 'full', limits: LIMITS }));
+        return res.send(liteResultPage({ row, runUrl, guest: 'full', limits: LIMITS }));
       }
       row = (await db.liteChecks.adopt(row.id, m.id)) ?? row;
     } else if (own.guest) {
-      return res.send(liteResultPage({ row, runUrl, locked: 'signin', signInUrl: `/signin?next=${encodeURIComponent(`/lite/${row.id}`)}` }));
+      return res.send(liteResultPage({ row, runUrl, guest: 'visitor', signInUrl }));
     }
     res.send(liteResultPage({ row, runUrl, share: await shareSection(db, row, m, now()) }));
   });

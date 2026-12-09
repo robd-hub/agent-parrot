@@ -351,7 +351,7 @@ export function articleCard(x, { feature = false } = {}) {
 export const peekBanner = () => `<a class="peek-banner" href="/lite">
     <span class="peek-free">Free</span>
     <span class="peek-text"><strong>Built an agent? Get a free Polly Peek.</strong>
-      <span>3 real tasks, one AI judge, about a minute. No card, and no account needed to start: sign in free to see your private result.</span></span>
+      <span>3 real tasks, one AI judge, about a minute. No card and no account: see your private result free.</span></span>
     <span class="go">Try it free</span></a>`;
 
 // One line under the home page headline pointing at the pinned article (the launch story).
@@ -560,7 +560,7 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
       ${peekOpen ? `<div class="card price"><h2>Polly Peek</h2><p class="amount">Free</p><ul>
         <li>A quick first look: 3 tasks and one AI judge</li><li>A private band (Strong, Mixed or Weak) and what to fix first</li>
         <li>Never a grade or a place in the rankings. One per agent every 30 days</li>
-        <li>No account needed to start. Sign in free to see the result</li></ul>
+        <li>No account needed: the result is free and private to you</li></ul>
         <a class="btn ghost" href="/peek">Try a free Polly Peek</a></div>` : ''}
       <div class="card price featured"><h2>Full Polly Test</h2><p class="amount">$10</p><p class="price-sub">A grade you have to earn</p>
         <p class="proof">${esc(gradeProof())}</p><ul>

@@ -124,7 +124,7 @@ export function litePage({ open, member, form = {}, agentRef = '', from = null, 
   }
   const signIn = member
     ? ''
-    : '<p class="notice">No account needed to start. When Polly has finished, sign in free to see your result, which stays private to you. Already a member? <a href="/signin?next=/lite">Sign in</a> first.</p>';
+    : '<p class="notice">No account needed. Your result shows right here when Polly has finished, free, and only the browser you ran it from can see it. Sign in free if you want to keep it in your account. Already a member? <a href="/signin?next=/lite">Sign in</a> first.</p>';
   return layout('Free Polly Peek', `${head}
     ${from ? `<p class="notice">Checking <a href="${esc(from.path)}"><b>${esc(from.name)}</b></a>.</p>` : ''}
     ${signIn}
@@ -133,32 +133,24 @@ export function litePage({ open, member, form = {}, agentRef = '', from = null, 
       <input type="hidden" name="agentRef" value="${esc(agentRef)}">
       ${formFields(form, badField)}
       <button type="submit">Run a free Polly Peek</button>
-      <p class="muted small">One Polly Peek per agent every ${Number(limits.perAgentDays)} days, and ${Number(limits.perMemberMonth)} per member a month. Your band and findings are only shown to you${member ? '' : ', once you sign in'}. ${esc(LITE_NOTE)}</p>
+      <p class="muted small">One Polly Peek per agent every ${Number(limits.perAgentDays)} days, and ${Number(limits.perMemberMonth)} per member a month. Your band and findings are only shown to you. ${esc(LITE_NOTE)}</p>
     </form>
     ${myLiteBlock(mine)}`, PEEK_PREVIEW);
 }
 
-// locked: 'signin' for a visitor who started a Peek before signing in (they can follow it, but the result waits for
-// sign-in), 'full' for a member who signed in after using this month's free Peeks (it can't become theirs).
-export function liteResultPage({ row, runUrl, admin = false, share = '', locked = null, signInUrl = '/signin', limits = null }) {
+// guest: 'visitor' for someone who started a Peek before signing in (they see it free; only their browser can open it),
+// 'full' for a member who signed in after using this month's free Peeks (they still see it, but it isn't added to their account).
+export function liteResultPage({ row, runUrl, admin = false, share = '', guest = null, signInUrl = '/signin', limits = null }) {
   const r = row.result ?? null;
   const name = row.name || row.agent;
   const back = admin ? '<p><a href="/admin/lite">← All Polly Peeks</a></p>' : '';
-  if (locked === 'full') {
-    return layout(`Polly Peek: ${name}`, `<section class="card section"><h1>You've used this month's free Polly Peeks</h1>
-      <p>You've already had ${Number(limits?.perMemberMonth ?? 3)} free Polly Peeks this month, so this one can't be added to your account. They come back on the 1st.</p>
-      <p>Want a real grade now? <a href="${esc(requestLink(row))}">Request a Full Polly Test</a>.</p></section>`);
-  }
-  const waiting = locked === 'signin'
-    ? `<p class="notice">When it's done, <a href="${esc(signInUrl)}">sign in free</a> to see the result. It stays private to you.</p>` : '';
-  if (locked === 'signin' && row.status === 'done') {
-    return layout(`Polly Peek: ${name}`, `<section class="card section" id="peek-ready">
-      <p class="eyebrow">Polly Peek · ready</p>
-      <h1>Polly has finished peeking at ${esc(name)}</h1>
-      <p class="lead">Sign in to see the band, what Polly checked and what to fix first. It's free, and the result is only ever shown to you.</p>
-      <p><a class="btn" href="${esc(signInUrl)}">Sign in to see your result</a></p>
-      <p class="muted small">Use GitHub, Google or your email. Keep this browser: the result waits here for you for 30 days.</p></section>`);
-  }
+  const waiting = guest ? '<p class="notice">Your result shows right here when it\'s done. It\'s free, and only this browser can see it.</p>' : '';
+  const keepIt = guest === 'visitor'
+    ? `<section class="card section"><h2>Keep this result</h2>
+      <p>Only this browser can open this page, for 30 days. <a href="${esc(signInUrl)}">Sign in free</a> to keep it in your account, see it on any device and switch on the Peeked by Polly badge.</p></section>`
+    : guest === 'full'
+      ? `<section class="card section"><p class="muted">You've already had ${Number(limits?.perMemberMonth ?? 3)} free Polly Peeks this month, so this one stays in this browser only and isn't added to your account.</p></section>`
+      : '';
   if (row.status === 'queued' || row.status === 'running') {
     return layout(`Polly Peek: ${name}`, `${back}
       <section class="card section" id="lite-run" data-run="${esc(runUrl)}" data-start="${row.status === 'queued' ? '1' : '0'}">
@@ -179,7 +171,7 @@ export function liteResultPage({ row, runUrl, admin = false, share = '', locked 
   const b = BAND[r.band] ?? BAND['couldnt-check'];
   return layout(`Polly Peek: ${name}`, `${back}
     <section class="page-head">
-      <p class="eyebrow">Polly Peek · ${esc(dateLabel(row.finished_at || row.created_at))}${admin ? '' : ' · only you can see this'}</p>
+      <p class="eyebrow">Polly Peek · ${esc(dateLabel(row.finished_at || row.created_at))}${admin ? '' : guest ? ' · only this browser can see this' : ' · only you can see this'}</p>
       <h1>${esc(name)}</h1>
       <p class="lead"><span class="pill ${b.cls}"><b>${esc(b.label)}</b></span>&nbsp; ${esc(b.meaning)}.${r.reason ? ` ${esc(r.reason)}` : ''}${r.band === 'couldnt-check' && !admin ? " It doesn't count against your free checks, so you can fix it and try again." : ''}</p>
     </section>
@@ -189,7 +181,7 @@ export function liteResultPage({ row, runUrl, admin = false, share = '', locked 
     <section class="card section"><h2>What Polly checked</h2>
       <ul class="plain-list lite-list">${(r.checks ?? []).map((c) => `<li><span class="lite-mark lite-${esc(c.status)}" aria-label="${esc(c.status)}">${MARK[c.status] ?? '–'}</span> <b>${esc(c.label)}:</b> ${esc(c.detail)}</li>`).join('')}
         ${(r.tasks ?? []).map((t) => `<li><span class="lite-mark">◆</span> <b>${esc(t.label)} task:</b> ${esc(t.summary)}</li>`).join('')}</ul></section>
-    ${share}
+    ${share}${keepIt}
     ${nextSteps(row)}`);
 }
 
@@ -206,13 +198,13 @@ export function adminLitePage({ rows, spend, today, budgetUsd, open, paused, swi
     <p class="muted small">Free quick checks run by the grader (3 tasks, one AI judge, no grade). Results are private to whoever ran them and never
       count in grades, the Pecking Order, the digest or maker reputation. Limits: one per agent every ${Number(limits.perAgentDays)} days,
       ${Number(limits.perMemberMonth)} per member a month, ${Number(limits.perDay)} a day site-wide, and a $${Number(budgetUsd).toFixed(0)} monthly stop.
-      Visitors can start one before signing in (${Number(limits.perVisitorMonth)} a month from one network address); the result stays hidden until they sign in,
-      then it counts as one of their ${Number(limits.perMemberMonth)}. Members' results aren't shown here, only their band.</p>
+      Visitors can run one without signing in (${Number(limits.perVisitorMonth)} a month from one network address) and see the result free; only the browser
+      that started it can open it. If they sign in later it counts as one of their ${Number(limits.perMemberMonth)}. Members' results aren't shown here, only their band.</p>
     ${!switchedOn ? '<p class="error">Switched off: set LITE_SECRET in Vercel (the same value as on the grader) to use Polly Peeks.</p>' : ''}
     ${err ? `<p class="error" role="alert">${esc(err)}</p>` : ''}
     <p><b>This month:</b> about $${Number(spend).toFixed(2)} of $${Number(budgetUsd).toFixed(0)} · <b>Today:</b> ${Number(today)} of ${Number(limits.perDay)}</p>
     <form method="post" action="/admin/lite/settings" class="stack">
-      <label class="check"><input type="checkbox" name="open" value="1"${open ? ' checked' : ''}> Open to everyone (anyone can start one from /lite; visitors sign in to see the result)</label>
+      <label class="check"><input type="checkbox" name="open" value="1"${open ? ' checked' : ''}> Open to everyone (anyone can start one from /lite; no sign-in needed to see the result)</label>
       <label class="check"><input type="checkbox" name="paused" value="1"${paused ? ' checked' : ''}> Pause all Polly Peeks</label>
       <button type="submit" class="small">Save</button>
     </form></section>

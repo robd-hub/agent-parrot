@@ -165,15 +165,32 @@ function listedCard(r, makerCounts = {}, rating = null, reports = null, makerRat
     </div>`;
 }
 
-export function listedPage({ rows, total, query, source, live = false, page, counts, makerCounts = {}, ratings = {}, reports = {}, makerRatings = {} }) {
+// A keyset cursor for /listed paging: where a row sits in the newest-first order (db.listed.search). Short and
+// opaque in the address; readCursor turns it back, or gives null for anything malformed.
+export const listedCursor = (r) => Buffer.from(JSON.stringify([r.sort_k, r.sort_n, r.source, r.source_id])).toString('base64url');
+export function readCursor(text) {
+  if (!text || typeof text !== 'string' || text.length > 2000) return null;
+  try {
+    const [k, n, s, i] = JSON.parse(Buffer.from(text, 'base64url').toString('utf8'));
+    if (![k, n, s, i].every((v) => typeof v === 'string') || !/^(-?infinity|\d{4}-\d\d-\d\d[ T][\d:.]+(Z|[+-]\d\d(:?\d\d)?)?)$/.test(k)) return null;
+    return { k, n, s, i };
+  } catch {
+    return null;
+  }
+}
+
+export function listedPage({ rows, total, query, source, live = false, page, hasNewer = page > 1, hasOlder = false, counts, makerCounts = {}, ratings = {}, reports = {}, makerRatings = {} }) {
   const all = counts.reduce((n, c) => n + c.untested, 0);
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
-  const link = (p, s = source, l = live) => {
+  // Older and Newer carry a cursor (the row at the edge of this page) so any page is a cheap read; page= only
+  // numbers the page for the reader. Newer from page 2 goes straight back to the first page.
+  const link = (p, s = source, l = live, cursor = null) => {
     const qs = new URLSearchParams();
     if (query) qs.set('q', query);
     if (s) qs.set('source', s);
     if (l) qs.set('live', '1');
     if (p > 1) qs.set('page', String(p));
+    if (p > 1 && cursor) qs.set(cursor[0], cursor[1]);
     return `/listed${qs.size ? `?${qs}` : ''}`;
   };
   const tabs = [['', `All (${all.toLocaleString('en-GB')})`],
@@ -197,10 +214,10 @@ export function listedPage({ rows, total, query, source, live = false, page, cou
     <p class="small"><a href="/compare">Compare two agents side by side</a> · <a href="${esc(link(1, source, !live))}">${live ? 'Show all agents' : 'Only show agents that answered their last health check'}</a></p>
     <p class="muted small">${total ? `${total.toLocaleString('en-GB')} ${total === 1 ? 'agent' : 'agents'}${query ? ` matching "${esc(query)}"` : ''}${live ? ' that answered their last health check' : ''}. Newest first.` : ''}</p>
     <div class="agent-list">${rows.map((r) => listedCard(r, makerCounts, ratings[listedRef(r)], reports[listedRef(r)], makerRatings[r.maker_key])).join('') || `<p class="muted">${all ? 'No agents match that search.' : 'Nothing synced yet. Check back tomorrow.'}</p>`}</div>
-    ${pages > 1 ? `<nav class="pager" aria-label="Pages">
-      ${page > 1 ? `<a class="btn ghost small" href="${esc(link(page - 1))}">Newer</a>` : ''}
+    ${pages > 1 && rows.length ? `<nav class="pager" aria-label="Pages">
+      ${hasNewer ? `<a class="btn ghost small" href="${esc(link(page - 1, source, live, ['before', listedCursor(rows[0])]))}">Newer</a>` : ''}
       <span class="muted small">Page ${page} of ${pages.toLocaleString('en-GB')}</span>
-      ${page < pages ? `<a class="btn ghost small" href="${esc(link(page + 1))}">Older</a>` : ''}</nav>` : ''}
+      ${hasOlder ? `<a class="btn ghost small" href="${esc(link(page + 1, source, live, ['after', listedCursor(rows.at(-1))]))}">Older</a>` : ''}</nav>` : ''}
     <section class="card cta-card section">
       <img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>Built one of these?</h2>

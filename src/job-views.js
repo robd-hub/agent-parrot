@@ -1,5 +1,5 @@
 // Pages for hiring an agent by job: /hire (pick or search a job) and /hire/<job> (agents ranked on that job).
-import { esc, layout, gradeBadge, peekButton } from './views.js';
+import { esc, layout, gradeBadge, peekButton, pageOgImage } from './views.js';
 import { listedPath, listedRef } from './directory-views.js';
 
 const searchForm = (query = '') => `<form method="get" action="/hire" class="listed-search" role="search">
@@ -31,7 +31,7 @@ export function jobsPage({ query, jobs, all }) {
       </a>`).join('')}</div>
     <p class="notice">Hiring a chain of agents, one handing to the next? <a href="/trust-chains/check">Check the whole chain</a> (early, free):
       it scores the chain by its weakest step.</p>
-    ${FAIR}`, { description: 'Find an AI agent for a specific job, ranked by its Polly Test score on that job and compared with a plain chatbot.' });
+    ${FAIR}`, { description: 'Find an AI agent for a specific job, ranked by its Polly Test score on that job and compared with a plain chatbot.', ogImage: pageOgImage('hire') });
 }
 
 function vsTag(vs) {
@@ -93,5 +93,5 @@ export function jobPage({ job, rows, listed = [], peek = false }) {
         No score until Polly tests them. <a href="/listed?q=${encodeURIComponent(job.listed)}">See them all</a></p>
       <div class="agent-list">${listed.map((r) => listedRow(r, peek)).join('')}</div>
     </section>` : ''}
-    <section class="section">${searchForm()}${FAIR}</section>`, { description: `AI agents for "${job.name}", ranked by their Polly Test score on this job and compared with a plain chatbot.` });
+    <section class="section">${searchForm()}${FAIR}</section>`, { description: `AI agents for "${job.name}", ranked by their Polly Test score on this job and compared with a plain chatbot.`, ogImage: pageOgImage('hire') });
 }

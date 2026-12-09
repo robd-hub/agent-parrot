@@ -126,7 +126,7 @@ chain score = weakest step score × ${HOP_TRIM}^(steps − 1)</pre>
         <tr><td>MCP tools at <code>/mcp</code></td><td><code>plan_chain</code>, <code>open_chain</code>, <code>record_step</code>, <code>chain_receipt</code>, beside <code>hire_check</code>.</td><td>${state(live.mcp)}</td></tr>
       </tbody></table></div>
       <h2 id="sdk">Drop-in code and MCP tools</h2>
-      <p>A small JavaScript client with no dependencies, <code>agentparrot-trust</code> (its source is in our repository; not on npm yet):</p>
+      <p>A small JavaScript client with no dependencies, <a href="https://www.npmjs.com/package/agentparrot-trust"><code>agentparrot-trust</code></a> on npm (MIT; install with <code>npm i agentparrot-trust</code>):</p>
       <pre class="answer">import { TrustChains, fingerprint, chainHeader } from 'agentparrot-trust';
 const tc = new TrustChains({ apiKey: process.env.AGENTPARROT_KEY });
 

@@ -343,6 +343,7 @@ test('the spec page shows the drop-in example and the MCP tools as live', async 
   try {
     const page = (await app.get('/trust-chains')).body;
     assert.match(page, /agentparrot-trust/);
+    assert.match(page, /npm i agentparrot-trust/);
     assert.match(page, /open_chain/);
   } finally {
     app.close();

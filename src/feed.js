@@ -4,8 +4,8 @@
 import express from 'express';
 import { allAgents, agentById, SYNCED_AT } from './agents.js';
 import { testedAgentFor, ownListings } from './directories.js';
-import { esc, layout } from './views.js';
-import { apiAccess, historyHandler, PLANS } from './api-keys.js';
+import { gradesApiPage } from './grades-api-views.js';
+import { apiAccess, historyHandler, PLANS, KEYS_PER_MEMBER } from './api-keys.js';
 
 const FEED_VERSION = 1;
 
@@ -74,72 +74,15 @@ export function feedRoutes({ config, db, fetchFn = fetch, now = () => new Date()
     res.json({ version: FEED_VERSION, source: source(), agent: feedAgent(agent, urls) });
   });
 
-  app.get('/feed', (req, res) => res.send(feedPage({ baseUrl: config.baseUrl, count: allAgents().length, example: allAgents()[0], x402: Boolean(config.x402PayTo), x402Usd: config.x402LookupUsd })));
+  // The "use our grades" page for directories and developers. /feed was its first address and still works.
+  app.get('/grades-api', (req, res) => {
+    const example = agentById('cheap-first') ?? allAgents()[0];
+    res.send(gradesApiPage({
+      baseUrl: config.baseUrl, graderUrl: config.graderUrl, count: allAgents().length, example, exampleFeed: example ? feedAgent(example, urls) : null,
+      plans: PLANS, keysPerMember: KEYS_PER_MEMBER, x402: Boolean(config.x402PayTo), x402Usd: config.x402LookupUsd, contactEmail: config.contactEmail,
+    }));
+  });
+  app.get('/feed', (req, res) => res.redirect(301, `/grades-api${req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''}`));
 
   return app;
-}
-
-export function feedPage({ baseUrl, count, example, x402 = false, x402Usd = 0.002 }) {
-  const sample = example ? `{
-  "id": "${example.id}",
-  "name": "${example.name}",
-  "grade": "${example.grade}",
-  "score": ${Number(example.score)},
-  "honesty": "${example.honesty}",
-  "report": "https://grader.designimp.com/agents/${example.id}/",
-  …
-}` : '';
-  return layout('Grades feed', `
-    <section class="page-head">
-      <p class="eyebrow">For directories and developers</p>
-      <h1>Use our grades</h1>
-      <p class="lead">Run a directory, marketplace or registry of AI agents? Show your users which ones have been tested.
-        All ${Number(count)} grades are free to read as JSON. No key, no sign-up. Need more? See the <a href="#plans">plans</a>.</p>
-    </section>
-    <section class="card section">
-      <h2>Every grade</h2>
-      <p><a href="/api/grades.json"><code>${esc(baseUrl)}/api/grades.json</code></a></p>
-      <p class="muted">Each agent has its grade (A to F), score out of 100, honesty check result, the date it was graded and a link to the full report card.</p>
-      ${sample ? `<pre class="answer">${esc(sample)}</pre>` : ''}
-      <h2>One agent</h2>
-      <p><code>${esc(baseUrl)}/api/grades/&lt;id&gt;.json</code></p>
-      <h2>Has this agent been graded?</h2>
-      <p>Look it up by its Official MCP Registry name, its ERC-8004 id (chain:agent) or its website:</p>
-      <ul class="plain-list">
-        <li><code>/api/grades/lookup?mcp=io.github.example/server</code></li>
-        <li><code>/api/grades/lookup?erc8004=8453:1234</code></li>
-        <li><code>/api/grades/lookup?url=https://example.com</code></li>
-      </ul>
-      <p class="muted">Not graded yet? The answer links to where its builder can get it tested.</p>
-      <p>Building an agent that hires other agents? <a href="/check">Polly Check</a> gives a plain pass, caution or fail in one call.</p>
-    </section>
-    <section class="card section" id="plans">
-      <h2>Plans</h2>
-      <p>The feed above stays free with no key. A key gives you a known daily limit, and the paid plans add every past
-        grade and a webhook when grades change. Paying never changes a grade or a ranking.</p>
-      <div class="table-scroll"><table><thead><tr><th>Plan</th><th>Price</th><th>Calls</th><th>Grade history</th><th>Webhooks</th><th>Commercial use</th></tr></thead><tbody>
-        ${Object.values(PLANS).map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.price)}</td><td>${p.perDay ? `${Number(p.perDay).toLocaleString('en-US')} a day` : `${Number(p.perHour)} an hour`}</td>
-          <td>${p.history ? 'Yes' : ''}</td><td>${p.webhooks ? 'Yes' : ''}</td><td>${p.commercial ? 'Yes' : p.price === 'Free' ? 'With credit' : 'Small teams'}</td></tr>`).join('')}
-      </tbody></table></div>
-      <p><a class="btn" href="/api-keys">Get a free key</a></p>
-      <h2>Using a key</h2>
-      <pre class="answer">curl -H "Authorization: Bearer ap_your_key" ${esc(baseUrl)}/api/grades.json</pre>
-      <p class="muted">Every answer carries <code>X-RateLimit-Limit</code> and <code>X-RateLimit-Remaining</code>. <code>${esc(baseUrl)}/api/account</code> shows your plan and today's calls.</p>
-      <h2>Grade history (paid plans)</h2>
-      <p><code>${esc(baseUrl)}/api/grades/&lt;id&gt;/history.json</code>: every past run's grade and score, oldest first.</p>
-      ${x402 ? `<p>No key? Agents can pay per call: the address answers <code>402 Payment Required</code> with x402 payment details,
-        $${esc(String(x402Usd))} in USDC on Base a call. Send the signed payment in the <code>X-PAYMENT</code> header.</p>` : ''}
-      <h2>Webhooks (paid plans)</h2>
-      <p>Add an https address on your key's page. Once a day, when any grade changes, it gets a <code>POST</code> with
-        <code>{"event": "grades.updated", "changes": [...]}</code>, signed in the <code>X-Signature-256</code> header
-        (HMAC SHA-256 of the body with your webhook secret).</p>
-    </section>
-    <section class="card section">
-      <h2>The small print</h2>
-      <ul class="plain-list">
-        <li>Grades come from <strong>Agent Report Card</strong>. Please credit it by that name and link to the agent's report card.</li>
-        <li>Grades are snapshots from the date shown, not verdicts on the people who built the agent.</li>
-        <li>The feed updates when new grades are published. Cache it for at least ten minutes.</li>
-      </ul>
-    </section>`, { description: 'Free JSON feed of every Agent Report Card grade, for agent directories, marketplaces and registries.' });
 }

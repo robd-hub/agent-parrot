@@ -599,7 +599,7 @@ export function createRoutes({
       ...DISALLOWED.map((p) => `Disallow: ${p}`),
       // The public landing page /claim is in the sitemap. Each listing's own claim form is a separate address, so those stay out.
       'Disallow: /claim?',
-      // Polly Check is made for other agents, and well-behaved ones read this file before they call anything.
+      // Polly Check and the grades feed are made for other agents, and well-behaved ones read this file before they call anything.
       ...ALLOWED.map((p) => `Allow: ${p}`),
       '', `Sitemap: ${config.baseUrl}/sitemap.xml`, ''].join('\n'));
   });
@@ -624,7 +624,7 @@ export function createRoutes({
   });
 
   app.get('/sitemap-pages.xml', async (req, res) => {
-    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/work-checks', '/request', '/feed', '/check', '/trust-chains', '/squawk', '/digest', '/about', '/privacy', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/squawk', '/digest', '/about', '/privacy', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
     // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.

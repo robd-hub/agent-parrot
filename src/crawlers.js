@@ -7,8 +7,9 @@
 
 export const DISALLOWED = ['/admin', '/auth', '/api', '/join', '/me', '/signin', '/signup', '/logout', '/remove', '/lite/',
   '/api-keys', '/compare', '/trust-chains/check', '/r/'];
-// Allowed although under a disallowed prefix: Polly Check is made for other agents.
-export const ALLOWED = ['/api/check'];
+// Allowed although under a disallowed prefix: Polly Check and the grades feed are made for other agents and directories
+// (a directory's sync job often calls itself a bot). Keyless grade calls read no database.
+export const ALLOWED = ['/api/check', '/api/grades', '/api/grades.json'];
 
 // Crawlers that index or train, by user agent. "-user" agents (a person's own assistant) are left out on purpose.
 const CRAWLER = /(bot\b|bot\/|crawler|spider|externalagent|webindexer|bytespider|petalbot|ccbot)/i;

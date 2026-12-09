@@ -127,7 +127,7 @@ test('grade history: paid keys only, switched on by Rob at /admin/api', async (t
   const auth = { headers: { Authorization: `Bearer ${key}` } };
   const starter = await anon.req('/api/grades/coder/history.json', auth);
   assert.equal(starter.status, 403);
-  assert.match(starter.json.plans, /feed#plans/);
+  assert.match(starter.json.plans, /grades-api#plans/);
 
   const row = await s.db.apiKeys.byHash(hashKey(key));
   assert.equal((await anon.req(`/admin/api/${row.id}/plan`, { method: 'POST', form: { plan: 'developer', months: '1' } })).status, 401, 'admin only');
@@ -181,7 +181,7 @@ test('pay per call over x402: 402 with payment details, then verified and settle
   const adminPage = await anon.req('/admin/api', { headers: admin });
   assert.match(adminPage.text, /1 paid calls/);
   assert.match(adminPage.text, /0xtx1/);
-  const feed = await anon.req('/feed');
+  const feed = await anon.req('/grades-api');
   assert.match(feed.text, /402 Payment Required/);
 });
 

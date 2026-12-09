@@ -313,7 +313,7 @@ a.agent-card:hover { border-color: var(--green); box-shadow: var(--shadow); }
 .facts span { background: var(--surface-2); padding: 8px 14px; border-radius: 999px; font-size: .9rem; }
 .facts .bad { color: var(--red); }
 .facts .ok { color: var(--green-ink); }
-@media (max-width: 640px) { .agent-hero { flex-direction: column; padding: 22px; gap: 16px; } .grade.xl { width: 84px; height: 84px; font-size: 2.8rem; } }
+@media (max-width: 640px) { .agent-hero { flex-direction: column; padding: 22px; gap: 16px; } .agent-hero > div { width: 100%; min-width: 0; } .grade.xl { width: 84px; height: 84px; font-size: 2.8rem; } }
 .task { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 14px; }
 .task-head { display: flex; gap: 16px; align-items: flex-start; }
 .task-head h3 { font: 600 1rem/1.5 var(--body); white-space: pre-line; }

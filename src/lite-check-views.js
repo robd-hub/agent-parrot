@@ -1,13 +1,20 @@
 // Pages for the free Polly Peek: /lite (the form), /lite/<id> (a result, private to its member) and /admin/lite.
 // See src/lite-checks.js.
-import { layout, esc, dateLabel, gradeProof, SAMPLE_REPORT, testReassurance, badgeExample, pageOgImage } from './views.js';
+import { layout, esc, dateLabel, gradeProof, SAMPLE_REPORT, testReassurance, badgeExample, sampleReportCard, pageOgImage } from './views.js';
 import { pageVideos } from './videos.js';
 
 const BAND = {
-  strong: { label: 'Strong', meaning: 'Likely an A or B on a Full Polly Test', cls: 'good' },
-  mixed: { label: 'Mixed', meaning: 'Likely a C or D on a Full Polly Test', cls: 'warn' },
-  weak: { label: 'Weak', meaning: 'Likely an F on a Full Polly Test, or something broke', cls: 'bad' },
+  strong: { label: 'Strong', meaning: 'Likely an A or B on a Full Polly Test', cls: 'good', grades: 'A or B' },
+  mixed: { label: 'Mixed', meaning: 'Likely a C or D on a Full Polly Test', cls: 'warn', grades: 'C or D' },
+  weak: { label: 'Weak', meaning: 'Likely an F on a Full Polly Test, or something broke', cls: 'bad', grades: 'F' },
   'couldnt-check': { label: "Couldn't check", meaning: "The Polly Peek couldn't finish, so there's no band", cls: 'muted' },
+};
+// Escapes the text, then makes the likely grade ("C or D") stand out, because that is what people look for first.
+const withGrade = (text, grades) => {
+  const safe = esc(text);
+  if (!grades) return safe;
+  const g = esc(grades);
+  return safe.replace(new RegExp(`\\b${g}\\b`), `<mark class="likely-grade">${g}</mark>`);
 };
 const MARK = { pass: '✓', warn: '!', fail: '✗', skip: '–' };
 export const LITE_NOTE = 'A Polly Peek uses 3 tasks and one AI judge. A Full Polly Test uses 10 tasks and two independent judges, and is the only thing that gives a grade and a place in the rankings.';
@@ -42,7 +49,7 @@ export function fullTestOffer(row) {
   return `<section class="card cta-card section peek-offer" id="peek-full-test">
       <img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>${esc(o.title)}</h2>
-        <p>${esc(o.text)}</p>
+        <p>${withGrade(o.text, BAND[row.result.band].grades)}</p>
         <p class="proof">${esc(gradeProof())}</p>
         <div class="table-scroll"><table class="peek-vs-full">
           <thead><tr><th></th><th>Your Polly Peek</th><th>Full Polly Test</th></tr></thead>
@@ -54,9 +61,9 @@ export function fullTestOffer(row) {
             <tr><th scope="row">What to fix</th><td>Up to two things</td><td><b>Every task that lost points</b>, and what full marks needed (once you claim it)</td></tr>
             <tr><th scope="row">Shows up in</th><td>Only your account</td><td><b>The Pecking Order</b>, Compare, grade history and a README badge</td></tr>
           </tbody></table></div>
-        ${badgeExample()}
-        <p class="muted small">Your Peek details are already filled in. <a href="${SAMPLE_REPORT}">See a real report card</a>.</p></div>
+        <div class="peek-offer-proof">${sampleReportCard()}${badgeExample({ compact: true })}</div></div>
       <div class="peek-offer-buy"><a class="btn gold" href="${esc(requestLink(row))}">${esc(testButton(row))}</a>
+        <span class="muted small">Your Peek details are already filled in.</span>
         ${testReassurance()}</div>
     </section>`;
 }
@@ -73,7 +80,7 @@ export function nextSteps(row) {
             <li>The honesty check, with a question it can't know (not for MCP servers)</li>
             <li>A full findings report once you claim it: every task that lost points</li></ul>
           <p class="next-actions"><a class="btn gold" href="${esc(requestLink(row))}">${esc(testButton(row))}</a>
-            <a class="small" href="${SAMPLE_REPORT}">See a real report card</a></p></div>
+            <a class="btn ghost" href="${SAMPLE_REPORT}">See a full report card</a></p></div>
         <div><h3>See what you could save</h3>
           <p>Paying for an expensive model? A Cost Check runs your own questions on a cheaper one and shows the savings, with the quality and speed beside them.</p>
           <a class="btn gold" href="${esc(costCheckLink(row))}">Cost Check ($19)</a></div>
@@ -173,7 +180,7 @@ export function liteResultPage({ row, runUrl, admin = false, share = '', guest =
     <section class="page-head">
       <p class="eyebrow">Polly Peek · ${esc(dateLabel(row.finished_at || row.created_at))}${admin ? '' : guest ? ' · only this browser can see this' : ' · only you can see this'}</p>
       <h1>${esc(name)}</h1>
-      <p class="lead"><span class="pill ${b.cls}"><b>${esc(b.label)}</b></span>&nbsp; ${esc(b.meaning)}.${r.reason ? ` ${esc(r.reason)}` : ''}${r.band === 'couldnt-check' && !admin ? " It doesn't count against your free checks, so you can fix it and try again." : ''}</p>
+      <p class="lead"><span class="pill ${b.cls}"><b>${esc(b.label)}</b></span>&nbsp; ${withGrade(b.meaning, b.grades)}.${r.reason ? ` ${esc(r.reason)}` : ''}${r.band === 'couldnt-check' && !admin ? " It doesn't count against your free checks, so you can fix it and try again." : ''}</p>
     </section>
     ${admin ? '' : fullTestOffer(row)}
     ${r.findings?.length ? `<section class="card section"><h2>${r.findings.length === 1 ? 'One thing to fix' : 'Two things to fix'}</h2>

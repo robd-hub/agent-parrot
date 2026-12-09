@@ -215,3 +215,40 @@ test('the sitemap is an index: site pages first, then untested listed agents new
   assert.match(pages.text, /<loc>http:\/\/localhost\/agents\/cheap-first<\/loc>/);
   for (const missing of ['/sitemap-listed-2.xml', '/sitemap-listed-0.xml', '/sitemap-listed-x.xml']) assert.equal((await s.req(missing)).status, 404, missing);
 });
+
+test('/listed pages run by cursor to the true end: every listing once, no Older link on the last page', async (t) => {
+  const s = await start(fakeFetch());
+  t.after(s.close);
+  // 130 listings: some share a time (ties are settled by name), some have no date at all (they sort last).
+  const stamp = (i) => (i % 13 === 0 ? '' : `2026-11-${String(1 + (i % 7)).padStart(2, '0')}T10:00:00.123456Z`);
+  await s.db.listed.save(prepare(Array.from({ length: 130 }, (_, i) => fromMcp(mcp(`com.example/agent-${i}`, { title: `Agent ${i}` }, { updatedAt: stamp(i) })))));
+  const seen = [];
+  const pageRows = (text) => [...text.matchAll(/href="\/listed\/mcp\/com\.example\/agent-(\d+)"/g)].map((m) => Number(m[1]));
+  const older = (text) => text.match(/href="([^"]+)">Older</)?.[1].replaceAll('&amp;', '&');
+  const newer = (text) => text.match(/href="([^"]+)">Newer</)?.[1].replaceAll('&amp;', '&');
+  let path = '/listed';
+  const pages = [];
+  for (let n = 0; path && n < 10; n += 1) {
+    const page = await s.req(path);
+    assert.equal(page.status, 200, path);
+    pages.push({ path, text: page.text });
+    seen.push(...pageRows(page.text));
+    path = older(page.text);
+  }
+  assert.equal(pages.length, 3);
+  assert.equal(seen.length, 130);
+  assert.equal(new Set(seen).size, 130, 'no listing shows twice');
+  assert.match(pages[2].text, /Page 3 of 3/);
+  assert.equal(older(pages[2].text), undefined, 'the last page has no Older link');
+  // Newer from page 3 gives page 2 exactly, and from page 2 the plain first page.
+  const back = await s.req(newer(pages[2].text));
+  assert.deepEqual(pageRows(back.text), pageRows(pages[1].text));
+  assert.match(back.text, /Page 2 of 3/);
+  assert.equal(newer(pages[1].text), '/listed');
+  // Undated listings come last.
+  assert.ok(pageRows(pages[2].text).slice(-10).every((i) => i % 13 === 0));
+  // Old page numbers past the end, or past the offset limit, are not pages; junk cursors are ignored.
+  assert.equal((await s.req('/listed?page=4')).status, 404);
+  assert.equal((await s.req('/listed?page=1001')).status, 404);
+  assert.equal((await s.req('/listed?page=2&after=bm90LWpzb24')).status, 200);
+});

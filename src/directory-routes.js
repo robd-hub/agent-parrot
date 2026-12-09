@@ -5,7 +5,10 @@ import { workRecordSection } from './work-check-api.js';
 import { peekIsOpen } from './lite-checks.js';
 import { peekedSection } from './peek-badges.js';
 import { syncDirectories, SOURCES } from './directories.js';
-import { listedPage, listedAgentPage, makerPage, adminDirectoriesPage, PER_PAGE } from './directory-views.js';
+import { listedPage, listedAgentPage, makerPage, adminDirectoriesPage, PER_PAGE, readCursor } from './directory-views.js';
+
+// Plain ?page=N links (from before cursor paging) are read by offset up to here; see /listed below.
+const OLD_PAGE_LIMIT = 1000;
 import { listedOn } from './directories.js';
 import { checkHealth } from './health.js';
 import { checkActivity } from './activity.js';
@@ -38,13 +41,23 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     const query = String(req.query.q ?? '').trim().slice(0, 80);
     const source = SOURCES[req.query.source] ? req.query.source : '';
     const live = req.query.live === '1';
-    const page = Math.min(Math.max(1, Number.parseInt(req.query.page, 10) || 1), 1000);
+    // Older and Newer links carry a cursor (keyset paging, see db.listed.search), so every page is reachable and
+    // costs the same to read. A bare ?page= (older links) still works by offset, but only up to OLD_PAGE_LIMIT,
+    // so nobody can make the database walk past tens of thousands of rows; past it the page doesn't exist.
+    const after = readCursor(req.query.after);
+    const before = after ? null : readCursor(req.query.before);
+    const cursor = after || before;
+    const asked = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    if (!cursor && asked > OLD_PAGE_LIMIT) return res.status(404).send(pageNotFound());
+    const page = cursor ? Math.max(2, asked) : asked;
     // Without a search or the live filter, the total is already in the per-source counts, so it isn't counted again.
     const plain = !query && !live;
-    const [{ rows: found, total: matches }, counts] = await Promise.all([
-      db.listed.search({ query, source, live, limit: PER_PAGE, offset: (page - 1) * PER_PAGE, total: !plain }),
+    const [{ rows: found, total: matches, more }, counts] = await Promise.all([
+      db.listed.search({ query, source, live, limit: PER_PAGE, offset: (page - 1) * PER_PAGE, after, before, total: !plain }),
       db.listed.counts(),
     ]);
+    // A page with nothing on it (a cursor past the end, or an old page number past the last page) isn't a page.
+    if (!found.length && page > 1) return res.status(404).send(pageNotFound());
     // Claimed listings show their owner's description (src/claims.js).
     const edits = await db.claims.editsFor(found.map(listedRef));
     const rows = found.map((r) => withOwnerEdits(r, edits[listedRef(r)]));
@@ -57,7 +70,10 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
       makerRatings(db, makers),
     ]);
     res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
-    res.send(listedPage({ rows, total, query, source, live, page, counts, makerCounts, ratings, reports, makerRatings: makerRatingsByKey }));
+    // Reading forwards, `more` means an older page exists; reading back (before), it means a newer one does.
+    const hasOlder = before ? true : more;
+    const hasNewer = before ? more : page > 1;
+    res.send(listedPage({ rows, total, query, source, live, page, hasNewer, hasOlder, counts, makerCounts, ratings, reports, makerRatings: makerRatingsByKey }));
   });
 
   // One listed agent. MCP names have a slash in them, so the id can be several path segments.

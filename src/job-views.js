@@ -1,5 +1,5 @@
 // Pages for hiring an agent by job: /hire (pick or search a job) and /hire/<job> (agents ranked on that job).
-import { esc, layout, gradeBadge, peekButton, pageOgImage } from './views.js';
+import { esc, layout, gradeBadge, noGradeBadge, peekButton, pageOgImage } from './views.js';
 import { listedPath, listedRef } from './directory-views.js';
 
 const searchForm = (query = '') => `<form method="get" action="/hire" class="listed-search" role="search">
@@ -68,7 +68,7 @@ function summary(rows) {
 function listedRow(r, peek) {
   const canPeek = peek && /^https:\/\//i.test(r.endpoint || r.url || '');
   return `<div class="agent-card untested">
-      <span class="grade grade-none" title="Not Polly Tested yet">?</span>
+      ${noGradeBadge()}
       <span class="agent-main"><strong><a href="${esc(listedPath(r))}">${esc(r.name)}</a></strong>
         <span class="muted small">${esc(r.source === 'erc8004' ? 'ERC-8004' : 'Official MCP Registry')} · not Polly Tested yet</span>
         ${r.description ? `<span class="agent-desc">${esc(r.description)}</span>` : ''}</span>

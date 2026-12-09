@@ -261,6 +261,12 @@ legend { font-weight: 700; padding: 0 6px; }
 .grade-D { background: var(--grade-d); }
 .grade-F { background: var(--grade-f); }
 .grade-none { background: var(--surface-2); color: var(--muted); border: 1.5px dashed var(--line); }
+.no-grade { position: relative; flex-shrink: 0; }
+.no-grade > summary { list-style: none; cursor: pointer; }
+.no-grade > summary::-webkit-details-marker { display: none; }
+.no-grade > summary:focus-visible { outline: 2px solid var(--green, currentColor); outline-offset: 2px; }
+.no-grade[open] > summary { border-style: solid; color: var(--ink); }
+.no-grade-tip { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: min(240px, 70vw); padding: 10px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow); font: 500 .85rem/1.45 var(--body); text-align: left; }
 .tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); color: var(--ink); white-space: nowrap; }
 .tag-na { background: transparent; color: var(--muted); font-weight: 600; border: 1px dashed currentColor; cursor: help; }
 .tag-pass { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green-ink); }
@@ -273,6 +279,7 @@ a.tag-short:hover { color: var(--ink); text-decoration: underline; }
 .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin: 0 0 16px; scrollbar-width: none; }
 .tabs a { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 600; font-size: .9rem; white-space: nowrap; }
 .tabs a[aria-current="page"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tabs-wrap { flex-wrap: wrap; overflow: visible; }
 .inline-tabs { margin: 0; }
 
 /* ----- Directory ----- */
@@ -869,3 +876,8 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .badge-example-imgs img { display: block; height: auto; max-width: 100%; }
 .badge-example figcaption { margin-top: 6px; }
 .badge-example.compact { margin: 4px 0 14px; }
+
+/* Links on listed agent pages: an agent's address is text to copy; a dead link is plain text with the reason. */
+.details code.address { font: .82rem/1.4 var(--mono); word-break: break-all; user-select: all; }
+.dead-link { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.dead-link .muted { text-decoration: none; display: inline-block; }

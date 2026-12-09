@@ -1,0 +1,31 @@
+name: Publish trust-chains client to npm
+
+# Runs only when Rob presses "Run workflow" on the Actions tab.
+# It stages the package on npm; nothing goes public until Rob approves it
+# on npmjs.com (Staged Packages tab, with his two-factor code).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # lets npm trusted publishing work once it is set up for the package
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@latest # staged publishing needs npm 11.15 or later
+      - run: npm ci
+      - run: node --test test/chains.test.js # the client's own tests must pass first
+      - name: Stage the package on npm
+        working-directory: sdk/agentparrot-trust
+        run: npm stage publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -348,3 +348,14 @@ test('the spec page shows the drop-in example and the MCP tools as live', async 
     app.close();
   }
 });
+
+test('npm client package is ready to publish: MIT licence file included, repo link set', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const pkg = JSON.parse(await readFile(new URL('../sdk/agentparrot-trust/package.json', import.meta.url), 'utf8'));
+  assert.equal(pkg.name, 'agentparrot-trust');
+  assert.equal(pkg.license, 'MIT');
+  assert.ok(pkg.files.includes('LICENSE'));
+  assert.equal(pkg.repository.directory, 'sdk/agentparrot-trust');
+  const lic = await readFile(new URL('../sdk/agentparrot-trust/LICENSE', import.meta.url), 'utf8');
+  assert.match(lic, /MIT License/);
+});

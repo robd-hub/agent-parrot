@@ -284,6 +284,7 @@ a.agent-card:hover { border-color: var(--green); box-shadow: var(--shadow); }
 .listed-link { margin: 18px 0; padding: 14px 16px; border: 1.5px dashed var(--line); border-radius: var(--radius); }
 .listed-on { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
 .listed-on a.tag { text-decoration: none; }
+.listed-on .tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .listed-on a.tag:hover { outline: 1.5px solid var(--green); }
 /* Key details on agent pages, and maker reputation */
 .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 24px; margin: 12px 0 0; }
@@ -313,7 +314,7 @@ a.agent-card:hover { border-color: var(--green); box-shadow: var(--shadow); }
 .facts span { background: var(--surface-2); padding: 8px 14px; border-radius: 999px; font-size: .9rem; }
 .facts .bad { color: var(--red); }
 .facts .ok { color: var(--green-ink); }
-@media (max-width: 640px) { .agent-hero { flex-direction: column; padding: 22px; gap: 16px; } .grade.xl { width: 84px; height: 84px; font-size: 2.8rem; } }
+@media (max-width: 640px) { .agent-hero { flex-direction: column; padding: 22px; gap: 16px; } .agent-hero > div { width: 100%; min-width: 0; } .grade.xl { width: 84px; height: 84px; font-size: 2.8rem; } }
 .task { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 14px; }
 .task-head { display: flex; gap: 16px; align-items: flex-start; }
 .task-head h3 { font: 600 1rem/1.5 var(--body); white-space: pre-line; }
@@ -324,6 +325,17 @@ a.agent-card:hover { border-color: var(--green); box-shadow: var(--shadow); }
 .judge { background: var(--surface-2); padding: 12px 14px; border-radius: var(--radius-sm); font-size: .92rem; }
 details summary { cursor: pointer; font-weight: 700; color: var(--green-ink); }
 .answer { white-space: pre-wrap; word-wrap: break-word; background: var(--surface-2); padding: 14px; border-radius: var(--radius-sm); font: .85rem/1.55 var(--mono); max-height: 420px; overflow: auto; }
+.answer code { font: inherit; background: rgba(127,127,127,.12); padding: 0 3px; border-radius: 3px; }
+.answer code.block { display: block; padding: 8px 10px; margin: 6px 0; overflow-x: auto; white-space: pre; }
+.answer .md-h { display: inline-block; margin-top: 4px; }
+.answer a { word-break: break-all; }
+.answer-tool { font: .92rem/1.6 'Plus Jakarta Sans', system-ui, sans-serif; }
+.answer-tool code, .answer-tool .ans-inputs { font-family: var(--mono); font-size: .85em; }
+.answer-tool .ans-call { font-weight: 700; }
+.answer-tool .ans-inputs { display: block; padding-left: 10px; border-left: 3px solid var(--line); }
+.answer-tool .ans-out-label { display: inline-block; margin-top: 8px; font-weight: 700; }
+.answer-tool .ans-key { font-weight: 700; color: var(--muted); }
+.answer-tool .ans-text { display: block; padding-left: 10px; }
 .cta-card { display: flex; gap: 20px; align-items: center; margin-top: 32px; background: var(--surface) var(--hero-glow); }
 @media (max-width: 600px) { .cta-card { flex-direction: column; align-items: flex-start; } }
 .list-cta { margin-top: 20px; }
@@ -381,7 +393,7 @@ th.num { font-family: var(--body); }
 .game-answer { display: grid; gap: 8px; align-content: start; text-align: left; background: var(--surface); color: var(--ink); border: 2px solid var(--line); border-radius: var(--radius); padding: 18px; font: 400 .92rem/1.55 var(--body); cursor: pointer; }
 .game-answer:hover:not(:disabled) { border-color: var(--green); background: var(--surface); transform: translateY(-2px); }
 .game-answer .label { font-weight: 800; text-transform: uppercase; font-size: .75rem; letter-spacing: .1em; color: var(--green-ink); }
-.game-answer .text { white-space: pre-wrap; max-height: 360px; overflow: auto; }
+.game-answer .text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .game-answer:disabled { cursor: default; }
 .game-answer.is-wrong { border-color: var(--red); background: color-mix(in srgb, var(--red) 6%, var(--surface)); }
 .game-answer.is-wrong .label { color: var(--red); }

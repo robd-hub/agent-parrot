@@ -49,7 +49,7 @@ async function start(configExtra = {}) {
         const i = pair.indexOf('=');
         jar.set(pair.slice(0, i), pair.slice(i + 1));
       }
-      return { status: res.status, location: res.headers.get('location'), text: await res.text() };
+      return { status: res.status, location: res.headers.get('location'), headers: res.headers, text: await res.text() };
     };
     return { req };
   };
@@ -182,33 +182,40 @@ async function signInHere(c, who, next) {
   return back.location === '/join' ? c.req('/join', { method: 'POST', form: { consent: 'yes', role: 'builder' } }) : back;
 }
 
-test('a visitor can start a Polly Peek before signing in, and sees the result only after signing in', async () => {
+test('a visitor can run a Polly Peek without signing in and sees the result free, in their browser only', async () => {
   const app = await start();
   try {
     await app.client().req('/admin/lite/settings', { method: 'POST', form: { open: '1' }, headers: admin });
     const guest = app.client();
     let r = await guest.req('/lite');
-    assert.match(r.text, /No account needed to start/);
+    assert.match(r.text, /No account needed\. Your result shows right here/);
     assert.doesNotMatch(r.text, /<button type="submit" disabled/);
     r = await guest.req('/lite', { method: 'POST', form: GOOD });
     assert.equal(r.status, 303);
     const page = r.location;
     assert.match(page, /^\/lite\/[\w-]+$/);
-    assert.match((await guest.req(page)).text, /Checking Invoice Bot[\s\S]*sign in free/);
+    assert.match((await guest.req(page)).text, /Checking Invoice Bot[\s\S]*only this browser can see it/);
     r = await guest.req(`${page}/run`, { method: 'POST', headers: { Accept: 'application/json' } });
     assert.equal(JSON.parse(r.text).status, 'done');
     assert.equal(app.sent.length, 1);
 
-    // Finished, but the band and findings wait for sign-in.
-    let shown = (await guest.req(page)).text;
-    assert.match(shown, /Sign in to see your result/);
+    // Finished: the band and findings show free, with no sign-in, and the page isn't for search engines.
+    const done = await guest.req(page);
+    let shown = done.text;
+    assert.equal(done.status, 200);
+    assert.match(done.headers.get('x-robots-tag'), /noindex/);
+    assert.match(done.headers.get('cache-control'), /private, no-store/);
+    assert.match(shown, /only this browser can see this/);
+    assert.match(shown, /Mixed/);
+    assert.match(shown, /Two things to fix/);
+    assert.match(shown, /Keep this result/);
     assert.ok(shown.includes(`href="/signin?next=${encodeURIComponent(page)}"`));
-    assert.doesNotMatch(shown, /Mixed|Missed the VAT line|Two things to fix/);
+    assert.equal((await app.db.liteChecks.get(page.split('/').pop())).member_id, null);
     // Another browser can't follow it or run it.
     assert.equal((await app.client().req(page)).status, 404);
     assert.equal((await app.client().req(`${page}/run`, { method: 'POST' })).status, 404);
 
-    // Signing in (new member: through the join question) comes back to the Peek, which is now theirs.
+    // Signing in (optional; new member goes through the join question) comes back to the Peek, which is now theirs.
     r = await signInHere(guest, 'ada', page);
     assert.equal(r.location, page);
     shown = (await guest.req(page)).text;
@@ -240,7 +247,7 @@ test('a visitor can start a Polly Peek before signing in, and sees the result on
   }
 });
 
-test("a visitor's Peek can't become a member's fourth free Peek that month", async () => {
+test("a visitor's Peek can't become a member's fourth free Peek that month, but they still see it", async () => {
   const app = await start();
   try {
     await app.client().req('/admin/lite/settings', { method: 'POST', form: { open: '1' }, headers: admin });
@@ -251,9 +258,9 @@ test("a visitor's Peek can't become a member's fourth free Peek that month", asy
     await guest.req(`${page}/run`, { method: 'POST', headers: { Accept: 'application/json' } });
     await signInHere(guest, 'ada', page);
     const r = await guest.req(page);
-    assert.equal(r.status, 409);
-    assert.match(r.text, /used this month's free Polly Peeks/);
-    assert.doesNotMatch(r.text, /Mixed/);
+    assert.equal(r.status, 200);
+    assert.match(r.text, /isn't added to your account/);
+    assert.match(r.text, /Mixed/);
     assert.equal((await app.db.liteChecks.get(page.split('/').pop())).member_id, null);
   } finally {
     app.close();

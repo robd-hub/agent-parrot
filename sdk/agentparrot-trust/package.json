@@ -5,8 +5,27 @@
   "type": "module",
   "main": "index.js",
   "exports": "./index.js",
-  "files": ["index.js", "README.md"],
-  "engines": { "node": ">=20" },
-  "keywords": ["ai-agents", "agents", "trust", "mcp", "a2a", "receipts"],
-  "license": "UNLICENSED"
+  "files": [
+    "index.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "ai-agents",
+    "agents",
+    "trust",
+    "mcp",
+    "a2a",
+    "receipts"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/robd-hub/agent-parrot.git",
+    "directory": "sdk/agentparrot-trust"
+  },
+  "homepage": "https://agentparrot.app/trust-chains"
 }

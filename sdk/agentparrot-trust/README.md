@@ -25,3 +25,7 @@ console.log(receipt.chain.summary, await tc.verify(receipt));
 The same calls are MCP tools at `https://agentparrot.app/mcp`: `plan_chain`, `open_chain`, `record_step`, `chain_receipt`.
 
 Early: the score rule may change (each answer carries its version). A chain score means "checked on this date by this method", not a guarantee.
+
+## Licence
+
+MIT (this folder only; the rest of the Agent Parrot repository stays all rights reserved).

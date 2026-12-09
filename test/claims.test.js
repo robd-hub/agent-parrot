@@ -148,6 +148,9 @@ test('builders claim with GitHub or a code, get a tick, a badge and a basic chec
   assert.match(page.text, /Your badge/);
   assert.match(page.text, /badge\.svg\?ref=mcp%3Aio\.github\.ada%2Fweather/);
   assert.match(page.text, /\?from=badge/);
+  assert.match(page.text, /data-copy="badge-md"/, "Copy button for the README code");
+  assert.match(page.text, /data-copy="badge-html"/, "Copy button for the website code");
+  assert.match(page.text, /src="\/copy\.js"/);
   assert.match(page.text, /Get Polly Tested to take your place/);
   assert.match(page.text, /never whether it&#39;s <b>good<\/b>|never whether it's <b>good<\/b>/);
   assert.match((await visitor.req('/listed/mcp/io.github.ada/weather')).text, /✓ Claimed by its maker/);

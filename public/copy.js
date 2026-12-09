@@ -1,4 +1,5 @@
-// Copy buttons: <button data-copy="id-of-a-textarea">. Used on /admin/digest and the USDC address on /request/<id>.
+// Copy buttons: <button data-copy="id-of-a-textarea">. Used on /admin/digest, the USDC address on /request/<id>
+// and the README/website code in the badge pickers (claim page, Peek badge).
 document.addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-copy]');
   if (!btn) return;

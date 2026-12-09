@@ -100,6 +100,8 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS listed_agents_checked ON listed_agents (checked_at NULLS FIRST);
   -- /listed shows untested agents newest first: this keeps that from sorting every listing on each page view.
   CREATE INDEX IF NOT EXISTS listed_agents_untested_newest ON listed_agents (updated_at DESC NULLS LAST, lower(name)) WHERE tested_id IS NULL;
+  -- The same order with a full tie-break, for keyset paging past the first page (db.listed.search).
+  CREATE INDEX IF NOT EXISTS listed_agents_untested_keyset ON listed_agents ((COALESCE(updated_at, '-infinity'::timestamptz)) DESC, lower(name), source, source_id) WHERE tested_id IS NULL;
   -- Code activity from GitHub (src/activity.js), refreshed weekly.
   ALTER TABLE listed_agents ADD COLUMN IF NOT EXISTS activity JSONB;
   ALTER TABLE listed_agents ADD COLUMN IF NOT EXISTS activity_at TIMESTAMPTZ;
@@ -461,6 +463,9 @@ const SCHEMA = `
     value TEXT NOT NULL
   )`;
 
+// The /listed sort time: newest first with undated listings last, as one value keyset paging can compare.
+const LISTED_SORT = "COALESCE(updated_at, '-infinity'::timestamptz)";
+
 // The agents that belong to each maker key in $n (an array), as (key, ref) rows named refs, for the review queries.
 // $n+1 and $n+2 are matching arrays of extra (key, tested id) pairs. A listing matched to a tested agent counts as that agent.
 const makerRefs = (n) => `refs AS (
@@ -789,7 +794,11 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       },
       // Untested agents for the /listed page: search by name or description, optionally from one source.
       // `total: false` skips counting the matches (the caller already knows how many there are).
-      async search({ query = '', source = '', live = false, limit = 50, offset = 0, total: wantTotal = true } = {}) {
+      // Newest first. Pages past the first are read by keyset (after = the last row shown, before = the first row
+      // shown, both from listedCursor in src/directory-views.js), so a deep page costs the same as page 2: no OFFSET
+      // walking past thousands of rows. Offset paging is kept only for old ?page= links. `more` says whether
+      // another page exists in the direction read.
+      async search({ query = '', source = '', live = false, limit = 50, offset = 0, after = null, before = null, total: wantTotal = true } = {}) {
         const where = ['tested_id IS NULL'];
         if (live) where.push('up IS TRUE');
         const params = [];
@@ -802,11 +811,27 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
           where.push(`(name ILIKE $${params.length} OR description ILIKE $${params.length})`);
         }
         const from = `FROM listed_agents WHERE ${where.join(' AND ')}`;
-        const [rows, total] = await Promise.all([
-          q(`SELECT * ${from} ORDER BY updated_at DESC NULLS LAST, lower(name) LIMIT ${Number(limit)} OFFSET ${Number(offset)}`, params),
+        const cursor = after || before;
+        const keyWhere = [...where];
+        const keyParams = [...params];
+        if (cursor) {
+          keyParams.push(cursor.k, cursor.n, cursor.s, cursor.i);
+          const [k, n, sr, id] = [1, 2, 3, 4].map((x) => `$${params.length + x}`);
+          // The first condition is the one the index starts from; the second settles rows with the same time.
+          keyWhere.push(after
+            ? `${LISTED_SORT} <= ${k}::timestamptz AND (${LISTED_SORT} < ${k}::timestamptz OR (lower(name), source, source_id) > (${n}, ${sr}, ${id}))`
+            : `${LISTED_SORT} >= ${k}::timestamptz AND (${LISTED_SORT} > ${k}::timestamptz OR (lower(name), source, source_id) < (${n}, ${sr}, ${id}))`);
+        }
+        const order = before ? `${LISTED_SORT} ASC, lower(name) DESC, source DESC, source_id DESC` : `${LISTED_SORT} DESC, lower(name), source, source_id`;
+        const [found, total] = await Promise.all([
+          q(`SELECT *, ${LISTED_SORT}::text AS sort_k, lower(name) AS sort_n FROM listed_agents WHERE ${keyWhere.join(' AND ')} ORDER BY ${order}
+            LIMIT ${Number(limit) + 1}${cursor ? '' : ` OFFSET ${Number(offset)}`}`, keyParams),
           wantTotal ? one(`SELECT count(*)::int AS n ${from}`, params) : null,
         ]);
-        return { rows, total: total?.n ?? null };
+        const more = found.length > Number(limit);
+        const rows = found.slice(0, Number(limit));
+        if (before) rows.reverse();
+        return { rows, total: total?.n ?? null, more };
       },
       forTested: (id) => q('SELECT * FROM listed_agents WHERE tested_id = $1 ORDER BY source, source_id', [id]),
       // Agents due a health check: Polly Tested and claimed agents first (there are tens of thousands of others),

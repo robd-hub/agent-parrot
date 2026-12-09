@@ -1,5 +1,5 @@
 // HTML for claiming a listing (see src/claims.js), the "Claimed by its maker" tick and the badge image.
-import { esc, layout, dateLabel, siteUrl, gradeBadge, BRAND, pageOgImage } from './views.js';
+import { esc, layout, dateLabel, siteUrl, gradeBadge, noGradeBadge, BRAND, pageOgImage } from './views.js';
 import { displayName } from './review-views.js';
 
 export const CLAIM_NOTICES = {
@@ -143,7 +143,7 @@ function claimHit(r) {
   const href = `/claim?ref=${encodeURIComponent(r.ref)}`;
   const desc = r.description ? `<span class="agent-desc">${esc(String(r.description).slice(0, 160))}</span>` : '';
   return `<div class="agent-card">
-      ${r.grade ? gradeBadge(r.grade) : '<span class="grade grade-none" title="Not Polly Tested yet">?</span>'}
+      ${r.grade ? gradeBadge(r.grade) : noGradeBadge()}
       <span class="agent-main"><strong><a href="${esc(r.path)}">${esc(r.name)}</a></strong><span class="muted small">${esc(r.note)}</span>${desc}</span>
       <a class="btn small" href="${esc(href)}">Claim it</a>
     </div>`;

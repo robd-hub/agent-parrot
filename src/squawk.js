@@ -47,6 +47,8 @@ const validToken = (secret, memberId, token = '') => {
 
 const INK = '#0e1a14';
 const GREEN = '#12b76a';
+// The bright green is too light for text on white (2.6:1), so words and the button use the darker brand green.
+const GREEN_INK = '#087443';
 
 export function squawkEmail({ issue, to, name, unsubscribe, webUrl }) {
   const { stories, top, articles } = content(issue);
@@ -55,7 +57,7 @@ export function squawkEmail({ issue, to, name, unsubscribe, webUrl }) {
   const hello = name ? `Squawk, ${name}.` : 'Squawk.';
   const h2 = (t) => `<h2 style="font:bold 20px Arial,sans-serif;margin:32px 0 8px;border-bottom:3px solid ${GREEN};padding-bottom:4px">${t}</h2>`;
   const html = `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:${INK};max-width:560px;margin:0 auto;padding:16px">
-  <p style="font:bold 22px Arial,sans-serif;margin:0"><img src="${esc(site)}/apple-touch-icon.png" width="32" height="32" alt="" style="vertical-align:middle"> Agent<span style="color:${GREEN}">Parrot</span> <span style="font-size:13px;letter-spacing:2px;color:#5b6b63">THE SQUAWK</span></p>
+  <p style="font:bold 22px Arial,sans-serif;margin:0"><img src="${esc(site)}/apple-touch-icon.png" width="32" height="32" alt="" style="vertical-align:middle"> Agent<span style="color:${GREEN_INK}">Parrot</span> <span style="font-size:13px;letter-spacing:2px;color:#5b6b63">THE SQUAWK</span></p>
   <p style="margin:20px 0 4px">${esc(hello)}</p>
   ${paras(issue.intro).map((p) => `<p style="margin:8px 0">${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}
   ${top.length ? h2('The Pecking Order this week') + `<table style="border-collapse:collapse;width:100%">${top.map((a) => `<tr>
@@ -67,7 +69,7 @@ export function squawkEmail({ issue, to, name, unsubscribe, webUrl }) {
       <p style="margin:4px 0">${esc(s.body)}</p></div>`).join('') : ''}
   ${articles.length ? h2('From the perch') + articles.map((x) => `<p style="margin:10px 0"><a href="${esc(`${site}/articles/${x.slug}`)}" style="color:${INK};font-weight:bold">${esc(x.title)}</a><br>
       <span style="color:#5b6b63;font-size:14px">${esc(x.dek)}</span></p>`).join('') : ''}
-  <p style="margin:24px 0"><a href="${esc(site)}/game" style="background:${GREEN};color:#fff;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:bold">Play today's Spot the Hallucination</a></p>
+  <p style="margin:24px 0"><a href="${esc(site)}/game" style="background:${GREEN_INK};color:#fff;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:bold">Play today's Spot the Hallucination</a></p>
   ${issue.sponsor_name ? `<div style="margin:32px 0 8px;border:2px solid ${INK};border-radius:12px;padding:12px 16px">
       <p style="margin:0 0 4px;font:bold 11px Arial,sans-serif;letter-spacing:2px;color:#5b6b63">SPONSORED BY ${esc(issue.sponsor_name.toUpperCase())}</p>
       <p style="margin:0">${esc(issue.sponsor_text ?? '')}${sponsorUrl ? ` <a href="${esc(sponsorUrl)}" style="color:${INK};font-weight:bold">Find out more</a>` : ''}</p></div>` : ''}

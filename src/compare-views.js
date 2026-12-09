@@ -1,5 +1,5 @@
 // The compare page (src/compare.js): two agents side by side, one row per thing worth comparing.
-import { esc, layout, gradeBadge, dateLabel } from './views.js';
+import { esc, layout, gradeBadge, noGradeBadge, dateLabel } from './views.js';
 import { ratingCell } from './review-views.js';
 import { GRADE_MEANING, categoryName } from './agents.js';
 import { makerPath } from './makers.js';
@@ -29,7 +29,7 @@ const better = (x, y, { lower = false } = {}) => (x == null || y == null || x ==
 
 const cells = {
   grade(p) {
-    if (p.kind !== 'tested') return `<span class="grade grade-none" title="Not Polly Tested yet">?</span> ${muted('Not Polly Tested yet, so no grade')}`;
+    if (p.kind !== 'tested') return `${noGradeBadge()} ${muted('Not Polly Tested yet, so no grade')}`;
     const a = p.agent;
     return `${gradeBadge(a.grade)}&nbsp; <b>${Number(a.score)}</b> Squawk Score<br>${small(`#${p.place} of ${p.total} in the Pecking Order · ${categoryName(a.category)}`)}
       <br><span class="small">${esc(GRADE_MEANING[a.grade])}</span>`;
@@ -145,7 +145,7 @@ function picker({ a, query, results }) {
   const which = a ? 'second' : 'first';
   const list = results.filter((r) => r.ref !== a?.ref);
   const card = (r) => `<a class="agent-card" rel="nofollow" href="${esc(a ? compareUrl(a.ref, r.ref) : compareUrl(r.ref))}">
-      ${r.grade ? gradeBadge(r.grade) : '<span class="grade grade-none" title="Not Polly Tested yet">?</span>'}
+      ${r.grade ? gradeBadge(r.grade) : noGradeBadge()}
       <span class="agent-main"><strong>${esc(r.name)}</strong><span class="muted small">${esc(r.note)}</span></span></a>`;
   return `<section class="card section">
     <h2>Pick the ${which} agent</h2>

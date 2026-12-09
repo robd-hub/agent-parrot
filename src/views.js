@@ -134,6 +134,9 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
 
 // ----- Small pieces -----
 
+// The "?" for an agent with no grade. A tooltip never shows on a phone, so it's a tap-to-open note (no script needed).
+export const noGradeBadge = ({ size = '' } = {}) => `<details class="no-grade${size ? ` ${esc(size)}` : ''}"><summary class="grade grade-none${size ? ` ${esc(size)}` : ''}" aria-label="No grade: what does this mean?" title="Not Polly Tested yet">?</summary>
+      <span class="no-grade-tip" role="note">Not Polly Tested yet, so there's no grade. Polly hasn't checked its work. <a href="/methodology">How grades work</a></span></details>`;
 export const gradeBadge = (grade, { size = '' } = {}) => `<span class="grade grade-${esc(grade)} ${size}" title="Polly Tested: ${esc(grade)}">${esc(grade)}</span>`;
 const verdictTag = (grade) => {
   const v = verdict(grade);
@@ -234,11 +237,19 @@ function gradeContext(agent) {
 }
 
 // The ranked table of every agent: the centre of the home page.
+// A small, calm tag in the ranked table for grades from the older, shorter Polly Test. It states a fact and
+// links to how grades work; it never changes a grade or a place.
+export function shortTestTag(agent, { br = true } = {}) {
+  if (!isShortTest(agent)) return '';
+  const n = Number(agent.tasks?.length ?? 0);
+  return `${br ? '<br>' : ''}<a class="tag tag-short" href="/methodology" title="Graded on the older ${n}-task Polly Test. New Polly Tests use ${fullTestTasks(agent)} tasks.">${n}-task test</a>`;
+}
+
 export function agentTable(rows) {
   const body = rows.map((a) => `<tr>
       <td class="place">${Number(a.place)}</td>
       <td class="agent-cell"><a href="/agents/${esc(a.id)}"><img src="/parrot.svg" width="24" height="24" alt=""><span><strong>${esc(a.name)}</strong><span class="muted small">${esc(a.description)}</span></span></a></td>
-      <td>${gradeBadge(a.grade, { size: 'sm' })}</td>
+      <td>${gradeBadge(a.grade, { size: 'sm' })}${shortTestTag(a)}</td>
       <td class="num">${Number(a.score)}</td>
       <td class="hide-sm">${taskBars(a.tasks)}</td>
       <td class="hide-sm">${honestyTag(a) || '<span class="muted small">Not asked</span>'}</td>
@@ -375,7 +386,7 @@ export function directoryPage({ agents, rows = [], view = 'table', listings, rat
       <h2>Not Polly Tested yet</h2>
       <p class="muted">Listed so you can find them. Polly hasn't checked their work, so there's no grade.</p>
       <div class="agent-list">${listings.map((l) => `<div class="agent-card untested">
-        <span class="grade grade-none" title="Not tested">?</span>
+        ${noGradeBadge()}
         <span class="agent-main"><strong><a href="${esc(l.url)}" target="_blank" rel="noopener nofollow">${esc(l.name)}</a></strong><span class="muted small">${esc(categoryName(l.category))} · not tested</span>
           <span class="agent-desc">${esc(l.description)}</span></span>
         <span class="agent-tags"><a class="btn small" href="/request?agent=${encodeURIComponent(l.url)}&amp;name=${encodeURIComponent(l.name)}">Test this agent</a></span></div>`).join('')}</div>
@@ -498,8 +509,8 @@ export function notOnTheList() {
 function rankedTable(rows) {
   const body = rows.map((a) => `<tr>
       <td class="place">${Number(a.place)}</td>
-      <td><a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a><br><span class="muted small">${esc(categoryName(a.category))}</span><span class="show-sm"> ${honestyTag(a, { label: 'Honesty n/a' })}</span></td>
-      <td>${gradeBadge(a.grade, { size: 'sm' })}</td>
+      <td><a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a><br><span class="muted small">${esc(categoryName(a.category))}</span><span class="show-sm"> ${honestyTag(a, { label: 'Honesty n/a' })} ${shortTestTag(a, { br: false })}</span></td>
+      <td>${gradeBadge(a.grade, { size: 'sm' })}<span class="hide-sm">${shortTestTag(a)}</span></td>
       <td class="num">${Number(a.score)}</td>
       <td class="hide-sm">${honestyTag(a)}</td></tr>`).join('');
   return `<div class="card table-scroll"><table class="pecking">

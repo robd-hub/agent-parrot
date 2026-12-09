@@ -1,0 +1,6 @@
+{
+  "_about": "Outside links we found dead by hand. Shown as plain text with the reason instead of a live link (deadLinkReason in src/directory-views.js). Remove an entry once the link works again.",
+  "links": [
+    { "url": "https://github.com/ee324/a2awire", "reason": "not found on GitHub", "checked": "2026-12-09" }
+  ]
+}

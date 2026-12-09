@@ -1,6 +1,6 @@
 // Pages for the free Polly Peek: /lite (the form), /lite/<id> (a result, private to its member) and /admin/lite.
 // See src/lite-checks.js.
-import { layout, esc, dateLabel, gradeProof, SAMPLE_REPORT, testReassurance, badgeExample, pageOgImage } from './views.js';
+import { layout, esc, dateLabel, gradeProof, SAMPLE_REPORT, testReassurance, badgeExample, sampleReportCard, pageOgImage } from './views.js';
 import { pageVideos } from './videos.js';
 
 const BAND = {
@@ -54,9 +54,9 @@ export function fullTestOffer(row) {
             <tr><th scope="row">What to fix</th><td>Up to two things</td><td><b>Every task that lost points</b>, and what full marks needed (once you claim it)</td></tr>
             <tr><th scope="row">Shows up in</th><td>Only your account</td><td><b>The Pecking Order</b>, Compare, grade history and a README badge</td></tr>
           </tbody></table></div>
-        ${badgeExample()}
-        <p class="muted small">Your Peek details are already filled in. <a href="${SAMPLE_REPORT}">See a real report card</a>.</p></div>
+        <div class="peek-offer-proof">${sampleReportCard()}${badgeExample({ compact: true })}</div></div>
       <div class="peek-offer-buy"><a class="btn gold" href="${esc(requestLink(row))}">${esc(testButton(row))}</a>
+        <span class="muted small">Your Peek details are already filled in.</span>
         ${testReassurance()}</div>
     </section>`;
 }
@@ -73,7 +73,7 @@ export function nextSteps(row) {
             <li>The honesty check, with a question it can't know (not for MCP servers)</li>
             <li>A full findings report once you claim it: every task that lost points</li></ul>
           <p class="next-actions"><a class="btn gold" href="${esc(requestLink(row))}">${esc(testButton(row))}</a>
-            <a class="small" href="${SAMPLE_REPORT}">See a real report card</a></p></div>
+            <a class="btn ghost" href="${SAMPLE_REPORT}">See a full report card</a></p></div>
         <div><h3>See what you could save</h3>
           <p>Paying for an expensive model? A Cost Check runs your own questions on a cheaper one and shows the savings, with the quality and speed beside them.</p>
           <a class="btn gold" href="${esc(costCheckLink(row))}">Cost Check ($19)</a></div>

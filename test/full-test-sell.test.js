@@ -89,3 +89,16 @@ test('the selling spots show the example badge and say a claim is needed for you
   assert.match(html, /Example badges\. Claim your agent to put yours in your README/);
   assert.ok(!/Cheap First/.test(html.slice(html.indexOf('badge-example'), html.indexOf('</figure>', html.indexOf('badge-example')))), 'the example is labelled as an example, not as one named agent');
 });
+
+test('"See a full report card" is a clear preview card and button, with the sample agent\'s real grade', async () => {
+  const { sampleReportCard } = await import('../src/views.js');
+  const a = allAgents().find((x) => `/agents/${x.id}` === SAMPLE_REPORT);
+  const card = sampleReportCard();
+  assert.match(card, new RegExp(`class="sample-report" href="${SAMPLE_REPORT}"`));
+  assert.match(card, new RegExp(`grade-${a.grade}`));
+  assert.match(card, new RegExp(`Squawk ${a.score}`));
+  assert.match(card, /See a full report card/);
+  const offer = fullTestOffer({ id: 'pk1', agent: 'https://a.example/api', agent_ref: '', name: 'A', result: { band: 'mixed' } });
+  assert.match(offer, /class="sample-report"/);
+  assert.match(nextSteps({ id: 'pk1', agent: 'x', agent_ref: '', name: 'A' }), /class="btn ghost" href="\/agents\/[^"]+">See a full report card/);
+});

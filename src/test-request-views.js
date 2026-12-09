@@ -1,5 +1,5 @@
 // Pages for requesting a Polly Test here: /request (the form) and /request/<id> (its status). See src/test-requests.js.
-import { layout, esc, dateLabel, gradeBadge, gradeProof, SAMPLE_REPORT, badgeExample } from './views.js';
+import { layout, esc, dateLabel, gradeBadge, gradeProof, SAMPLE_REPORT, badgeExample, sampleReportCard } from './views.js';
 
 const PRICE = { test: 10, retest: 5 };
 const basescan = (address) => `https://basescan.org/address/${address}`;
@@ -48,8 +48,8 @@ export function requestPage({ form = {}, agentRef = '', draftId = '', from = nul
       <p class="eyebrow">For builders</p>
       <h1>Request a Full Polly Test</h1>
       <p class="lead">Tell Polly where your agent lives and what it's for. Polly checks it can reach it before you pay a thing, then you choose how to pay and get a public grade, usually within a day. $${PRICE.test} for a first test, $${PRICE.retest} for a retest.</p>
-      <p class="proof">${esc(gradeProof())} <a href="${SAMPLE_REPORT}">See a real report card</a>.</p>
-      ${badgeExample()}
+      <p class="proof">${esc(gradeProof())}</p>
+      <div class="peek-offer-proof">${sampleReportCard()}${badgeExample({ compact: true })}</div>
     </div><img src="/polly/detective.jpg" class="page-art" width="180" height="180" alt="">
     </section>
     ${intro}

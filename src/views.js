@@ -1,6 +1,6 @@
 // Page HTML, built from template strings. Escape everything that isn't written here by hand with esc().
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_MEANING, verdict, stats as gradeStats } from './agents.js';
+import { agentById, CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_MEANING, verdict, stats as gradeStats } from './agents.js';
 import { ratingTag, makerRatingTag } from './review-views.js';
 import { gradeAge, isShortTest, fullTestTasks, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 import { PINNED_ARTICLE } from './articles.js';
@@ -533,6 +533,19 @@ export function gradeProof() {
 // A real, public report card to look at before paying. Cheap First is ours, and graded like everyone else.
 export const SAMPLE_REPORT = '/agents/cheap-first';
 
+// The sample report card as something you can't miss: a small clickable preview with its real grade and Squawk Score
+// (from the grade data, so it never says more than the real page), and a clear "See a full report card" line.
+export function sampleReportCard() {
+  const a = SAMPLE_AGENT();
+  if (!a) return `<a class="btn ghost" href="${SAMPLE_REPORT}">See a full report card</a>`;
+  return `<a class="sample-report" href="${SAMPLE_REPORT}">
+      ${gradeBadge(a.grade)}
+      <span class="sample-report-text"><span class="sample-report-name">${esc(a.name)} <span class="muted">· Squawk ${Number(a.score)}</span></span>
+        <span class="muted small">A real report card: every task, every answer and both judges' scores</span>
+        <span class="sample-report-go">See a full report card <span aria-hidden="true">→</span></span></span></a>`;
+}
+const SAMPLE_AGENT = () => agentById(SAMPLE_REPORT.split('/').pop());
+
 // What the badge looks like: the dark card, the light card and the rosette, drawn from a real tested agent's grade
 // (SAMPLE_BADGE_AGENT in src/claims.js) and labelled only as an example, so nobody reads it as their own. A badge needs
 // the agent to be claimed, and it shows the latest grade and Squawk Score, so it changes when a retest changes the grade.
@@ -571,7 +584,7 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
         <li>A private findings report once you claim your agent: every task that lost points, and what full marks needed</li></ul>
         ${badgeExample({ compact: true })}
         <a class="btn gold" href="${esc(request)}">Request a Full Polly Test</a>
-        <a class="sample-link small" href="${SAMPLE_REPORT}">See a real report card first</a></div>
+        <a class="sample-link" href="${SAMPLE_REPORT}">See a full report card first <span aria-hidden="true">→</span></a></div>
       <div class="card price"><h2>Retest</h2><p class="amount">$5</p><ul>
         <li>Improved your agent? Run the same tasks again</li><li>Your page and your place update with the new grade</li>
         <li>The old grade stays in the history, so the improvement shows</li>

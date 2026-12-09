@@ -515,6 +515,16 @@ export function gradeProof() {
 // A real, public report card to look at before paying. Cheap First is ours, and graded like everyone else.
 export const SAMPLE_REPORT = '/agents/cheap-first';
 
+// What the README badge looks like: the real badge of the sample agent, in the card and flat looks. A badge needs the
+// agent to be claimed, and it shows the latest grade and Squawk Score, so it changes when a retest changes the grade.
+export function badgeExample({ compact = false } = {}) {
+  return `<figure class="badge-example${compact ? ' compact' : ''}">
+      <div class="badge-example-imgs"><img src="/badge-example.svg?style=dark" height="40" alt="Example badge: Polly Tested, grade and Squawk Score, dark card">
+        ${compact ? '' : '<img src="/badge-example.svg?style=light" height="40" alt="Example badge, light card">'}
+        <img src="/badge-example.svg" height="20" alt="Example badge, flat"></div>
+      <figcaption class="muted small">The badge you get, shown on <a href="${SAMPLE_REPORT}">Cheap First</a>'s real grade. Claim your agent to put it in your README; it always shows the latest grade.</figcaption></figure>`;
+}
+
 // The things that take the risk out of paying, shown next to the buy buttons.
 export function testReassurance({ usdc = true } = {}) {
   return `<p class="reassure muted small"><span>Polly checks it can reach your agent before you pay</span><span>${usdc ? 'Card or USDC on Base' : 'Pay by card'}</span><span><a href="/methodology#money">Money never buys a grade</a></span></p>`;
@@ -540,6 +550,7 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
         <li>Two judges on every answer: Reppo (70%) and SERV (30%)</li><li>A public grade, Squawk Score and every answer, plus a badge for your README once you claim it</li>
         <li>A place in the Pecking Order, and a grade history that shows every retest</li>
         <li>A private findings report once you claim your agent: every task that lost points, and what full marks needed</li></ul>
+        ${badgeExample({ compact: true })}
         <a class="btn gold" href="${esc(request)}">Request a Full Polly Test</a>
         <a class="sample-link small" href="${SAMPLE_REPORT}">See a real report card first</a></div>
       <div class="card price"><h2>Retest</h2><p class="amount">$5</p><ul>

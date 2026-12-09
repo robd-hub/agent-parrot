@@ -57,13 +57,13 @@ export function fullTestOffer(row) {
 export function nextSteps(row) {
   return `<section class="card section" id="peek-next"><h2>What next?</h2>
       <p>This Polly Peek is a quick look, not a grade. It never changes a grade, a Squawk Score or a place in the rankings, and nobody else sees it.</p>
-      <div class="next-steps">
+      <div class="next-steps peek-next-steps">
         <div><h3>Get a real grade</h3>
           <p>A Full Polly Test runs 10 tasks with two independent judges. It's the only way to get a grade, a Squawk Score and a place in the Pecking Order.</p>
-          <a class="btn" href="${esc(requestLink(row))}">${esc(testButton(row))}</a></div>
+          <a class="btn gold" href="${esc(requestLink(row))}">${esc(testButton(row))}</a></div>
         <div><h3>See what you could save</h3>
           <p>Paying for an expensive model? A Cost Check runs your own questions on a cheaper one and shows the savings, with the quality and speed beside them.</p>
-          <a class="btn ghost" href="${esc(costCheckLink(row))}">Cost Check ($19)</a></div>
+          <a class="btn gold" href="${esc(costCheckLink(row))}">Cost Check ($19)</a></div>
       </div>
       <p class="muted small">${esc(LITE_NOTE)}</p></section>`;
 }

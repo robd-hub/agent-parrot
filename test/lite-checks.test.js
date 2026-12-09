@@ -247,6 +247,21 @@ test('/peek goes to the Polly Peek page', async () => {
   }
 });
 
+test('the home page advertises a free Polly Peek at the top only while Peeks are open', async () => {
+  const app = await start();
+  try {
+    assert.doesNotMatch((await app.client().req('/')).text, /class="peek-banner"/);
+    await app.client().req('/admin/lite/settings', { method: 'POST', form: { open: '1' }, headers: admin });
+    const home = (await app.client().req('/')).text;
+    assert.match(home, /<a class="peek-banner" href="\/lite">[\s\S]*Get a free Polly Peek/);
+    assert.ok(home.indexOf('class="peek-banner"') < home.indexOf('class="market-head"'), 'banner sits above the headline');
+    await app.client().req('/admin/lite/settings', { method: 'POST', form: { open: '1', paused: '1' }, headers: admin });
+    assert.doesNotMatch((await app.client().req('/')).text, /class="peek-banner"/, 'hidden while paused');
+  } finally {
+    app.close();
+  }
+});
+
 test('Get Polly Tested shows a free Polly Peek card only while Peeks are open', async () => {
   const app = await start();
   try {

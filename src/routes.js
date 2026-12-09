@@ -196,7 +196,7 @@ export function createRoutes({
   app.get('/', async (req, res) => {
     const member = await memberOf(req);
     const inviter = !member && req.track.ref ? await db.invites.byCode(req.track.ref) : null;
-    const [memberCount, counts, stories] = await Promise.all([db.count(), db.listed.counts().catch(() => []), db.stories.latest()]);
+    const [memberCount, counts, stories, peekOpen] = await Promise.all([db.count(), db.listed.counts().catch(() => []), db.stories.latest(), peekIsOpen(db, config).catch(() => false)]);
     if (inviter) res.set('Cache-Control', 'private, no-store');
     else cacheIfSignedOut(req, res);
     res.send(views.homePage({
@@ -204,7 +204,7 @@ export function createRoutes({
       listedCount: counts.reduce((n, c) => n + Number(c.untested || 0), 0),
       rows: peckingOrder(pickCategory(req.query.category)), category: pickCategory(req.query.category),
       honestyFails: allAgents().filter((a) => a.honesty === 'failed'), makers: agentById('cheap-first'), stories,
-      articles: ARTICLES.slice(0, 3), gameNo: gameNumber(today()), providers: signInOptions(), emailLogin: Boolean(sendEmail), inviter,
+      articles: ARTICLES.slice(0, 3), gameNo: gameNumber(today()), providers: signInOptions(), emailLogin: Boolean(sendEmail), inviter, peekOpen,
       error: req.query.error === 'cancelled' ? 'Sign-in was cancelled. You can try again.' : null,
     }));
   });

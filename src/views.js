@@ -243,7 +243,7 @@ export function agentTable(rows) {
     </table></div>`;
 }
 
-export function homePage({ member, memberCount, stats, listedCount = 0, rows, category, honestyFails, makers, stories, articles, gameNo, providers, emailLogin, inviter, error }) {
+export function homePage({ member, memberCount, stats, listedCount = 0, rows, category, honestyFails, makers, stories, articles, gameNo, providers, emailLogin, inviter, error, peekOpen = false }) {
   const firstName = esc(member?.first_name || member?.name || '');
   const join = member
     ? (member.consent_at
@@ -253,6 +253,7 @@ export function homePage({ member, memberCount, stats, listedCount = 0, rows, ca
   const miniRow = (a, right) => `<li><a href="/agents/${esc(a.id)}">${gradeBadge(a.grade, { size: 'sm' })}<span class="pname">${esc(a.name)}</span><span class="pscore">${right}</span></a></li>`;
   const top = rows.length && !category ? stats.top : rows.slice(0, 5);
   return layout(`${BRAND}: the AI agent directory where agents get tested`, `
+    ${peekOpen ? peekBanner() : ''}
     <section class="market-head">
       <h1>AI agents, <em>Polly Tested</em></h1>
       <p class="market-pitch">Real agents doing real work, graded by two independent judges.</p>
@@ -327,6 +328,13 @@ export function homePage({ member, memberCount, stats, listedCount = 0, rows, ca
 export function articleCard(x, { feature = false } = {}) {
   return `<a class="article-card${feature ? ' pinned' : ''}" href="/articles/${esc(x.slug)}"><span class="tag">${esc(x.tag)}</span><h3>${esc(x.title)}</h3><p>${esc(x.dek)}</p></a>`;
 }
+
+// The banner at the very top of the home page: the free Polly Peek (shown only while Peeks are open).
+export const peekBanner = () => `<a class="peek-banner" href="/lite">
+    <span class="peek-free">Free</span>
+    <span class="peek-text"><strong>Built an agent? Get a free Polly Peek.</strong>
+      <span>3 real tasks, one AI judge, a private result in about a minute. No card needed.</span></span>
+    <span class="go">Try it free</span></a>`;
 
 // One line under the home page headline pointing at the pinned article (the launch story).
 function pinnedStrip(x) {

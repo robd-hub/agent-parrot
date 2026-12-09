@@ -96,6 +96,8 @@ const db = await connect({ databaseUrl, localDir: env.LOCAL_DB_DIR || './.data/p
 // The database's cloud region (never the address or password), so it is easy to check the functions run close to it.
 if (databaseUrl) console.log(`Database region: ${new URL(databaseUrl).hostname.split('.').slice(1).join('.')}`);
 const app = express();
+// Don't tell the world which server framework answers (Express adds X-Powered-By by default).
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(createRoutes({ db, config }));
 export default app;

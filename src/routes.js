@@ -69,7 +69,7 @@ export const CONTENT_SECURITY_POLICY = [
 ].join('; ');
 
 export function createApp(options) {
-  return express().set('trust proxy', 1).use(createRoutes(options));
+  return express().disable('x-powered-by').set('trust proxy', 1).use(createRoutes(options));
 }
 
 // LinkedIn's profile in the same shape as Google's and GitHub's.

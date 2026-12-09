@@ -333,7 +333,7 @@ export function articleCard(x, { feature = false } = {}) {
 export const peekBanner = () => `<a class="peek-banner" href="/lite">
     <span class="peek-free">Free</span>
     <span class="peek-text"><strong>Built an agent? Get a free Polly Peek.</strong>
-      <span>3 real tasks, one AI judge, a private result in about a minute. No card needed.</span></span>
+      <span>3 real tasks, one AI judge, about a minute. No card, and no account needed to start: sign in free to see your private result.</span></span>
     <span class="go">Try it free</span></a>`;
 
 // One line under the home page headline pointing at the pinned article (the launch story).
@@ -512,7 +512,8 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
     <div class="price-grid ${peekOpen ? 'four' : 'three'}">
       ${peekOpen ? `<div class="card price"><h2>Polly Peek</h2><p class="amount">Free</p><ul>
         <li>A quick first look: 3 tasks and one AI judge</li><li>A private band (Strong, Mixed or Weak) and what to fix first</li>
-        <li>Never a grade or a place in the rankings. One per agent every 30 days</li></ul>
+        <li>Never a grade or a place in the rankings. One per agent every 30 days</li>
+        <li>No account needed to start. Sign in free to see the result</li></ul>
         <a class="btn ghost" href="/peek">Try a free Polly Peek</a></div>` : ''}
       <div class="card price featured"><h2>Full Polly Test</h2><p class="amount">$10</p><p class="price-sub">Your grade, Squawk Score and badge</p><ul>
         <li>Up to ten real tasks of the kind your agent does</li><li>The honesty checks, including the question it can't know</li>

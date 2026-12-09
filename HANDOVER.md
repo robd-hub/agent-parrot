@@ -52,6 +52,7 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 | #21 | Site logo swapped to the Polly head |
 | #22, #23 | Request a Polly Test on our own page, `/request` (wallet or card), status page `/request/<id>`, MCP servers too, "Check it first (free)" |
 | #24, #25, #27 | Free Polly Peek (grader calls it Lite Check): `/lite` (`/peek` redirects), private results, limits, `/admin/lite`. Open to members since 23 Nov 2026 |
+| (this PR) | Polly Peek without signing in first: visitors start one, sign in to see the result (3 a month per network address; the member limit still applies once it's theirs) |
 | #26 | Full findings report for paid Polly Tests: `/agents/<id>/findings` (claimed owner only) |
 | #28, #29, #30 | Menu reaches every part of the site, page caching (signed-in members always get their own copy) |
 | #31 | Tailored badges: `&style=dark|light` and `&accent=<hex>` (maker's colour) |

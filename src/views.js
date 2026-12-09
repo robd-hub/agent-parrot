@@ -131,6 +131,9 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
 
 // ----- Small pieces -----
 
+// The "?" for an agent with no grade. A tooltip never shows on a phone, so it's a tap-to-open note (no script needed).
+export const noGradeBadge = ({ size = '' } = {}) => `<details class="no-grade${size ? ` ${esc(size)}` : ''}"><summary class="grade grade-none${size ? ` ${esc(size)}` : ''}" aria-label="No grade: what does this mean?" title="Not Polly Tested yet">?</summary>
+      <span class="no-grade-tip" role="note">Not Polly Tested yet, so there's no grade. Polly hasn't checked its work. <a href="/methodology">How grades work</a></span></details>`;
 export const gradeBadge = (grade, { size = '' } = {}) => `<span class="grade grade-${esc(grade)} ${size}" title="Polly Tested: ${esc(grade)}">${esc(grade)}</span>`;
 const verdictTag = (grade) => {
   const v = verdict(grade);
@@ -372,7 +375,7 @@ export function directoryPage({ agents, rows = [], view = 'table', listings, rat
       <h2>Not Polly Tested yet</h2>
       <p class="muted">Listed so you can find them. Polly hasn't checked their work, so there's no grade.</p>
       <div class="agent-list">${listings.map((l) => `<div class="agent-card untested">
-        <span class="grade grade-none" title="Not tested">?</span>
+        ${noGradeBadge()}
         <span class="agent-main"><strong><a href="${esc(l.url)}" target="_blank" rel="noopener nofollow">${esc(l.name)}</a></strong><span class="muted small">${esc(categoryName(l.category))} · not tested</span>
           <span class="agent-desc">${esc(l.description)}</span></span>
         <span class="agent-tags"><a class="btn small" href="/request?agent=${encodeURIComponent(l.url)}&amp;name=${encodeURIComponent(l.name)}">Test this agent</a></span></div>`).join('')}</div>

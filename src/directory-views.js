@@ -1,5 +1,6 @@
 // Pages for agents pulled in from other directories (src/directories.js).
-import { esc, layout, dateLabel, gradeBadge, peekButton } from './views.js';
+import { readFileSync } from 'node:fs';
+import { esc, layout, dateLabel, gradeBadge, noGradeBadge, peekButton } from './views.js';
 import { ratingTag, ratingFact, reviewsBlock, makerReviewsBlock, makerRatingLine, makerRatingTag } from './review-views.js';
 import { SOURCES, EXPLORERS } from './directories.js';
 import { MAKER_KINDS, makerPath } from './makers.js';
@@ -15,7 +16,27 @@ export const listedPath = (r) => `/listed/${encodeURIComponent(r.source)}/${Stri
 const ext = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener nofollow">${esc(text)}</a>`;
 const row = (label, value, missing = 'Not given by the source') => `<div><dt>${esc(label)}</dt><dd>${value || `<span class="muted">${esc(missing)}</span>`}</dd></div>`;
 const tags = (items) => (items?.length ? items.map((t) => `<span class="tag">${esc(t)}</span>`).join(' ') : '');
-const linkList = (links) => links.filter(Boolean).filter((l) => l?.url).map((l) => ext(l.url, l.name)).join(' · ');
+// A link we found dead at our last look is shown as plain text with the reason, never as a live link.
+const deadLink = (l) => `<span class="dead-link">${esc(l.name)} <span class="muted small">(${esc(l.dead)})</span></span>`;
+// An agent's own address is for MCP or A2A clients, not a browser (opening one shows an error page), so it is shown as
+// text to copy rather than a link.
+const addressText = (l) => `${esc(l.name)}: <code class="address">${esc(l.url)}</code>`;
+const linkList = (links) => links.filter(Boolean).filter((l) => l?.url).map((l) => (l.dead ? deadLink(l) : l.address ? addressText(l) : ext(l.url, l.name))).join(' · ');
+const DEAD_LINKS = new Map(JSON.parse(readFileSync(new URL('../data/dead-links.json', import.meta.url), 'utf8')).links.map((l) => [l.url, l.reason]));
+
+// Why a listed agent's own link is dead: it is in data/dead-links.json (checked by hand), or from what we already check
+// (no extra visits): its GitHub repo wasn't found by
+// the weekly code activity read, or its address answered "not found" (404) or "gone" (410) at the last health check.
+// A wrong method or a key wall doesn't count: those addresses exist.
+export function deadLinkReason(r, url) {
+  if (!url) return null;
+  if (DEAD_LINKS.has(url)) return `${DEAD_LINKS.get(url)} when we last looked`;
+  const d = r.details ?? {};
+  if (url === d.repo && /^https:\/\/github\.com\//.test(url) && r.activity && r.activity.found === false) return 'not found on GitHub at our last check';
+  const gone = /^Answered (404|410)\b/.exec(r.health?.note ?? '');
+  if (url === r.endpoint && r.checked_at && !r.up && gone) return `${gone[1] === '410' ? 'gone' : 'not found'} at our last check`;
+  return null;
+}
 const day = (iso) => (iso ? esc(dateLabel(iso)) : '');
 const makerLink = (name, key, url) => {
   const path = makerPath(key);
@@ -155,7 +176,7 @@ function listedCard(r, makerCounts = {}, rating = null, reports = null, makerRat
   const link = listedPath(r);
   const others = (makerCounts[r.maker_key] ?? 0) - 1;
   return `<div class="agent-card untested">
-      <span class="grade grade-none" title="Not Polly Tested yet">?</span>
+      ${noGradeBadge()}
       <span class="agent-main"><strong><a href="${esc(link)}">${esc(r.name)}</a></strong>
         <span class="muted small">${r.maker_name ? `by ${makerPath(r.maker_key) ? `<a href="${esc(makerPath(r.maker_key))}">${esc(r.maker_name)}</a>` : esc(r.maker_name)}${others > 0 ? ` (+${others.toLocaleString('en-GB')} more)` : ''}` : r.source === 'mcp' ? esc(r.source_id) : `Agent #${esc(r.source_id.split(':')[1])}`} · not Polly Tested yet</span>
         ${r.description ? `<span class="agent-desc">${esc(r.description)}</span>` : ''}</span>
@@ -186,7 +207,7 @@ export function listedPage({ rows, total, query, source, live = false, page, cou
         They're here so you can find them, but Polly hasn't checked their work, so none of them has a grade.
         For graded agents, see the <a href="/agents">directory</a>.</p>
     </section>
-    <nav class="tabs" aria-label="Directories">${tabs.map(([id, name]) => `<a href="${esc(link(1, id))}"${(source || '') === id ? ' aria-current="page"' : ''}>${esc(name)}</a>`).join('')}</nav>
+    <nav class="tabs tabs-wrap" aria-label="Directories">${tabs.map(([id, name]) => `<a href="${esc(link(1, id))}"${(source || '') === id ? ' aria-current="page"' : ''}>${esc(name)}</a>`).join('')}</nav>
     <form method="get" action="/listed" class="listed-search" role="search">
       ${source ? `<input type="hidden" name="source" value="${esc(source)}">` : ''}
       <label class="sr-only" for="listed-q">Search agents</label>
@@ -256,17 +277,18 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
   const connect = isMcp
     ? [d.transports?.length ? `MCP over ${d.transports.join(', ')}` : 'MCP', d.needsKey ? 'needs a key or payment' : ''].filter(Boolean).join(', ')
     : [d.mcp ? `MCP${d.mcp.version ? ` ${d.mcp.version}` : ''}` : '', d.a2a ? `A2A${d.a2a.version ? ` ${d.a2a.version}` : ''}` : ''].filter(Boolean).join(' and ');
+  const withDead = (l) => ({ ...l, dead: deadLinkReason(r, l.url) });
   const links = [
-    r.url && r.url !== d.repo ? { name: 'Website', url: r.url } : null,
-    d.repo ? { name: 'Code', url: d.repo } : null,
-    r.endpoint ? { name: 'Agent address', url: r.endpoint } : null,
+    r.url && r.url !== d.repo ? withDead({ name: 'Website', url: r.url }) : null,
+    d.repo ? withDead({ name: 'Code', url: d.repo }) : null,
+    r.endpoint ? { ...withDead({ name: 'Agent address', url: r.endpoint }), address: true } : null,
     d.registration ? { name: 'Registration file', url: d.registration } : null,
     isMcp ? { name: 'Registry entry (raw data)', url: `https://registry.modelcontextprotocol.io/v0/servers?search=${encodeURIComponent(r.source_id)}` } : null,
     !isMcp && d.owner && EXPLORERS[r.source_id.split(':')[0]] ? { name: 'Owner on the block explorer', url: r.maker_url } : null,
   ];
   return layout(`${r.name}: not Polly Tested yet`, `
     <section class="agent-hero">
-      <span class="grade grade-none xl" title="Not Polly Tested yet">?</span>
+      ${noGradeBadge({ size: 'xl' })}
       <div>
         <p class="eyebrow">${esc(SOURCES[r.source]?.name ?? r.source)}${r.chain ? ` · ${esc(r.chain)}` : ''} · not Polly Tested yet</p>
         ${healthTag(r)} ${claim}
@@ -277,7 +299,7 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
         ${reviews ? `<div class="facts">${ratingFact(reviews.summary)}</div>` : ''}
         ${peeked}
         <div class="hero-actions">
-          ${r.url || r.endpoint ? `<a class="btn" href="${esc(r.url || r.endpoint)}" target="_blank" rel="noopener nofollow">Visit the agent</a>` : ''}
+          ${r.url && !deadLinkReason(r, r.url) ? `<a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener nofollow">Visit the agent</a>` : ''}
           <a class="btn ghost" href="/request?ref=${encodeURIComponent(listedRef(r))}">Test this agent</a>
           <a class="btn ghost" rel="nofollow" href="${esc(compareHref(listedRef(r)))}">Compare</a>
         </div>

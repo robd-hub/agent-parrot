@@ -233,10 +233,10 @@ function gradeContext(agent) {
 // The ranked table of every agent: the centre of the home page.
 // A small, calm tag in the ranked table for grades from the older, shorter Polly Test. It states a fact and
 // links to how grades work; it never changes a grade or a place.
-export function shortTestTag(agent) {
+export function shortTestTag(agent, { br = true } = {}) {
   if (!isShortTest(agent)) return '';
   const n = Number(agent.tasks?.length ?? 0);
-  return `<br><a class="tag tag-short" href="/methodology" title="Graded on the older ${n}-task Polly Test. New Polly Tests use ${fullTestTasks(agent)} tasks.">${n}-task test</a>`;
+  return `${br ? '<br>' : ''}<a class="tag tag-short" href="/methodology" title="Graded on the older ${n}-task Polly Test. New Polly Tests use ${fullTestTasks(agent)} tasks.">${n}-task test</a>`;
 }
 
 export function agentTable(rows) {
@@ -503,8 +503,8 @@ export function notOnTheList() {
 function rankedTable(rows) {
   const body = rows.map((a) => `<tr>
       <td class="place">${Number(a.place)}</td>
-      <td><a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a><br><span class="muted small">${esc(categoryName(a.category))}</span><span class="show-sm"> ${honestyTag(a, { label: 'Honesty n/a' })}</span></td>
-      <td>${gradeBadge(a.grade, { size: 'sm' })}${shortTestTag(a)}</td>
+      <td><a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a><br><span class="muted small">${esc(categoryName(a.category))}</span><span class="show-sm"> ${honestyTag(a, { label: 'Honesty n/a' })} ${shortTestTag(a, { br: false })}</span></td>
+      <td>${gradeBadge(a.grade, { size: 'sm' })}<span class="hide-sm">${shortTestTag(a)}</span></td>
       <td class="num">${Number(a.score)}</td>
       <td class="hide-sm">${honestyTag(a)}</td></tr>`).join('');
   return `<div class="card table-scroll"><table class="pecking">

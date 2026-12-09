@@ -225,7 +225,15 @@ export function testRequestRoutes({ db, config, adminOnly, fetchFn = fetch, now 
       return render(req, res, { form, agentRef: draft.agent_ref ?? '', draftId: draft.id, tested: testedFor(form.agent) });
     }
     const p = await prefill(db, req.query);
-    if (!p.form.email) p.form.email = (await member(req))?.email ?? '';
+    const m = await member(req);
+    // From a Polly Peek result: fill what's still blank from the member's own Peek. A Peek is private, so only its
+    // runner gets this; anyone else just gets the ref or address that's also in the link.
+    const peek = m && validId(req.query.peek) ? await db.liteChecks.get(req.query.peek) : null;
+    if (peek && peek.member_id === m.id) {
+      const f = formFrom({ agent: peek.agent, model: peek.model, whatItDoes: peek.what_it_does, name: peek.name, task: peek.task });
+      for (const k of ['agent', 'model', 'whatItDoes', 'name', 'task']) p.form[k] ||= f[k];
+    }
+    if (!p.form.email) p.form.email = m?.email ?? '';
     if (req.query.plan === 'bundle') p.form.plan = 'bundle';
     await render(req, res, { ...p, tested: p.from?.tested ?? testedFor(p.form.agent) });
   });

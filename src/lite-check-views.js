@@ -12,23 +12,58 @@ const BAND = {
 const MARK = { pass: '✓', warn: '!', fail: '✗', skip: '–' };
 export const LITE_NOTE = 'A Polly Peek uses 3 tasks and one AI judge. A Full Polly Test uses 10 tasks and two independent judges, and is the only thing that gives a grade and a place in the rankings.';
 
-const requestLink = (row) => `/request?${row.agent_ref ? `ref=${encodeURIComponent(row.agent_ref)}` : `agent=${encodeURIComponent(row.agent)}&name=${encodeURIComponent(row.name || '')}`}`;
+// The Peek's id rides along so /request can fill the form from it (only for the member who ran it). The ref or
+// address stays in the link too, so it still works without that, as for Rob's own runs from /admin/lite.
+const requestLink = (row) => `/request?${row.agent_ref ? `ref=${encodeURIComponent(row.agent_ref)}` : `agent=${encodeURIComponent(row.agent)}&name=${encodeURIComponent(row.name || '')}`}${row.id ? `&peek=${encodeURIComponent(row.id)}` : ''}`;
 
 const costCheckLink = (row) => `/cost-check${row.agent_ref ? `?ref=${encodeURIComponent(row.agent_ref)}` : ''}`;
 
+// Same prices as the request page (src/test-request-views.js).
+const TEST_PRICE = { test: 10, retest: 5 };
+// A tested agent's ref is its bare id (listed ones are source:id), and Polly has graded it before: that's a $5 retest.
+const isRetest = (row) => Boolean(row.agent_ref) && !row.agent_ref.includes(':');
+const testButton = (row) => (isRetest(row) ? `Request a retest ($${TEST_PRICE.retest})` : `Get a Full Polly Test ($${TEST_PRICE.test})`);
+
+// What the band means for the next step. Every claim here must match what a Full Polly Test really gives.
+const OFFER = {
+  strong: { title: 'Strong on the Peek. Now make it official.',
+    text: "A Strong band says it would likely get an A or B, but a Peek is private and isn't a grade. A Full Polly Test is what puts a real grade on the record." },
+  mixed: { title: 'Fix what Polly found, then get a real grade.',
+    text: 'A Mixed band says it would likely get a C or D today. Sort out the things below, then a Full Polly Test gives it a grade everyone can see.' },
+  weak: { title: 'Fix it first, then get a real grade.',
+    text: "A Weak band means something broke or it would likely get an F today. Once you've fixed what Polly found, a Full Polly Test gives it a grade everyone can see." },
+};
+
+// Right under the band, so the full test is the first thing offered once the results are in. Not shown when the
+// Peek couldn't check: the fix there is the address, and another free Peek is the right retry.
+export function fullTestOffer(row) {
+  const o = OFFER[row.result?.band];
+  if (!o) return '';
+  return `<section class="card cta-card section peek-offer" id="peek-full-test">
+      <img src="/parrot.svg" width="56" height="56" alt="">
+      <div><h2>${esc(o.title)}</h2>
+        <p>${esc(o.text)}</p>
+        <ul class="peek-offer-list">
+          <li>10 tasks instead of 3, scored by two independent judges</li>
+          <li>A letter grade and a Squawk Score on a public report card</li>
+          <li>A place in the Pecking Order and a grade badge to show off</li>
+          <li>Usually done within half an hour. Your Peek details are already filled in.</li>
+        </ul></div>
+      <div class="cta-actions"><a class="btn gold" href="${esc(requestLink(row))}">${esc(testButton(row))}</a></div>
+    </section>`;
+}
+
 // After a Peek: the two paid next steps. The Peek is a quick look, not a grade, and this says so.
 export function nextSteps(row) {
-  // A tested agent's ref is its bare id (listed ones are source:id), and Polly has graded it before: that's a $5 retest.
-  const retest = Boolean(row.agent_ref) && !row.agent_ref.includes(':');
   return `<section class="card section" id="peek-next"><h2>What next?</h2>
       <p>This Polly Peek is a quick look, not a grade. It never changes a grade, a Squawk Score or a place in the rankings, and nobody else sees it.</p>
-      <div class="next-steps">
+      <div class="next-steps peek-next-steps">
         <div><h3>Get a real grade</h3>
           <p>A Full Polly Test runs 10 tasks with two independent judges. It's the only way to get a grade, a Squawk Score and a place in the Pecking Order.</p>
-          <a class="btn" href="${esc(requestLink(row))}">${retest ? 'Request a retest ($5)' : 'Get a Full Polly Test ($10)'}</a></div>
+          <a class="btn gold" href="${esc(requestLink(row))}">${esc(testButton(row))}</a></div>
         <div><h3>See what you could save</h3>
           <p>Paying for an expensive model? A Cost Check runs your own questions on a cheaper one and shows the savings, with the quality and speed beside them.</p>
-          <a class="btn ghost" href="${esc(costCheckLink(row))}">Cost Check ($19)</a></div>
+          <a class="btn gold" href="${esc(costCheckLink(row))}">Cost Check ($19)</a></div>
       </div>
       <p class="muted small">${esc(LITE_NOTE)}</p></section>`;
 }
@@ -132,6 +167,7 @@ export function liteResultPage({ row, runUrl, admin = false, share = '', locked 
       <h1>${esc(name)}</h1>
       <p class="lead"><span class="pill ${b.cls}"><b>${esc(b.label)}</b></span>&nbsp; ${esc(b.meaning)}.${r.reason ? ` ${esc(r.reason)}` : ''}${r.band === 'couldnt-check' && !admin ? " It doesn't count against your free checks, so you can fix it and try again." : ''}</p>
     </section>
+    ${admin ? '' : fullTestOffer(row)}
     ${r.findings?.length ? `<section class="card section"><h2>${r.findings.length === 1 ? 'One thing to fix' : 'Two things to fix'}</h2>
       <ol>${r.findings.map((f) => `<li><b>${esc(f.from)}:</b> ${esc(f.text)}</li>`).join('')}</ol></section>` : ''}
     <section class="card section"><h2>What Polly checked</h2>

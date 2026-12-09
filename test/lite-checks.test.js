@@ -4,7 +4,7 @@ import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
 import { agentKey, checkForm, formFrom, tidyResult, LIMITS, peekFitsTested } from '../src/lite-checks.js';
 import { fromMcp, prepare } from '../src/directories.js';
-import { nextSteps } from '../src/lite-check-views.js';
+import { nextSteps, fullTestOffer } from '../src/lite-check-views.js';
 import { allAgents } from '../src/agents.js';
 
 const SECRET = 'x'.repeat(32);
@@ -140,6 +140,17 @@ test('members get one check per agent a month, three a month each, and private r
     assert.equal((await bob.req(page)).status, 404);
     assert.equal((await app.client().req(page)).status, 404);
     assert.equal((await bob.req(`${page}/run`, { method: 'POST' })).status, 404);
+
+    // Once the results are in, the Full Polly Test is offered right under the band, before the findings.
+    assert.match(shown, /id="peek-full-test"/);
+    assert.match(shown, /Fix what Polly found, then get a real grade/);
+    assert.ok(shown.indexOf('peek-full-test') < shown.indexOf('Two things to fix'), 'the offer comes before the findings');
+    const peekId = page.split('/').pop();
+    const offer = shown.match(/href="([^"]+)">Get a Full Polly Test \(\$10\)</)[1].replaceAll('&amp;', '&');
+    assert.match(offer, new RegExp(`&peek=${peekId}$`));
+    // The link fills the request form from Ada's Peek, but only for Ada: a Peek is private.
+    assert.match((await ada.req(offer)).text, /Answers questions about invoices\./);
+    assert.ok(!(await bob.req(offer)).text.includes('Answers questions about invoices.'));
     assert.match((await ada.req('/me')).text, /Your Polly Peeks/);
 
     // The same agent, written differently, can't be checked again this month, by anyone.
@@ -427,4 +438,11 @@ test('after a Peek, the next steps are a Polly Test and a Cost Check for that ag
   assert.match(listed, /href="\/cost-check\?ref=mcp%3Acom\.acme%2Fsearch">Cost Check/);
   assert.match(listed, /never changes a grade, a Squawk Score/);
   assert.match(nextSteps({ agent_ref: 'cheap-first', agent: 'https://cheap-first.vercel.app/api/ask' }), /Request a retest \(\$5\)/);
+  // The offer under the band follows the band, and isn't shown when the Peek couldn't check.
+  const offerFor = (band, ref = 'mcp:com.acme/search') => fullTestOffer({ id: 'abc123', agent_ref: ref, agent: 'x', result: { band } });
+  assert.match(offerFor('strong'), /Now make it official/);
+  assert.match(offerFor('weak'), /Fix it first/);
+  assert.match(offerFor('strong', 'cheap-first'), /Request a retest \(\$5\)/);
+  assert.match(offerFor('strong'), /href="\/request\?ref=mcp%3Acom\.acme%2Fsearch&amp;peek=abc123"/);
+  assert.equal(offerFor('couldnt-check'), '');
 });

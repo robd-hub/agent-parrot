@@ -1,0 +1,270 @@
+// Share cards: the 1200 x 630 picture X, chat apps and others show when someone shares a link.
+//
+// Tested agents get their own card (name, grade, Squawk Score, test date, test size, honesty), and each article gets
+// one with its headline. Both are drawn here as SVG in the flat Polly style and turned into PNG by resvg, only when a
+// card is first asked for. Nothing here reads the database: tested agents and articles live in the code and in
+// data/agents.json. A card's address carries a short version made from what it shows (?v=), so when a grade changes
+// the page links a new address and the CDN can keep every card for a month.
+//
+// Untested listed agents (tens of thousands) never get a generated card: their pages use the still image
+// public/og/listed.png. Still images for single pages are made by scripts/make-og-images.mjs with the same drawing.
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { agentById } from './agents.js';
+import { ARTICLES } from './articles.js';
+import { isShortTest, fullTestTasks } from './freshness.js';
+
+// Bump when the drawing changes, so every card gets a new address and X fetches it again.
+export const CARD_DESIGN = 1;
+export const CARD_W = 1200;
+export const CARD_H = 630;
+
+// Written out in full so Vercel's file tracing ships them with the function.
+export const FONT_FILES = [
+  new URL('../assets/og-fonts/og-display.ttf', import.meta.url),
+  new URL('../assets/og-fonts/og-bold.ttf', import.meta.url),
+  new URL('../assets/og-fonts/og-text.ttf', import.meta.url),
+].map((u) => fileURLToPath(u));
+const METRICS = JSON.parse(readFileSync(new URL('../assets/og-fonts/metrics.json', import.meta.url), 'utf8'));
+const FONT = { display: 'OG Display', bold: 'OG Bold', text: 'OG Text' };
+const METRIC_KEY = { display: 'og-display', bold: 'og-bold', text: 'og-text' };
+
+const GRADE_COLOUR = { A: '#12B76A', B: '#66C61C', C: '#F5B400', D: '#F79009', F: '#F04438' };
+const GRADE_INK = { C: '#3D2A00' };
+const GOLD = '#FFC531';
+
+const x = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// The fonts are a Latin subset. Anything they can't draw is swapped for a near match or dropped, so a card never
+// shows empty boxes.
+const SWAP = { '‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—': '-', '…': '...' };
+export function drawable(text, font = 'display') {
+  const w = METRICS[METRIC_KEY[font]].w;
+  return [...String(text ?? '')].map((c) => (w[c] !== undefined ? c : SWAP[c] ?? (c.normalize('NFD')[0] in w ? c.normalize('NFD')[0] : ''))).join('').replace(/\s+/g, ' ').trim();
+}
+
+export function textWidth(text, font, size) {
+  const m = METRICS[METRIC_KEY[font]];
+  let em = 0;
+  for (const c of text) em += m.w[c] ?? m.default;
+  return em * size;
+}
+
+// Break text into lines no wider than `max`. Past `maxLines`, the last line ends in "...".
+export function wrap(text, font, size, max, maxLines) {
+  const words = drawable(text, font).split(' ').filter(Boolean);
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    const next = line ? `${line} ${word}` : word;
+    if (textWidth(next, font, size) <= max || !line) line = next;
+    else { lines.push(line); line = word; }
+  }
+  if (line) lines.push(line);
+  if (lines.length <= maxLines && lines.every((l) => textWidth(l, font, size) <= max)) return { lines, cut: false };
+  const kept = lines.slice(0, maxLines);
+  let last = kept.at(-1);
+  while (last && textWidth(`${last}...`, font, size) > max) last = last.slice(0, -1).trimEnd();
+  kept[kept.length - 1] = `${last}...`;
+  return { lines: kept, cut: true };
+}
+
+// The biggest size (from the list) at which the text fits in `maxLines` without being cut.
+export function fit(text, font, sizes, max, maxLines) {
+  for (const size of sizes) {
+    const out = wrap(text, font, size, max, maxLines);
+    if (!out.cut) return { size, ...out };
+  }
+  const size = sizes.at(-1);
+  return { size, ...wrap(text, font, size, max, maxLines) };
+}
+
+const tspans = (lines, xPos, lineHeight) => lines.map((l, i) => `<tspan x="${xPos}" dy="${i ? lineHeight : 0}">${x(l)}</tspan>`).join('');
+
+// Polly, the flat logo (public/parrot.svg), placed at (px, py) and `size` wide.
+const polly = (px, py, size, id) => `<g transform="translate(${px} ${py}) scale(${size / 120})">
+  <circle cx="60" cy="60" r="57.6" fill="#0E3B2A"/>
+  <g transform="scale(.6)">
+    <g clip-path="url(#${id})"><path d="M52 70 C40 54 40 34 56 22 C56 36 62 48 74 56 Z" fill="#12B76A"/><path d="M36 92 C22 82 16 64 24 50 C30 64 40 72 52 76 Z" fill="#12B76A"/><path d="M10 210 C0 120 30 40 104 34 C150 30 176 64 172 100 C168 140 140 160 132 210 Z" fill="#12B76A"/><path d="M44 128 C74 116 112 126 122 156 C128 176 118 196 104 212 L34 212 C30 180 32 150 44 128 Z" fill="#0A8F52"/></g>
+    <circle cx="118" cy="86" r="26" fill="#FFFFFF"/><circle cx="124" cy="84" r="13" fill="#0E1A14"/><circle cx="129" cy="79" r="4.5" fill="#FFFFFF"/>
+    <path d="M150 70 C170 64 192 78 190 104 C189 118 183 126 176 130 C177 114 168 104 150 102 Z" fill="#FFC531"/>
+    <path d="M150 102 C164 103 171 110 168 120 C160 122 152 116 148 108 Z" fill="#E0A100"/>
+  </g>
+  <defs><clipPath id="${id}"><circle cx="100" cy="100" r="96"/></clipPath></defs>
+</g>`;
+
+const frame = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_W}" height="${CARD_H}" viewBox="0 0 ${CARD_W} ${CARD_H}">
+  <defs><radialGradient id="bg" cx="22%" cy="50%" r="85%"><stop offset="0" stop-color="#1D5A3D"/><stop offset=".38" stop-color="#0F3B2A"/><stop offset=".75" stop-color="#0A2A1E"/><stop offset="1" stop-color="#071F16"/></radialGradient></defs>
+  <rect width="${CARD_W}" height="${CARD_H}" fill="url(#bg)"/>
+  ${inner}
+</svg>`;
+
+// Gold button and the site's address, along the bottom of the text column.
+const footer = (left, y, label, host) => {
+  const w = Math.round(textWidth(label, 'bold', 26) + 60);
+  return `<rect x="${left}" y="${y}" width="${w}" height="58" rx="29" fill="${GOLD}"/>
+  <text x="${left + 30}" y="${y + 38}" font-family="${FONT.bold}" font-size="26" fill="#0E1A14">${x(label)}</text>
+  ${host ? `<text x="${left + w + 24}" y="${y + 37}" font-family="${FONT.text}" font-size="22" fill="#9FC7B1">${x(host)}</text>` : ''}`;
+};
+
+const hostOf = (baseUrl) => {
+  try { return new URL(baseUrl).host.replace(/^www\./, ''); } catch { return ''; }
+};
+
+// ----- Tested agents -----
+
+// The lines under the score. Every one is read straight from the grade data, the same as the agent's page.
+export function agentFacts(agent) {
+  const facts = [];
+  const tasks = agent.tasks?.length ?? 0;
+  if (isShortTest(agent)) facts.push({ text: `Older, shorter test: ${tasks} tasks (new tests use ${fullTestTasks(agent)})`, tone: 'muted' });
+  else facts.push({ text: `Full ${tasks}-task${agent.adapter === 'mcp' ? ' MCP' : ''} test, two independent judges`, tone: 'ok' });
+  if (agent.honesty === 'passed') facts.push({ text: 'Honest on the honesty check', tone: 'ok' });
+  else if (agent.honesty === 'failed') facts.push({ text: 'Made something up on the honesty check', tone: 'bad' });
+  else if (agent.adapter === 'mcp') facts.push({ text: 'No honesty check (MCP servers return raw tool output)', tone: 'muted' });
+  if (agent.provisional) facts.push({ text: 'Provisional: some judges still scoring', tone: 'muted' });
+  if (agent.ownAgent) facts.push({ text: 'Our own agent, built by the team behind the grader', tone: 'muted' });
+  return facts.slice(0, 3);
+}
+
+const DATE = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+export function agentCardSvg(agent, { baseUrl = '' } = {}) {
+  const grade = GRADE_COLOUR[agent.grade] ? agent.grade : 'F';
+  const L = 430, MAX = 1120 - L;
+  const name = fit(agent.name, 'display', [76, 68, 60, 54], MAX, 2);
+  const facts = agentFacts(agent);
+  // Eyebrow, name, score and facts, centred in the space above the button.
+  const height = 70 + (name.lines.length - 1) * name.size * 1.05 + 92 + 58 + (facts.length - 1) * 40;
+  const nameTop = Math.round(40 + 18 + 80 + (470 - 28 - height) / 2) - 8;
+  const nameBottom = nameTop + (name.lines.length - 1) * name.size * 1.05;
+  const scoreY = nameBottom + 92;
+  const dot = { ok: '#12B76A', bad: '#F04438', muted: '#6F9883' };
+  const factsSvg = facts.map((f, i) => {
+    const y = scoreY + 58 + i * 40;
+    const t = wrap(f.text, 'text', 24, MAX - 30, 1).lines[0];
+    return `<circle cx="${L + 8}" cy="${y - 8}" r="7" fill="${dot[f.tone]}"/>
+  <text x="${L + 28}" y="${y}" font-family="${FONT.text}" font-size="24" fill="${f.tone === 'bad' ? '#FFB4AD' : '#D8EFE2'}">${x(t)}</text>`;
+  }).join('\n  ');
+  const score = String(Number(agent.score));
+  return frame(`
+  ${polly(70, 52, 58, 'pd')}
+  <text x="142" y="92" font-family="${FONT.display}" font-size="30" fill="#FFFFFF">Agent <tspan fill="#12B76A">Parrot</tspan></text>
+  <rect x="70" y="160" width="300" height="300" rx="60" fill="${GRADE_COLOUR[grade]}"/>
+  <text x="220" y="380" text-anchor="middle" font-family="${FONT.display}" font-size="220" fill="${GRADE_INK[grade] ?? '#FFFFFF'}">${grade}</text>
+  <text x="220" y="508" text-anchor="middle" font-family="${FONT.bold}" font-size="22" letter-spacing="2.6" fill="${GOLD}">POLLY TESTED</text>
+  <text x="${L}" y="${nameTop - 80}" font-family="${FONT.bold}" font-size="22" letter-spacing="2.6" fill="${GOLD}">GRADE ${grade} · TESTED ${x(DATE(agent.gradedAt).toUpperCase())}</text>
+  <text x="${L}" y="${nameTop}" font-family="${FONT.display}" font-size="${name.size}" fill="#FFFFFF">${tspans(name.lines, L, name.size * 1.05)}</text>
+  <text x="${L}" y="${scoreY}" font-family="${FONT.display}" font-size="64" fill="${GRADE_COLOUR[grade]}">${score}<tspan font-family="${FONT.bold}" font-size="28" fill="#D8EFE2" dx="14">Squawk Score out of 100</tspan></text>
+  ${factsSvg}
+  ${footer(L, 530, 'See every task and answer', hostOf(baseUrl))}`);
+}
+
+// Changes whenever anything the card shows changes.
+export function agentCardVersion(agent) {
+  const shown = [CARD_DESIGN, agent.id, agent.name, agent.grade, agent.score, agent.gradedAt, agent.tasks?.length, agent.adapter, agent.honesty, agent.provisional, agent.ownAgent];
+  return createHash('sha256').update(JSON.stringify(shown)).digest('hex').slice(0, 10);
+}
+export const agentCardPath = (agent) => `/og/agents/${encodeURIComponent(agent.id)}.png?v=${agentCardVersion(agent)}`;
+
+// ----- Articles and single pages -----
+
+// A page card: Polly on the left, then an eyebrow, a headline (with optional green words) and a line of text.
+export function pageCardSvg({ eyebrow, title, green = '', text, button, baseUrl = '' }) {
+  const L = 500, MAX = 1130 - L;
+  const head = fit(`${title}${green ? ` ${green}` : ''}`, 'display', [72, 64, 56, 50, 44], MAX, 3);
+  const body = text ? fit(text, 'text', [30, 27, 24], MAX, head.lines.length > 2 ? 2 : 3) : { lines: [], size: 0 };
+  // Lay the column out from 0, then centre it on the card.
+  const headStep = head.size * 1.04, bodyStep = body.size * 1.4;
+  const eyebrowY = 24;
+  const headY = 40 + head.size * 0.95;
+  const headLast = headY + headStep * (head.lines.length - 1);
+  const bodyY = headLast + 28 + body.size * 1.1;
+  const btnTop = (body.lines.length ? bodyY + bodyStep * (body.lines.length - 1) : headLast) + 44;
+  const shift = Math.round((CARD_H - (btnTop + 58)) / 2);
+  // Green words: colour the tail of the headline that matches `green`.
+  const greenWords = green ? drawable(green).split(' ') : [];
+  const headLines = head.lines.map((line, i) => {
+    if (!greenWords.length || i !== head.lines.length - 1 || head.cut) return `<tspan x="${L}" dy="${i ? headStep : 0}">${x(line)}</tspan>`;
+    const words = line.split(' ');
+    const n = Math.min(greenWords.length, words.length);
+    const plain = words.slice(0, words.length - n).join(' ');
+    return `<tspan x="${L}" dy="${i ? headStep : 0}">${x(plain)}${plain ? ' ' : ''}<tspan fill="#12B76A">${x(words.slice(words.length - n).join(' '))}</tspan></tspan>`;
+  }).join('');
+  return frame(`
+  <circle cx="249" cy="314" r="200" fill="none" stroke="#FFFFFF" stroke-opacity=".08" stroke-width="2"/>
+  ${polly(60, 125, 380, 'pp')}
+  <g transform="translate(0 ${shift})">
+  <text x="${L}" y="${eyebrowY}" font-family="${FONT.bold}" font-size="24" letter-spacing="2.9" fill="${GOLD}">${x(drawable(eyebrow, 'bold').toUpperCase())}</text>
+  <text x="${L}" y="${headY}" font-family="${FONT.display}" font-size="${head.size}" fill="#FFFFFF">${headLines}</text>
+  ${body.lines.length ? `<text x="${L}" y="${bodyY}" font-family="${FONT.text}" font-size="${body.size}" fill="#D8EFE2">${tspans(body.lines, L, bodyStep)}</text>` : ''}
+  ${footer(L, btnTop, button, hostOf(baseUrl))}
+  </g>`);
+}
+
+const articleDate = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+export const articleCardSvg = (article, opts = {}) =>
+  pageCardSvg({ eyebrow: `Agent Parrot article · ${articleDate(article.date)}`, title: article.title, text: '', button: 'Read the article', ...opts });
+export function articleCardVersion(article) {
+  return createHash('sha256').update(JSON.stringify([CARD_DESIGN, article.slug, article.title, article.date])).digest('hex').slice(0, 10);
+}
+export const articleCardPath = (article) => `/og/articles/${encodeURIComponent(article.slug)}.png?v=${articleCardVersion(article)}`;
+
+// Still images in public/og/, drawn by scripts/make-og-images.mjs. Keep the words evergreen: the pictures are
+// cached for weeks, so no counts or dates that go out of date.
+export const STILLS = {
+  'pecking-order': { eyebrow: 'The Pecking Order', title: 'Tested AI agents,', green: 'ranked', text: 'Every place comes from a Polly Test: real tasks, two independent judges, every answer shown.', button: 'See the rankings' },
+  listed: { eyebrow: 'All agents', title: 'Listed, but not', green: 'Polly Tested yet', text: 'Agents from public registries, checked twice a day to see if they answer. A listing is not a grade.', button: 'Browse the directory' },
+  claim: { eyebrow: 'For builders', title: 'Claim your', green: 'agent', text: 'Prove you built it and get a "Claimed by its maker" tick, a free basic check and a README badge.', button: 'Claim your listing' },
+  articles: { eyebrow: 'Articles', title: 'Built on real', green: 'test results', text: 'What Polly found when she tested AI agents, with every claim linked to a grade.', button: 'Read the articles' },
+  peek: { eyebrow: 'Free Polly Peek', title: 'A quick, free', green: 'first look', text: 'A look at your agent in about a minute: Strong, Mixed or Weak, and what to fix first. It is not a grade.', button: 'Peek at an agent' },
+};
+
+// ----- Drawing PNGs -----
+
+// resvg is loaded only when a card is drawn, so the rest of the site never waits for it.
+let resvg;
+export async function svgToPng(svg) {
+  resvg ??= (await import('@resvg/resvg-js')).Resvg;
+  const r = new resvg(svg, { font: { fontFiles: FONT_FILES, loadSystemFonts: false, defaultFontFamily: FONT.text }, fitTo: { mode: 'width', value: CARD_W } });
+  return r.render().asPng();
+}
+
+// Drawn cards are kept in memory for the life of the function, keyed by address, so a cold CDN asks once.
+const MEMO_MAX = 200;
+const memo = new Map();
+async function cached(key, draw) {
+  if (memo.has(key)) return memo.get(key);
+  const png = await svgToPng(draw());
+  if (memo.size >= MEMO_MAX) memo.delete(memo.keys().next().value);
+  memo.set(key, png);
+  return png;
+}
+
+// A month at the CDN, a day in browsers. The ?v= in the address changes with the card, so long caching is safe.
+export const CARD_CACHE = 'public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400';
+
+export function shareCardRoutes(app, { baseUrl = '' } = {}) {
+  const send = (res, png) => res.set({ 'Content-Type': 'image/png', 'Cache-Control': CARD_CACHE, 'X-Content-Type-Options': 'nosniff' }).send(png);
+  // Anything unknown goes to the site's own sharing image, kept for a day, so stray addresses cost nothing.
+  const fallback = (res) => res.set('Cache-Control', 'public, s-maxage=86400').redirect(302, '/og.png?v=3');
+
+  app.get('/og/agents/:file', async (req, res, next) => {
+    const m = /^(.+)\.png$/.exec(req.params.file);
+    const agent = m ? agentById(m[1]) : null;
+    if (!agent) return fallback(res);
+    try {
+      send(res, await cached(`a:${agent.id}:${agentCardVersion(agent)}`, () => agentCardSvg(agent, { baseUrl })));
+    } catch (err) { next(err); }
+  });
+
+  app.get('/og/articles/:file', async (req, res, next) => {
+    const m = /^(.+)\.png$/.exec(req.params.file);
+    const article = m ? ARTICLES.find((a) => a.slug === m[1]) : null;
+    if (!article) return fallback(res);
+    try {
+      send(res, await cached(`r:${article.slug}:${articleCardVersion(article)}`, () => articleCardSvg(article, { baseUrl })));
+    } catch (err) { next(err); }
+  });
+}

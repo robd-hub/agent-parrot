@@ -5,6 +5,7 @@ import { ratingTag, makerRatingTag } from './review-views.js';
 import { gradeAge, isShortTest, fullTestTasks, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 import { PINNED_ARTICLE } from './articles.js';
 import { allVideos, pageVideos } from './videos.js';
+import { agentCardPath, articleCardPath } from './share-cards.js';
 
 export const esc = (v) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -13,7 +14,8 @@ export const BRAND = 'Agent Parrot';
 // The sharing image. Bump ?v= whenever public/og.png changes, so X and chat apps fetch the new one
 // instead of their cached copy.
 export const OG_IMAGE = '/og.png?v=3';
-// Share images for single pages (public/og/<name>.png, made from posts/og-flat-polly in the flat Polly style).
+// Share images for single pages (public/og/<name>.png in the flat Polly style; the newer ones are drawn by
+// scripts/make-og-images.mjs). Tested agents and articles get generated cards instead (src/share-cards.js).
 // Bump OG_PAGE_VERSION whenever one changes, so X and others fetch the new picture.
 export const OG_PAGE_VERSION = 1;
 export const pageOgImage = (name) => `/og/${name}.png?v=${OG_PAGE_VERSION}`;
@@ -389,7 +391,7 @@ export function directoryPage({ agents, rows = [], view = 'table', listings, rat
           <label>Category<select name="category">${cats}</select></label></div>
         <button type="submit">Suggest it</button>
       </form>` : '<p><a href="/signup">Join</a> (free) to suggest agents for the directory.</p>'}
-    </section>`, { description: 'AI agents, tested. Every agent in the Agent Parrot directory has a grade from real tasks and two independent judges.' });
+    </section>`, { description: 'The Pecking Order: tested AI agents ranked by Squawk Score. Every place comes from a Polly Test with real tasks and two independent judges.', ogImage: pageOgImage('pecking-order') });
 }
 
 // Grade history: every Polly Test run's Squawk Score over time, like a price chart. Drawn as inline SVG.
@@ -475,7 +477,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
         ${peek ? peekButton(agent.id) : ''}
         <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(agent.id)}">Cost Check ($19)</a>
         <a class="btn ghost" href="/agents/${encodeURIComponent(agent.id)}/findings">See your findings report</a></div></div>
-    </section>`, { description: `${agent.name} got ${agent.grade} (Squawk Score ${agent.score}) in the Polly Test. See every task, every answer and both judges' scores.`, ogType: 'article',
+    </section>`, { description: `${agent.name} got ${agent.grade} (Squawk Score ${agent.score}) in the Polly Test. See every task, every answer and both judges' scores.`, ogType: 'article', ogImage: agentCardPath(agent),
     jsonLd: () => ({ '@type': 'SoftwareApplication', name: agent.name, description: agent.description, url: siteUrl(`/agents/${encodeURIComponent(agent.id)}`),
       applicationCategory: 'AI agent', operatingSystem: 'Web' }) });
 }
@@ -673,7 +675,7 @@ export function articlesPage({ articles }) {
   return layout('Articles', `
     <section class="page-head"><p class="eyebrow">From the perch</p><h1>Articles</h1>
       <p class="lead">What the Polly Test tells us about AI agents. Every claim links to a real grade or a named source.</p></section>
-    <div class="article-grid">${pinned ? articleCard(pinned, { feature: true }) : ''}${articles.filter((x) => x !== pinned).map((x) => articleCard(x)).join('')}</div>`, { description: 'Articles from Agent Parrot, built on real AI agent test results.' });
+    <div class="article-grid">${pinned ? articleCard(pinned, { feature: true }) : ''}${articles.filter((x) => x !== pinned).map((x) => articleCard(x)).join('')}</div>`, { description: 'Articles from Agent Parrot, built on real AI agent test results.', ogImage: pageOgImage('articles') });
 }
 
 export function articlePage({ article, more, contactEmail }) {
@@ -692,9 +694,9 @@ export function articlePage({ article, more, contactEmail }) {
         <a class="btn ghost" href="${esc(linkedInShareUrl(`/articles/${article.slug}`))}" target="_blank" rel="noopener">Share on LinkedIn</a></p>
     </article>
     <section class="section"><h2>More from the perch</h2><div class="article-grid">${more.map((x) => articleCard(x)).join('')}</div></section>`,
-  { description: article.dek, ogType: 'article',
+  { description: article.dek, ogType: 'article', ogImage: articleCardPath(article),
     jsonLd: () => ({ '@type': 'Article', headline: article.title, description: article.dek, datePublished: article.date,
-      url: siteUrl(`/articles/${article.slug}`), image: siteUrl(OG_IMAGE), author: ORGANIZATION(), publisher: ORGANIZATION(),
+      url: siteUrl(`/articles/${article.slug}`), image: siteUrl(articleCardPath(article)), author: ORGANIZATION(), publisher: ORGANIZATION(),
       ...(sources.length ? { citation: sources } : {}) }) });
 }
 
@@ -888,5 +890,5 @@ export function privacyPage({ contactEmail }) {
     <h2>Grades and satire</h2>
     <p>Agent grades come from Agent Report Card and describe how an agent handled our tasks on the day it was tested. The Daily Hallucination is satire: its stories are made up on purpose and always link to the real article.</p>
     ${contactEmail ? `<h2>Contact</h2><p>Questions or requests: <a href="mailto:${esc(contactEmail)}">${esc(contactEmail)}</a></p>` : ''}
-  </section>`);
+  </section>`, { description: 'What Agent Parrot keeps about members and why. We never sell your details, never post on your behalf and use no advertising trackers.' });
 }

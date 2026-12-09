@@ -1,5 +1,5 @@
 // Pages for agents pulled in from other directories (src/directories.js).
-import { esc, layout, dateLabel, gradeBadge, peekButton } from './views.js';
+import { esc, layout, dateLabel, gradeBadge, peekButton, pageOgImage } from './views.js';
 import { ratingTag, ratingFact, reviewsBlock, makerReviewsBlock, makerRatingLine, makerRatingTag } from './review-views.js';
 import { SOURCES, EXPLORERS } from './directories.js';
 import { MAKER_KINDS, makerPath } from './makers.js';
@@ -206,7 +206,7 @@ export function listedPage({ rows, total, query, source, live = false, page, cou
       <div><h2>Built one of these?</h2>
         <p>Get it Polly Tested and it moves into the directory with a real grade, every answer and a place in the Pecking Order.</p>
         <a class="btn" href="/request">Request a Full Polly Test</a></div>
-    </section>`, { description: 'AI agents from the Official MCP Registry and the ERC-8004 registry that have not been Polly Tested yet.' });
+    </section>`, { description: 'AI agents from the Official MCP Registry and the ERC-8004 registry that have not been Polly Tested yet.', ogImage: pageOgImage('listed') });
 }
 
 // "Listed on" badges for a tested agent's page.
@@ -318,7 +318,7 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
         <div class="cta-actions"><a class="btn" href="/request?ref=${encodeURIComponent(listedRef(r))}">Request a Full Polly Test</a>
         ${peek ? peekButton(listedRef(r)) : ''}
         <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(listedRef(r))}">Cost Check ($19)</a></div></div>
-    </section>`, { description: `${r.name}${r.maker_name ? ` by ${r.maker_name}` : ''}: ${r.description || 'an AI agent'} Listed on ${SOURCES[r.source]?.name ?? r.source}, not Polly Tested yet.` });
+    </section>`, { description: `${r.name}${r.maker_name ? ` by ${r.maker_name}` : ''}: ${r.description || 'an AI agent'} Listed on ${SOURCES[r.source]?.name ?? r.source}, not Polly Tested yet.`, ogImage: pageOgImage('listed') });
 }
 
 // A maker's page: their reputation, their tested agents and everything else they have listed.

@@ -1,5 +1,5 @@
 // HTML for claiming a listing (see src/claims.js), the "Claimed by its maker" tick and the badge image.
-import { esc, layout, dateLabel, siteUrl, gradeBadge, BRAND } from './views.js';
+import { esc, layout, dateLabel, siteUrl, gradeBadge, BRAND, pageOgImage } from './views.js';
 import { displayName } from './review-views.js';
 
 export const CLAIM_NOTICES = {
@@ -204,7 +204,7 @@ export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreL
       <div><h2>Polly wants a name on it</h2>
         <p>Sign in, find your agent and claim it. Then the badge is yours, and a Full Polly Test can put you in the Pecking Order.</p>
         <p class="cta-actions"><a class="btn" href="/signin">Sign in to claim</a> <a class="btn ghost" href="/signup">Sign up free</a></p></div></section>`}
-    `, { description: CLAIM_DESCRIPTION });
+    `, { description: CLAIM_DESCRIPTION, ogImage: pageOgImage('claim') });
 }
 
 // The owner's form for what their listing says. Blank fields fall back to what the directory says.
@@ -296,7 +296,7 @@ export function claimPage({ agent, claim, member, joined, mine, byGithub, token,
     : other ? `<section class="card section"><p>Someone proved they own this agent on ${esc(dateLabel(claim.created_at))}. Think that's wrong?${contactEmail ? ` Email <a href="mailto:${esc(contactEmail)}?subject=${encodeURIComponent(`Wrong claim: ${agent.ref}`)}">${esc(contactEmail)}</a> and Polly will look into it.` : ' Tell us and Polly will look into it.'}</p></section>
       ${checkBlock({ check, canCheck, mine: false, ref: agent.ref })}`
     : proveBlock({ agent, member, joined, byGithub, token, walletMessage })}
-    `, { description: `Claim ${agent.name} on Agent Parrot: prove you built it and get a badge.` });
+    `, { description: `Claim ${agent.name} on Agent Parrot: prove you built it and get a badge.`, ogImage: pageOgImage('claim') });
 }
 
 // The "found yours" box on a member's own page: their claims, and listings that look like theirs.

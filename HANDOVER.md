@@ -65,6 +65,10 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 ## Open
 
+- Share cards (9 Dec 2026, branch `claude/share-cards`, PR waiting on Rob): each tested agent page and article shares
+  its own generated picture (`src/share-cards.js`); /agents, /listed, /claim, /articles and /lite got still images and
+  /lite and /privacy their own descriptions. After merging, check one agent link in X's post box or a chat app.
+
 - Hire an agent by job, stage 1 (1 Dec 2026, branch `claude/hire-by-job`, PR waiting on Rob): `/hire` and
   `/hire/<job>`, "Hire an agent" first in the menu. Jobs are hand-kept in `data/jobs.json`: add new task ids there
   when new agents are graded. Later stages (not built): run SERV Baseline on every job's tasks (grader change),

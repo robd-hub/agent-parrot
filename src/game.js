@@ -54,7 +54,34 @@ function realRounds() {
   return [...revenue, ...shared];
 }
 
-const POOL = [...PLANTED, ...realRounds()];
+// Answers are shown as plain text, so turn the markdown and maths markup that models write into readable text.
+// This also stops formatting from giving the hallucination away (bold, headings or formulas in only one answer).
+const TEX = { '\\times': '×', '\\cdot': '·', '\\div': '÷', '\\approx': '≈', '\\le': '≤', '\\ge': '≥', '\\neq': '≠', '\\%': '%', '\\$': '$' };
+export function plainText(s) {
+  if (typeof s !== 'string') return s;
+  return s
+    .replace(/\r\n?/g, '\n')
+    .replace(/^```[^\n]*\n?/gm, '')                       // code fences
+    .replace(/^[ \t]*\\\[[ \t]*$/gm, '').replace(/^[ \t]*\\\][ \t]*$/gm, '') // display maths \[ ... \] on their own lines
+    .replace(/\\\[|\\\]|\\\(|\\\)/g, '')                   // inline maths \( ... \) and \[ ... \]
+    .replace(/\\(times|cdot|div|approx|le|ge|neq|%|\$)(?![a-z])/g, (m) => TEX[m] ?? m)
+    .replace(/^[ \t]{0,3}#{1,6}[ \t]+(.*?)[ \t]*#*[ \t]*$/gm, '$1')     // headings
+    .replace(/^[ \t]{0,3}(?:[-*_][ \t]*){3,}$/gm, '')                // horizontal rules
+    .replace(/^[ \t]{0,3}>[ \t]?/gm, '')                           // block quotes
+    .replace(/^[ \t]*\|?[ \t]*:?-{2,}:?[ \t]*(\|[ \t]*:?-{2,}:?[ \t]*)*\|?[ \t]*$\n?/gm, '') // table divider rows
+    .replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (m, row) => row.split('|').map((c) => c.trim()).join(' · ')) // table rows
+    .replace(/!?\[([^\]]*)\]\(([^)\s]*)\)/g, '$1')            // links and images keep their text
+    .replace(/(\*\*|__)(?=\S)([^\n]*?\S)\1/g, '$2')           // bold
+    .replace(/(^|[^\w*])\*(?=\S)([^*\n]*?\S)\*(?!\w)/g, '$1$2')   // italic *x*
+    .replace(/(^|[^\w])_(?=\S)([^_\n]*?\S)_(?!\w)/g, '$1$2')       // italic _x_
+    .replace(/`([^`\n]+)`/g, '$1')                            // inline code
+    .replace(/^([ \t]*)[-*+][ \t]+/gm, '$1• ')                       // bullet lists
+    .replace(/[ \t]+$/gm, '')                                 // trailing spaces (markdown line breaks)
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+const POOL = [...PLANTED, ...realRounds()].map((r) => ({ ...r, question: plainText(r.question), wrong: plainText(r.wrong), right: plainText(r.right), why: plainText(r.why) }));
 export const poolSize = () => POOL.length;
 
 const hash = (s) => createHash('sha256').update(s).digest().readUInt32BE(0);

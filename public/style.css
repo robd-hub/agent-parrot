@@ -381,7 +381,7 @@ th.num { font-family: var(--body); }
 .game-answer { display: grid; gap: 8px; align-content: start; text-align: left; background: var(--surface); color: var(--ink); border: 2px solid var(--line); border-radius: var(--radius); padding: 18px; font: 400 .92rem/1.55 var(--body); cursor: pointer; }
 .game-answer:hover:not(:disabled) { border-color: var(--green); background: var(--surface); transform: translateY(-2px); }
 .game-answer .label { font-weight: 800; text-transform: uppercase; font-size: .75rem; letter-spacing: .1em; color: var(--green-ink); }
-.game-answer .text { white-space: pre-wrap; max-height: 360px; overflow: auto; }
+.game-answer .text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .game-answer:disabled { cursor: default; }
 .game-answer.is-wrong { border-color: var(--red); background: color-mix(in srgb, var(--red) 6%, var(--surface)); }
 .game-answer.is-wrong .label { color: var(--red); }

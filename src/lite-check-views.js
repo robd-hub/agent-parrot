@@ -4,10 +4,17 @@ import { layout, esc, dateLabel, gradeProof, SAMPLE_REPORT, testReassurance, bad
 import { pageVideos } from './videos.js';
 
 const BAND = {
-  strong: { label: 'Strong', meaning: 'Likely an A or B on a Full Polly Test', cls: 'good' },
-  mixed: { label: 'Mixed', meaning: 'Likely a C or D on a Full Polly Test', cls: 'warn' },
-  weak: { label: 'Weak', meaning: 'Likely an F on a Full Polly Test, or something broke', cls: 'bad' },
+  strong: { label: 'Strong', meaning: 'Likely an A or B on a Full Polly Test', cls: 'good', grades: 'A or B' },
+  mixed: { label: 'Mixed', meaning: 'Likely a C or D on a Full Polly Test', cls: 'warn', grades: 'C or D' },
+  weak: { label: 'Weak', meaning: 'Likely an F on a Full Polly Test, or something broke', cls: 'bad', grades: 'F' },
   'couldnt-check': { label: "Couldn't check", meaning: "The Polly Peek couldn't finish, so there's no band", cls: 'muted' },
+};
+// Escapes the text, then makes the likely grade ("C or D") stand out, because that is what people look for first.
+const withGrade = (text, grades) => {
+  const safe = esc(text);
+  if (!grades) return safe;
+  const g = esc(grades);
+  return safe.replace(new RegExp(`\\b${g}\\b`), `<mark class="likely-grade">${g}</mark>`);
 };
 const MARK = { pass: '✓', warn: '!', fail: '✗', skip: '–' };
 export const LITE_NOTE = 'A Polly Peek uses 3 tasks and one AI judge. A Full Polly Test uses 10 tasks and two independent judges, and is the only thing that gives a grade and a place in the rankings.';
@@ -42,7 +49,7 @@ export function fullTestOffer(row) {
   return `<section class="card cta-card section peek-offer" id="peek-full-test">
       <img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>${esc(o.title)}</h2>
-        <p>${esc(o.text)}</p>
+        <p>${withGrade(o.text, BAND[row.result.band].grades)}</p>
         <p class="proof">${esc(gradeProof())}</p>
         <div class="table-scroll"><table class="peek-vs-full">
           <thead><tr><th></th><th>Your Polly Peek</th><th>Full Polly Test</th></tr></thead>
@@ -173,7 +180,7 @@ export function liteResultPage({ row, runUrl, admin = false, share = '', guest =
     <section class="page-head">
       <p class="eyebrow">Polly Peek · ${esc(dateLabel(row.finished_at || row.created_at))}${admin ? '' : guest ? ' · only this browser can see this' : ' · only you can see this'}</p>
       <h1>${esc(name)}</h1>
-      <p class="lead"><span class="pill ${b.cls}"><b>${esc(b.label)}</b></span>&nbsp; ${esc(b.meaning)}.${r.reason ? ` ${esc(r.reason)}` : ''}${r.band === 'couldnt-check' && !admin ? " It doesn't count against your free checks, so you can fix it and try again." : ''}</p>
+      <p class="lead"><span class="pill ${b.cls}"><b>${esc(b.label)}</b></span>&nbsp; ${withGrade(b.meaning, b.grades)}.${r.reason ? ` ${esc(r.reason)}` : ''}${r.band === 'couldnt-check' && !admin ? " It doesn't count against your free checks, so you can fix it and try again." : ''}</p>
     </section>
     ${admin ? '' : fullTestOffer(row)}
     ${r.findings?.length ? `<section class="card section"><h2>${r.findings.length === 1 ? 'One thing to fix' : 'Two things to fix'}</h2>

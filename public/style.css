@@ -907,3 +907,5 @@ td.nowrap { white-space: nowrap; }
   .peek-vs-full th, .peek-vs-full td { padding-left: 8px; padding-right: 8px; }
   .sample-report { box-sizing: border-box; max-width: 100%; }
 }
+/* The likely grade in a Peek result ("C or D"): the thing people look for first */
+mark.likely-grade { background: color-mix(in srgb, var(--yellow) 45%, transparent); color: inherit; font-weight: 800; padding: 0 4px; border-radius: 4px; white-space: nowrap; }

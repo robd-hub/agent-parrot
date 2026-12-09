@@ -102,3 +102,10 @@ test('"See a full report card" is a clear preview card and button, with the samp
   assert.match(offer, /class="sample-report"/);
   assert.match(nextSteps({ id: 'pk1', agent: 'x', agent_ref: '', name: 'A' }), /class="btn ghost" href="\/agents\/[^"]+">See a full report card/);
 });
+
+test('a Peek result makes the likely grade stand out', () => {
+  const row = { id: 'pk1', agent: 'https://a.example/api', agent_ref: '', name: 'A' };
+  assert.match(fullTestOffer({ ...row, result: { band: 'mixed' } }), /<mark class="likely-grade">C or D<\/mark>/);
+  assert.match(fullTestOffer({ ...row, result: { band: 'strong' } }), /an <mark class="likely-grade">A or B<\/mark>/);
+  assert.match(fullTestOffer({ ...row, result: { band: 'weak' } }), /an <mark class="likely-grade">F<\/mark>/);
+});

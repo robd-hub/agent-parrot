@@ -359,6 +359,12 @@ const SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS lite_checks_agent ON lite_checks (agent_key, created_at);
   CREATE INDEX IF NOT EXISTS lite_checks_member ON lite_checks (member_id, created_at);
+  -- A visitor can start a Peek before signing in (9 Dec 2026). guest_hash is a hash of the random cookie that started it,
+  -- so only that browser can follow it; the result stays hidden until they sign in and it moves to their member_id.
+  -- visitor_hash is a keyed hash of their network address (never the address), for the per-visitor limit.
+  ALTER TABLE lite_checks ADD COLUMN IF NOT EXISTS guest_hash TEXT;
+  ALTER TABLE lite_checks ADD COLUMN IF NOT EXISTS visitor_hash TEXT;
+  CREATE INDEX IF NOT EXISTS lite_checks_visitor ON lite_checks (visitor_hash, created_at) WHERE visitor_hash IS NOT NULL;
   -- The optional "Peeked by Polly" badge (src/peek-badges.js). Off unless the member who ran the Peek, or the agent's
   -- verified owner, switches it on. shared_ref is the agent it was shared for; shared_as says who shared it (maker or
   -- member). It never shows the band, and it never touches grades, rankings, the digest or reputation.
@@ -1161,9 +1167,9 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
     liteChecks: {
       get: (id) => one('SELECT * FROM lite_checks WHERE id = $1', [id]),
       // createdAt comes from the app's clock, the same one the monthly limits are checked against.
-      async create({ id, memberId, agentRef, agentKey, agent, model, whatItDoes, task, name, createdAt = null }) {
-        await q(`INSERT INTO lite_checks (id, member_id, agent_ref, agent_key, agent, model, what_it_does, task, name, created_at)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, coalesce($10::timestamptz, now()))`, [id, memberId, agentRef, agentKey, agent, model, whatItDoes, task, name, createdAt]);
+      async create({ id, memberId, agentRef, agentKey, agent, model, whatItDoes, task, name, createdAt = null, guestHash = null, visitorHash = null }) {
+        await q(`INSERT INTO lite_checks (id, member_id, agent_ref, agent_key, agent, model, what_it_does, task, name, created_at, guest_hash, visitor_hash)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, coalesce($10::timestamptz, now()), $11, $12)`, [id, memberId, agentRef, agentKey, agent, model, whatItDoes, task, name, createdAt, guestHash, visitorHash]);
         return one('SELECT * FROM lite_checks WHERE id = $1', [id]);
       },
       // Takes a queued check for running. Only one caller wins, so a double click can't pay twice.
@@ -1181,6 +1187,11 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
         one("SELECT * FROM lite_checks WHERE agent_key = $1 AND created_at >= $2 AND status <> 'failed' AND coalesce(band, '') <> 'couldnt-check' ORDER BY created_at DESC LIMIT 1", [agentKey, since]),
       countForMember: async (memberId, since) =>
         Number((await one("SELECT count(*) AS n FROM lite_checks WHERE member_id = $1 AND created_at >= $2 AND status <> 'failed' AND coalesce(band, '') <> 'couldnt-check'", [memberId, since])).n),
+      // Peeks started from one network address before signing in (kept after they sign in, so signing in doesn't reset it).
+      countForVisitor: async (visitorHash, since) =>
+        Number((await one("SELECT count(*) AS n FROM lite_checks WHERE visitor_hash = $1 AND created_at >= $2 AND status <> 'failed' AND coalesce(band, '') <> 'couldnt-check'", [visitorHash, since])).n),
+      // A visitor's Peek moves to them once they sign in. Only an unowned one, and only once.
+      adopt: (id, memberId) => one('UPDATE lite_checks SET member_id = $2, guest_hash = NULL WHERE id = $1 AND member_id IS NULL AND guest_hash IS NOT NULL RETURNING *', [id, memberId]),
       countSince: async (since) => Number((await one("SELECT count(*) AS n FROM lite_checks WHERE created_at >= $1 AND status <> 'failed'", [since])).n),
       spendSince: async (since) => Number((await one('SELECT coalesce(sum(est_usd), 0) AS usd FROM lite_checks WHERE created_at >= $1', [since])).usd),
       mine: (memberId) => q('SELECT * FROM lite_checks WHERE member_id = $1 ORDER BY created_at DESC LIMIT 20', [memberId]),

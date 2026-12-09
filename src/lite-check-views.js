@@ -73,7 +73,7 @@ export function litePage({ open, member, form = {}, agentRef = '', from = null, 
   }
   const signIn = member
     ? ''
-    : '<p class="notice"><a href="/signin">Sign in</a> to run a Polly Peek. It\'s free, and your result stays private to you.</p>';
+    : '<p class="notice">No account needed to start. When Polly has finished, sign in free to see your result, which stays private to you. Already a member? <a href="/signin?next=/lite">Sign in</a> first.</p>';
   return layout('Free Polly Peek', `${head}
     ${from ? `<p class="notice">Checking <a href="${esc(from.path)}"><b>${esc(from.name)}</b></a>.</p>` : ''}
     ${signIn}
@@ -81,16 +81,33 @@ export function litePage({ open, member, form = {}, agentRef = '', from = null, 
     <form method="post" action="/lite" class="card section stack">
       <input type="hidden" name="agentRef" value="${esc(agentRef)}">
       ${formFields(form, badField)}
-      <button type="submit"${member ? '' : ' disabled'}>Run a free Polly Peek</button>
-      <p class="muted small">One Polly Peek per agent every ${Number(limits.perAgentDays)} days, and ${Number(limits.perMemberMonth)} per member a month. Your band and findings are only shown to you. ${esc(LITE_NOTE)}</p>
+      <button type="submit">Run a free Polly Peek</button>
+      <p class="muted small">One Polly Peek per agent every ${Number(limits.perAgentDays)} days, and ${Number(limits.perMemberMonth)} per member a month. Your band and findings are only shown to you${member ? '' : ', once you sign in'}. ${esc(LITE_NOTE)}</p>
     </form>
     ${myLiteBlock(mine)}`);
 }
 
-export function liteResultPage({ row, runUrl, admin = false, share = '' }) {
+// locked: 'signin' for a visitor who started a Peek before signing in (they can follow it, but the result waits for
+// sign-in), 'full' for a member who signed in after using this month's free Peeks (it can't become theirs).
+export function liteResultPage({ row, runUrl, admin = false, share = '', locked = null, signInUrl = '/signin', limits = null }) {
   const r = row.result ?? null;
   const name = row.name || row.agent;
   const back = admin ? '<p><a href="/admin/lite">← All Polly Peeks</a></p>' : '';
+  if (locked === 'full') {
+    return layout(`Polly Peek: ${name}`, `<section class="card section"><h1>You've used this month's free Polly Peeks</h1>
+      <p>You've already had ${Number(limits?.perMemberMonth ?? 3)} free Polly Peeks this month, so this one can't be added to your account. They come back on the 1st.</p>
+      <p>Want a real grade now? <a href="${esc(requestLink(row))}">Request a Full Polly Test</a>.</p></section>`);
+  }
+  const waiting = locked === 'signin'
+    ? `<p class="notice">When it's done, <a href="${esc(signInUrl)}">sign in free</a> to see the result. It stays private to you.</p>` : '';
+  if (locked === 'signin' && row.status === 'done') {
+    return layout(`Polly Peek: ${name}`, `<section class="card section" id="peek-ready">
+      <p class="eyebrow">Polly Peek · ready</p>
+      <h1>Polly has finished peeking at ${esc(name)}</h1>
+      <p class="lead">Sign in to see the band, what Polly checked and what to fix first. It's free, and the result is only ever shown to you.</p>
+      <p><a class="btn" href="${esc(signInUrl)}">Sign in to see your result</a></p>
+      <p class="muted small">Use GitHub, Google or your email. Keep this browser: the result waits here for you for 30 days.</p></section>`);
+  }
   if (row.status === 'queued' || row.status === 'running') {
     return layout(`Polly Peek: ${name}`, `${back}
       <section class="card section" id="lite-run" data-run="${esc(runUrl)}" data-start="${row.status === 'queued' ? '1' : '0'}">
@@ -98,6 +115,7 @@ export function liteResultPage({ row, runUrl, admin = false, share = '' }) {
         <p>Polly is trying a few tasks on it. This takes about a minute. Keep this page open.</p>
         <noscript><form method="post" action="${esc(runUrl)}"><button type="submit">Start the check</button></form></noscript>
         <p class="muted small" id="lite-status" role="status" aria-live="polite"></p>
+        ${waiting}
       </section>
       <script src="/lite.js" defer></script>`);
   }
@@ -126,8 +144,8 @@ export function liteResultPage({ row, runUrl, admin = false, share = '' }) {
 export function adminLitePage({ rows, spend, today, budgetUsd, open, paused, switchedOn, limits, error }) {
   const err = error === 'off' ? 'Polly Peeks need LITE_SECRET set in Vercel (the same value as on the grader).' : error;
   const list = rows.map((r) => `<tr>
-      <td>${r.member_id ? esc(r.name || r.agent) : `<a href="/admin/lite/${encodeURIComponent(r.id)}">${esc(r.name || r.agent)}</a>`}<br><span class="small muted">${esc(r.agent)}</span></td>
-      <td>${r.member_id ? esc(r.member_name || 'member') : 'You'}</td>
+      <td>${r.member_id || r.guest_hash ? esc(r.name || r.agent) : `<a href="/admin/lite/${encodeURIComponent(r.id)}">${esc(r.name || r.agent)}</a>`}<br><span class="small muted">${esc(r.agent)}</span></td>
+      <td>${r.member_id ? esc(r.member_name || 'member') : r.guest_hash ? 'Visitor (not signed in yet)' : 'You'}</td>
       <td>${r.status === 'done' ? esc(BAND[r.band]?.label ?? r.band) : esc(r.status)}${r.error ? `<br><span class="small">${esc(r.error)}</span>` : ''}</td>
       <td class="mono">$${Number(r.est_usd).toFixed(3)}</td>
       <td class="small">${esc(dateLabel(r.created_at))}</td></tr>`).join('');
@@ -136,12 +154,13 @@ export function adminLitePage({ rows, spend, today, budgetUsd, open, paused, swi
     <p class="muted small">Free quick checks run by the grader (3 tasks, one AI judge, no grade). Results are private to whoever ran them and never
       count in grades, the Pecking Order, the digest or maker reputation. Limits: one per agent every ${Number(limits.perAgentDays)} days,
       ${Number(limits.perMemberMonth)} per member a month, ${Number(limits.perDay)} a day site-wide, and a $${Number(budgetUsd).toFixed(0)} monthly stop.
-      Members' results aren't shown here, only their band.</p>
+      Visitors can start one before signing in (${Number(limits.perVisitorMonth)} a month from one network address); the result stays hidden until they sign in,
+      then it counts as one of their ${Number(limits.perMemberMonth)}. Members' results aren't shown here, only their band.</p>
     ${!switchedOn ? '<p class="error">Switched off: set LITE_SECRET in Vercel (the same value as on the grader) to use Polly Peeks.</p>' : ''}
     ${err ? `<p class="error" role="alert">${esc(err)}</p>` : ''}
     <p><b>This month:</b> about $${Number(spend).toFixed(2)} of $${Number(budgetUsd).toFixed(0)} · <b>Today:</b> ${Number(today)} of ${Number(limits.perDay)}</p>
     <form method="post" action="/admin/lite/settings" class="stack">
-      <label class="check"><input type="checkbox" name="open" value="1"${open ? ' checked' : ''}> Open to members (signed-in members can run their own from /lite)</label>
+      <label class="check"><input type="checkbox" name="open" value="1"${open ? ' checked' : ''}> Open to everyone (anyone can start one from /lite; visitors sign in to see the result)</label>
       <label class="check"><input type="checkbox" name="paused" value="1"${paused ? ' checked' : ''}> Pause all Polly Peeks</label>
       <button type="submit" class="small">Save</button>
     </form></section>

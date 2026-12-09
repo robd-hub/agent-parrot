@@ -129,9 +129,6 @@ test('members get one check per agent a month, three a month each, and private r
     await app.client().req('/admin/lite/settings', { method: 'POST', form: { open: '1' }, headers: admin });
     const ada = await member(app, 'ada');
     const bob = await member(app, 'bob');
-    // Signed out: no run.
-    assert.equal((await app.client().req('/lite', { method: 'POST', form: GOOD })).location, '/signin');
-
     let r = await ada.req('/lite', { method: 'POST', form: GOOD });
     assert.equal(r.status, 303);
     const page = r.location;
@@ -161,6 +158,92 @@ test('members get one check per agent a month, three a month each, and private r
     // After 30 days the agent can be checked again.
     app.tick(31 * 864e5);
     assert.equal((await bob.req('/lite', { method: 'POST', form: GOOD })).status, 303);
+  } finally {
+    app.close();
+  }
+});
+
+// Signs in an existing browser (keeping its cookies), the way a visitor does from the "sign in to see it" link.
+async function signInHere(c, who, next) {
+  await c.req(`/signin?next=${encodeURIComponent(next)}`);
+  const go = await c.req('/auth/github');
+  const back = await c.req(`/auth/github/callback?code=${who}&state=${new URL(go.location).searchParams.get('state')}`);
+  return back.location === '/join' ? c.req('/join', { method: 'POST', form: { consent: 'yes', role: 'builder' } }) : back;
+}
+
+test('a visitor can start a Polly Peek before signing in, and sees the result only after signing in', async () => {
+  const app = await start();
+  try {
+    await app.client().req('/admin/lite/settings', { method: 'POST', form: { open: '1' }, headers: admin });
+    const guest = app.client();
+    let r = await guest.req('/lite');
+    assert.match(r.text, /No account needed to start/);
+    assert.doesNotMatch(r.text, /<button type="submit" disabled/);
+    r = await guest.req('/lite', { method: 'POST', form: GOOD });
+    assert.equal(r.status, 303);
+    const page = r.location;
+    assert.match(page, /^\/lite\/[\w-]+$/);
+    assert.match((await guest.req(page)).text, /Checking Invoice Bot[\s\S]*sign in free/);
+    r = await guest.req(`${page}/run`, { method: 'POST', headers: { Accept: 'application/json' } });
+    assert.equal(JSON.parse(r.text).status, 'done');
+    assert.equal(app.sent.length, 1);
+
+    // Finished, but the band and findings wait for sign-in.
+    let shown = (await guest.req(page)).text;
+    assert.match(shown, /Sign in to see your result/);
+    assert.ok(shown.includes(`href="/signin?next=${encodeURIComponent(page)}"`));
+    assert.doesNotMatch(shown, /Mixed|Missed the VAT line|Two things to fix/);
+    // Another browser can't follow it or run it.
+    assert.equal((await app.client().req(page)).status, 404);
+    assert.equal((await app.client().req(`${page}/run`, { method: 'POST' })).status, 404);
+
+    // Signing in (new member: through the join question) comes back to the Peek, which is now theirs.
+    r = await signInHere(guest, 'ada', page);
+    assert.equal(r.location, page);
+    shown = (await guest.req(page)).text;
+    assert.match(shown, /only you can see this/);
+    assert.match(shown, /Mixed/);
+    assert.match(shown, /Two things to fix/);
+    assert.match((await guest.req('/me')).text, /Your Polly Peeks[\s\S]*Invoice Bot/);
+    const row = await app.db.liteChecks.get(page.split('/').pop());
+    assert.equal(row.guest_hash, null);
+    assert.ok(row.member_id);
+    // Bob can't see it.
+    const bob = await member(app, 'bob');
+    assert.equal((await bob.req(page)).status, 404);
+
+    // The per-agent rule holds for visitors too.
+    r = await app.client().req('/lite', { method: 'POST', form: GOOD });
+    assert.equal(r.status, 409);
+    assert.match(r.text, /one a month/);
+
+    // Three a month from one network address before signing in (signing in doesn't reset it).
+    for (const n of [2, 3]) assert.equal((await app.client().req('/lite', { method: 'POST', form: { ...GOOD, agent: `https://agent${n}.example/api` } })).status, 303);
+    r = await app.client().req('/lite', { method: 'POST', form: { ...GOOD, agent: 'https://agent4.example/api' } });
+    assert.equal(r.status, 409);
+    assert.match(r.text, /already been started from here this month/);
+    // Members aren't held by the visitor limit, only their own three.
+    assert.equal((await bob.req('/lite', { method: 'POST', form: { ...GOOD, agent: 'https://agent4.example/api' } })).status, 303);
+  } finally {
+    app.close();
+  }
+});
+
+test("a visitor's Peek can't become a member's fourth free Peek that month", async () => {
+  const app = await start();
+  try {
+    await app.client().req('/admin/lite/settings', { method: 'POST', form: { open: '1' }, headers: admin });
+    const ada = await member(app, 'ada');
+    for (const n of [1, 2, 3]) assert.equal((await ada.req('/lite', { method: 'POST', form: { ...GOOD, agent: `https://agent${n}.example/api` } })).status, 303);
+    const guest = app.client();
+    const page = (await guest.req('/lite', { method: 'POST', form: { ...GOOD, agent: 'https://agent9.example/api' } })).location;
+    await guest.req(`${page}/run`, { method: 'POST', headers: { Accept: 'application/json' } });
+    await signInHere(guest, 'ada', page);
+    const r = await guest.req(page);
+    assert.equal(r.status, 409);
+    assert.match(r.text, /used this month's free Polly Peeks/);
+    assert.doesNotMatch(r.text, /Mixed/);
+    assert.equal((await app.db.liteChecks.get(page.split('/').pop())).member_id, null);
   } finally {
     app.close();
   }

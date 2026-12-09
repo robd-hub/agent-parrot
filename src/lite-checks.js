@@ -8,14 +8,17 @@
 // limits that stop the AI bill running away, and the results, which stay private to the member who ran one and
 // are never counted in grades, the Pecking Order, the digest or maker reputation.
 //
-// Rob runs checks from /admin/lite first. Members can only start one once he switches "open to members" on there.
+// Rob runs checks from /admin/lite first. Nobody else can start one until he switches "open to members" on there.
+// Since 9 Dec 2026 a visitor can start one before signing in: the check runs straight away, but the band and findings
+// stay hidden until they sign in, and then the Peek becomes theirs (and counts as one of their three that month).
 import express from 'express';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash, createHmac } from 'node:crypto';
 import { claimable } from './claims.js';
 import { prefill, testedFor } from './test-requests.js';
 import { litePage, liteResultPage, adminLitePage, myLiteBlock } from './lite-check-views.js';
 import { pageNotFound } from './views.js';
 import { shareSection } from './peek-badges.js';
+import { parseCookies } from './session.js';
 
 export const LIMITS = {
   perAgentDays: 30, // one check per agent address in this many days
@@ -23,7 +26,12 @@ export const LIMITS = {
   perDay: 100, // checks across the whole site in a UTC day (Rob, 1 Dec 2026)
   monthlyUsd: 15, // estimated AI spend in a calendar month (LITE_MONTHLY_USD overrides)
   testedDays: 60, // an agent Polly Tested this recently gets pointed to a retest instead
+  perVisitorMonth: 3, // checks started before signing in from one network address in a calendar month
 };
+// The cookie that lets the browser that started a Peek before signing in follow it, and pick it up after signing in.
+export const GUEST_COOKIE = 'ap_peek';
+const GUEST_DAYS = 30;
+const sha = (v) => createHash('sha256').update(String(v)).digest('hex');
 const GRADER_MS = 58000;
 const clean = (v, max) => String(v ?? '').replace(/\r/g, '').trim().slice(0, max);
 export const FIELDS = { agent: 500, model: 100, whatItDoes: 2000, name: 80, task: 1000 };
@@ -77,7 +85,8 @@ const dayStart = (d) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d
 
 // Whether a check may start now. Returns {ok: true} or {ok: false, error, existing?, retest?}.
 // Rob's own runs (admin) skip the per-member, per-agent and Polly Tested rules but not the budget.
-export async function mayStart(db, { memberId, link, now, budgetUsd = LIMITS.monthlyUsd, admin = false }) {
+// A visitor who isn't signed in has no memberId; their limit is per network address (visitorHash) instead.
+export async function mayStart(db, { memberId, visitorHash = null, link, now, budgetUsd = LIMITS.monthlyUsd, admin = false }) {
   if ((await db.settings.get('lite_paused')) === '1') return { ok: false, error: 'Polly Peeks are paused just now. Try again later, or request a Full Polly Test.' };
   const month = monthStart(now);
   if ((await db.liteChecks.spendSince(month.toISOString())) >= budgetUsd) {
@@ -91,6 +100,12 @@ export async function mayStart(db, { memberId, link, now, budgetUsd = LIMITS.mon
   }
   const existing = await db.liteChecks.recentFor(agentKey(link), new Date(now - LIMITS.perAgentDays * 864e5).toISOString());
   if (existing) return { ok: false, existing, error: `This agent had a Polly Peek in the last ${LIMITS.perAgentDays} days. Each agent gets one a month.` };
+  if (!memberId) {
+    if (visitorHash && (await db.liteChecks.countForVisitor(visitorHash, month.toISOString())) >= LIMITS.perVisitorMonth) {
+      return { ok: false, error: `${LIMITS.perVisitorMonth} free Polly Peeks have already been started from here this month. Sign in to see yours, or come back on the 1st.` };
+    }
+    return { ok: true };
+  }
   if ((await db.liteChecks.countForMember(memberId, month.toISOString())) >= LIMITS.perMemberMonth) {
     return { ok: false, error: `You've used your ${LIMITS.perMemberMonth} free Polly Peeks this month. They come back on the 1st.` };
   }
@@ -157,6 +172,14 @@ export function liteCheckRoutes({ db, config, adminOnly, fetchFn = fetch, now = 
   const openToMembers = async () => switchedOn() && (await db.settings.get('lite_open')) === '1';
   const member = async (req) => (req.session.uid && (await db.get(req.session.uid))) || null;
   const newId = () => randomBytes(9).toString('base64url');
+  const secure = config.baseUrl?.startsWith('https://') ?? false;
+  // The visitor's own browser token (from the cookie), only if it looks like one we made.
+  const guestToken = (req) => {
+    const t = parseCookies(req.headers.cookie)[GUEST_COOKIE];
+    return t && /^[\w-]{20,60}$/.test(t) ? t : null;
+  };
+  // Never the address itself: a keyed hash, so the table can't be read back into addresses.
+  const visitorHash = (req) => createHmac('sha256', String(config.sessionSecret ?? '')).update(`peek:${req.ip ?? ''}`).digest('hex');
   const validId = (id) => /^[\w-]{6,40}$/.test(id);
   // The page's script asks for JSON; the no-script button gets sent back to the page.
   const reply = (req, res, row, page) => {
@@ -178,41 +201,65 @@ export function liteCheckRoutes({ db, config, adminOnly, fetchFn = fetch, now = 
 
   app.post('/lite', async (req, res) => {
     const m = await member(req);
-    if (!m) return res.redirect(303, '/signin');
-    if (!m.consent_at) return res.redirect(303, '/join');
+    if (m && !m.consent_at) return res.redirect(303, '/join');
     const f = formFrom(req.body);
     const agentRef = clean(req.body.agentRef, 300);
     const again = async (status, error, field, extra = {}) => {
-      res.status(status).send(litePage({ open: true, member: m, form: f, agentRef, error, field, mine: await db.liteChecks.mine(m.id), limits: LIMITS, ...extra }));
+      res.status(status).send(litePage({ open: true, member: m, form: f, agentRef, error, field, mine: m ? await db.liteChecks.mine(m.id) : [], limits: LIMITS, ...extra }));
     };
     if (!(await openToMembers())) return res.status(403).send(litePage({ open: false, member: m, form: f, limits: LIMITS }));
     const bad = checkForm(f);
     if (bad) return again(400, bad.error, bad.field);
-    const may = await mayStart(db, { memberId: m.id, link: f.agent, now: now(), budgetUsd });
-    if (!may.ok) return again(409, may.error, null, { existing: may.existing?.member_id === m.id ? may.existing : null, retest: may.retest });
+    const token = m ? null : (guestToken(req) ?? randomBytes(24).toString('base64url'));
+    const visitor = m ? null : visitorHash(req);
+    const may = await mayStart(db, { memberId: m?.id ?? null, visitorHash: visitor, link: f.agent, now: now(), budgetUsd });
+    const mineToo = (row) => row && (m ? row.member_id === m.id : !row.member_id && row.guest_hash === sha(token));
+    if (!may.ok) return again(409, may.error, null, { existing: mineToo(may.existing) ? may.existing : null, retest: may.retest });
     // Kept as the agent's own ref (a listing that has since been Polly Tested becomes the tested id), so its owner finds it.
     const ref = agentRef ? ((await claimable(db, agentRef).catch(() => null))?.ref ?? null) : null;
-    const row = await db.liteChecks.create({ id: newId(), memberId: m.id, agentRef: ref, agentKey: agentKey(f.agent), agent: f.agent, model: f.model, whatItDoes: f.whatItDoes, task: f.task, name: f.name || testedFor(f.agent)?.name || '', createdAt: now().toISOString() });
+    if (token) res.cookie(GUEST_COOKIE, token, { httpOnly: true, sameSite: 'lax', secure, maxAge: GUEST_DAYS * 864e5, path: '/' });
+    const row = await db.liteChecks.create({ id: newId(), memberId: m?.id ?? null, agentRef: ref, agentKey: agentKey(f.agent), agent: f.agent, model: f.model, whatItDoes: f.whatItDoes, task: f.task, name: f.name || testedFor(f.agent)?.name || '',
+      createdAt: now().toISOString(), guestHash: token ? sha(token) : null, visitorHash: visitor });
     res.redirect(303, `/lite/${encodeURIComponent(row.id)}`);
   });
 
   // Each check's page is only for the member who ran it: a band is private, so nobody can show a Weak band for a rival.
+  // A Peek started before signing in can be followed by the browser that started it (its cookie), but its result is
+  // only shown once that visitor signs in and it becomes theirs. Returns {row, guest} or null.
   const ownRow = async (req) => {
     if (!validId(req.params.id)) return null;
-    const m = await member(req);
     const row = await db.liteChecks.get(req.params.id);
-    return row && m && row.member_id === m.id ? row : null;
+    if (!row) return null;
+    const m = await member(req);
+    if (m && row.member_id === m.id) return { row, m };
+    const token = guestToken(req);
+    if (!row.member_id && row.guest_hash && token && row.guest_hash === sha(token)) return { row, m, guest: true };
+    return null;
   };
 
   app.get('/lite/:id', async (req, res) => {
-    const row = await ownRow(req);
-    if (!row) return res.status(404).send(pageNotFound());
+    const own = await ownRow(req);
+    if (!own) return res.status(404).send(pageNotFound());
     res.set('Cache-Control', 'private, no-store');
-    res.send(liteResultPage({ row, runUrl: `/lite/${encodeURIComponent(row.id)}/run`, share: await shareSection(db, row, await member(req), now()) }));
+    let { row } = own;
+    const { m } = own;
+    const runUrl = `/lite/${encodeURIComponent(row.id)}/run`;
+    if (own.guest && m) {
+      // Signed in now: the Peek becomes theirs, as long as it fits in their three a month.
+      if (!m.consent_at) return res.redirect(303, '/join');
+      const counts = row.status !== 'failed' && row.band !== 'couldnt-check';
+      if (counts && (await db.liteChecks.countForMember(m.id, monthStart(now()).toISOString())) >= LIMITS.perMemberMonth) {
+        return res.status(409).send(liteResultPage({ row, runUrl, locked: 'full', limits: LIMITS }));
+      }
+      row = (await db.liteChecks.adopt(row.id, m.id)) ?? row;
+    } else if (own.guest) {
+      return res.send(liteResultPage({ row, runUrl, locked: 'signin', signInUrl: `/signin?next=${encodeURIComponent(`/lite/${row.id}`)}` }));
+    }
+    res.send(liteResultPage({ row, runUrl, share: await shareSection(db, row, m, now()) }));
   });
 
   app.post('/lite/:id/run', async (req, res) => {
-    const row = await ownRow(req);
+    const row = (await ownRow(req))?.row;
     if (!row) return res.status(404).json({ status: 'missing' });
     const done = await runCheck(db, grader, row.id, now());
     reply(req, res, done, `/lite/${encodeURIComponent(row.id)}`);

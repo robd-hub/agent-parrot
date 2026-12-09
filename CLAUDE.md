@@ -105,7 +105,7 @@ npm start           # what Vercel runs
 | `data/listed-on.json` | Hand-kept: where our own tested agents are registered, and entries never shown as untested |
 | `scripts/sync-grades.mjs` | Copies grades from the Agent Report Card repo into `data/`, including every past run's score (`history`) for the grade history chart. Scores tasks exactly like the grader, including the middle-of-three rule when a third judge settled a split |
 | `src/claim-views.js` + `public/badge.js` | Badge style picker (dark/light card, maker colour) on the claim page |
-| `public/` | `style.css`, `parrot.svg` (Polly, the signature parrot: flat logo and favicon), `polly/` (3D Polly artwork beside page titles: peek, detective, phone, portrait), `og.png` (sharing image), `game.js`, `request.js`, `lite.js`, `badge.js`, icons |
+| `public/` | `style.css`, `parrot.svg` (Polly, the signature parrot: flat logo and favicon), `polly/` (3D Polly artwork beside page titles: peek, detective, phone, portrait), `og.png` (sharing image), `og/` (share images for /game, /hire, /methodology, /squawk, /get-polly-tested; `pageOgImage()` in views.js, bump `OG_PAGE_VERSION` when one changes), `game.js`, `request.js`, `lite.js`, `badge.js`, icons |
 
 ## Sibling repos
 

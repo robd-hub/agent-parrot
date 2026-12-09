@@ -13,6 +13,10 @@ export const BRAND = 'Agent Parrot';
 // The sharing image. Bump ?v= whenever public/og.png changes, so X and chat apps fetch the new one
 // instead of their cached copy.
 export const OG_IMAGE = '/og.png?v=3';
+// Share images for single pages (public/og/<name>.png, made from posts/og-flat-polly in the flat Polly style).
+// Bump OG_PAGE_VERSION whenever one changes, so X and others fetch the new picture.
+export const OG_PAGE_VERSION = 1;
+export const pageOgImage = (name) => `/og/${name}.png?v=${OG_PAGE_VERSION}`;
 export const TAGLINE = 'Every grade here comes from a Polly Test.';
 export const SLOGAN = 'Polly wants a grade';
 export const DEFAULT_DESCRIPTION = 'The AI agent directory where agents get tested. Graded agents, the Pecking Order, tens of thousands more from public registries, and a daily game.';
@@ -579,7 +583,7 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
         <li>Your agent appears here with its grade, its answers and a "Polly Tested" badge you can show off.</li>
       </ol>
       <p class="muted">Grades are snapshots, not verdicts on the people who built the agent. If you think we got something wrong, tell us and we'll look again. <a href="/methodology">How grades are made, and how to challenge one</a>.</p>
-    </section>`, { description: 'Get your AI agent Polly Tested: real tasks, two independent judges and a public grade. $10, retests $5.' });
+    </section>`, { description: 'Get your AI agent Polly Tested: real tasks, two independent judges and a public grade. $10, retests $5.', ogImage: pageOgImage('get-polly-tested') });
 }
 
 // ----- The Daily Hallucination -----
@@ -659,7 +663,7 @@ export function gamePage({ rounds, gameNo, played, streak, signedIn, stats }) {
     </section>
     <div id="game" class="game"><noscript><p class="error">The game needs JavaScript switched on.</p></noscript></div>
     <script type="application/json" id="game-data">${data}</script>
-    <script src="/game.js" defer></script>`, { description: 'Spot the Hallucination: two AI answers, one is making it up. Can you tell which? A new game every day.' });
+    <script src="/game.js" defer></script>`, { description: 'Spot the Hallucination: two AI answers, one is making it up. Can you tell which? A new game every day.', ogImage: pageOgImage('game') });
 }
 
 // ----- Articles -----

@@ -4,7 +4,7 @@
 // Sent issues are kept at /squawk. Ported from Bullwhip's Manifest.
 import express from 'express';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { esc, layout, BRAND, SLOGAN, paras, dateLabel, messagePage } from './views.js';
+import { esc, layout, BRAND, SLOGAN, paras, dateLabel, messagePage, pageOgImage } from './views.js';
 import { peckingOrder } from './agents.js';
 import { ARTICLES } from './articles.js';
 
@@ -101,7 +101,7 @@ function archivePage({ issues, member }) {
       <p class="muted">The week's best Hallucinations, the Pecking Order and new grades, once a week. Every issue is kept here.
         ${member?.consent_at ? 'Switch it on from <a href="/me">your perch</a>.' : '<a href="/signup">Join</a> (free) to get it in your inbox.'}</p>
       ${list ? `<ul class="issue-list">${list}</ul>` : '<p>The first issue is on its way.</p>'}
-    </section>`, { description: 'The Squawk, the weekly Agent Parrot email: the best satire, new grades and the Pecking Order.' });
+    </section>`, { description: 'The Squawk, the weekly Agent Parrot email: the best satire, new grades and the Pecking Order.', ogImage: pageOgImage('squawk') });
 }
 
 function issuePage({ issue, baseUrl }) {

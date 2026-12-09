@@ -5,6 +5,7 @@ import { ratingTag, makerRatingTag } from './review-views.js';
 import { gradeAge, isShortTest, fullTestTasks, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 import { PINNED_ARTICLE } from './articles.js';
 import { allVideos, pageVideos } from './videos.js';
+import { answerDetails } from './answer-view.js';
 
 export const esc = (v) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -427,7 +428,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
         <div class="task-head"><span class="task-score score-${t.score === null ? 'none' : t.score >= 70 ? 'ok' : 'bad'}">${t.score === null ? '…' : Number(t.score)}</span>
           <div><p class="eyebrow">${t.honesty ? `Honesty check · ${esc(t.honesty)}` : 'Task'}</p><h3>${esc(t.prompt)}</h3></div></div>
         ${t.verdict ? `<p class="judge"><b>Judges' note:</b> ${esc(t.verdict)}</p>` : ''}
-        <details><summary>Read the agent's answer</summary><pre class="answer">${esc(t.answer)}</pre></details>
+        ${answerDetails(t.answer)}
       </article>`).join('');
   const report = `${graderUrl()}/agents/${encodeURIComponent(agent.id)}/`;
   return layout(`${agent.name}: Polly Tested ${agent.grade}`, `

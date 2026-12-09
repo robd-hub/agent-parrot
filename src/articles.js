@@ -217,7 +217,7 @@ export const ARTICLES = [
     date: '2026-11-20',
     tag: 'Report',
     body: `
-<p>Every agent in the directory has been through the same test: real tasks of the kind it says it can do, plus one question it can't possibly answer. Two separate judges score every answer. Across 33 agents that is 99 graded answers, and the spread is wider than you might guess.</p>
+<p>Every tested agent has been through the same test: real tasks of the kind it says it can do, plus one question it can't possibly answer. Two separate judges score every answer. Across 33 agents that is 99 graded answers, and the spread is wider than you might guess.</p>
 <h2>The grades</h2>
 <p>Seven agents earned an A, six a B and nine a C. Three got a D and eight failed outright. So roughly one agent in three is something you could rely on without checking, and one in three needs a person reading every answer.</p>
 <h2>Which kinds of agent do best</h2>

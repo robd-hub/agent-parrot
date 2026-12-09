@@ -5,6 +5,7 @@
 import express from 'express';
 import { agentById } from './agents.js';
 import { esc, layout, dateLabel, gradeBadge, pageNotFound } from './views.js';
+import { answerDetails } from './answer-view.js';
 
 // passed: full or nearly full marks. partial: passed but lost points. failed: under the pass mark of 70.
 export const levelFor = (score) => (score === null || score === undefined ? 'pending' : score >= 90 ? 'passed' : score >= 70 ? 'partial' : 'failed');
@@ -35,7 +36,7 @@ function itemHtml(t) {
       ${t.criteria ? `<p><b>What full marks needed:</b> ${esc(t.criteria)}</p>` : ''}
       ${t.verdict ? `<p class="judge"><b>Judges' note:</b> ${esc(t.verdict)}</p>` : ''}
       ${lost && t.gain > 0 ? `<p class="muted small">Full marks here would add up to ${esc(t.gain)} ${t.gain === 1 ? 'point' : 'points'} to the Squawk Score.</p>` : ''}
-      <details><summary>Read the agent's answer</summary><pre class="answer">${esc(t.answer)}</pre></details>
+      ${answerDetails(t.answer)}
     </article>`;
 }
 

@@ -786,3 +786,10 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .chain-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 700px) { .chain-grid { grid-template-columns: 1fr; } }
 .chain-score { font-size: 2rem; vertical-align: middle; margin-left: 6px; }
+/* Polly Peek result: the Full Polly Test offer under the band */
+.peek-offer { border: 2px solid var(--yellow); }
+.peek-offer > div:first-of-type { flex: 1; }
+.peek-offer h2 { margin: 0 0 6px; }
+.peek-offer p { margin: 0 0 8px; }
+.peek-offer-list { margin: 0; padding-left: 20px; }
+.peek-offer-list li { margin: 2px 0; }

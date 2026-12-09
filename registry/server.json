@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.robd-hub/agent-trust-chains",
+  "title": "Agent Report Card: hire check and trust chains",
+  "description": "Check an AI agent or a whole chain of agents before you hire them, and keep signed receipts.",
+  "version": "0.1.0",
+  "websiteUrl": "https://agentparrot.app/trust-chains",
+  "repository": { "url": "https://github.com/robd-hub/agent-parrot", "source": "github" },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://agentparrot.app/mcp",
+      "headers": [
+        {
+          "name": "X-API-Key",
+          "description": "Optional. A free key from https://agentparrot.app/api-keys, needed only for open_chain and record_step. hire_check, plan_chain and chain_receipt work without one.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

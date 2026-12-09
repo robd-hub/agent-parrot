@@ -284,6 +284,7 @@ a.agent-card:hover { border-color: var(--green); box-shadow: var(--shadow); }
 .listed-link { margin: 18px 0; padding: 14px 16px; border: 1.5px dashed var(--line); border-radius: var(--radius); }
 .listed-on { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
 .listed-on a.tag { text-decoration: none; }
+.listed-on .tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .listed-on a.tag:hover { outline: 1.5px solid var(--green); }
 /* Key details on agent pages, and maker reputation */
 .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 24px; margin: 12px 0 0; }

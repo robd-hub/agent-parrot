@@ -1,6 +1,6 @@
 // Pages for the free Polly Peek: /lite (the form), /lite/<id> (a result, private to its member) and /admin/lite.
 // See src/lite-checks.js.
-import { layout, esc, dateLabel, gradeProof, SAMPLE_REPORT, testReassurance } from './views.js';
+import { layout, esc, dateLabel, gradeProof, SAMPLE_REPORT, testReassurance, badgeExample } from './views.js';
 import { pageVideos } from './videos.js';
 
 const BAND = {
@@ -54,6 +54,7 @@ export function fullTestOffer(row) {
             <tr><th scope="row">What to fix</th><td>Up to two things</td><td><b>Every task that lost points</b>, and what full marks needed (once you claim it)</td></tr>
             <tr><th scope="row">Shows up in</th><td>Only your account</td><td><b>The Pecking Order</b>, Compare, grade history and a README badge</td></tr>
           </tbody></table></div>
+        ${badgeExample()}
         <p class="muted small">Your Peek details are already filled in. <a href="${SAMPLE_REPORT}">See a real report card</a>.</p></div>
       <div class="peek-offer-buy"><a class="btn gold" href="${esc(requestLink(row))}">${esc(testButton(row))}</a>
         ${testReassurance()}</div>

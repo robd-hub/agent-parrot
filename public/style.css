@@ -845,3 +845,10 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .rq-plan-bundle .rq-plan-price { color: #a8790a; }
 .rq-plan-bundle:has(input:checked) { border-color: var(--yellow); background: color-mix(in srgb, var(--yellow) 9%, var(--surface)); }
 @media (max-width: 700px) { .rq-plans { grid-template-columns: 1fr; } }
+
+/* An example of the README badge next to the Full Polly Test offers */
+.badge-example { margin: 10px 0; }
+.badge-example-imgs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.badge-example-imgs img { display: block; height: auto; max-width: 100%; }
+.badge-example figcaption { margin-top: 6px; }
+.badge-example.compact { margin: 4px 0 14px; }

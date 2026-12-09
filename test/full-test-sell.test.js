@@ -52,3 +52,35 @@ test('the reassurance line only promises USDC where USDC is taken', () => {
   assert.match(testReassurance(), /Card or USDC on Base/);
   assert.doesNotMatch(testReassurance({ usdc: false }), /USDC/);
 });
+
+test('the example badge is the sample agent\'s real badge, in every look, and needs no claim', async () => {
+  const { connect } = await import('../src/db.js');
+  const { createApp } = await import('../src/routes.js');
+  const { SAMPLE_BADGE_AGENT } = await import('../src/claims.js');
+  const { agentById } = await import('../src/agents.js');
+  const db = await connect();
+  const app = createApp({ db, config: { baseUrl: 'http://localhost', sessionSecret: 's', adminPassword: 'pw', linkedin: {}, google: {}, github: {} }, getHeadlines: async () => [], writeStories: null, sendEmail: null });
+  const server = app.listen(0);
+  try {
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const agent = agentById(SAMPLE_BADGE_AGENT);
+    assert.equal(`/agents/${SAMPLE_BADGE_AGENT}`, SAMPLE_REPORT, 'the badge and the sample report card are the same agent');
+    const flat = await fetch(`${base}/badge-example.svg`);
+    assert.equal(flat.status, 200);
+    assert.match(flat.headers.get('content-type'), /image\/svg\+xml/);
+    assert.ok((await flat.text()).includes(`Polly Tested · ${agent.grade} · Squawk ${agent.score}`));
+    for (const style of ['dark', 'light']) {
+      const card = await (await fetch(`${base}/badge-example.svg?style=${style}`)).text();
+      assert.match(card, /AGENT PARROT/);
+      assert.ok(card.includes(`Squawk ${agent.score}`));
+    }
+    // The real badge still needs a claim.
+    assert.equal((await fetch(`${base}/badge.svg?ref=${SAMPLE_BADGE_AGENT}`)).status, 404);
+  } finally { server.close(); }
+});
+
+test('the selling spots show the example badge and say a claim is needed for your own', () => {
+  const html = getTestedPage({ peekOpen: true }) + fullTestOffer({ id: 'p', agent: 'https://a.example', agent_ref: '', name: 'A', result: { band: 'strong' } });
+  assert.match(html, /src="\/badge-example\.svg\?style=dark"/);
+  assert.match(html, /Claim your agent to put it in your README/);
+});

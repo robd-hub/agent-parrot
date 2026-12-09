@@ -473,6 +473,16 @@ export function claimRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = d
     res.send(badgeSvg({ ...badgeFor(agent), ...look }));
   });
 
+  // An example of the badge a Full Polly Test earns, for the pages that sell the test. It is the real badge of a real
+  // tested agent (SAMPLE_BADGE_AGENT, our own Cheap First), drawn from its grade data, so it never says more than the
+  // real one would. It needs no claim because it is labelled as an example wherever it is shown.
+  app.get('/badge-example.svg', (req, res) => {
+    const agent = agentById(SAMPLE_BADGE_AGENT);
+    res.type('image/svg+xml').set('Cache-Control', 'public, max-age=3600, s-maxage=3600');
+    if (!agent) return res.status(404).send(badgeSvg({ message: 'no example', colour: 'grey', ...badgeStyle(req.query) }));
+    res.send(badgeSvg({ ...badgeFor({ tested: agent }), ...badgeStyle(req.query) }));
+  });
+
   // ----- Organiser -----
   app.get('/admin/claims', adminOnly, async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
@@ -489,6 +499,9 @@ export function claimRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = d
 
   return app;
 }
+
+// The tested agent whose real badge is shown as the example (the same one as SAMPLE_REPORT in views.js).
+export const SAMPLE_BADGE_AGENT = 'cheap-first';
 
 const FRESH_DAYS = 8;
 const GRADE_COLOURS = { A: 'green', B: 'green', C: 'yellow', D: 'red', F: 'red' };

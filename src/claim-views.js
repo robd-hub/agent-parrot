@@ -60,7 +60,7 @@ export function tailorBlock({ path, key, value, link, alt, idp, title, intro, no
   return `<section class="card section badge-tailor" id="${idp}" data-base="${esc(siteUrl(path))}" data-path="${esc(path)}" data-key="${esc(key)}" data-value="${esc(value)}" data-link="${esc(link)}" data-alt="${esc(alt)}"><h2>${esc(title)}</h2>
     <p>${intro}</p>
     <div class="badge-controls">
-      <fieldset><legend class="small muted">Look</legend>${look('dark', 'Dark card', true)}${look('light', 'Light card')}${look('flat', 'Classic README badge')}</fieldset>
+      <fieldset><legend class="small muted">Look</legend>${look('dark', 'Dark card', true)}${look('light', 'Light card')}${look('rosette', 'Rosette')}${look('flat', 'Classic README badge')}</fieldset>
       <p class="badge-colour"><label class="small muted" for="${idp}-accent">Your colour</label><input type="color" id="${idp}-accent" data-b="accent" value="#12b76a"> <button type="button" class="ghost small" data-b="reset">Use Agent Parrot green</button></p>
     </div>
     <p class="badge-preview" data-b="preview"><img data-b="img" src="${esc(`${path}?${q}`)}" alt="${esc(alt)}"></p>
@@ -329,9 +329,10 @@ export function adminClaimsPage({ claims }) {
 //   flat  - the small grey-and-colour badge GitHub READMEs are full of (the default)
 //   dark  - a rounded card with Polly's head, for dark websites
 //   light - the same card for light websites
+//   rosette - a round prize rosette, like the ones won at a show: scalloped ring, the grade in the middle, ribbon tails
 // `accent` (six hex digits, no #) swaps Agent Parrot green for the site's own colour on the good states.
 // Width is worked out from the text length, as SVG in an <img> can't measure text.
-export const BADGE_STYLES = ['flat', 'dark', 'light'];
+export const BADGE_STYLES = ['flat', 'dark', 'light', 'rosette'];
 const COLOURS = { green: '#2f9e44', yellow: '#d4a017', red: '#d9480f', blue: '#1c7ed6', grey: '#868e96' };
 const CARD_COLOURS = { green: '#12b76a', yellow: '#f5b400', red: '#f04438', blue: '#2e90fa', grey: '#98a2b3' };
 const GRADE_FILL = { A: '#12b76a', B: '#66c61c', C: '#f5b400', D: '#f79009', F: '#f04438' };
@@ -347,6 +348,7 @@ export function badgeStyle(q = {}) {
 }
 // `tint` lets the maker's colour stand in for a neutral (blue) badge too, such as "Peeked by Polly".
 export function badgeSvg({ label = 'Agent Parrot', message, colour = 'grey', grade, score, style = 'flat', accent = null, tint = false, title: fullTitle = null }) {
+  if (style === 'rosette') return badgeRosette({ label, message, colour, grade, score, accent, tint, fullTitle });
   if (style === 'dark' || style === 'light') return badgeCard({ label, message, colour, grade, score, theme: THEMES[style], accent, tint, fullTitle });
   const lw = Math.round(textWidth(label) + 30); // room for the parrot dot
   const mw = Math.round(textWidth(message) + 14);
@@ -368,6 +370,66 @@ const POLLY = `<clipPath id="pd"><circle cx="100" cy="100" r="96"/></clipPath><c
 <circle cx="118" cy="86" r="26" fill="#FFFFFF"/><circle cx="124" cy="84" r="13" fill="#0E1A14"/><circle cx="129" cy="79" r="4.5" fill="#FFFFFF"/>
 <path d="M150 70 C170 64 192 78 190 104 C189 118 183 126 176 130 C177 114 168 104 150 102 Z" fill="#FFC531"/>
 <path d="M150 102 C164 103 171 110 168 120 C160 122 152 116 148 108 Z" fill="#E0A100"/></g>`;
+
+// Mix a #rrggbb colour with black (amount < 0) or white (amount > 0), for the rosette's shading.
+function shade(hex, amount) {
+  const n = parseInt(hex.slice(1), 16);
+  const to = amount < 0 ? 0 : 255;
+  const a = Math.abs(amount);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (to - v) * a));
+  return `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+// The rosette look: a pleated, scalloped ring in the result's colour with a gold edge, a white centre (the grade, or
+// Polly when there is no grade), "AGENT PARROT" round the top, and a ribbon banner over two tails with the result.
+function badgeRosette({ label, message, colour, grade, score, accent, tint = false, fullTitle = null }) {
+  const tested = Boolean(grade);
+  const good = colour === 'green' || tint;
+  const tone = (good && accent) || (tested ? GRADE_FILL[grade] : CARD_COLOURS[colour]) || CARD_COLOURS.grey;
+  const dark = shade(tone, -0.35);
+  const light = shade(tone, 0.3);
+  const banner = tested ? `Squawk ${Number(score)}` : message;
+  const bw = Math.max(76, Math.round(textWidth(banner) * 0.98 + 22));
+  const W = Math.max(120, bw + 8);
+  const cx = W / 2;
+  const cy = 58;
+  const H = 150;
+  const title = fullTitle || `${label}: ${message}`;
+  const font = `font-family="'Plus Jakarta Sans','Inter','Segoe UI',Helvetica,Arial,sans-serif"`;
+  const pt = (r, deg) => { const a = (deg * Math.PI) / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)].map((v) => v.toFixed(2)).join(' '); };
+  // Scalloped edge: 28 round bumps, and pleats as alternating light and dark wedges.
+  const N = 28;
+  const bumps = Array.from({ length: N }, (_, i) => `<circle cx="${pt(50, (i * 360) / N).split(' ')[0]}" cy="${pt(50, (i * 360) / N).split(' ')[1]}" r="6.4"/>`).join('');
+  const pleats = Array.from({ length: N }, (_, i) => {
+    const a0 = (i * 360) / N; const a1 = a0 + 360 / N / 2;
+    return `<path d="M${pt(35, a0)} L${pt(52, a0)} L${pt(52, a1)} L${pt(35, a1)} Z"/>`;
+  }).join('');
+  // Two ribbon tails with a notch cut in each end.
+  const tail = (dir) => {
+    const x = (v) => (cx + dir * v).toFixed(1);
+    return `<path d="M${x(4)} ${cy + 30} L${x(26)} ${cy + 24} L${x(36)} ${H - 4} L${x(25)} ${H - 14} L${x(14)} ${H - 2} Z" fill="${dir < 0 ? tone : dark}"/>`;
+  };
+  const centre = tested
+    ? `<text x="${cx}" y="${cy + 9}" text-anchor="middle" font-size="30" font-weight="800" fill="#0e1a14">${esc(grade)}</text>
+<text x="${cx}" y="${cy + 21}" text-anchor="middle" font-size="6" font-weight="800" textLength="40" lengthAdjust="spacingAndGlyphs" fill="${dark}">POLLY TESTED</text>`
+    : `<g transform="translate(${cx - 17} ${cy - 19}) scale(.283)">${POLLY}</g>`;
+  const by = 104;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title>
+${tail(-1)}${tail(1)}
+<g fill="${dark}">${bumps}</g>
+<circle cx="${cx}" cy="${cy}" r="50" fill="${tone}"/>
+<g fill="${light}" fill-opacity=".55">${pleats}</g>
+<circle cx="${cx}" cy="${cy}" r="35" fill="#FFC531"/>
+<circle cx="${cx}" cy="${cy}" r="31.5" fill="#ffffff"/>
+<circle cx="${cx}" cy="${cy}" r="29" fill="none" stroke="${tone}" stroke-width=".8" stroke-dasharray="2 2"/>
+<path id="ap-arc" d="M${pt(41.5, 180)} A41.5 41.5 0 0 1 ${pt(41.5, 0)}" fill="none"/>
+<g ${font}>
+<text font-size="8" font-weight="800" letter-spacing="1.4" fill="#ffffff"><textPath href="#ap-arc" startOffset="50%" text-anchor="middle">${esc(label.toUpperCase())}</textPath></text>
+${centre}
+<rect x="${cx - bw / 2}" y="${by}" width="${bw}" height="20" rx="4" fill="#0b1210" stroke="#FFC531" stroke-width="1.2"/>
+<text x="${cx}" y="${by + 14}" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">${esc(banner)}</text>
+</g></svg>`;
+}
 
 // The card look: Polly, a small "AGENT PARROT" line, the result underneath and, for a Polly Tested agent, the grade in a tile.
 function badgeCard({ label, message, colour, grade, score, theme, accent, tint = false, fullTitle = null }) {

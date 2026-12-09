@@ -110,6 +110,16 @@ test('makers can tailor the badge: a dark or light card and their own colour', (
   assert.ok(!down.includes('#2ef2a4'), 'a bad result never takes the maker colour');
   assert.match(down, /#f04438/);
   assert.match(badgeSvg({ ...tested, accent: '#2ef2a4' }), /fill="#2ef2a4"/, 'the classic badge takes the colour too');
+  assert.deepEqual(badgeStyle({ style: 'rosette' }), { style: 'rosette', accent: null });
+  const rosette = badgeSvg({ ...tested, style: 'rosette' });
+  assert.match(rosette, /^<svg /);
+  assert.match(rosette, />A<\/text>/);
+  assert.match(rosette, /Squawk 98/);
+  assert.match(rosette, /POLLY TESTED/);
+  assert.match(badgeSvg({ ...tested, style: 'rosette', accent: '#2ef2a4' }), /#2ef2a4/, 'the rosette takes the maker colour');
+  const badRosette = badgeSvg({ message: 'Claimed · Down · checked 21 Nov', colour: 'red', style: 'rosette', accent: '#2ef2a4' });
+  assert.ok(!badRosette.includes('#2ef2a4'), 'a bad result never takes the maker colour');
+  assert.match(badRosette, /Claimed · Down · checked 21 Nov/);
 });
 
 test('builders claim with GitHub or a code, get a tick, a badge and a basic check', async (t) => {

@@ -1,7 +1,7 @@
 // /grades-api: the public "use our grades" page for directories, marketplaces, registries and developers.
 // Everything here must stay true to the code: endpoints and fields (src/feed.js), keys, limits, plans, history,
 // webhooks and x402 (src/api-keys.js), the A rules and grade age (/methodology, src/freshness.js) and the badge
-// (src/claims.js). The JSON and the credit line keep the Agent Report Card name; the parrot names are this site only.
+// (src/claims.js). The JSON keeps the Agent Report Card name; the credit line names the grader first, then "via Agent Parrot" (Rob, 9 Dec 2026).
 import { esc, layout, siteUrl } from './views.js';
 import { DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS, FULL_MCP_TEST_TASKS } from './freshness.js';
 
@@ -114,7 +114,7 @@ export function gradesApiPage({ baseUrl, graderUrl = 'https://grader.designimp.c
   ]
 }`;
   const credit = example
-    ? `<a href="${esc(graderUrl)}/agents/${esc(encodeURIComponent(example.id))}/">Grade ${esc(example.grade)} (${Number(example.score)}/100) by Agent Report Card</a>, tested ${longDate(example.gradedAt)}`
+    ? `<a href="${esc(graderUrl)}/agents/${esc(encodeURIComponent(example.id))}/">Grade ${esc(example.grade)} (${Number(example.score)}/100) by Agent Report Card</a> via <a href="${esc(baseUrl)}/agents/${esc(encodeURIComponent(example.id))}">Agent Parrot</a>, tested ${longDate(example.gradedAt)}`
     : '';
   const field = (name, what) => `<tr><td class="nowrap"><code>${esc(name)}</code></td><td>${what}</td></tr>`;
   const errors = [
@@ -193,10 +193,10 @@ export function gradesApiPage({ baseUrl, graderUrl = 'https://grader.designimp.c
 
     <section class="card section" id="credit">
       <h2>How to credit us</h2>
-      <p>Grades come from <strong>Agent Report Card</strong>, the grader behind Agent Parrot. Please credit it by that name next to the grade and link to the agent's report card. For example:</p>
+      <p>Grades come from <strong>Agent Report Card</strong>, the grading agent behind Agent Parrot. Please credit it by that name next to the grade, linked to the agent's report card (<code>report</code>), and add "via Agent Parrot" linked to the agent's page here (<code>page</code>). For example:</p>
       ${credit ? `<p class="answer">${credit}</p>
       ${code('ex-credit', 'HTML', credit)}` : ''}
-      <p class="muted small">A link to the agent's page on Agent Parrot (<code>page</code>) is welcome too. Please don't present the grades as your own.</p>
+      <p class="muted small">Please don't present the grades as your own.</p>
     </section>
 
     <section class="card section" id="limits">

@@ -67,7 +67,7 @@ test('/grades-api: the "use our grades" page, true to the code', async (t) => {
   assert.equal(page.status, 200);
   for (const want of [/api\/grades\.json/, /api\/grades\/lookup\?mcp=io\.github\.robd-hub\/cheap-first/, /Authorization: Bearer ap_your_key/,
     /urllib\.request/, /await fetch\(/, /X-RateLimit-Remaining/, /X-Signature-256/, /timingSafeEqual/, /hmac\.compare_digest/,
-    /by Agent Report Card<\/a>/, /badge-example\.svg/, /href="\/claim"/, /"@type":"WebAPI"/]) assert.match(page.body, want);
+    /by Agent Report Card<\/a> via <a href="https:\/\/agentparrot\.example\/agents\/cheap-first">Agent Parrot<\/a>/, /badge-example\.svg/, /href="\/claim"/, /"@type":"WebAPI"/]) assert.match(page.body, want);
   for (const p of Object.values(PLANS)) assert.ok(page.body.includes(p.price) && page.body.includes(p.name), p.name);
   assert.match(page.body, new RegExp(`about ${PLANS.free.perHour} calls an hour`));
   assert.doesNotMatch(page.body, /402 Payment Required/, 'x402 is only described once it is switched on');

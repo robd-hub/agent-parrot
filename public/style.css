@@ -263,6 +263,8 @@ legend { font-weight: 700; padding: 0 6px; }
 .tag-pass { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green-ink); }
 .tag-fail { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); }
 .tag-mid { background: color-mix(in srgb, var(--yellow) 25%, transparent); }
+.tag-short { margin-top: 4px; background: transparent; color: var(--muted); font-weight: 600; border: 1px solid var(--line); text-decoration: none; }
+a.tag-short:hover { color: var(--ink); text-decoration: underline; }
 .tag.founding { background: var(--yellow); color: #0e1a14; }
 
 .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin: 0 0 16px; scrollbar-width: none; }

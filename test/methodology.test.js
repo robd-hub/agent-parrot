@@ -5,7 +5,7 @@ import { createApp } from '../src/routes.js';
 import { allAgents } from '../src/agents.js';
 import { gradeAge, isShortTest, fullTestTasks, DUE_DAYS, STALE_DAYS } from '../src/freshness.js';
 import { gradeSpread } from '../src/methodology-views.js';
-import { ageTag } from '../src/views.js';
+import { ageTag, shortTestTag } from '../src/views.js';
 
 const config = { baseUrl: 'http://localhost', sessionSecret: 'test-secret', adminPassword: 'pw', graderUrl: 'https://grader.example',
   linkedin: {}, google: {}, github: {}, contactEmail: 'polly@example.com' };
@@ -92,4 +92,18 @@ test('/work-checks publishes the neutral-checker pilot rules from the same limit
   assert.match((await req('/sitemap-pages.xml')).text, /<loc>http:\/\/localhost\/work-checks<\/loc>/);
   assert.match((await req('/methodology')).text, /href="\/work-checks"/);
   assert.match((await req('/check')).text, /href="\/work-checks"/);
+});
+
+test('the ranked table tags grades from the older short test, and only those', async (t) => {
+  assert.match(shortTestTag({ tasks: [1, 2, 3] }), /3-task test/);
+  assert.equal(shortTestTag({ tasks: Array(10).fill(0) }), '');
+  assert.equal(shortTestTag({ adapter: 'mcp', tasks: Array(8).fill(0) }), '');
+  const req = await start(t);
+  const shortCount = allAgents().filter(isShortTest).length;
+  for (const path of ['/', '/agents']) {
+    const page = await req(path);
+    assert.equal(page.status, 200);
+    const tags = page.text.match(/class="tag tag-short"/g) || [];
+    if (shortCount) assert.ok(tags.length > 0, `${path} shows the short-test tag`);
+  }
 });

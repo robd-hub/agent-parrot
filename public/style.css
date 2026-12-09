@@ -722,6 +722,19 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .pinned-strip .go { font-weight: 800; color: var(--green-ink); }
 .corrections { margin-top: 1.5em; }
 
+/* Free Polly Peek banner at the top of the home page */
+.peek-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 4px 0 18px; padding: 14px 20px;
+  background: var(--green-deep); color: #fff; border-radius: var(--radius-sm); text-decoration: none; box-shadow: var(--shadow); }
+.peek-banner:hover { background: #0b3123; }
+.peek-free { flex: none; background: var(--yellow); color: #0e1a14; font-weight: 800; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 999px; }
+.peek-text { flex: 1 1 300px; display: grid; gap: 2px; }
+.peek-text strong { font-size: 1.05rem; }
+.peek-text span { color: rgba(255, 255, 255, .8); font-size: .92rem; }
+.peek-banner .go { flex: none; background: var(--yellow); color: #0e1a14; font-weight: 800; padding: 8px 16px; border-radius: 999px; }
+.peek-banner:hover .go { background: #ffd35c; }
+@media (max-width: 560px) { .peek-banner .go { width: 100%; text-align: center; } }
+
 /* "Peeked by Polly" (src/peek-badge-views.js): the owner's switches and the small line on an agent's page */
 .inline-form { display: inline; margin: 0 0 0 8px; }
 .peeked-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 12px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }

@@ -19,6 +19,7 @@
 // Off until STRIPE_SECRET_KEY is set; then the old Payment Links are only a fallback if Stripe can't be reached.
 // No Stripe library: three plain API calls and the webhook signature check (the same as the grader's src/lib/stripe.ts).
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { privateLink } from './cost-checks.js';
 
 export const SESSION_ID = /^cs_(live|test)_[A-Za-z0-9]{10,200}$/;
 export const SOURCE = 'agent-parrot';
@@ -181,7 +182,7 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
       if (first) {
         await mail({ to: row.contact_email || buyer, subject: `Payment received: your Cost Check${row.bundle ? ' and Full Polly Test' : ''}`, text: [
           `Thanks, your $${paidUsd} card payment went through.`, '',
-          `Your Cost Check is in the queue: ${base}/cost-check/${encodeURIComponent(row.id)}`, 'The report comes back by email, usually within a day.',
+          `Your Cost Check is in the queue: ${privateLink(config, row.id)}`, 'The report comes back by email, usually within a day.',
           ...(test ? ['', `Your Full Polly Test: ${base}/request/${encodeURIComponent(test.id)}`] : []), '', 'Polly at Agent Parrot',
         ] });
         await toRob(`Card payment: Cost Check for ${row.agent_name || 'an agent'} ($${paidUsd})`, [

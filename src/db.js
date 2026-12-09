@@ -413,6 +413,7 @@ const SCHEMA = `
   ALTER TABLE cost_checks ADD COLUMN IF NOT EXISTS payment_intent TEXT;
   ALTER TABLE cost_checks ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
   ALTER TABLE cost_checks ADD COLUMN IF NOT EXISTS refunded_at TIMESTAMPTZ;
+  ALTER TABLE cost_checks ADD COLUMN IF NOT EXISTS visitor_hash TEXT;
   -- Grades API keys (src/api-keys.js). Only a hash of each key is kept; prefix is the first few characters, for display.
   -- plan is starter (free), developer or business. A paid plan counts until paid_until, then the key acts as starter.
   CREATE TABLE IF NOT EXISTS api_keys (
@@ -1157,15 +1158,19 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       get: (id) => one('SELECT * FROM cost_checks WHERE id = $1', [id]),
       async create(o) {
         await q(`INSERT INTO cost_checks (id, member_id, agent_ref, agent_name, contact_email, current_model, price_in, price_out, monthly_volume,
-                   system_prompt, questions, file_name, question_count, draft_sample, what_it_does, bundle, share_ok, created_at, updated_at, test_request_id)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $18, $19)`,
+                   system_prompt, questions, file_name, question_count, draft_sample, what_it_does, bundle, share_ok, created_at, updated_at, test_request_id, visitor_hash)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $18, $19, $20)`,
         [o.id, o.memberId, o.agentRef, o.agentName, o.contactEmail, o.currentModel, o.priceIn, o.priceOut, o.monthlyVolume,
-          o.systemPrompt || null, o.questions || null, o.fileName, o.questionCount, o.draftSample, o.whatItDoes, o.bundle, o.shareOk, o.createdAt, o.testRequestId || null]);
+          o.systemPrompt || null, o.questions || null, o.fileName, o.questionCount, o.draftSample, o.whatItDoes, o.bundle, o.shareOk, o.createdAt, o.testRequestId || null, o.visitorHash || null]);
         return one('SELECT * FROM cost_checks WHERE id = $1', [o.id]);
       },
       mine: (memberId) => q('SELECT id, agent_ref, agent_name, status, question_count, created_at FROM cost_checks WHERE member_id = $1 ORDER BY created_at DESC LIMIT 20', [memberId]),
       forTestRequest: (id) => one('SELECT id, status, created_at FROM cost_checks WHERE test_request_id = $1 ORDER BY created_at DESC LIMIT 1', [id]),
       countForMember: async (memberId, since) => Number((await one('SELECT count(*) AS n FROM cost_checks WHERE member_id = $1 AND created_at >= $2', [memberId, since])).n),
+      // Orders placed before signing in, from one network address (keyed hash) and across the site.
+      countForVisitor: async (visitorHash, since) => Number((await one('SELECT count(*) AS n FROM cost_checks WHERE visitor_hash = $1 AND created_at >= $2', [visitorHash, since])).n),
+      countGuestsSince: async (since) => Number((await one('SELECT count(*) AS n FROM cost_checks WHERE visitor_hash IS NOT NULL AND created_at >= $1', [since])).n),
+      adopt: (id, memberId) => one('UPDATE cost_checks SET member_id = $2, updated_at = now() WHERE id = $1 AND member_id IS NULL RETURNING *', [id, memberId]),
       forAdmin: () => q(`SELECT c.id, c.member_id, c.agent_ref, c.agent_name, c.contact_email, c.current_model, c.question_count, c.draft_sample, c.bundle,
                           c.status, c.share_ok, c.summary IS NOT NULL AS has_summary, c.wiped_at, c.created_at, m.name AS member_name
                         FROM cost_checks c LEFT JOIN members m ON m.id = c.member_id ORDER BY c.created_at DESC LIMIT 200`),

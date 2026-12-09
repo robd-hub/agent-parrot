@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
 import { signWebhook, verifyWebhook, formEncode } from '../src/checkout.js';
+import { orderKey } from '../src/cost-checks.js';
 
 // Automatic card checkout: our own Stripe Checkout Sessions, the webhook, and what follows a payment.
 const WHSEC = 'whsec_test_secret';
@@ -205,7 +206,7 @@ test('Cost Check and bundle payments move the order to the queue and send the Po
     assert.equal(tr.request_url, ISSUE);
     assert.equal(tr.paid_by, 'bundle');
     assert.equal(s.graderCalls.filter((c) => !c.body.check).length, 1);
-    assert.ok(s.emails.some((e) => e.to === 'buyer@example.com' && e.text.includes('/cost-check/cc_bundle_1') && e.text.includes(`/request/${id}`)));
+    assert.ok(s.emails.some((e) => e.to === 'buyer@example.com' && e.text.includes(`/cost-check/cc_bundle_1?key=${orderKey(config.sessionSecret, 'cc_bundle_1')}`) && e.text.includes(`/request/${id}`)));
 
     // Paid too little: nothing moves.
     const cheap = await s.db.costChecks.create({ id: 'cc_cheap_1', memberId: null, agentRef: null, agentName: 'X', contactEmail: '', currentModel: 'm', priceIn: null, priceOut: null,

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
-import { readQuestions, checkOrder, formFrom, summaryFrom, payLink } from '../src/cost-checks.js';
+import { readQuestions, checkOrder, formFrom, summaryFrom, payLink, orderKey } from '../src/cost-checks.js';
 import { allAgents } from '../src/agents.js';
 
 const baseConfig = {
@@ -103,10 +103,10 @@ test('the Cost Check page and the buttons on agent pages', async () => {
     assert.doesNotMatch((await app.client().req(`/cost-check?ref=${agent.id}`)).text, /Order both/, 'no bundle for an agent Polly already tested');
     assert.equal((await app.client().req('/cost-check/order?bundle=1')).location, '/request?plan=bundle');
     assert.doesNotMatch((await app.client().req('/cost-check/order')).text, /name="bundle"/);
-    // Signed out, the form shows but can't be sent.
+    // Signed out, the form says no account is needed and can be sent.
     const form = (await app.client().req('/cost-check/order')).text;
-    assert.match(form, /Sign in<\/a> to order a Cost Check/);
-    assert.equal((await app.client().req('/cost-check/order', { method: 'POST', form: { ...ORDER, questions: csv(20) } })).location, '/signin');
+    assert.match(form, /No account needed/);
+    assert.doesNotMatch(form, /type="submit" disabled/);
   } finally {
     app.close();
   }
@@ -129,9 +129,12 @@ test('an order stays private, Rob gets the outline, and the card shows only with
     // A stray bundle tick without saved Polly Test details stays a $19 Cost Check.
     assert.equal((await app.db.costChecks.get(id)).bundle, false);
 
-    // Rob's email has the outline and the admin link, never a question.
-    assert.equal(app.mails.length, 1);
+    // Rob's email has the outline and the admin link, never a question. The buyer gets their private link.
+    assert.equal(app.mails.length, 2);
     assert.equal(app.mails[0].to, 'rob@example.com');
+    assert.equal(app.mails[1].to, 'ada@example.com');
+    assert.match(app.mails[1].text, new RegExp(`/cost-check/${id}\\?key=${orderKey('s', id)}`));
+    assert.ok(!app.mails[1].text.includes(SECRET_Q));
     assert.match(app.mails[0].text, /Questions: 100/);
     assert.match(app.mails[0].text, new RegExp(`/admin/cost-checks/${id}`));
     assert.ok(!app.mails[0].text.includes(SECRET_Q));
@@ -206,6 +209,61 @@ test('order limits: too many questions, and three orders a day', async () => {
     // Without a Stripe link, the order says Rob will email one.
     const [first] = await app.db.costChecks.mine((await app.db.list())[0].id);
     assert.match((await ada.req(`/cost-check/${first.id}`)).text, /email you a payment link/);
+  } finally {
+    app.close();
+  }
+});
+
+test('a visitor can order without signing in; only their browser or emailed link opens it', async () => {
+  const app = await start();
+  try {
+    const agent = allAgents()[0];
+    const guest = app.client();
+    let r = await guest.req('/cost-check/order', { method: 'POST', form: { ...ORDER, contactEmail: 'cy@example.com', questions: csv(20), agentRef: agent.id, shareOk: 'yes' } });
+    assert.equal(r.status, 303);
+    const orderPath = r.location;
+    const id = orderPath.split('/').pop();
+    const row = await app.db.costChecks.get(id);
+    assert.equal(row.member_id, null);
+    assert.ok(row.visitor_hash && !row.visitor_hash.includes('127.0.0.1'));
+    assert.match(app.mails[0].text, /A visitor \(not signed in\)/);
+    assert.equal(app.mails[1].to, 'cy@example.com');
+    const link = app.mails[1].text.match(/http:\/\/localhost(\/cost-check\/\S+)/)[1];
+
+    // The browser that ordered sees it, with the pay button carrying the order number.
+    const page = (await guest.req(orderPath)).text;
+    assert.match(page, /Waiting for payment/);
+    assert.match(page, new RegExp(`client_reference_id=${id}`));
+    assert.match(page, /We emailed the private link/);
+    // Anyone else, or a wrong key, gets nothing.
+    assert.equal((await app.client().req(orderPath)).status, 404);
+    assert.equal((await app.client().req(`${orderPath}?key=nope`)).status, 404);
+    assert.equal((await (await app.member('bob')).req(orderPath)).status, 404);
+    assert.equal((await app.client().req(`${orderPath}/share`, { method: 'POST', form: { share: 'yes' } })).status, 404);
+    // The emailed link works on another device: the key goes into a cookie and out of the address bar.
+    const phone = app.client();
+    r = await phone.req(link);
+    assert.equal(r.status, 303);
+    assert.equal(r.location, orderPath);
+    assert.match((await phone.req(orderPath)).text, /Waiting for payment/);
+    assert.equal((await phone.req(`${orderPath}/share`, { method: 'POST', form: {} })).status, 303);
+    assert.equal((await app.db.costChecks.get(id)).share_ok, false);
+
+    // Signing in and opening it moves it to the account, so it shows on /me.
+    const ada = await app.member('ada');
+    await ada.req(link);
+    assert.match((await ada.req(orderPath)).text, /Waiting for payment/);
+    assert.equal((await app.db.costChecks.get(id)).member_id, (await app.db.list())[0].id);
+    assert.match((await ada.req('/me')).text, /Your Cost Checks/);
+    // The emailed link still works signed out after that.
+    assert.equal((await app.client().req(link)).status, 303);
+
+    // Three a day from one network address.
+    for (let i = 0; i < 2; i++) assert.equal((await app.client().req('/cost-check/order', { method: 'POST', form: { ...ORDER, questions: csv(12) } })).status, 303);
+    r = await app.client().req('/cost-check/order', { method: 'POST', form: { ...ORDER, questions: csv(12) } });
+    assert.equal(r.status, 429);
+    app.tick(25 * 3600e3);
+    assert.equal((await app.client().req('/cost-check/order', { method: 'POST', form: { ...ORDER, questions: csv(12) } })).status, 303);
   } finally {
     app.close();
   }

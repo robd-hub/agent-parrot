@@ -1,5 +1,5 @@
 // Pages for Cost Check: /cost-check (what you get, a sample report, price), /cost-check/order (the form),
-// /cost-check/<id> (the order, private to the member who placed it), /admin/cost-checks and the "Cost Checked" card
+// /cost-check/<id> (the order, private to whoever placed it: their account or the emailed private link), /admin/cost-checks and the "Cost Checked" card
 // for agent pages. See src/cost-checks.js.
 import { layout, esc, dateLabel } from './views.js';
 import { pageVideos } from './videos.js';
@@ -107,7 +107,7 @@ function field({ name, label, help = '', value = '', bad, textarea = false, requ
 
 export function orderPage({ member, form = {}, agentRef = '', from = null, price, limits, error, field: badField, requestId = '' }) {
   const bad = (n) => badField === n;
-  const signIn = member ? '' : `<p class="notice"><a href="/signin">Sign in</a> to order a Cost Check. Your order and report stay private to you.</p>`;
+  const signIn = member ? '' : `<p class="notice">No account needed. We email you a private link to your order, and only you get it. <a href="/signin?next=${esc(encodeURIComponent('/cost-check/order'))}">Sign in</a> if you'd like it on your account too.</p>`;
   return layout('Order a Cost Check', `
     <section class="page-head">
       <p class="eyebrow">${requestId ? `Full Polly Test + Cost Check · $${Number(price.bundle)}` : `Cost Check · $${Number(price.single)}`}</p>
@@ -139,7 +139,7 @@ export function orderPage({ member, form = {}, agentRef = '', from = null, price
       ${field({ name: 'systemPrompt', label: 'Your system prompt (optional)', textarea: true, rows: 4, max: 20000, value: form.systemPrompt, help: 'Sent to both models, so the test matches how your agent really runs. Kept private and deleted with your questions.' })}
       ${requestId ? `<p class="notice">Your Full Polly Test details are saved. This order covers both, $${Number(price.bundle)}.</p>` : from?.tested ? '' : `<p class="muted small">Want a Full Polly Test too? <a href="${esc(bundleHref(from))}">Start with your agent's details</a>: $${Number(price.bundle)} for both.</p>`}
       ${agentRef ? `<label class="check"><input type="checkbox" name="shareOk" value="yes"${form.shareOk ? ' checked' : ''}> When it's done, you may show the summary card on ${esc(from?.name ?? 'my agent')}'s page (no questions or answers). You can change this later.</label>` : ''}
-      <button type="submit"${member ? '' : ' disabled'}>Continue to payment</button>
+      <button type="submit">Continue to payment</button>
       <p class="muted small">Your questions are only seen by the person running your Cost Check, never shown on the site, and deleted 30 days after your order. ${esc(HONEST)}</p>
     </form>
     <script src="/cost-check.js" defer></script>`);
@@ -173,7 +173,7 @@ export function costCheckedCard(row) {
   </section>`;
 }
 
-export function orderStatusPage({ row, from, pay, price, statuses, limits, saved }) {
+export function orderStatusPage({ row, from, pay, price, statuses, limits, saved, guest = false }) {
   const amount = row.bundle ? price.bundle : price.single;
   const waiting = row.status === 'new';
   const payBlock = waiting
@@ -204,6 +204,7 @@ export function orderStatusPage({ row, from, pay, price, statuses, limits, saved
         ${row.bundle ? '<span>With a Full Polly Test</span>' : ''}
       </div>
     </section>
+    ${guest ? `<p class="notice">We emailed the private link to this page to ${esc(row.contact_email)}. Keep that email: it opens your order on any device. <a href="/signin?next=${esc(encodeURIComponent(`/cost-check/${row.id}`))}">Sign in</a> to keep it on your account too.</p>` : ''}
     ${payBlock}
     ${row.status === 'delivered' && s ? `<section class="card section"><h2>Summary</h2>${summaryBody(s)}<p class="muted small">The full report, with every question and answer, was emailed to ${esc(row.contact_email)}.</p></section>` : ''}
     ${share}
@@ -214,7 +215,7 @@ export function orderStatusPage({ row, from, pay, price, statuses, limits, saved
 export function adminCostChecksPage({ rows, statuses, links, emailOn, price }) {
   const list = rows.map((r) => `<tr>
       <td><a href="/admin/cost-checks/${encodeURIComponent(r.id)}">${esc(r.agent_name || '(no name)')}</a><br><span class="small muted">${esc(r.current_model)}</span></td>
-      <td>${esc(r.member_name || 'member')}<br><span class="small muted">${esc(r.contact_email)}</span></td>
+      <td>${esc(r.member_name || (r.member_id ? 'member' : 'visitor'))}<br><span class="small muted">${esc(r.contact_email)}</span></td>
       <td class="num">${Number(r.question_count)}${r.draft_sample ? '<br><span class="small">+ draft</span>' : ''}</td>
       <td>${esc(statuses[r.status] ?? r.status)}${r.bundle ? '<br><span class="small">with Polly Test</span>' : ''}</td>
       <td class="small">${r.share_ok ? 'Card OK' : 'Private'}${r.has_summary ? ' · summary' : ''}${r.wiped_at ? '<br>questions deleted' : ''}</td>

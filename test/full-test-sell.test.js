@@ -69,6 +69,9 @@ test('the example badge is the sample agent\'s real badge, in every look, and ne
     assert.equal(flat.status, 200);
     assert.match(flat.headers.get('content-type'), /image\/svg\+xml/);
     assert.ok((await flat.text()).includes(`Polly Tested · ${agent.grade} · Squawk ${agent.score}`));
+    const rosette = await (await fetch(`${base}/badge-example.svg?style=rosette`)).text();
+    assert.match(rosette, /AGENT PARROT/);
+    assert.ok(rosette.includes(`>${agent.grade}</text>`) && rosette.includes(`Squawk ${agent.score}`), 'the rosette shows the real grade and score');
     for (const style of ['dark', 'light']) {
       const card = await (await fetch(`${base}/badge-example.svg?style=${style}`)).text();
       assert.match(card, /AGENT PARROT/);
@@ -82,5 +85,7 @@ test('the example badge is the sample agent\'s real badge, in every look, and ne
 test('the selling spots show the example badge and say a claim is needed for your own', () => {
   const html = getTestedPage({ peekOpen: true }) + fullTestOffer({ id: 'p', agent: 'https://a.example', agent_ref: '', name: 'A', result: { band: 'strong' } });
   assert.match(html, /src="\/badge-example\.svg\?style=dark"/);
-  assert.match(html, /Claim your agent to put it in your README/);
+  assert.match(html, /src="\/badge-example\.svg\?style=rosette"/);
+  assert.match(html, /Example badges\. Claim your agent to put yours in your README/);
+  assert.ok(!/Cheap First/.test(html.slice(html.indexOf('badge-example'), html.indexOf('</figure>', html.indexOf('badge-example')))), 'the example is labelled as an example, not as one named agent');
 });

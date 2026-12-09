@@ -874,6 +874,7 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .badge-example { margin: 10px 0; }
 .badge-example-imgs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .badge-example-imgs img { display: block; height: auto; max-width: 100%; }
+.badge-example-cards { display: flex; flex-direction: column; gap: 8px; }
 .badge-example figcaption { margin-top: 6px; }
 .badge-example.compact { margin: 4px 0 14px; }
 

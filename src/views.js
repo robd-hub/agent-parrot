@@ -533,14 +533,15 @@ export function gradeProof() {
 // A real, public report card to look at before paying. Cheap First is ours, and graded like everyone else.
 export const SAMPLE_REPORT = '/agents/cheap-first';
 
-// What the README badge looks like: the real badge of the sample agent, in the card and flat looks. A badge needs the
-// agent to be claimed, and it shows the latest grade and Squawk Score, so it changes when a retest changes the grade.
+// What the badge looks like: the dark card, the light card and the rosette, drawn from a real tested agent's grade
+// (SAMPLE_BADGE_AGENT in src/claims.js) and labelled only as an example, so nobody reads it as their own. A badge needs
+// the agent to be claimed, and it shows the latest grade and Squawk Score, so it changes when a retest changes the grade.
 export function badgeExample({ compact = false } = {}) {
   return `<figure class="badge-example${compact ? ' compact' : ''}">
-      <div class="badge-example-imgs"><img src="/badge-example.svg?style=dark" height="40" alt="Example badge: Polly Tested, grade and Squawk Score, dark card">
-        ${compact ? '' : '<img src="/badge-example.svg?style=light" height="40" alt="Example badge, light card">'}
-        <img src="/badge-example.svg" height="20" alt="Example badge, flat"></div>
-      <figcaption class="muted small">The badge you get, shown on <a href="${SAMPLE_REPORT}">Cheap First</a>'s real grade. Claim your agent to put it in your README; it always shows the latest grade.</figcaption></figure>`;
+      <div class="badge-example-imgs"><img src="/badge-example.svg?style=rosette" width="${compact ? 80 : 100}" alt="Example badge: a rosette with the grade in the middle and the Squawk Score on the ribbon">
+        <span class="badge-example-cards"><img src="/badge-example.svg?style=dark" height="40" alt="Example badge: Polly Tested, grade and Squawk Score, dark card">
+        ${compact ? '' : '<img src="/badge-example.svg?style=light" height="40" alt="Example badge, light card">'}</span></div>
+      <figcaption class="muted small">Example badges. Claim your agent to put yours in your README or on your website, in the look you like; it always shows your latest grade.</figcaption></figure>`;
 }
 
 // The things that take the risk out of paying, shown next to the buy buttons.

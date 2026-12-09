@@ -807,3 +807,38 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .peek-offer-list { margin: 0; padding-left: 20px; }
 .peek-offer-list li { margin: 2px 0; }
 .peek-next-steps > div { border: 2px solid var(--yellow); }
+
+/* Selling the Full Polly Test: live grade figures, the reassurance line, Peek vs Full, /request plan cards */
+.proof { font-weight: 600; color: var(--green-ink); margin: 4px 0 10px; }
+.price .proof { font-size: .95rem; }
+.sample-link { display: inline-block; margin-top: 10px; }
+.price.featured .btn.gold { align-self: stretch; text-align: center; }
+.reassure { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 12px 0 0; }
+.reassure span::before { content: "✓ "; color: var(--green-ink); font-weight: 700; }
+.peek-offer { display: grid; grid-template-columns: 56px 1fr; gap: 8px 20px; align-items: start; }
+.peek-offer-buy { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+.peek-offer-buy .reassure { margin: 0; }
+@media (max-width: 600px) { .peek-offer { grid-template-columns: 1fr; } .peek-offer-buy { grid-column: 1; } }
+.peek-vs-full { width: 100%; border-collapse: collapse; margin: 4px 0 10px; font-size: .95rem; }
+.peek-vs-full th, .peek-vs-full td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.peek-vs-full thead th { font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted, #5b6b63); }
+.peek-vs-full thead th:last-child, .peek-vs-full td:last-child { background: color-mix(in srgb, var(--yellow) 12%, transparent); }
+.peek-vs-full tbody th { font-weight: 600; white-space: nowrap; }
+.next-steps .next-full { background: color-mix(in srgb, var(--yellow) 7%, var(--surface)); }
+.next-steps .next-full p { flex: 0; }
+.tick-list { list-style: none; padding: 0; margin: 0; flex: 1; }
+.tick-list li { padding-left: 22px; position: relative; margin: 3px 0; }
+.tick-list li::before { content: "✓"; position: absolute; left: 0; color: var(--green-ink); font-weight: 700; }
+.next-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.rq-plans { grid-template-columns: 1fr 1fr; }
+.rq-plans legend { grid-column: 1 / -1; }
+.rq-plan { position: relative; display: grid; grid-template-columns: 1fr auto; align-content: start; gap: 4px 12px; border: 2px solid var(--line); border-radius: 14px; padding: 14px 16px 14px 44px; cursor: pointer; }
+.rq-plan input { position: absolute; left: 16px; top: 18px; width: auto; margin: 0; }
+.rq-plan-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rq-plan-price { font: 800 1.4rem/1 var(--head); }
+.rq-plan ul { grid-column: 1 / -1; margin: 6px 0 0; padding-left: 18px; font-size: .92rem; }
+.rq-plan-test:has(input:checked) { border-color: var(--green); background: color-mix(in srgb, var(--green) 6%, var(--surface)); }
+.rq-plan-bundle { border-color: color-mix(in srgb, var(--yellow) 60%, var(--line)); }
+.rq-plan-bundle .rq-plan-price { color: #a8790a; }
+.rq-plan-bundle:has(input:checked) { border-color: var(--yellow); background: color-mix(in srgb, var(--yellow) 9%, var(--surface)); }
+@media (max-width: 700px) { .rq-plans { grid-template-columns: 1fr; } }

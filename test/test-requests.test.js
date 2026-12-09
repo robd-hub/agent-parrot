@@ -280,9 +280,11 @@ test('the $25 option (Polly Test + Cost Check) carries on to the Cost Check orde
   const s = await start({ costCheckBundleLink: 'https://buy.stripe.example/bundle' });
   try {
     const page = await s.req('/request');
-    assert.match(page.text, /Polly Test \+ Cost Check · \$25/);
+    // Two plan cards side by side: the $10 test (picked first) and the gold $25 bundle with its saving.
+    assert.match(page.text, /class="rq-plan rq-plan-test"><input type="radio" name="plan" value="test" checked>/);
+    assert.match(page.text, /class="rq-plan rq-plan-bundle"><input type="radio" name="plan" value="bundle">[\s\S]*?Full Polly Test \+ Cost Check[\s\S]*?Save \$4[\s\S]*?\$25/);
     // Not offered for a retest of an agent Polly already tested.
-    assert.doesNotMatch((await s.req('/request?ref=cheap-first')).text, /Cost Check · \$25/);
+    assert.doesNotMatch((await s.req('/request?ref=cheap-first')).text, /rq-plan-bundle/);
 
     const saved = await s.req('/request', { form: { agent: good.agent, whatItDoes: good.whatItDoes, name: 'Bundle Bot', email: 'b@example.com', plan: 'bundle' } });
     const id = saved.location.split('/').pop();

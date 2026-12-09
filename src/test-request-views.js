@@ -1,5 +1,5 @@
 // Pages for requesting a Polly Test here: /request (the form) and /request/<id> (its status). See src/test-requests.js.
-import { layout, esc, dateLabel, gradeBadge } from './views.js';
+import { layout, esc, dateLabel, gradeBadge, gradeProof, SAMPLE_REPORT } from './views.js';
 
 const PRICE = { test: 10, retest: 5 };
 const basescan = (address) => `https://basescan.org/address/${address}`;
@@ -39,12 +39,16 @@ export function requestPage({ form = {}, agentRef = '', draftId = '', from = nul
     : tested ? `<p class="notice">Polly has tested <b>${esc(tested.name)}</b> before, so this is a <b>$${PRICE.retest} retest</b>.</p>` : '';
   const showBundle = bundleOn && !tested;
   const plan = showBundle && form.plan === 'bundle' ? 'bundle' : 'test';
-  const option = (value, title, text) => `<label class="check rq-plan"><input type="radio" name="plan" value="${value}"${plan === value ? ' checked' : ''}> <span><b>${title}</b><br><span class="muted small">${text}</span></span></label>`;
+  // Two side-by-side cards. The radio stays a real radio (name="plan", test or bundle), so it works without JavaScript.
+  const option = (value, { title, price, tag = '', points }) => `<label class="rq-plan rq-plan-${value}"><input type="radio" name="plan" value="${value}"${plan === value ? ' checked' : ''}>
+          <span class="rq-plan-head"><b>${title}</b>${tag}</span><span class="rq-plan-price">${price}</span>
+          <ul>${points.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></label>`;
   return layout('Request a Full Polly Test', `
     <section class="page-head with-art"><div>
       <p class="eyebrow">For builders</p>
       <h1>Request a Full Polly Test</h1>
-      <p class="lead">Tell Polly where your agent lives and what it's for. Polly checks it can reach it before you pay a thing, then you choose how to pay and get a public grade, usually within half an hour. $${PRICE.test} for a first test, $${PRICE.retest} for a retest.</p>
+      <p class="lead">Tell Polly where your agent lives and what it's for. Polly checks it can reach it before you pay a thing, then you choose how to pay and get a public grade, usually within a day. $${PRICE.test} for a first test, $${PRICE.retest} for a retest.</p>
+      <p class="proof">${esc(gradeProof())} <a href="${SAMPLE_REPORT}">See a real report card</a>.</p>
     </div><img src="/polly/detective.jpg" class="page-art" width="180" height="180" alt="">
     </section>
     ${intro}
@@ -68,8 +72,13 @@ export function requestPage({ form = {}, agentRef = '', draftId = '', from = nul
         ${field({ name: 'contact', label: 'Public contact', max: 200, value: form.contact, placeholder: '@yourhandle', help: 'Goes on the public grade request, so don\'t put anything private here.' })}
       </details>
       ${showBundle ? `<fieldset class="rq-plans"><legend>What would you like?</legend>
-        ${option('test', `Full Polly Test · $${PRICE.test}`, 'Real tasks, two judges, a public grade and a badge. Pay by card or USDC on Base.')}
-        ${option('bundle', `Full Polly Test + Cost Check · $${Number(bundlePrice)}`, `Also find out if a cheaper model could do your agent's job, and what you'd save (a $19 Cost Check on its own). You add your questions on the next step, then pay by card.`)}
+        ${option('test', { title: 'Full Polly Test', price: `$${PRICE.test}`, points: [
+          'Up to ten real tasks of the kind your agent does', "The honesty checks, including the question it can't know (not for MCP servers)",
+          'Two judges on every answer: Reppo (70%) and SERV (30%)', 'A public grade, Squawk Score and a place in the Pecking Order',
+          'A private findings report once you claim your agent', 'Pay by card or USDC on Base'] })}
+        ${option('bundle', { title: 'Full Polly Test + Cost Check', price: `$${Number(bundlePrice)}`, tag: ' <span class="tag tag-gold">Save $4</span>', points: [
+          'Everything in the Full Polly Test', 'Plus a private Cost Check on up to 100 of your own questions ($19 on its own)',
+          "Find out if a cheaper model could do your agent's job, and what you'd save", 'You add your questions on the next step, then pay by card'] })}
       </fieldset>` : ''}
       <p class="row"><button type="submit">Continue to payment</button>
         <button type="submit" name="intent" value="check" class="ghost">Just check it (free)</button></p>
@@ -87,7 +96,7 @@ function nextSteps() {
         <li>The grader checks your payment and opens your request.</li>
         <li>Polly writes tasks that match what your agent says it does, plus the honesty checks (not for MCP servers), and runs them.</li>
         <li>Two judges score every answer: Reppo (70%) and SERV (30%).</li>
-        <li>Your grade, every answer and a badge land on the request, usually within half an hour, then on Agent Parrot with a place in the Pecking Order.</li>
+        <li>Your grade, every answer and a badge land on the request, usually within a day, then on Agent Parrot with a place in the Pecking Order.</li>
       </ol>
       <p class="muted">Grades are snapshots, not verdicts on the people who built the agent. <a href="/get-polly-tested">More about the Full Polly Test</a>.</p>
     </section>`;
@@ -183,7 +192,7 @@ export function requestStatusPage({ row, live, tested, existing = false }) {
       <h2>Where it's at</h2>
       <ol class="plain-list rq-steps">
         ${step(true, false, 'Paid and sent', `Sent ${esc(dateLabel(row.created_at))}${row.price_usd ? `, $${esc(Number(row.price_usd))}` : ''}.`)}
-        ${step(graded, !graded, 'Polly is testing it', graded ? 'Done.' : live ? 'Usually within half an hour.' : "We couldn't read the request just now. It's still on GitHub.")}
+        ${step(graded, !graded, 'Polly is testing it', graded ? 'Done.' : live ? 'Usually within a day.' : "We couldn't read the request just now. It's still on GitHub.")}
         ${step(graded, false, 'Graded', graded ? `The grade, report and badge are on the request${live.closedAt ? ` (${esc(dateLabel(live.closedAt))})` : ''}.` : 'The grader posts the grade on the request.')}
         ${step(onSite, graded && !onSite, 'On Agent Parrot', onSite ? `${gradeBadge(tested.grade)} <a href="/agents/${encodeURIComponent(tested.id)}">See ${esc(tested.name)} in the directory</a>.` : 'Shows up here, with its place in the Pecking Order, when we next copy grades over.')}
       </ol>

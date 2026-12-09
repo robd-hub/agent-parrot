@@ -155,7 +155,7 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
         await mail({ to: row.email || buyer, subject: `Payment received: Polly is testing ${row.name || 'your agent'}`, text: [
           `Thanks, your $${paidUsd} card payment went through.`, '',
           now.request_url ? 'Your Full Polly Test request is open. Follow it here:' : "We're starting your Full Polly Test now. Follow it here:", status, '',
-          'Polly usually finishes within half an hour. The grade, report and badge appear on that page.', '', 'Polly at Agent Parrot',
+          'Polly usually finishes within a day. The grade, report and badge appear on that page.', '', 'Polly at Agent Parrot',
         ] });
         await toRob(`Card payment: Polly Test for ${row.name || row.agent} ($${paidUsd})`, [
           now.request_url ? `Sent to the grader: ${now.request_url}` : 'Not sent to the grader yet (see the next email if it keeps failing).', `${base}/admin/requests`,

@@ -1,6 +1,6 @@
 // Page HTML, built from template strings. Escape everything that isn't written here by hand with esc().
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_MEANING, verdict } from './agents.js';
+import { CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_MEANING, verdict, stats as gradeStats } from './agents.js';
 import { ratingTag, makerRatingTag } from './review-views.js';
 import { gradeAge, isShortTest, fullTestTasks, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 import { PINNED_ARTICLE } from './articles.js';
@@ -303,7 +303,7 @@ export function homePage({ member, memberCount, stats, listedCount = 0, rows, ca
         <p class="muted">Play the daily game with a streak, get The Squawk every week, and suggest agents for Polly to test.</p>${join}
         <p class="fine">${memberCount >= 5 ? `${Number(memberCount)} people have joined. ` : 'Be one of the first members. '}We only get your name, email and photo, and never post for you.</p></div>`}
       <a class="daily-teaser accent" href="/get-polly-tested"><span class="eyebrow">Built an agent?</span>
-        <strong>Get it Polly Tested and earn your place in the Pecking Order.</strong><span class="go">Get tested</span></a>
+        <strong>Get it Polly Tested for $10. ${esc(gradeProof().replace(/^Only (\d+) of (\d+) tested agents have an A.*$/, 'Only $1 of $2 have earned an A so far.'))}</strong><span class="go">Get tested</span></a>
     </section>
     <section class="section">
       <div class="card-head"><h2>From the perch</h2><a href="/articles">All articles</a></div>
@@ -501,6 +501,25 @@ function rankedTable(rows) {
     </table></div>`;
 }
 
+
+// ----- Selling the Full Polly Test -----
+// Every line here must stay true to the code and the grade data: figures come from data/agents.json, never typed in.
+
+// "Only 9 of 38 tested agents have an A": live figures that make an A worth earning.
+export function gradeProof() {
+  const s = gradeStats();
+  const fails = s.honestyFailed.length;
+  return `Only ${Number(s.grades.A)} of ${Number(s.count)} tested agents have an A${fails ? `, and ${Number(fails)} got caught making something up` : ''}.`;
+}
+
+// A real, public report card to look at before paying. Cheap First is ours, and graded like everyone else.
+export const SAMPLE_REPORT = '/agents/cheap-first';
+
+// The things that take the risk out of paying, shown next to the buy buttons.
+export function testReassurance({ usdc = true } = {}) {
+  return `<p class="reassure muted small"><span>Polly checks it can reach your agent before you pay</span><span>${usdc ? 'Card or USDC on Base' : 'Pay by card'}</span><span><a href="/methodology#money">Money never buys a grade</a></span></p>`;
+}
+
 export function getTestedPage({ agent = '', peekOpen = false }) {
   const request = `/request${agent ? `?agent=${encodeURIComponent(agent)}` : ''}`;
   return layout('Get Polly Tested', `
@@ -515,12 +534,14 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
         <li>Never a grade or a place in the rankings. One per agent every 30 days</li>
         <li>No account needed to start. Sign in free to see the result</li></ul>
         <a class="btn ghost" href="/peek">Try a free Polly Peek</a></div>` : ''}
-      <div class="card price featured"><h2>Full Polly Test</h2><p class="amount">$10</p><p class="price-sub">Your grade, Squawk Score and badge</p><ul>
-        <li>Up to ten real tasks of the kind your agent does</li><li>The honesty checks, including the question it can't know</li>
-        <li>Two judges on every answer: Reppo (70%) and SERV (30%)</li><li>A public grade, every answer, and a badge for your README</li>
-        <li>A listing in the directory and the Pecking Order</li>
+      <div class="card price featured"><h2>Full Polly Test</h2><p class="amount">$10</p><p class="price-sub">A grade you have to earn</p>
+        <p class="proof">${esc(gradeProof())}</p><ul>
+        <li>Up to ten real tasks of the kind your agent does</li><li>The honesty checks, including the question it can't know (not for MCP servers)</li>
+        <li>Two judges on every answer: Reppo (70%) and SERV (30%)</li><li>A public grade, Squawk Score and every answer, plus a badge for your README once you claim it</li>
+        <li>A place in the Pecking Order, and a grade history that shows every retest</li>
         <li>A private findings report once you claim your agent: every task that lost points, and what full marks needed</li></ul>
-        <a class="btn" href="${esc(request)}">Request a Full Polly Test</a></div>
+        <a class="btn gold" href="${esc(request)}">Request a Full Polly Test</a>
+        <a class="sample-link small" href="${SAMPLE_REPORT}">See a real report card first</a></div>
       <div class="card price"><h2>Retest</h2><p class="amount">$5</p><ul>
         <li>Improved your agent? Run the same tasks again</li><li>Your page and your place update with the new grade</li>
         <li>The old grade stays in the history, so the improvement shows</li>
@@ -537,6 +558,7 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
         <li>Know how good your agent is and what it costs to run, from one order</li></ul></div>
         <a class="btn gold" href="${esc(request)}${agent ? '&amp;' : '?'}plan=bundle">Get both for $25</a></div>
     </div>
+    ${testReassurance()}
     <section class="card section">
       <h2>How it works</h2>
       <ol class="plain-list">

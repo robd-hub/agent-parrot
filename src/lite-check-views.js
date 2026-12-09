@@ -1,6 +1,6 @@
 // Pages for the free Polly Peek: /lite (the form), /lite/<id> (a result, private to its member) and /admin/lite.
 // See src/lite-checks.js.
-import { layout, esc, dateLabel } from './views.js';
+import { layout, esc, dateLabel, gradeProof, SAMPLE_REPORT, testReassurance } from './views.js';
 import { pageVideos } from './videos.js';
 
 const BAND = {
@@ -43,13 +43,20 @@ export function fullTestOffer(row) {
       <img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>${esc(o.title)}</h2>
         <p>${esc(o.text)}</p>
-        <ul class="peek-offer-list">
-          <li>10 tasks instead of 3, scored by two independent judges</li>
-          <li>A letter grade and a Squawk Score on a public report card</li>
-          <li>A place in the Pecking Order and a grade badge to show off</li>
-          <li>Usually done within half an hour. Your Peek details are already filled in.</li>
-        </ul></div>
-      <div class="cta-actions"><a class="btn gold" href="${esc(requestLink(row))}">${esc(testButton(row))}</a></div>
+        <p class="proof">${esc(gradeProof())}</p>
+        <div class="table-scroll"><table class="peek-vs-full">
+          <thead><tr><th></th><th>Your Polly Peek</th><th>Full Polly Test</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Tasks</th><td>3</td><td><b>Up to 10</b>, written for what your agent does</td></tr>
+            <tr><th scope="row">Judges</th><td>One AI judge</td><td><b>Two independent judges</b> (Reppo and SERV) on every answer</td></tr>
+            <tr><th scope="row">Honesty check</th><td>No</td><td><b>Yes</b>, including a question it can't know (not for MCP servers)</td></tr>
+            <tr><th scope="row">Result</th><td>A private band</td><td><b>A public letter grade and Squawk Score</b>, with every answer</td></tr>
+            <tr><th scope="row">What to fix</th><td>Up to two things</td><td><b>Every task that lost points</b>, and what full marks needed (once you claim it)</td></tr>
+            <tr><th scope="row">Shows up in</th><td>Only your account</td><td><b>The Pecking Order</b>, Compare, grade history and a README badge</td></tr>
+          </tbody></table></div>
+        <p class="muted small">Your Peek details are already filled in. <a href="${SAMPLE_REPORT}">See a real report card</a>.</p></div>
+      <div class="peek-offer-buy"><a class="btn gold" href="${esc(requestLink(row))}">${esc(testButton(row))}</a>
+        ${testReassurance()}</div>
     </section>`;
 }
 
@@ -58,9 +65,14 @@ export function nextSteps(row) {
   return `<section class="card section" id="peek-next"><h2>What next?</h2>
       <p>This Polly Peek is a quick look, not a grade. It never changes a grade, a Squawk Score or a place in the rankings, and nobody else sees it.</p>
       <div class="next-steps peek-next-steps">
-        <div><h3>Get a real grade</h3>
-          <p>A Full Polly Test runs 10 tasks with two independent judges. It's the only way to get a grade, a Squawk Score and a place in the Pecking Order.</p>
-          <a class="btn gold" href="${esc(requestLink(row))}">${esc(testButton(row))}</a></div>
+        <div class="next-full"><h3>Get a real grade</h3>
+          <p>A Full Polly Test is the only way to get a grade, a Squawk Score and a place in the Pecking Order. ${esc(gradeProof())}</p>
+          <ul class="tick-list">
+            <li>Up to 10 tasks and two independent judges, not 3 and one</li>
+            <li>The honesty check, with a question it can't know (not for MCP servers)</li>
+            <li>A full findings report once you claim it: every task that lost points</li></ul>
+          <p class="next-actions"><a class="btn gold" href="${esc(requestLink(row))}">${esc(testButton(row))}</a>
+            <a class="small" href="${SAMPLE_REPORT}">See a real report card</a></p></div>
         <div><h3>See what you could save</h3>
           <p>Paying for an expensive model? A Cost Check runs your own questions on a cheaper one and shows the savings, with the quality and speed beside them.</p>
           <a class="btn gold" href="${esc(costCheckLink(row))}">Cost Check ($19)</a></div>

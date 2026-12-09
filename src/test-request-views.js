@@ -130,7 +130,7 @@ export function requestPayPage({ row, tested = null, cardLink = false, ownChecko
       ? `<section class="card section"><p class="eyebrow">Step 2 of 2 · Pay</p><h2>Your Cost Check order is in</h2>
           <p>Your questions are with us. <a href="/cost-check/${encodeURIComponent(costCheck.id)}">Open your Cost Check order</a> to pay the $${Number(bundlePrice)} by card if you haven't yet. Once it's paid we send your Full Polly Test, and this page turns into its status page.</p></section>`
       : `<section class="card section"><p class="eyebrow">Step 2 of 2 · Your questions, then pay</p><h2>Add your Cost Check questions</h2>
-          <p>A Cost Check runs your agent's real questions on a cheaper model and compares. Add up to 100 questions (or ask us to draft a sample), then pay $${Number(bundlePrice)} for both by card. You need to be signed in, so the report stays private to you.</p>
+          <p>A Cost Check runs your agent's real questions on a cheaper model and compares. Add up to 100 questions (or ask us to draft a sample), then pay $${Number(bundlePrice)} for both by card. No account needed: we email you a private link to your order.</p>
           <p><a class="btn" href="/cost-check/order?bundle=1&amp;request=${encodeURIComponent(row.id)}${row.agent_ref ? `&amp;ref=${encodeURIComponent(row.agent_ref)}` : ''}">Add my questions</a></p>
           <p class="muted small">Only want the Full Polly Test? <a href="${esc(edit)}">Switch to the $${tested ? PRICE.retest : PRICE.test} test</a>.</p></section>`;
   } else {

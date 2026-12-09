@@ -79,6 +79,8 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   "Cost Checked" card (builder's OK only) and a Cost Check button on every agent page. Run by hand with the Cheap First
   pilot: **runbook in `docs/cost-check.md`** (always `--dry-run` first, quote higher over $10, hard cap $15).
   Rob creates the $19 and $25 Stripe links and sets `COST_CHECK_LINK` / `COST_CHECK_BUNDLE_LINK` in Vercel.
+  No sign-in needed to order since 9 Dec 2026: the buyer gets a private order link by email (changing
+  `SESSION_SECRET` would break old links). Visitor orders show as "visitor" in `/admin/cost-checks`.
 - Automatic card checkout (built 2 Dec 2026, PR on top of #69, plan https://claude.ai/artifact/Hp37eJ9S9iBoSpBevrxgSL):
   `src/checkout.js`. Our own Stripe Checkout Sessions for Polly Test, Cost Check and the bundle; webhook
   `/api/stripe/webhook`; paid tests go to the grader with `PARROT_GRADER_SECRET` (grader PR #79); emails to buyer and

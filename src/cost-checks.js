@@ -10,13 +10,30 @@
 // - A card always gives the saving together with the quality gap and the slowdown. Never "same quality".
 // - Nothing here changes a grade, the Squawk Score, the Pecking Order, the digest or maker reputation.
 import express from 'express';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
 import { claimable } from './claims.js';
 import { costCheckPage, bundleHref, orderPage, orderStatusPage, adminCostChecksPage, adminCostCheckPage, myCostChecksBlock, costCheckedCard, STATUSES } from './cost-check-views.js';
 import { pageNotFound } from './views.js';
+import { parseCookies } from './session.js';
 
 export const PRICE = { single: 19, bundle: 25 };
-export const LIMITS = { maxQuestions: 100, minQuestions: 10, maxBytes: 200_000, keepDays: 30, perMemberDay: 3 };
+export const LIMITS = { maxQuestions: 100, minQuestions: 10, maxBytes: 200_000, keepDays: 30, perMemberDay: 3, perVisitorDay: 3, guestsPerDay: 30 };
+
+// Since 9 Dec 2026 nobody has to sign in to order (Rob: signing in first may lose buyers, as it did for the Peek).
+// A visitor's order is opened by its private link, /cost-check/<id>?key=<key>, which is emailed to the address on the
+// order. The key is worked out from the order id and SESSION_SECRET, so nothing extra is stored and the payment email
+// can rebuild it. Opening the link puts the key in a cookie for that one order (ap_cc_<id>) and drops it from the
+// address bar, so the pay button and Stripe's way back still work. A member who opens it while signed in gets the order
+// moved to their account (/me).
+export const ORDER_COOKIE = 'ap_cc_';
+const ORDER_COOKIE_DAYS = 90;
+export const orderKey = (secret, id) => createHmac('sha256', String(secret ?? '')).update(`costcheck:${id}`).digest('base64url').slice(0, 32);
+export const privateLink = (config, id) => `${config.baseUrl}/cost-check/${encodeURIComponent(id)}?key=${orderKey(config.sessionSecret, id)}`;
+const sameKey = (a, b) => {
+  const x = Buffer.from(String(a ?? ''));
+  const y = Buffer.from(String(b ?? ''));
+  return x.length === y.length && x.length > 0 && timingSafeEqual(x, y);
+};
 export { STATUSES };
 
 const clean = (v, max) => String(v ?? '').replace(/\r/g, '').trim().slice(0, max);
@@ -178,10 +195,16 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
     res.send(orderPage({ member: m, form, agentRef: from?.ref ?? '', from, price: PRICE, limits: LIMITS, requestId: tr?.id ?? '' }));
   });
 
+  // Never the visitor's network address itself: a keyed hash, only for the orders-a-day limit.
+  const visitorHash = (req) => createHmac('sha256', String(config.sessionSecret ?? '')).update(`costcheck:${req.ip ?? ''}`).digest('hex');
+  const secure = config.baseUrl?.startsWith('https://') ?? false;
+  const keepKey = (res, id) => res.cookie(`${ORDER_COOKIE}${id}`, orderKey(config.sessionSecret, id),
+    { httpOnly: true, sameSite: 'lax', secure, maxAge: ORDER_COOKIE_DAYS * 864e5, path: `/cost-check/${id}` });
+
   app.post('/cost-check/order', async (req, res) => {
     const m = await member(req);
-    if (!m) return res.redirect(303, '/signin');
-    if (!m.consent_at) return res.redirect(303, '/join');
+    // Signed in but never agreed to the terms: same as everywhere else on the site.
+    if (m && !m.consent_at) return res.redirect(303, '/join');
     const f = formFrom(req.body);
     const agentRef = clean(req.body.agentRef, 300);
     const from = agentRef ? await claimable(db, agentRef).catch(() => null) : null;
@@ -191,13 +214,17 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
     const again = (status, error, field) => res.status(status).set('Cache-Control', 'private, no-store')
       .send(orderPage({ member: m, form: f, agentRef: from?.ref ?? '', from, price: PRICE, limits: LIMITS, error, field, requestId: tr?.id ?? '' }));
     const dayAgo = new Date(now() - 864e5).toISOString();
-    if ((await db.costChecks.countForMember(m.id, dayAgo)) >= LIMITS.perMemberDay) return again(429, `You've placed ${LIMITS.perMemberDay} orders today. Get in touch if you need more.`);
+    const visitor = m ? null : visitorHash(req);
+    if (m && (await db.costChecks.countForMember(m.id, dayAgo)) >= LIMITS.perMemberDay) return again(429, `You've placed ${LIMITS.perMemberDay} orders today. Get in touch if you need more.`);
+    if (!m && (await db.costChecks.countForVisitor(visitor, dayAgo)) >= LIMITS.perVisitorDay) return again(429, `You've placed ${LIMITS.perVisitorDay} orders today. Get in touch if you need more.`);
+    // A cap on orders from visitors across the site, so the order emails can't be used to flood inboxes.
+    if (!m && (await db.costChecks.countGuestsSince(dayAgo)) >= LIMITS.guestsPerDay) return again(429, 'We have had a lot of orders today. Try again tomorrow, or sign in to order now.');
     const bad = checkOrder(f);
     if (!bad.ok) return again(400, bad.error, bad.field);
     const { priceIn, priceOut, volume, count, format } = bad.parsed;
     const ext = EXTENSIONS.includes(format) ? format : 'txt';
     const row = await db.costChecks.create({
-      id: newId(), memberId: m.id, agentRef: from?.ref ?? null, agentName: f.agentName || from?.name || '', contactEmail: f.contactEmail,
+      id: newId(), memberId: m?.id ?? null, visitorHash: visitor, agentRef: from?.ref ?? null, agentName: f.agentName || from?.name || '', contactEmail: f.contactEmail,
       currentModel: f.currentModel, priceIn, priceOut, monthlyVolume: volume, systemPrompt: f.systemPrompt, questions: count ? f.questions : null,
       fileName: count ? (f.fileName || `questions.${ext}`) : '', questionCount: count, draftSample: f.draftSample, whatItDoes: f.whatItDoes,
       bundle: f.bundle, shareOk: f.shareOk && Boolean(from), createdAt: now().toISOString(), testRequestId: tr?.id ?? null,
@@ -208,7 +235,7 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
         to: config.adminEmail,
         subject: `New Cost Check order: ${row.agent_name || 'an agent'} (${row.bundle ? `$${PRICE.bundle} with a Polly Test` : `$${PRICE.single}`})`,
         text: [
-          `${m.name || 'A member'} ordered a Cost Check.`,
+          m ? `${m.name || 'A member'} ordered a Cost Check.` : `A visitor (not signed in) ordered a Cost Check. Email: ${row.contact_email}`,
           `Agent: ${row.agent_name || '(not named)'}${row.agent_ref ? ` (${config.baseUrl}${from.path})` : ''}`,
           `Their model: ${row.current_model}${priceIn !== null || priceOut !== null ? ` at $${priceIn ?? '?'} / $${priceOut ?? '?'} per million tokens` : ''}`,
           `Questions: ${count}${row.draft_sample ? ' (asked us to draft a sample)' : ''}. Monthly volume: ${volume ?? 'not given'}.`,
@@ -220,16 +247,39 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
         ].join('\n'),
       }).catch((err) => console.error('Cost Check order email failed:', err));
     }
+    // The buyer gets their private link, so they can come back on any device, signed in or not.
+    if (sendEmail) {
+      await sendEmail({
+        to: row.contact_email,
+        subject: `Your Cost Check order: ${row.agent_name || 'your agent'}`,
+        text: [
+          `Thanks for ordering a Cost Check${row.bundle ? ' with a Full Polly Test' : ''}.`, '',
+          `Your order, private to you (keep this email, the link opens it on any device):`,
+          privateLink(config, row.id), '',
+          `If you haven't paid yet, the pay button is there ($${row.bundle ? PRICE.bundle : PRICE.single}). The report comes back by email, usually within a day of payment.`,
+          "Didn't order this? Ignore this email: nothing is charged without a card payment.", '',
+          'Polly at Agent Parrot',
+        ].join('\n'),
+      }).catch((err) => console.error('Cost Check buyer email failed:', err));
+    }
+    if (!m) keepKey(res, row.id);
     res.redirect(303, `/cost-check/${encodeURIComponent(row.id)}`);
   });
 
-  // An order's page is only for the member who placed it.
-  const ownRow = async (req) => {
+  // An order's page is only for whoever placed it: the member who ordered it, or anyone holding its private key (in
+  // the emailed link, or the cookie that browser got when ordering or opening the link). Returns {row, m, key} or null.
+  const access = async (req) => {
     if (!validId(req.params.id)) return null;
+    const row = await db.costChecks.get(req.params.id);
+    if (!row) return null;
     const m = await member(req);
-    const row = m ? await db.costChecks.get(req.params.id) : null;
-    return row && row.member_id === m.id ? row : null;
+    if (m && row.member_id === m.id) return { row, m };
+    const want = orderKey(config.sessionSecret, row.id);
+    const fromLink = typeof req.query.key === 'string' && sameKey(req.query.key, want);
+    if (fromLink || sameKey(parseCookies(req.headers.cookie)[`${ORDER_COOKIE}${row.id}`], want)) return { row, m, key: fromLink ? 'link' : 'cookie' };
+    return null;
   };
+  const ownRow = async (req) => (await access(req))?.row ?? null;
 
   // With our own checkout (src/checkout.js) the pay button goes through /cost-check/<id>/pay and the order moves to
   // "Paid, in the queue" by itself; otherwise it is the fixed Payment Link and Rob marks it paid.
@@ -246,15 +296,26 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
   });
 
   app.get('/cost-check/:id', async (req, res) => {
-    let row = await ownRow(req);
-    if (!row) return res.status(404).send(pageNotFound());
+    const own = await access(req);
+    if (!own) return res.status(404).send(pageNotFound());
     res.set('Cache-Control', 'private, no-store');
+    res.set('X-Robots-Tag', 'noindex');
+    // From the emailed link: this browser keeps the key, and the key leaves the address bar.
+    if (own.key === 'link') {
+      keepKey(res, own.row.id);
+      const q = new URLSearchParams(Object.entries(req.query).filter(([k, v]) => k !== 'key' && typeof v === 'string'));
+      return res.redirect(303, `/cost-check/${encodeURIComponent(own.row.id)}${q.size ? `?${q}` : ''}`);
+    }
+    let { row } = own;
+    const { m } = own;
+    // A visitor's order, opened while signed in: it moves to their account so it shows on /me.
+    if (own.key && m?.consent_at && !row.member_id) row = (await db.costChecks.adopt(row.id, m.id)) ?? row;
     if (req.query.paid && !row.paid_at && checkout) {
       await checkout.cameBack(String(req.query.paid), 'costcheck', row.id);
       row = await db.costChecks.get(row.id);
     }
     const from = row.agent_ref ? await claimable(db, row.agent_ref).catch(() => null) : null;
-    res.send(orderStatusPage({ row, from, pay: payFor(row), price: PRICE, statuses: STATUSES, limits: LIMITS, saved: req.query.saved }));
+    res.send(orderStatusPage({ row, from, pay: payFor(row), price: PRICE, statuses: STATUSES, limits: LIMITS, saved: req.query.saved, guest: !m }));
   });
 
   // The builder's choice to show (or stop showing) the summary card on their agent's page.

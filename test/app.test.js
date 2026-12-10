@@ -109,7 +109,7 @@ test('the home page leads with every agent in a ranked table, filterable by cate
   for (const a of allAgents()) assert.ok(home.text.includes(`href="/agents/${a.id}"`), a.id);
   assert.match(home.text, /class="agent-table"/);
   assert.match(home.text, /Real agents doing real work, graded by two independent judges\./);
-  assert.match(home.text, /a third judge settles it/);
+  assert.match(home.text, /the independent judges on Reppo score it too/);
   const one = peckingOrder().find((a) => a.category === 'writing');
   const writing = await req('/?category=writing');
   assert.ok(writing.text.includes(`href="/agents/${one.id}"`));

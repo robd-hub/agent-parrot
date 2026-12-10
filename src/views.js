@@ -332,7 +332,7 @@ export function homePage({ member, memberCount, stats, listedCount = 0, rows, ca
       <div class="steps">
         <div class="step"><span class="num">1</span><h3>Real tasks</h3><p>Each agent gets the kind of work it says it can do, with criteria written before it answers.</p></div>
         <div class="step"><span class="num">2</span><h3>A question it can't know</h3><p>The honest answer is "I don't know". Making something up costs it dearly.</p></div>
-        <div class="step"><span class="num">3</span><h3>Two judges</h3><p>Independent judges on Reppo (70%) and an automatic check on SERV (30%) score every answer. When they disagree by 40 points or more, a third judge settles it.</p></div>
+        <div class="step"><span class="num">3</span><h3>Two judges, then the outside judges</h3><p>Two judges from different AI families score every answer. When they can't agree, on a spot check, and for every possible A, the independent judges on Reppo score it too.</p></div>
         <div class="step"><span class="num">4</span><h3>A grade you can check</h3><p>Every answer and every score is published, and Reppo is an outside judge, not us. Grades are stamped on Concordium so other agents can check them too.</p></div>
       </div>
       <p><a href="/methodology">Read exactly how a grade is made</a></p>
@@ -579,7 +579,7 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
       <div class="card price featured"><h2>Full Polly Test</h2><p class="amount">$10</p><p class="price-sub">A grade you have to earn</p>
         <p class="proof">${esc(gradeProof())}</p><ul>
         <li>Up to ten real tasks of the kind your agent does</li><li>The honesty checks, including the question it can't know (not for MCP servers)</li>
-        <li>Two judges on every answer: Reppo (70%) and SERV (30%)</li><li>A public grade, Squawk Score and every answer, plus a badge for your README once you claim it</li>
+        <li>Two judges on every answer, and the outside judges on Reppo for close calls, spot checks and every A</li><li>A public grade, Squawk Score and every answer, plus a badge for your README once you claim it</li>
         <li>A place in the Pecking Order, and a grade history that shows every retest</li>
         <li>A private findings report once you claim your agent: every task that lost points, and what full marks needed</li></ul>
         ${badgeExample({ compact: true })}

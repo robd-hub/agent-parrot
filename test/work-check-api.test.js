@@ -208,8 +208,8 @@ test("an agent's page shows its record only when Rob makes it public, and only v
   const s = await start(READY, w);
   t.after(s.close);
   await open(s);
-  const agent = allAgents().find((a) => !a.ownAgent && a.url);
-  await s.send(job({ worker: agent.url }));
+  const agent = allAgents().find((a) => !a.ownAgent && (a.url || a.endpoint));
+  await s.send(job({ worker: agent.url || agent.endpoint }));
   await s.send(job({ ref: 'acp-2', worker: agent.id }));
   const page = async () => (await fetch(`${s.url}/agents/${encodeURIComponent(agent.id)}`)).text();
   assert.doesNotMatch(await page(), /Independent work checks/);

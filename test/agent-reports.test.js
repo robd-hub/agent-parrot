@@ -75,38 +75,38 @@ test('members report an agent once; nothing shows until the organiser confirms; 
   const s = await start();
   t.after(s.close);
   const visitor = s.client();
-  let page = await visitor.req('/agents/coder');
+  let page = await visitor.req('/agents/deepwiki-mcp');
   assert.match(page.text, /id="security"/);
   assert.match(page.text, /Sign in to report this agent/);
   assert.ok(!page.text.includes('action="/agent-reports"'));
 
   // Not signed in, or not joined.
-  assert.equal((await visitor.req('/agent-reports', { method: 'POST', form: { ref: 'coder', reason: 'scam' } })).location, '/signin');
+  assert.equal((await visitor.req('/agent-reports', { method: 'POST', form: { ref: 'deepwiki-mcp', reason: 'scam' } })).location, '/signin');
   const half = await s.member('di', { join: false });
-  assert.equal((await half.req('/agent-reports', { method: 'POST', form: { ref: 'coder', reason: 'scam' } })).location, '/join');
+  assert.equal((await half.req('/agent-reports', { method: 'POST', form: { ref: 'deepwiki-mcp', reason: 'scam' } })).location, '/join');
 
   const ada = await s.member('ada');
-  page = await ada.req('/agents/coder');
+  page = await ada.req('/agents/deepwiki-mcp');
   assert.match(page.text, /Report this agent/);
   assert.match(page.text, /action="\/agent-reports"/);
   assert.match(page.cache, /private/);
   // Bad input comes back with a message.
-  assert.equal((await ada.req('/agent-reports', { method: 'POST', form: { ref: 'coder', reason: 'other', note: 'hm' } })).location, '/agents/coder?report=note#security');
-  assert.match((await ada.req('/agents/coder?report=note')).text, /at least 10 characters/);
+  assert.equal((await ada.req('/agent-reports', { method: 'POST', form: { ref: 'deepwiki-mcp', reason: 'other', note: 'hm' } })).location, '/agents/deepwiki-mcp?report=note#security');
+  assert.match((await ada.req('/agents/deepwiki-mcp?report=note')).text, /at least 10 characters/);
   assert.equal((await ada.req('/agent-reports', { method: 'POST', form: { ref: 'nope', reason: 'scam' } })).status, 404);
 
-  let r = await ada.req('/agent-reports', { method: 'POST', form: { ref: 'coder', reason: 'scam', note: 'Asked me for my <b>seed</b> phrase' } });
-  assert.equal(r.location, '/agents/coder?report=sent#security');
-  page = await ada.req('/agents/coder?report=sent');
+  let r = await ada.req('/agent-reports', { method: 'POST', form: { ref: 'deepwiki-mcp', reason: 'scam', note: 'Asked me for my <b>seed</b> phrase' } });
+  assert.equal(r.location, '/agents/deepwiki-mcp?report=sent#security');
+  page = await ada.req('/agents/deepwiki-mcp?report=sent');
   assert.match(page.text, /Polly will check this agent/);
   assert.match(page.text, /You reported this agent \(Scam or fraud\)/);
   // One open report per member per agent.
-  assert.equal((await ada.req('/agent-reports', { method: 'POST', form: { ref: 'coder', reason: 'broken' } })).location, '/agents/coder?report=already#security');
+  assert.equal((await ada.req('/agent-reports', { method: 'POST', form: { ref: 'deepwiki-mcp', reason: 'broken' } })).location, '/agents/deepwiki-mcp?report=already#security');
   // Nothing public yet, and the agent is still listed.
-  page = await visitor.req('/agents/coder');
+  page = await visitor.req('/agents/deepwiki-mcp');
   assert.equal(page.status, 200);
   assert.ok(!page.text.includes('Community report'));
-  assert.match((await visitor.req('/agents')).text, /href="\/agents\/coder"/);
+  assert.match((await visitor.req('/agents')).text, /href="\/agents\/deepwiki-mcp"/);
 
   // The organiser sees it, escaped, with who sent it.
   assert.equal((await visitor.req('/admin/reports')).status, 401);
@@ -118,32 +118,32 @@ test('members report an agent once; nothing shows until the organiser confirms; 
 
   // Confirming shows a community flag in Security, on the agent page and in compare.
   await visitor.req(`/admin/reports/${id}/confirm`, { method: 'POST', headers: admin, form: { public_note: 'Confirmed <script>x</script> with the maker.' } });
-  page = await visitor.req('/agents/coder');
+  page = await visitor.req('/agents/deepwiki-mcp');
   assert.match(page.text, /flag-community/);
   assert.match(page.text, /Community report: 1 member reported it as a scam or fraud, and Polly checked and agreed/);
   assert.match(page.text, /This comes from members, not from a Polly test/);
   assert.match(page.text, /&lt;script&gt;x&lt;\/script&gt;/);
   assert.ok(!page.text.includes('<script>x</script>'));
-  assert.match((await visitor.req('/compare?a=coder&b=general-assistant')).text, /Community report: 1 member/);
+  assert.match((await visitor.req('/compare?a=deepwiki-mcp&b=svelte-mcp')).text, /Community report: 1 member/);
   // Ada can report it again now her first report is closed.
-  assert.ok(!(await ada.req('/agents/coder')).text.includes('You reported this agent'));
+  assert.ok(!(await ada.req('/agents/deepwiki-mcp')).text.includes('You reported this agent'));
 
   // Taking the flag down moves it back to open; dismissing keeps it off the page.
   await visitor.req(`/admin/reports/${id}/reopen`, { method: 'POST', headers: admin });
-  assert.ok(!(await visitor.req('/agents/coder')).text.includes('Community report'));
+  assert.ok(!(await visitor.req('/agents/deepwiki-mcp')).text.includes('Community report'));
   await visitor.req(`/admin/reports/${id}/dismiss`, { method: 'POST', headers: admin });
-  assert.ok(!(await visitor.req('/agents/coder')).text.includes('Community report'));
+  assert.ok(!(await visitor.req('/agents/deepwiki-mcp')).text.includes('Community report'));
   admin1 = await visitor.req('/admin/reports', { headers: admin });
   assert.match(admin1.text, /Dismissed/);
   assert.equal((await visitor.req('/admin/reports/999/confirm', { method: 'POST', headers: admin })).status, 404);
 
   // Reopening a dismissed report is refused when the member has sent a newer open one.
-  await ada.req('/agent-reports', { method: 'POST', form: { ref: 'coder', reason: 'broken' } });
+  await ada.req('/agent-reports', { method: 'POST', form: { ref: 'deepwiki-mcp', reason: 'broken' } });
   r = await visitor.req(`/admin/reports/${id}/reopen`, { method: 'POST', headers: admin });
   assert.equal(r.location, '/admin/reports?done=clash');
 
   // Forms from other sites are refused.
-  assert.equal((await ada.req('/agent-reports', { method: 'POST', form: { ref: 'general-assistant', reason: 'scam' }, headers: { origin: 'https://evil.example' } })).status, 403);
+  assert.equal((await ada.req('/agent-reports', { method: 'POST', form: { ref: 'svelte-mcp', reason: 'scam' }, headers: { origin: 'https://evil.example' } })).status, 403);
 });
 
 test('several open reports say a problem is being checked, and rate limits hold', async (t) => {
@@ -152,22 +152,22 @@ test('several open reports say a problem is being checked, and rate limits hold'
   const visitor = s.client();
   for (const who of ['ada', 'bob', 'cy']) {
     const m = await s.member(who);
-    await m.req('/agent-reports', { method: 'POST', form: { ref: 'coder', reason: 'broken' } });
-    const shown = (await visitor.req('/agents/coder')).text.includes('Polly is still checking');
+    await m.req('/agent-reports', { method: 'POST', form: { ref: 'deepwiki-mcp', reason: 'broken' } });
+    const shown = (await visitor.req('/agents/deepwiki-mcp')).text.includes('Polly is still checking');
     assert.equal(shown, who === 'cy', `only shown at ${LIMITS.pendingAt} reporters`);
   }
-  assert.match((await visitor.req('/agents/coder')).text, /3 members have reported a problem that Polly is still checking/);
+  assert.match((await visitor.req('/agents/deepwiki-mcp')).text, /3 members have reported a problem that Polly is still checking/);
 
   // A member can report a few agents a day.
   const di = await s.member('di');
-  const ids = ['general-assistant', 'cheap-first', 'coder'];
+  const ids = ['svelte-mcp', 'cheap-first', 'deepwiki-mcp'];
   for (const ref of ids) assert.match((await di.req('/agent-reports', { method: 'POST', form: { ref, reason: 'broken' } })).location, /report=sent/);
   // Fill the rest of today's allowance directly, then the next report is refused.
   const diId = (await s.db.agentReports.forAdmin()).find((x) => x.name.startsWith('Di')).member_id;
   for (let i = ids.length; i < LIMITS.perDay; i++) await s.db.agentReports.add(`made-up-${i}`, diId, 'broken', '');
-  await s.db.agentReports.setStatus((await s.db.agentReports.mine('general-assistant', diId)).id, 'dismissed');
-  const r = await di.req('/agent-reports', { method: 'POST', form: { ref: 'general-assistant', reason: 'scam' } });
-  assert.equal(r.location, '/agents/general-assistant?report=slow#security');
+  await s.db.agentReports.setStatus((await s.db.agentReports.mine('svelte-mcp', diId)).id, 'dismissed');
+  const r = await di.req('/agent-reports', { method: 'POST', form: { ref: 'svelte-mcp', reason: 'scam' } });
+  assert.equal(r.location, '/agents/svelte-mcp?report=slow#security');
 });
 
 test('listed agents can be reported, show a tag on /listed once confirmed, and reports move to the tested page once matched', async (t) => {
@@ -191,7 +191,7 @@ test('listed agents can be reported, show a tag on /listed once confirmed, and r
   // Still listed: reports never hide an agent.
   assert.match((await visitor.req('/listed')).text, /io\.github\.acme\/weather|Weather/);
   // Once matched to a tested agent, the report moves with it.
-  await s.db.listed.save(prepare([{ ...fromMcp(entry), tested_id: 'coder' }]).map((x) => ({ ...x, tested_id: 'coder' })));
+  await s.db.listed.save(prepare([{ ...fromMcp(entry), tested_id: 'deepwiki-mcp' }]).map((x) => ({ ...x, tested_id: 'deepwiki-mcp' })));
   await s.db.agentReports.adopt();
-  assert.equal((await s.db.agentReports.summaries(['coder'])).coder.confirmed[0].reason, 'permissions');
+  assert.equal((await s.db.agentReports.summaries(['deepwiki-mcp']))['deepwiki-mcp'].confirmed[0].reason, 'permissions');
 });

@@ -63,8 +63,8 @@ test('checkForm allows MCP servers and stops bad links and missing payments befo
   assert.ok(looksLikeMcp('https://a.example/sse') && !looksLikeMcp('https://a.example/api'));
   assert.deepEqual(issueOf(ISSUE), { owner: 'robd-hub', repo: 'agent-report-card', number: 42 });
   assert.equal(issueOf('https://evil.example/issues/1'), null);
-  const mp = allAgents().find((a) => a.marketplaceId);
-  assert.equal(testedFor(`https://platform.openserv.ai/agents/${mp.marketplaceId}`)?.id, mp.id);
+  const mcp = allAgents().find((a) => a.adapter === 'mcp');
+  assert.equal(testedFor(mcp.endpoint)?.id, mcp.id);
 });
 
 test('the form is prefilled from a listing, MCP servers included', async () => {
@@ -79,8 +79,8 @@ test('the form is prefilled from a listing, MCP servers included', async () => {
     assert.match(page.text, /Continue to payment/);
     assert.match(page.text, /Just check it \(free\)/);
     assert.doesNotMatch(page.text, /name="payment"/, 'payment comes after the details');
-    const mp = allAgents().find((a) => a.marketplaceId);
-    const retest = await s.req(`/request?ref=${encodeURIComponent(mp.id)}`);
+    const mcp = allAgents().find((a) => a.adapter === 'mcp');
+    const retest = await s.req(`/request?ref=${encodeURIComponent(mcp.id)}`);
     assert.match(retest.text, /<b>retest<\/b> \(\$10\)/);
     // An agent tested at its own address is prefilled with that address, which is what the grader prices as a retest.
     const own = await s.req('/request?ref=cheap-first');

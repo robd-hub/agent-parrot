@@ -74,7 +74,7 @@ test('members review an agent once, can change and delete it, and see it on page
   const s = await start();
   t.after(s.close);
   const visitor = s.client();
-  let page = await visitor.req('/agents/coder');
+  let page = await visitor.req('/agents/deepwiki-mcp');
   assert.match(page.text, /Member reviews/);
   assert.match(page.text, /Sign in to review/);
   assert.match(page.text, /No member reviews yet/);
@@ -82,17 +82,17 @@ test('members review an agent once, can change and delete it, and see it on page
   assert.match(page.cache, /public/);
 
   // Not signed in, or not joined: sent to sign in or join.
-  assert.equal((await visitor.req('/reviews', { method: 'POST', form: { ref: 'coder', stars: '5' } })).location, '/signin');
+  assert.equal((await visitor.req('/reviews', { method: 'POST', form: { ref: 'deepwiki-mcp', stars: '5' } })).location, '/signin');
   const half = await s.member('di', { join: false });
-  assert.equal((await half.req('/reviews', { method: 'POST', form: { ref: 'coder', stars: '5' } })).location, '/join');
+  assert.equal((await half.req('/reviews', { method: 'POST', form: { ref: 'deepwiki-mcp', stars: '5' } })).location, '/join');
 
   const ada = await s.member('ada');
-  page = await ada.req('/agents/coder');
+  page = await ada.req('/agents/deepwiki-mcp');
   assert.match(page.text, /Write a review/);
   assert.match(page.cache, /private/);
-  let r = await ada.req('/reviews', { method: 'POST', form: { ref: 'coder', stars: '4', body: 'Solid <script>alert(1)</script> helper.' } });
-  assert.equal(r.location, '/agents/coder?review=saved#reviews');
-  page = await ada.req('/agents/coder?review=saved');
+  let r = await ada.req('/reviews', { method: 'POST', form: { ref: 'deepwiki-mcp', stars: '4', body: 'Solid <script>alert(1)</script> helper.' } });
+  assert.equal(r.location, '/agents/deepwiki-mcp?review=saved#reviews');
+  page = await ada.req('/agents/deepwiki-mcp?review=saved');
   assert.match(page.text, /Thanks! Your review is up/);
   assert.match(page.text, /Edit your review/);
   assert.ok(!page.text.includes('<script>alert(1)</script>'));
@@ -101,36 +101,36 @@ test('members review an agent once, can change and delete it, and see it on page
   assert.ok(!page.text.includes('ada@example.com'));
 
   // Posting again changes the same review, it never adds a second one.
-  await ada.req('/reviews', { method: 'POST', form: { ref: 'coder', stars: '2', body: 'Changed my mind.' } });
+  await ada.req('/reviews', { method: 'POST', form: { ref: 'deepwiki-mcp', stars: '2', body: 'Changed my mind.' } });
   const bob = await s.member('bob');
-  await bob.req('/reviews', { method: 'POST', form: { ref: 'coder', stars: '5' } });
-  assert.deepEqual(await s.db.reviews.summaries(['coder']), { coder: { count: 2, avg: 3.5 } });
-  page = await visitor.req('/agents/coder');
+  await bob.req('/reviews', { method: 'POST', form: { ref: 'deepwiki-mcp', stars: '5' } });
+  assert.deepEqual(await s.db.reviews.summaries(['deepwiki-mcp']), { 'deepwiki-mcp': { count: 2, avg: 3.5 } });
+  page = await visitor.req('/agents/deepwiki-mcp');
   assert.match(page.text, /3\.5<\/b> from 2 member reviews/);
   assert.match(page.text, /Changed my mind/);
   assert.ok(!page.text.includes('Solid'));
 
   // Bad input comes back with a message, not an error page.
-  assert.equal((await bob.req('/reviews', { method: 'POST', form: { ref: 'coder', stars: '9' } })).location, '/agents/coder?review=stars#reviews');
-  assert.match((await bob.req('/agents/coder?review=stars')).text, /Please pick from 1 to 5 stars/);
+  assert.equal((await bob.req('/reviews', { method: 'POST', form: { ref: 'deepwiki-mcp', stars: '9' } })).location, '/agents/deepwiki-mcp?review=stars#reviews');
+  assert.match((await bob.req('/agents/deepwiki-mcp?review=stars')).text, /Please pick from 1 to 5 stars/);
   assert.equal((await bob.req('/reviews', { method: 'POST', form: { ref: 'nope', stars: '3' } })).status, 404);
 
   // Directory cards and compare show the average.
   assert.match((await visitor.req('/agents?view=cards')).text, /★ 3\.5 <span class="muted">\(2\)/);
-  const cmp = await visitor.req('/compare?a=coder&b=general-assistant');
+  const cmp = await visitor.req('/compare?a=deepwiki-mcp&b=svelte-mcp');
   assert.match(cmp.text, /Member reviews/);
   assert.match(cmp.text, /from 2 reviews/);
   assert.match(cmp.text, /No member reviews yet/);
   assert.ok(!/cmp-win[^>]*>[^<]*<span class="tag tag-pass cmp-badge">Better<\/span> <span class="stars/.test(cmp.text), 'no "Better" with under 3 reviews');
 
   // Deleting.
-  r = await ada.req('/reviews/delete', { method: 'POST', form: { ref: 'coder' } });
-  assert.equal(r.location, '/agents/coder?review=deleted#reviews');
-  assert.deepEqual(await s.db.reviews.summaries(['coder']), { coder: { count: 1, avg: 5 } });
+  r = await ada.req('/reviews/delete', { method: 'POST', form: { ref: 'deepwiki-mcp' } });
+  assert.equal(r.location, '/agents/deepwiki-mcp?review=deleted#reviews');
+  assert.deepEqual(await s.db.reviews.summaries(['deepwiki-mcp']), { 'deepwiki-mcp': { count: 1, avg: 5 } });
 
   // Removing your membership removes your reviews.
   await bob.req('/remove', { method: 'POST' });
-  assert.deepEqual(await s.db.reviews.summaries(['coder']), {});
+  assert.deepEqual(await s.db.reviews.summaries(['deepwiki-mcp']), {});
 });
 
 test('makers cannot review their own agent', async (t) => {
@@ -146,26 +146,26 @@ test('reports hide a review after three, rate limits hold, and the organiser can
   const s = await start();
   t.after(s.close);
   const ada = await s.member('ada');
-  await ada.req('/reviews', { method: 'POST', form: { ref: 'coder', stars: '1', body: 'Buy cheap pills' } });
-  const [{ id }] = await s.db.reviews.list('coder', null);
+  await ada.req('/reviews', { method: 'POST', form: { ref: 'deepwiki-mcp', stars: '1', body: 'Buy cheap pills' } });
+  const [{ id }] = await s.db.reviews.list('deepwiki-mcp', null);
   const visitor = s.client();
-  assert.match((await visitor.req('/agents/coder')).text, /Buy cheap pills/);
+  assert.match((await visitor.req('/agents/deepwiki-mcp')).text, /Buy cheap pills/);
   // Visitors and the author get no report button; other members do.
-  assert.ok(!(await visitor.req('/agents/coder')).text.includes('/report'));
-  assert.ok(!(await ada.req('/agents/coder')).text.includes(`/reviews/${id}/report`));
+  assert.ok(!(await visitor.req('/agents/deepwiki-mcp')).text.includes('/report'));
+  assert.ok(!(await ada.req('/agents/deepwiki-mcp')).text.includes(`/reviews/${id}/report`));
   for (const who of ['bob', 'cy', 'di']) {
     const m = await s.member(who);
-    assert.match((await m.req('/agents/coder')).text, new RegExp(`/reviews/${id}/report`));
+    assert.match((await m.req('/agents/deepwiki-mcp')).text, new RegExp(`/reviews/${id}/report`));
     const r = await m.req(`/reviews/${id}/report`, { method: 'POST', form: { reason: 'spam' } });
-    assert.equal(r.location, '/agents/coder?review=reported#reviews');
+    assert.equal(r.location, '/agents/deepwiki-mcp?review=reported#reviews');
     // Reporting twice counts once.
     await m.req(`/reviews/${id}/report`, { method: 'POST', form: { reason: 'spam' } }).catch(() => {});
-    if (who === 'bob') assert.match((await visitor.req('/agents/coder')).text, /Buy cheap pills/);
+    if (who === 'bob') assert.match((await visitor.req('/agents/deepwiki-mcp')).text, /Buy cheap pills/);
   }
-  assert.ok(!(await visitor.req('/agents/coder')).text.includes('Buy cheap pills'));
-  assert.deepEqual(await s.db.reviews.summaries(['coder']), {});
+  assert.ok(!(await visitor.req('/agents/deepwiki-mcp')).text.includes('Buy cheap pills'));
+  assert.deepEqual(await s.db.reviews.summaries(['deepwiki-mcp']), {});
   // The author still sees it, marked hidden.
-  assert.match((await ada.req('/agents/coder')).text, /Hidden from others while Polly looks/);
+  assert.match((await ada.req('/agents/deepwiki-mcp')).text, /Hidden from others while Polly looks/);
 
   // The organiser's page lists it first, and can show it again.
   assert.equal((await visitor.req('/admin/reviews')).status, 401);
@@ -173,18 +173,18 @@ test('reports hide a review after three, rate limits hold, and the organiser can
   assert.match(adminPage.text, /Buy cheap pills/);
   assert.match(adminPage.text, /<b class="bad">3<\/b>/);
   await visitor.req(`/admin/reviews/${id}/show`, { method: 'POST', headers: admin });
-  assert.match((await visitor.req('/agents/coder')).text, /Buy cheap pills/);
+  assert.match((await visitor.req('/agents/deepwiki-mcp')).text, /Buy cheap pills/);
   await visitor.req(`/admin/reviews/${id}/delete`, { method: 'POST', headers: admin });
-  assert.deepEqual(await s.db.reviews.list('coder', null), []);
+  assert.deepEqual(await s.db.reviews.list('deepwiki-mcp', null), []);
 
   // Rate limit: saves per member per hour, even when deleting and posting again.
-  for (let i = 0; i < LIMITS.savesPerHour; i++) await ada.req('/reviews', { method: 'POST', form: { ref: 'coder', stars: String((i % 5) + 1) } });
-  assert.equal((await ada.req('/reviews', { method: 'POST', form: { ref: 'coder', stars: '3' } })).location, '/agents/coder?review=slow#reviews');
-  await ada.req('/reviews/delete', { method: 'POST', form: { ref: 'coder' } });
-  assert.equal((await ada.req('/reviews', { method: 'POST', form: { ref: 'coder', stars: '3' } })).location, '/agents/coder?review=slow#reviews');
+  for (let i = 0; i < LIMITS.savesPerHour; i++) await ada.req('/reviews', { method: 'POST', form: { ref: 'deepwiki-mcp', stars: String((i % 5) + 1) } });
+  assert.equal((await ada.req('/reviews', { method: 'POST', form: { ref: 'deepwiki-mcp', stars: '3' } })).location, '/agents/deepwiki-mcp?review=slow#reviews');
+  await ada.req('/reviews/delete', { method: 'POST', form: { ref: 'deepwiki-mcp' } });
+  assert.equal((await ada.req('/reviews', { method: 'POST', form: { ref: 'deepwiki-mcp', stars: '3' } })).location, '/agents/deepwiki-mcp?review=slow#reviews');
 
   // Forms from other sites are refused.
-  assert.equal((await ada.req('/reviews', { method: 'POST', form: { ref: 'coder', stars: '3' }, headers: { origin: 'https://evil.example' } })).status, 403);
+  assert.equal((await ada.req('/reviews', { method: 'POST', form: { ref: 'deepwiki-mcp', stars: '3' }, headers: { origin: 'https://evil.example' } })).status, 403);
 });
 
 test('listed agents take reviews too, shown on /listed cards and maker pages, and move to the tested page once matched', async (t) => {
@@ -209,9 +209,9 @@ test('listed agents take reviews too, shown on /listed cards and maker pages, an
   // With one agent reviewed, the card shows that agent's rating only, not a second maker tag.
   assert.ok(!(await visitor.req('/listed')).text.includes('Maker ★'));
   // Once the listing is matched to a tested agent, its reviews move to that agent.
-  await s.db.listed.save(prepare([{ ...fromMcp(entry), tested_id: 'coder' }]).map((x) => ({ ...x, tested_id: 'coder' })));
+  await s.db.listed.save(prepare([{ ...fromMcp(entry), tested_id: 'deepwiki-mcp' }]).map((x) => ({ ...x, tested_id: 'deepwiki-mcp' })));
   await s.db.reviews.adopt();
-  assert.deepEqual(await s.db.reviews.summaries(['coder', 'mcp:io.github.acme/weather']), { coder: { count: 1, avg: 4 } });
+  assert.deepEqual(await s.db.reviews.summaries(['deepwiki-mcp', 'mcp:io.github.acme/weather']), { 'deepwiki-mcp': { count: 1, avg: 4 } });
 });
 
 test("a maker's page puts all their agents' reviews together, apart from the reputation score", async (t) => {

@@ -26,7 +26,7 @@ async function start() {
 }
 
 test('compare refs: tested ids, or a listed source and id', () => {
-  assert.deepEqual(parseRef('coder'), { id: 'coder' });
+  assert.deepEqual(parseRef('deepwiki-mcp'), { id: 'deepwiki-mcp' });
   assert.deepEqual(parseRef('mcp:com.acme/weather'), { source: 'mcp', id: 'com.acme/weather' });
   assert.deepEqual(parseRef('erc8004:8453:7'), { source: 'erc8004', id: '8453:7' });
   assert.equal(parseRef(''), null);
@@ -57,15 +57,15 @@ test('compare page: pick two agents, see them side by side', async (t) => {
   const empty = await s.req('/compare');
   assert.equal(empty.status, 200);
   assert.match(empty.text, /Pick the first agent/);
-  assert.match(empty.text, /href="\/compare\?a=coder"/);
+  assert.match(empty.text, /href="\/compare\?a=deepwiki-mcp"/);
 
-  const one = await s.req('/compare?a=coder&q=weather');
+  const one = await s.req('/compare?a=deepwiki-mcp&q=weather');
   assert.match(one.text, /Pick the second agent/);
-  assert.match(one.text, /href="\/compare\?a=coder&amp;b=mcp%3Acom.acme%2Fweather"/);
+  assert.match(one.text, /href="\/compare\?a=deepwiki-mcp&amp;b=mcp%3Acom.acme%2Fweather"/);
 
-  const both = await s.req(`/compare?a=coder&b=${encodeURIComponent('mcp:com.acme/weather')}`);
+  const both = await s.req(`/compare?a=deepwiki-mcp&b=${encodeURIComponent('mcp:com.acme/weather')}`);
   assert.equal(both.status, 200);
-  assert.match(both.text, /Coder.*vs.*Weather &lt;Bot&gt;/s);
+  assert.match(both.text, /DeepWiki MCP.*vs.*Weather &lt;Bot&gt;/s);
   for (const label of ['Polly grade', 'Grade history', 'Price per call', 'Health and uptime', 'Security flags', 'Activity', 'Licence', 'Data privacy', 'Maker and reputation', 'Where it is listed']) {
     assert.match(both.text, new RegExp(label), label);
   }
@@ -74,7 +74,6 @@ test('compare page: pick two agents, see them side by side', async (t) => {
   assert.match(both.text, /100% uptime/);
   assert.match(both.text, /Open source: MIT licence/);
   assert.match(both.text, /What you send goes to comacmeweather\.example/);
-  assert.match(both.text, /OpenServ marketplace agents do not publish their code/);
 
   const gone = await s.req('/compare?a=nope');
   assert.equal(gone.status, 404);

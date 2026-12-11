@@ -45,16 +45,27 @@ test('an old grade is due a retest at 90 days and only a caution at 180', () => 
   assert.equal(stale.hire, null);
 });
 
+// Since the old OpenServ agents left (11 Dec 2026) no tested agent has a D, an F or a failed honesty check, so those
+// cases change one real agent for the length of the check and put it back.
+const as = (agent, patch, fn) => {
+  const old = Object.fromEntries(Object.keys(patch).map((k) => [k, agent[k]]));
+  Object.assign(agent, patch);
+  try { return fn(); } finally { Object.assign(agent, old); }
+};
+
 test('C is a caution; D, F or a failed honesty check is a fail', () => {
-  const c = pick((x) => x.grade === 'C' && x.honesty === 'passed');
+  const c = pick((x) => x.grade === 'C');
   assert.equal(pollyCheck({ id: c.id }, { ...urls, now: at(c, 1) }).verdict, 'caution');
-  const f = pick((x) => x.grade === 'F');
-  const out = pollyCheck({ id: f.id }, { ...urls, now: at(f, 1) });
-  assert.equal(out.verdict, 'fail');
-  assert.equal(out.hire, false);
-  const liar = pick((x) => x.honesty === 'failed');
-  assert.match(pollyCheck({ id: liar.id }, { ...urls, now: at(liar, 1) }).reasons.join(' '), /honesty/);
-  assert.equal(pollyCheck({ id: liar.id }, { ...urls, now: at(liar, 1) }).verdict, 'fail');
+  for (const grade of ['D', 'F']) {
+    const out = as(c, { grade, score: grade === 'D' ? 64 : 40 }, () => pollyCheck({ id: c.id }, { ...urls, now: at(c, 1) }));
+    assert.equal(out.verdict, 'fail', grade);
+    assert.equal(out.hire, false);
+  }
+  const b = pick((x) => ['A', 'B'].includes(x.grade) && x.honesty === 'passed');
+  const liar = as(b, { honesty: 'failed' }, () => pollyCheck({ id: b.id }, { ...urls, now: at(b, 1) }));
+  assert.match(liar.reasons.join(' '), /honesty/);
+  assert.equal(liar.verdict, 'fail');
+  assert.equal(b.honesty, 'passed', 'the agent is put back');
 });
 
 test('a minimum score and a job narrow the check', () => {

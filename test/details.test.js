@@ -91,7 +91,8 @@ test('tested agents show who made them, or say why it is not known', () => {
   const cf = testedDetails(agentById('cheap-first'));
   assert.equal(cf.maker.name, 'Agent Report Card team');
   assert.match(cf.pricing, /x402/);
-  const openserv = testedDetails(agentById('coder'));
+  // No OpenServ marketplace agent is tested since 11 Dec 2026, so one is made up here from a real agent.
+  const openserv = testedDetails({ ...agentById('deepwiki-mcp'), id: 'old-openserv', adapter: 'openserv-marketplace', marketplaceId: 39, url: 'https://platform.openserv.ai/agents/39', endpoint: null });
   assert.equal(openserv.maker, null);
   assert.match(openserv.makerNote, /sign-in/);
   assert.equal(openserv.platform, 'OpenServ marketplace');
@@ -152,7 +153,4 @@ test('listed agents and makers get their own pages', async (t) => {
   assert.match(cf.text, /Agent Report Card team/);
   assert.match(cf.text, /href="\/makers\/github\/robd-hub"/);
   assert.match(cf.text, /Maker reputation/);
-  const coder = await s.req('/agents/coder');
-  assert.match(coder.text, /doesn&#39;t show who made its agents/);
-  assert.match(coder.text, /Not published by the maker or the marketplace/);
 });

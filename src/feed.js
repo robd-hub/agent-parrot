@@ -2,13 +2,19 @@
 // Grades come from Agent Report Card, and the feed says so under that name (registries and listings keep the
 // Agent Report Card name; the parrot names are for this site only).
 import express from 'express';
-import { isShortTest } from './freshness.js';
+import { isShortTest, fullTestTasks, gradeAge } from './freshness.js';
+import { notchApplies, notchFor, ratingLabel, ratingActions, outlook, reviewDue, ratingWord } from './rating-report.js';
+import { rulebookFor, kindOf, CURRENT_RULEBOOK, versionAnchor } from './rulebook.js';
+import { judgeCheckFigures } from './judge-check.js';
 import { allAgents, agentById, SYNCED_AT } from './agents.js';
 import { testedAgentFor, ownListings } from './directories.js';
 import { gradesApiPage } from './grades-api-views.js';
 import { apiAccess, historyHandler, PLANS, KEYS_PER_MEMBER } from './api-keys.js';
 
 const FEED_VERSION = 1;
+// Grades API v2 (rating plan stage 7, 11 Dec 2026): everything in v1 plus the rating behind the letter. v1 stays
+// exactly as it was, and badges keep the plain letter.
+export const FEED_V2 = 2;
 
 // One agent as it appears in the feed.
 export function feedAgent(a, { baseUrl, graderUrl }) {
@@ -35,6 +41,72 @@ export function feedAgent(a, { baseUrl, graderUrl }) {
   };
 }
 
+// One agent in v2: the v1 fields, then the rating, its status, the rules and judges it was made under, how steady the
+// answers were, the outlook and every rating action. Grade data only; nothing here changes a grade. No parrot names:
+// the feed is credited to Agent Report Card.
+export function feedAgentV2(a, { baseUrl, graderUrl }, now = Date.now()) {
+  const v1 = feedAgent(a, { baseUrl, graderUrl });
+  const notched = notchApplies(a);
+  const version = a.rulebook || (a.history ?? []).find((h) => h.date === a.gradedAt)?.rulebook || rulebookFor(a.gradedAt).version;
+  const age = gradeAge(a.gradedAt, now);
+  const look = outlook(a, now);
+  return {
+    ...v1,
+    rating: {
+      grade: a.grade,
+      // ASCII here ('+', '-' or '' for the middle of the band), so it is easy to match; the site shows a true minus sign.
+      notch: notched ? notchFor(a.grade, a.score).replace('−', '-') : null,
+      label: ratingLabel(a).replace('−', '-'),
+      score: a.score,
+      meaning: ratingWord(a.grade),
+      // Badges and embeds show the plain letter; the notch is for reports and comparisons.
+      badge: a.grade,
+    },
+    status: {
+      scoring: Boolean(a.provisional),
+      provisionalRating: isShortTest(a),
+      fullTest: !isShortTest(a),
+      tasks: a.tasks.length,
+      fullTestTasks: fullTestTasks(a),
+      heldAtB: a.aWithheld?.length ? a.aWithheld : null,
+      ownAgent: Boolean(a.ownAgent),
+    },
+    rulebook: { version, stamped: Boolean(a.rulebook || (a.history ?? []).some((h) => h.date === a.gradedAt && h.rulebook)),
+      url: `${baseUrl}/rulebook#${versionAnchor(version)}` },
+    // The judge models behind the latest test, as the grader saved them (tests from 11 Dec 2026). null: not recorded.
+    judges: a.judges ?? null,
+    // Repeat runs: how steady the answers were when each task was asked more than once. null: each task asked once.
+    consistency: a.consistency ?? null,
+    honesty: a.honesty,
+    testedAt: a.gradedAt,
+    age: { days: age.days, state: age.state },
+    reviewDue: reviewDue(a),
+    outlook: { word: look.word, why: look.why },
+    ratingActions: ratingActions(a).map((x) => ({ date: x.date, kind: kindOf(x.action), action: x.action, grade: x.grade, score: x.score, move: x.move,
+      rulebook: x.rulebook || rulebookFor(x.date).version })),
+    proof: { report: v1.report, concordium: a.concordiumBadge || null },
+  };
+}
+
+// The judge check and the rules, for the top of a v2 answer.
+function sourceV2(source, baseUrl) {
+  const jc = judgeCheckFigures();
+  return {
+    ...source,
+    rulebook: { current: CURRENT_RULEBOOK.version, from: CURRENT_RULEBOOK.from, url: `${baseUrl}/rulebook` },
+    judgeCheck: jc ? { quarter: jc.quarter, date: jc.date, judges: jc.judges, flawed: jc.flawed, clean: jc.clean,
+      caught: jc.caught.count, sentUp: jc.sentUp.count, missed: jc.missed.count, falseAlarms: jc.falseAlarms.count, reppoSample: jc.reppoSample } : null,
+    ratingActions: `${baseUrl}/api/rating-actions.json`,
+  };
+}
+const SCALE_V2 = {
+  A: { band: '90 to 100', notches: { 'A+': '97 to 100', A: '93 to 96', 'A-': '90 to 92' } },
+  B: { band: '80 to 89', notches: { 'B+': '87 to 89', B: '83 to 86', 'B-': '80 to 82' } },
+  C: { band: '70 to 79', notches: { 'C+': '77 to 79', C: '73 to 76', 'C-': '70 to 72' } },
+  D: { band: '60 to 69', notches: null },
+  F: { band: 'under 60', notches: null },
+};
+
 export function feedRoutes({ config, db, fetchFn = fetch, now = () => new Date() }) {
   const app = express.Router();
   const urls = { baseUrl: config.baseUrl, graderUrl: config.graderUrl };
@@ -50,6 +122,8 @@ export function feedRoutes({ config, db, fetchFn = fetch, now = () => new Date()
   const access = apiAccess({ db, now });
   app.use('/api/grades.json', access);
   app.use('/api/grades', access);
+  app.use('/api/v2/grades.json', access);
+  app.use('/api/v2/grades', access);
   const cache = (req, res) => { if (!req.apiKey) res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600'); };
 
   app.get('/api/grades.json', (req, res) => {
@@ -77,6 +151,30 @@ export function feedRoutes({ config, db, fetchFn = fetch, now = () => new Date()
     const agent = agentById(req.params.id);
     if (!agent) return res.status(404).json({ error: 'No graded agent with that id.' });
     res.json({ version: FEED_VERSION, source: source(), agent: feedAgent(agent, urls) });
+  });
+
+  // v2: the same agents with the rating behind each letter. v1 above is unchanged.
+  const v2 = (agent) => feedAgentV2(agent, urls, now().getTime());
+  const notes = 'Notches (+ and -) go to full-test A, B and C grades only. provisionalRating: an older, shorter test. status.scoring: judges still scoring. Badges keep the plain letter.';
+  app.get('/api/v2/grades.json', (req, res) => {
+    cache(req, res);
+    res.json({ version: FEED_V2, source: sourceV2(source(), config.baseUrl), updatedAt: SYNCED_AT, scale: SCALE_V2, notes,
+      count: allAgents().length, agents: allAgents().map(v2) });
+  });
+  app.get('/api/v2/grades/lookup', (req, res) => {
+    const str = (k) => (typeof req.query[k] === 'string' ? req.query[k].slice(0, 300) : '');
+    const [mcp, erc, url] = [str('mcp'), str('erc8004'), str('url')];
+    cache(req, res);
+    if (!mcp && !erc && !url) return res.status(400).json({ error: 'Give mcp, erc8004 or url.' });
+    const row = mcp ? { source: 'mcp', source_id: mcp, url } : erc ? { source: 'erc8004', source_id: erc, url } : { source: '', source_id: '', url };
+    const agent = testedAgentFor(row);
+    res.json(agent ? { version: FEED_V2, graded: true, source: source().name, agent: v2(agent) } : { version: FEED_V2, graded: false, test: `${config.baseUrl}/get-polly-tested` });
+  });
+  app.get('/api/v2/grades/:id.json', (req, res) => {
+    cache(req, res);
+    const agent = agentById(req.params.id);
+    if (!agent) return res.status(404).json({ error: 'No graded agent with that id.' });
+    res.json({ version: FEED_V2, source: sourceV2(source(), config.baseUrl), scale: SCALE_V2, agent: v2(agent) });
   });
 
   // The "use our grades" page for directories and developers. /feed was its first address and still works.

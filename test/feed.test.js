@@ -112,3 +112,83 @@ test('directory sync jobs that call themselves bots can read the feed', async (t
   assert.equal((await fetch(`${s.base}/api-keys`, { headers: bot, redirect: 'manual' })).status, 403, 'other disallowed pages stay closed');
   assert.match(await (await fetch(`${s.base}/robots.txt`)).text(), /^Allow: \/api\/grades$/m);
 });
+
+// Grades API v2 (rating plan stage 7): v1 stays as it was; v2 adds the rating behind the letter.
+const V1_KEYS = ['id', 'name', 'description', 'category', 'grade', 'score', 'honesty', 'provisional', 'fullTest', 'provisionalRating',
+  'gradedAt', 'tasks', 'url', 'report', 'page', 'registries'];
+
+test('v1 keeps exactly its fields', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const { body } = await s.get('/api/grades.json');
+  assert.equal(body.version, 1);
+  for (const a of body.agents) assert.deepEqual(Object.keys(a), V1_KEYS, a.id);
+  assert.equal(body.agents[0].rating, undefined);
+});
+
+test('v2 adds the rating, status, rulebook, judges, outlook and rating actions', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const { status, cors, body } = await s.get('/api/v2/grades.json');
+  assert.equal(status, 200);
+  assert.equal(cors, '*');
+  assert.equal(body.version, 2);
+  assert.equal(body.source.name, 'Agent Report Card');
+  assert.doesNotMatch(JSON.stringify(body), /Polly|Parrot|Squawk/, 'parrot names stay on this site');
+  assert.ok(body.source.rulebook.current);
+  assert.ok('judgeCheck' in body.source);
+  assert.equal(body.count, allAgents().length);
+  for (const a of body.agents) {
+    const real = allAgents().find((x) => x.id === a.id);
+    for (const k of V1_KEYS) assert.ok(k in a, `${a.id} keeps ${k}`);
+    assert.equal(a.rating.grade, real.grade);
+    assert.equal(a.rating.badge, real.grade, 'badges keep the plain letter');
+    assert.equal(a.rating.score, real.score);
+    assert.equal(a.status.provisionalRating, a.provisionalRating);
+    if (a.status.provisionalRating) assert.equal(a.rating.notch, null, 'no notch on a short test');
+    if (['D', 'F'].includes(a.grade)) assert.equal(a.rating.notch, null);
+    assert.match(a.rating.label, /^[ABCDF][+-]?$/);
+    assert.match(a.rulebook.version, /^\d+\.\d+$/);
+    assert.ok(a.ratingActions.length >= 1);
+    assert.equal(a.ratingActions[0].date, real.gradedAt, 'newest action first');
+    assert.ok(['first', 'upgraded', 'downgraded', 'kept'].includes(a.ratingActions[0].kind));
+    assert.ok(a.outlook.word);
+    assert.ok('judges' in a && 'consistency' in a);
+  }
+});
+
+test('v2 one agent and lookup, with the same limits as v1', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const one = await s.get('/api/v2/grades/cheap-first.json');
+  assert.equal(one.body.version, 2);
+  assert.equal(one.body.agent.id, 'cheap-first');
+  assert.equal(one.body.agent.proof.report, 'https://grader.example/agents/cheap-first/');
+  assert.equal((await s.get('/api/v2/grades/nope.json')).status, 404);
+  const found = await s.get('/api/v2/grades/lookup?mcp=io.github.robd-hub/cheap-first');
+  assert.equal(found.body.graded, true);
+  assert.ok(found.body.agent.rating);
+  assert.equal((await s.get('/api/v2/grades/lookup')).status, 400);
+  assert.equal((await s.get('/api/v2/grades/lookup?mcp=com.example/unknown')).body.graded, false);
+});
+
+test('a full-test grade gets its notch in v2, from the score', async () => {
+  const { feedAgentV2 } = await import('../src/feed.js');
+  const real = allAgents().find((a) => a.id === 'cheap-first');
+  const full = { ...real, tasks: Array.from({ length: 10 }, (_, i) => ({ id: `t${i}` })), score: 98, grade: 'A', provisional: false, aWithheld: undefined,
+    rulebook: '3.2', judges: { serv: 'gpt-5.4-mini', pair: 'gemini-x', tiebreak: 'gemini-y', reppo: true } };
+  const v = feedAgentV2(full, { baseUrl: 'https://b', graderUrl: 'https://g' });
+  assert.equal(v.rating.notch, '+');
+  assert.equal(v.rating.label, 'A+');
+  assert.equal(v.rating.badge, 'A');
+  assert.deepEqual(v.rulebook, { version: '3.2', stamped: true, url: 'https://b/rulebook#v3-2' });
+  assert.equal(v.judges.pair, 'gemini-x');
+  assert.equal(feedAgentV2({ ...full, score: 91 }, { baseUrl: 'https://b', graderUrl: 'https://g' }).rating.label, 'A-');
+});
+
+test('crawlers may read v2', async () => {
+  const { isDisallowed } = await import('../src/crawlers.js');
+  assert.equal(isDisallowed('/api/v2/grades.json'), false);
+  assert.equal(isDisallowed('/api/v2/grades/coder.json'), false);
+  assert.equal(isDisallowed('/api/v2/other'), true);
+});

@@ -72,6 +72,10 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 - Rulebook and rating actions log: merged and live 11 Dec 2026 (site #129, grader #103). Hidden tasks (grader #104)
   switched on 11 Dec 2026, rulebook 3.2.
+- Grades API v2 and the judge check (11 Dec 2026, branch `claude/grades-api-v2`, PR waiting on Rob): `/api/v2/grades*`
+  (notch, status, rulebook version, judges, consistency, outlook, rating actions; v1 and badges unchanged) and the
+  quarterly judge check line on `/methodology#judge-check` (grader PR #115; shows a plan until the first full run is synced
+  into `data/judge-check.json`). Judges and stamped rulebook versions appear after the next `npm run sync-grades`.
   Peeked Strong (PR #128) and share cards (PR #110) are merged and live.
 
 - Hire an agent by job, stage 1 (1 Dec 2026, branch `claude/hire-by-job`, PR waiting on Rob): `/hire` and

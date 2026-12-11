@@ -37,7 +37,7 @@ test('a Peek result compares the Peek with the full test, by band, and says noth
   assert.doesNotMatch(offer, /half an hour/);
   assert.equal(fullTestOffer({ ...row, result: { band: 'couldnt-check' } }), '');
   // A tested agent's Peek offers the $5 retest instead.
-  assert.match(fullTestOffer({ ...row, agent_ref: 'cheap-first' }), /Request a retest \(\$5\)/);
+  assert.match(fullTestOffer({ ...row, agent_ref: 'cheap-first' }), /Request a retest \(\$10\)/);
 });
 
 test('the "What next?" card sells the full test with true points and a sample report', () => {

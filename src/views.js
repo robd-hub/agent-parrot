@@ -577,7 +577,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
     <section class="card cta-card">
       <img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>Did you build ${esc(agent.name)}?</h2>
-        <p>Fixed something since ${esc(dateLabel(agent.gradedAt))}? A retest is $5 and updates this page.${peek ? ' Not sure yet? A free Polly Peek takes a quick look first (it never changes the grade).' : ''} Paying for an expensive model? A Cost Check shows what a cheap one would save, with the quality and speed beside it.</p>
+        <p>Fixed something since ${esc(dateLabel(agent.gradedAt))}? A retest is $10 and updates this page.${peek ? ' Not sure yet? A free Polly Peek takes a quick look first (it never changes the grade).' : ''} Paying for an expensive model? A Cost Check shows what a cheap one would save, with the quality and speed beside it.</p>
         <div class="cta-actions"><a class="btn" href="/request?ref=${encodeURIComponent(agent.id)}">Request a retest</a>
         ${peek ? peekButton(agent.id) : ''}
         <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(agent.id)}">Cost Check ($19)</a>
@@ -684,7 +684,7 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
         ${badgeExample({ compact: true })}
         <a class="btn gold" href="${esc(request)}">Request a Full Polly Test</a>
         <a class="sample-link" href="${SAMPLE_REPORT}">See a full report card first <span aria-hidden="true">→</span></a></div>
-      <div class="card price"><h2>Retest</h2><p class="amount">$5</p><ul>
+      <div class="card price"><h2>Retest</h2><p class="amount">$10</p><ul>
         <li>Improved your agent? Two earlier tasks for a fair comparison, the rest fresh</li><li>Your page and your place update with the new grade</li>
         <li>The old grade stays in the history, so the improvement shows</li>
         <li>Resets your grade's age, so the "Due a retest" label (after 90 days) goes away</li></ul>
@@ -710,7 +710,7 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
         <li>Your agent appears here with its grade, its answers and a "Polly Tested" badge you can show off.</li>
       </ol>
       <p class="muted">Grades are snapshots, not verdicts on the people who built the agent. If you think we got something wrong, tell us and we'll look again. <a href="/methodology">How grades are made, and how to challenge one</a>.</p>
-    </section>`, { description: 'Get your AI agent Polly Tested: real tasks, two independent judges and a public grade. $10, retests $5.', ogImage: pageOgImage('get-polly-tested') });
+    </section>`, { description: 'Get your AI agent Polly Tested: real tasks, two independent judges and a public grade. $10, retests too.', ogImage: pageOgImage('get-polly-tested') });
 }
 
 // ----- The Daily Hallucination -----

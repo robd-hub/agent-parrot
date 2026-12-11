@@ -29,7 +29,9 @@ import { pageNotFound } from './views.js';
 export const PAY_ADDRESS = '0x57dE743368Ef3cf200ea6295Ab4981C8784a1054';
 export const USDC_ON_BASE = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913';
 export const GRADE_PRICE_USD = 10;
-export const REGRADE_PRICE_USD = 5;
+// A retest costs the same as a first test (Rob, 11 Dec 2026): same work, and the price never depends on the grade.
+// Must match the grader (src/lib/links.ts); okPrice refuses any other quote.
+export const REGRADE_PRICE_USD = 10;
 // The grader's own GitHub form, the fallback the grader itself offers when its form can't be reached.
 export const GITHUB_REQUEST_URL = 'https://github.com/robd-hub/agent-report-card/issues/new?template=grade-request.yml';
 
@@ -160,7 +162,7 @@ export async function prefill(db, query) {
   if (!c) return out;
   const tested = c.tested ?? null;
   const isMcp = !tested && c.row?.source === 'mcp' && Boolean(c.row?.endpoint);
-  // A tested agent is prefilled with the exact address Polly tested it at, so the grader sees a $5 retest.
+  // A tested agent is prefilled with the exact address Polly tested it at, so the grader sees a retest.
   const testedLink = tested && (tested.marketplaceId ? tested.url : tested.endpoint ? (tested.adapter === 'mcp' ? asMcp(tested.endpoint) : tested.endpoint) : tested.url);
   const link = tested ? (testedLink || '') : isMcp ? asMcp(c.row.endpoint) : (c.row?.endpoint || c.row?.url || '');
   out.agentRef = c.ref;
@@ -324,7 +326,7 @@ export function testRequestRoutes({ db, config, adminOnly, fetchFn = fetch, now 
     const row = any && !any.request_url && !any.paid_at ? any : null;
     const price = Number(row?.price_usd);
     const own = row && row.plan !== 'bundle' && ownCheckout && [GRADE_PRICE_USD, REGRADE_PRICE_USD].includes(price)
-      ? await checkout.start({ kind: 'test', id: row.id, amountUsd: price, name: `Full Polly Test: ${row.name || 'your agent'}${price === REGRADE_PRICE_USD ? ' (retest)' : ''}`, email: row.email, back: `/request/${encodeURIComponent(row.id)}` })
+      ? await checkout.start({ kind: 'test', id: row.id, amountUsd: price, name: `Full Polly Test: ${row.name || 'your agent'}${row.check_note?.regrade ? ' (retest)' : ''}`, email: row.email, back: `/request/${encodeURIComponent(row.id)}` })
       : null;
     const link = own || (row && row.plan !== 'bundle' ? payLinkFor(row) : null);
     if (!link) return res.redirect(303, any ? `/request/${encodeURIComponent(any.id)}` : '/request');

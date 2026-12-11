@@ -44,7 +44,7 @@ function sampleReport() {
 }
 
 // The $25 bundle starts on /request, so the Polly Test has the agent's address and description before anyone pays.
-// Not offered for an agent Polly already tested: that is a $5 retest on its own.
+// Not offered for an agent Polly already tested: that is a retest on its own.
 export const bundleHref = (from) => `/request?plan=bundle${from ? `&ref=${encodeURIComponent(from.ref)}` : ''}`;
 
 export function costCheckPage({ from = null, price }) {

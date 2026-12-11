@@ -444,12 +444,12 @@ test('after a Peek, the next steps are a Polly Test and a Cost Check for that ag
   assert.match(listed, /href="\/request\?ref=mcp%3Acom\.acme%2Fsearch">Get a Full Polly Test \(\$10\)/);
   assert.match(listed, /href="\/cost-check\?ref=mcp%3Acom\.acme%2Fsearch">Cost Check/);
   assert.match(listed, /never changes a grade, a Squawk Score/);
-  assert.match(nextSteps({ agent_ref: 'cheap-first', agent: 'https://cheap-first.vercel.app/api/ask' }), /Request a retest \(\$5\)/);
+  assert.match(nextSteps({ agent_ref: 'cheap-first', agent: 'https://cheap-first.vercel.app/api/ask' }), /Request a retest \(\$10\)/);
   // The offer under the band follows the band, and isn't shown when the Peek couldn't check.
   const offerFor = (band, ref = 'mcp:com.acme/search') => fullTestOffer({ id: 'abc123', agent_ref: ref, agent: 'x', result: { band } });
   assert.match(offerFor('strong'), /Now make it official/);
   assert.match(offerFor('weak'), /Fix it first/);
-  assert.match(offerFor('strong', 'cheap-first'), /Request a retest \(\$5\)/);
+  assert.match(offerFor('strong', 'cheap-first'), /Request a retest \(\$10\)/);
   assert.match(offerFor('strong'), /href="\/request\?ref=mcp%3Acom\.acme%2Fsearch&amp;peek=abc123"/);
   assert.equal(offerFor('couldnt-check'), '');
 });

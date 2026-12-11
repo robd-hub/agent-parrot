@@ -1,7 +1,7 @@
 // Pages for requesting a Polly Test here: /request (the form) and /request/<id> (its status). See src/test-requests.js.
 import { layout, esc, dateLabel, gradeBadge, gradeProof, SAMPLE_REPORT, badgeExample, sampleReportCard } from './views.js';
 
-const PRICE = { test: 10, retest: 5 };
+const PRICE = { test: 10, retest: 10 };
 const basescan = (address) => `https://basescan.org/address/${address}`;
 const GITHUB_FORM = 'https://github.com/robd-hub/agent-report-card/issues/new?template=grade-request.yml';
 
@@ -25,7 +25,7 @@ function checkBlock(check, tested = null) {
   if (!check) return '';
   if (!check.ok) return `<p class="error" role="alert"><b>Check failed, nothing was paid.</b> ${esc(check.error)}</p>`;
   const m = check.mcp;
-  return `<p class="notice" role="status"><b>Polly can test it.</b> ${m ? `It's an MCP server${m.name ? ` (${esc(m.name)})` : ''} with ${Number(m.tools)} ${m.tools === 1 ? 'tool' : 'tools'}${m.usable.length ? `; Polly will use ${m.usable.map((t) => `<code>${esc(t)}</code>`).join(', ')}` : ''}. ` : ''}Your price is <b>$${esc(check.priceUsd)}</b>${check.regrade ? ' (a retest)' : ''}. Press <b>Continue to payment</b> when you're ready.</p>${tested && !check.regrade ? `<p class="notice">That isn't the address Polly tested ${esc(tested.name)} at, so it's priced as a new test.${tested.endpoint ? ` For the $${PRICE.retest} retest, use <code>${esc(tested.endpoint)}</code>.` : ''}</p>` : ''}`;
+  return `<p class="notice" role="status"><b>Polly can test it.</b> ${m ? `It's an MCP server${m.name ? ` (${esc(m.name)})` : ''} with ${Number(m.tools)} ${m.tools === 1 ? 'tool' : 'tools'}${m.usable.length ? `; Polly will use ${m.usable.map((t) => `<code>${esc(t)}</code>`).join(', ')}` : ''}. ` : ''}Your price is <b>$${esc(check.priceUsd)}</b>${check.regrade ? ' (a retest)' : ''}. Press <b>Continue to payment</b> when you're ready.</p>${tested && !check.regrade ? `<p class="notice">That isn't the address Polly tested ${esc(tested.name)} at, so it's priced as a new test.${tested.endpoint ? ` To have it counted as a retest, use <code>${esc(tested.endpoint)}</code>.` : ''}</p>` : ''}`;
 }
 
 export function requestPage({ form = {}, agentRef = '', draftId = '', from = null, tested = null, error, field: badField, fallback = false, check = null, cardLink, bundleOn = false, bundlePrice = 25, mine = [] }) {
@@ -34,9 +34,9 @@ export function requestPage({ form = {}, agentRef = '', draftId = '', from = nul
   const openAi = /\/chat\/completions\/?$/.test((form.agent ?? '').split(/\s+/)[0] ?? '');
   const extrasOpen = Boolean(form.task || form.contact || bad('task') || bad('contact'));
   const intro = from
-    ? `<p class="notice">Requesting a test for <a href="${esc(from.path)}"><b>${esc(from.name)}</b></a>.${tested ? ` Polly has tested it before (grade ${esc(tested.grade)}, ${esc(dateLabel(tested.gradedAt))}), so this is a <b>$${PRICE.retest} retest</b>.` : ''}
+    ? `<p class="notice">Requesting a test for <a href="${esc(from.path)}"><b>${esc(from.name)}</b></a>.${tested ? ` Polly has tested it before (grade ${esc(tested.grade)}, ${esc(dateLabel(tested.gradedAt))}), so this is a <b>retest</b> ($${PRICE.retest}).` : ''}
        ${from.mcp ? `<br>It's an MCP server. ${MCP_NOTE}` : ''}</p>`
-    : tested ? `<p class="notice">Polly has tested <b>${esc(tested.name)}</b> before, so this is a <b>$${PRICE.retest} retest</b>.</p>` : '';
+    : tested ? `<p class="notice">Polly has tested <b>${esc(tested.name)}</b> before, so this is a <b>retest</b> ($${PRICE.retest}).</p>` : '';
   const showBundle = bundleOn && !tested;
   const plan = showBundle && form.plan === 'bundle' ? 'bundle' : 'test';
   // Two side-by-side cards. The radio stays a real radio (name="plan", test or bundle), so it works without JavaScript.
@@ -47,7 +47,7 @@ export function requestPage({ form = {}, agentRef = '', draftId = '', from = nul
     <section class="page-head with-art"><div>
       <p class="eyebrow">For builders</p>
       <h1>Request a Full Polly Test</h1>
-      <p class="lead">Tell Polly where your agent lives and what it's for. Polly checks it can reach it before you pay a thing, then you choose how to pay and get a public grade, usually within a day. $${PRICE.test} for a first test, $${PRICE.retest} for a retest.</p>
+      <p class="lead">Tell Polly where your agent lives and what it's for. Polly checks it can reach it before you pay a thing, then you choose how to pay and get a public grade, usually within a day. $${PRICE.test} for a first test or a retest.</p>
       <p class="proof">${esc(gradeProof())}</p>
       <div class="peek-offer-proof">${sampleReportCard()}${badgeExample({ compact: true })}</div>
     </div><img src="/polly/detective.jpg" class="page-art" width="180" height="180" alt="">
@@ -87,7 +87,7 @@ export function requestPage({ form = {}, agentRef = '', draftId = '', from = nul
     </form>
     ${myRequestsBlock(mine)}
     ${nextSteps()}
-    <script src="/request.js" defer></script>`, { description: 'Request a Full Polly Test for your AI agent: real tasks, two independent judges and a public grade. $10, retests $5.' });
+    <script src="/request.js" defer></script>`, { description: 'Request a Full Polly Test for your AI agent: real tasks, two independent judges and a public grade. $10, retests too.' });
 }
 
 function nextSteps() {

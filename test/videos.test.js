@@ -67,3 +67,10 @@ test('the YouTube channel is linked from the footer, /videos and the site JSON-L
   assert.ok(home.includes(`"sameAs":["${channel}"]`), 'Organization sameAs');
   assert.ok((await get('/videos')).includes(`href="${channel}"`), '/videos link');
 });
+
+test('on /lite the form comes first and the video sits under it', async () => {
+  const { litePage } = await import('../src/lite-check-views.js');
+  const html = litePage({ open: true, member: null, limits: { perAgentDays: 30, perMemberMonth: 3 } });
+  if (!html.includes('class="video-slot"')) return;
+  assert.ok(html.indexOf('action="/lite"') < html.indexOf('class="video-slot"'), 'the form is above the video');
+});

@@ -122,12 +122,14 @@ export function litePage({ open, member, form = {}, agentRef = '', from = null, 
       <h1>Free Polly Peek</h1>
       <p class="lead">A quick look at your agent in about a minute: a band (Strong, Mixed or Weak), the checks Polly ran and what to fix first. It's free, and it isn't a grade.</p>
     </div><img src="/polly/peek.jpg" class="page-art" width="180" height="180" alt="">
-    </section>
-    ${pageVideos('/lite')}`;
+    </section>`;
+  // The form comes first and the video sits underneath it (Rob, 11 Dec 2026), so the page opens on what to do.
+  const video = pageVideos('/lite', { heading: 'See a Polly Peek in 17 seconds', className: 'compact' });
   if (!open) {
     return layout('Free Polly Peek', `${head}
       <section class="card section"><p>Polly Peeks aren't open yet. Polly is still trying them out.</p>
-        <p>Want a real grade now? <a href="/request${agentRef ? `?ref=${encodeURIComponent(agentRef)}` : ''}">Request a Full Polly Test</a>.</p></section>`, PEEK_PREVIEW);
+        <p>Want a real grade now? <a href="/request${agentRef ? `?ref=${encodeURIComponent(agentRef)}` : ''}">Request a Full Polly Test</a>.</p></section>
+      ${video}`, PEEK_PREVIEW);
   }
   const signIn = member
     ? ''
@@ -142,7 +144,8 @@ export function litePage({ open, member, form = {}, agentRef = '', from = null, 
       <button type="submit">Run a free Polly Peek</button>
       <p class="muted small">One Polly Peek per agent every ${Number(limits.perAgentDays)} days, and ${Number(limits.perMemberMonth)} per member a month. Your band and findings are only shown to you. ${esc(LITE_NOTE)}</p>
     </form>
-    ${myLiteBlock(mine)}`, PEEK_PREVIEW);
+    ${myLiteBlock(mine)}
+    ${video}`, PEEK_PREVIEW);
 }
 
 // guest: 'visitor' for someone who started a Peek before signing in (they see it free; only their browser can open it),

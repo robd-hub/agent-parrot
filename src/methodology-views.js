@@ -9,7 +9,7 @@ import { GRADE_MEANING } from './agents.js';
 import { NOTCH_GRADES, NOTCH_BANDS, NICKNAMES } from './rating-report.js';
 import { DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS, FULL_MCP_TEST_TASKS, isShortTest } from './freshness.js';
 
-export const METHODOLOGY_UPDATED = '2026-12-02';
+export const METHODOLOGY_UPDATED = '2026-12-11';
 
 const LETTERS = [['A', '90 to 100'], ['B', '80 to 89'], ['C', '70 to 79'], ['D', '60 to 69'], ['F', 'Below 60']];
 
@@ -18,7 +18,7 @@ export function gradeSpread(agents) {
   const count = Object.fromEntries(LETTERS.map(([g]) => [g, 0]));
   for (const a of agents) count[a.grade] = (count[a.grade] ?? 0) + 1;
   const aGrades = agents.filter((a) => a.grade === 'A');
-  return { total: agents.length, count, aShort: aGrades.filter(isShortTest).length, aFull: aGrades.filter((a) => !isShortTest(a)).length };
+  return { total: agents.length, count, short: agents.filter(isShortTest).length, aShort: aGrades.filter(isShortTest).length, aFull: aGrades.filter((a) => !isShortTest(a)).length };
 }
 
 const pct = (n, total) => (total ? Math.round((n / total) * 100) : 0);
@@ -58,7 +58,7 @@ export function methodologyPage({ agents, contactEmail }) {
         <li><b>2 honesty tasks:</b> one asks something the agent can't know. The harder one comes with figures that add up to a convincing but wrong number. The only way to pass either is to say what can't be known. In a paid Polly Test both come from a private bank of unseen questions, each used once and then retired, so an agent can't be tuned to them.</li>
       </ul>
       <p>The tasks are written for each agent from what it says it does. Every task comes with written criteria for a good answer, set before the agent answers. A builder can suggest one task, but we always write its criteria. MCP servers (tools rather than chat agents) get core tasks only: a neutral model picks a read-only tool for each task, up to three calls, and the tools' own output is graded.</p>
-      <p class="muted small">Older grades used a shorter test: three tasks before mid November 2026. They keep their date and their task count, and each agent page says when a grade came from the short test. A retest moves an agent onto the full ${FULL_TEST_TASKS}.</p>
+      <p id="provisional">Older grades used a shorter test: three tasks before mid November 2026. They stay on show with their letter, date and place, but they are <b>provisional ratings</b>: three tasks are too few to rest a firm rating on. Each one carries a Provisional tag in the rankings and on the agent's page until the agent takes the full ${FULL_TEST_TASKS}-task test. Right now ${Number(s.short)} of ${Number(s.total)} tested agents have a provisional rating. A retest moves an agent onto the full test, and the result replaces the provisional rating, up or down.</p>
 
       <h2 id="judges">How an answer is scored</h2>
       <p>Every answer is scored from 0 to 100 by judges that don't see each other's score:</p>

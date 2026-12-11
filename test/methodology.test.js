@@ -95,7 +95,8 @@ test('/work-checks publishes the neutral-checker pilot rules from the same limit
 });
 
 test('the ranked table tags grades from the older short test, and only those', async (t) => {
-  assert.match(shortTestTag({ tasks: [1, 2, 3] }), /3-task test/);
+  assert.match(shortTestTag({ tasks: [1, 2, 3] }), />Provisional</);
+  assert.match(shortTestTag({ tasks: [1, 2, 3] }), /older 3-task Polly Test/);
   assert.equal(shortTestTag({ tasks: Array(10).fill(0) }), '');
   assert.equal(shortTestTag({ adapter: 'mcp', tasks: Array(8).fill(0) }), '');
   const req = await start(t);
@@ -134,4 +135,21 @@ test('methodology says retests write fresh tasks and honesty questions are unsee
   assert.match(text, /private bank of unseen questions/);
   assert.match(text, /writes the rest fresh/);
   assert.doesNotMatch(text, /runs the same tasks again/);
+});
+
+test('short-test grades are marked as provisional ratings on the agent page, in the feed and on /methodology', async (t) => {
+  const get = await start(t);
+  const short = allAgents().find((a) => isShortTest(a));
+  const full = allAgents().find((a) => !isShortTest(a));
+  const page = await get(`/agents/${short.id}`);
+  assert.match(page.text, /Provisional rating\./);
+  const method = await get('/methodology');
+  assert.match(method.text, /id="provisional"/);
+  assert.match(method.text, new RegExp(`Right now ${allAgents().filter(isShortTest).length} of ${allAgents().length} tested agents`));
+  const feed = JSON.parse((await get(`/api/grades/${short.id}.json`)).text);
+  const one = feed.agent ?? feed;
+  assert.equal(one.provisionalRating, true);
+  assert.equal(one.fullTest, false);
+  const feedFull = JSON.parse((await get(`/api/grades/${full.id}.json`)).text);
+  assert.equal((feedFull.agent ?? feedFull).provisionalRating, false);
 });

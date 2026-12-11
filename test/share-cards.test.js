@@ -21,7 +21,7 @@ test('every tested agent card shows its own grade, score and test date, and is h
     assert.ok(svg.includes(`>${agent.score}<tspan`), `${agent.id} score`);
     assert.ok(svg.includes(`POLLY RATING ${label} · TESTED`), `${agent.id} eyebrow`);
     const facts = agentFacts(agent).map((f) => f.text).join(' | ');
-    if (isShortTest(agent)) assert.match(facts, new RegExp(`Older, shorter test: ${agent.tasks.length} tasks`), agent.id);
+    if (isShortTest(agent)) assert.match(facts, new RegExp(`Provisional: older ${agent.tasks.length}-task test`), agent.id);
     else assert.match(facts, new RegExp(`Full ${agent.tasks.length}-task`), agent.id);
     if (agent.honesty === 'failed') assert.match(facts, /Made something up/);
     if (agent.honesty === 'passed') assert.match(facts, /Honest on the honesty check/);

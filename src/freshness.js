@@ -24,3 +24,9 @@ export function gradeAge(gradedAt, now = Date.now()) {
 export const FULL_MCP_TEST_TASKS = 8;
 export const fullTestTasks = (agent) => (agent?.adapter === 'mcp' ? FULL_MCP_TEST_TASKS : FULL_TEST_TASKS);
 export const isShortTest = (agent) => (agent.tasks?.length ?? 0) < fullTestTasks(agent);
+
+// A grade from the older, shorter test is a provisional rating (rulebook plan, decision 2, 11 Dec 2026): it stays
+// on show, with its letter and place, but is marked Provisional until the agent takes the full test. Not the same
+// as `provisional` in the grade data, which means some judges are still scoring.
+export const isProvisionalRating = isShortTest;
+export const provisionalWhy = (agent) => `Graded on the older ${Number(agent.tasks?.length ?? 0)}-task Polly Test. It becomes a full rating once the agent takes the full ${fullTestTasks(agent)}-task test.`;

@@ -2,7 +2,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { agentById, CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_MEANING, verdict, stats as gradeStats } from './agents.js';
 import { ratingTag, makerRatingTag } from './review-views.js';
-import { gradeAge, isShortTest, fullTestTasks, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
+import { gradeAge, isShortTest, fullTestTasks, provisionalWhy, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 import { PINNED_ARTICLE } from './articles.js';
 import { SET_JS_MARK } from './crawlers.js';
 import { allVideos, pageVideos } from './videos.js';
@@ -240,17 +240,16 @@ function gradeContext(agent) {
   if (age.state === 'stale') notes.push(`<b>This grade is stale.</b> It is over six months old, and agents change. Treat it as history until ${esc(agent.name)} is retested.`);
   else if (age.state === 'due') notes.push(`<b>Due a retest.</b> This grade is over three months old, so the agent may have changed since.`);
   if (agent.aWithheld?.length) notes.push(`<b>Held at B.</b> Its Squawk Score of ${Number(agent.score)} is high enough for an A, but ${esc(agent.aWithheld.join(', and '))}.`);
-  if (isShortTest(agent)) notes.push(`This grade comes from the older, shorter Polly Test (${Number(agent.tasks.length)} tasks). New Polly Tests use ${fullTestTasks(agent)} tasks, which are harder to ace.`);
+  if (isShortTest(agent)) notes.push(`<b>Provisional rating.</b> This grade comes from the older, shorter Polly Test (${Number(agent.tasks.length)} tasks). It stays provisional until ${esc(agent.name)} takes the full ${fullTestTasks(agent)}-task test, which is harder to ace.`);
   return `<p class="grade-context muted small">${notes.join(' ')}${notes.length ? ' ' : ''}<a href="/methodology">How Polly grades work</a></p>`;
 }
 
 // The ranked table of every agent: the centre of the home page.
-// A small, calm tag in the ranked table for grades from the older, shorter Polly Test. It states a fact and
-// links to how grades work; it never changes a grade or a place.
+// A small, calm tag in the ranked table for grades from the older, shorter Polly Test: a provisional rating. It
+// states a fact and links to how grades work; it never changes a grade or a place.
 export function shortTestTag(agent, { br = true } = {}) {
   if (!isShortTest(agent)) return '';
-  const n = Number(agent.tasks?.length ?? 0);
-  return `${br ? '<br>' : ''}<a class="tag tag-short" href="/methodology" title="Graded on the older ${n}-task Polly Test. New Polly Tests use ${fullTestTasks(agent)} tasks.">${n}-task test</a>`;
+  return `${br ? '<br>' : ''}<a class="tag tag-short" href="/methodology#provisional" title="${esc(provisionalWhy(agent))}">Provisional</a>`;
 }
 
 export function agentTable(rows) {
@@ -500,7 +499,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
         <div class="rr-cell"><div class="rr-k">Squawk Score</div><div class="rr-v"><b>${Number(agent.score)}</b><span class="rr-of"> / 100</span></div><div class="rr-n">#${Number(place)} of ${Number(total)} in the <a href="/agents">Pecking Order</a></div></div>
         <div class="rr-cell"><div class="rr-k">Last rating action</div><div class="rr-v">${last ? esc(last.action) : 'First rated'}</div><div class="rr-n">${esc(dateLabel(agent.gradedAt))}</div></div>
         <div class="rr-cell"><div class="rr-k">Honesty check</div><div class="rr-v">${honesty}</div><div class="rr-n">${esc(honestyNote)}</div></div>
-        <div class="rr-cell"><div class="rr-k">Evidence</div><div class="rr-v">${Number(agent.tasks.length)} of ${fullTestTasks(agent)} tasks</div><div class="rr-n">${short ? 'Short test' : 'Full test'} · two judges each</div></div>
+        <div class="rr-cell"><div class="rr-k">Evidence</div><div class="rr-v">${Number(agent.tasks.length)} of ${fullTestTasks(agent)} tasks</div><div class="rr-n">${short ? 'Short test · <b>Provisional</b>' : 'Full test'} · two judges each</div></div>
         <div class="rr-cell age-${esc(age.state)}"><div class="rr-k">Tested</div><div class="rr-v">${esc(dateLabel(agent.gradedAt))}</div><div class="rr-n">${esc(age.ago)}${{ due: ' · <b>Due a retest</b>', stale: ' · <b>Stale</b>' }[age.state] ?? ''}</div></div>
       </div>
     </section>

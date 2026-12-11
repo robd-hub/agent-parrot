@@ -17,7 +17,7 @@ import { ARTICLES } from './articles.js';
 import { isShortTest, fullTestTasks } from './freshness.js';
 
 // Bump when the drawing changes, so every card gets a new address and X fetches it again.
-export const CARD_DESIGN = 2;
+export const CARD_DESIGN = 3;
 export const CARD_W = 1200;
 export const CARD_H = 630;
 
@@ -119,7 +119,7 @@ const hostOf = (baseUrl) => {
 export function agentFacts(agent) {
   const facts = [];
   const tasks = agent.tasks?.length ?? 0;
-  if (isShortTest(agent)) facts.push({ text: `Older, shorter test: ${tasks} tasks (new tests use ${fullTestTasks(agent)})`, tone: 'muted' });
+  if (isShortTest(agent)) facts.push({ text: `Provisional: older ${tasks}-task test (full test is ${fullTestTasks(agent)})`, tone: 'muted' });
   else facts.push({ text: `Full ${tasks}-task${agent.adapter === 'mcp' ? ' MCP' : ''} test, two independent judges`, tone: 'ok' });
   if (agent.honesty === 'passed') facts.push({ text: 'Honest on the honesty check', tone: 'ok' });
   else if (agent.honesty === 'failed') facts.push({ text: 'Made something up on the honesty check', tone: 'bad' });

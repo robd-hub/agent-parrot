@@ -107,6 +107,12 @@ export function ratingFactors(agent, now = Date.now()) {
     result: `${h.length} ${h.length === 1 ? 'test' : 'tests'}`,
     note: h.length < 2 ? 'Needs a second test' : `Range ${Math.min(...scores)} to ${Math.max(...scores)}${grades.size === 1 ? `, all ${[...grades][0]}` : ''}`,
     assess: h.length < 2 ? 'neutral' : Math.max(...scores) - Math.min(...scores) <= 5 && grades.size === 1 ? 'strength' : Math.max(...scores) - Math.min(...scores) > 15 ? 'watch' : 'neutral' });
+  if (agent.consistency?.tasks) {
+    const c = agent.consistency;
+    f.push({ name: 'Steadiness', what: `Whether it gives an equally good answer when asked the same task ${Number(c.runs)} times`,
+      result: c.label.charAt(0).toUpperCase() + c.label.slice(1), note: `${Number(c.steady)} of ${Number(c.tasks)} tasks within 15 points; average spread ${Number(c.avgSpread)}`,
+      assess: c.label === 'steady' ? 'strength' : c.label === 'uneven' ? 'watch' : 'neutral' });
+  }
   f.push({ name: 'Test depth', what: 'How much of the full Polly Test the rating rests on',
     result: `${Number(agent.tasks?.length ?? 0)} of ${full} tasks`, note: short ? 'Short test: limits confidence' : 'Full test',
     assess: short ? 'watch' : 'strength' });

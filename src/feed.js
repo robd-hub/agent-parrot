@@ -2,6 +2,7 @@
 // Grades come from Agent Report Card, and the feed says so under that name (registries and listings keep the
 // Agent Report Card name; the parrot names are for this site only).
 import express from 'express';
+import { isShortTest } from './freshness.js';
 import { allAgents, agentById, SYNCED_AT } from './agents.js';
 import { testedAgentFor, ownListings } from './directories.js';
 import { gradesApiPage } from './grades-api-views.js';
@@ -20,6 +21,10 @@ export function feedAgent(a, { baseUrl, graderUrl }) {
     score: a.score,
     honesty: a.honesty,
     provisional: a.provisional,
+    // A provisional rating: graded on the older, shorter test, until the agent takes the full one. Separate from
+    // `provisional`, which means some judges are still scoring.
+    fullTest: !isShortTest(a),
+    provisionalRating: isShortTest(a),
     gradedAt: a.gradedAt,
     tasks: a.tasks.length,
     url: a.url,

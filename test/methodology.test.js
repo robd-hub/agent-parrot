@@ -107,3 +107,14 @@ test('the ranked table tags grades from the older short test, and only those', a
     if (shortCount) assert.ok(tags.length > 0, `${path} shows the short-test tag`);
   }
 });
+
+test('nicknames show beside the rating on agent pages and the Pecking Order, never in the grades API', async (t) => {
+  const { nickname } = await import('../src/rating-report.js');
+  const { agentById } = await import('../src/agents.js');
+  const req = await start(t);
+  const nick = nickname(agentById('coder'));
+  assert.ok((await req('/agents/coder')).text.includes(`“${nick}”`));
+  assert.ok((await req('/agents')).text.includes(`<span class="nick">${nick}</span>`));
+  assert.match((await req('/methodology')).text, /Prime Nut/);
+  assert.ok(!(await req('/api/grades.json')).text.includes(nick));
+});

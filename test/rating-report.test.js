@@ -52,3 +52,12 @@ test('factors and watch points state facts from the grade data', () => {
   assert.ok(strengthsAndWatchPoints(full({ honesty: 'failed' }), NOW).minus.includes('Made something up on the honesty check'));
   assert.equal(reportNumber({ id: 'cheap-first', gradedAt: '2026-12-01T20:35:10.792Z' }), 'AP-CHEAPFIR-20261201');
 });
+
+test('every rating has a nickname, and a plain letter takes the middle one', async () => {
+  const { NICKNAMES, nickname } = await import('../src/rating-report.js');
+  for (const l of ['A+', 'A', 'A−', 'B+', 'B', 'B−', 'C+', 'C', 'C−', 'D', 'F']) assert.ok(NICKNAMES[l], l);
+  assert.equal(nickname(full()), 'Prime Nut');
+  assert.equal(nickname(full({ tasks: [{ score: 99 }] })), 'Top Perch');
+  assert.equal(nickname(full({ grade: 'F', score: 20 })), 'Bottom of the Perch');
+  assert.equal(nickname(full({ grade: 'B', score: 95, aWithheld: ['x'] })), 'Steady Wings');
+});

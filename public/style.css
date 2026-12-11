@@ -978,3 +978,8 @@ mark.likely-grade { background: color-mix(in srgb, var(--yellow) 45%, transparen
   .rr-two { grid-template-columns: 1fr; }
   .rr-scale { gap: 4px; } .rr-scale li { padding: 8px 2px; } .rr-scale b { font-size: 1.3rem; }
 }
+/* Grade nicknames ("Prime Nut" ... "Bottom of the Perch"): fun beside the rating, never instead of it */
+.nick { display: inline-block; margin-top: 4px; font-size: .74rem; font-weight: 700; color: var(--muted); white-space: nowrap; font-style: italic; }
+.rr-nick { font: 700 1.05rem/1.2 var(--head); color: var(--yellow); margin: 0; }
+.grade.sm.notched { font-size: .8rem; letter-spacing: -.02em; }
+.grade.notched:not(.sm):not(.xl) { font-size: 1.3rem; }

@@ -51,7 +51,9 @@ for (const a of agents) {
     const raws = r.tasks.map(taskScore).filter((x) => x !== null);
     if (!raws.length) return null;
     const sc = Math.round(raws.reduce((n, x) => n + x, 0) / raws.length);
-    return { date: r.date, score: sc, grade: r.grade && r.score === sc ? r.grade : letter(sc), provisional: r.tasks.some(waitingOnReppo) };
+    return { date: r.date, score: sc, grade: r.grade && r.score === sc ? r.grade : letter(sc), provisional: r.tasks.some(waitingOnReppo),
+      // The rulebook version the grader stamped on the run (from its PR #103). Older runs go by date (src/rulebook.js).
+      ...(r.rulebook ? { rulebook: r.rulebook } : {}) };
   }).filter(Boolean);
   const tasks = run.tasks.map((t) => {
     const s = taskScore(t);
@@ -90,6 +92,13 @@ list.sort((x, y) => y.score - x.score || x.name.localeCompare(y.name));
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, JSON.stringify({ syncedAt: new Date().toISOString(), agents: list }, null, 1) + '\n');
 console.log(`Wrote ${list.length} graded agents to ${out}`);
+
+// The rulebook: every change to how a grade is made, as dated versions. Shown on /rulebook and beside each rating action.
+const rulebookFile = path.join(dir, 'rulebook.json');
+if (fs.existsSync(rulebookFile)) {
+  fs.copyFileSync(rulebookFile, path.join(path.dirname(out), 'rulebook.json'));
+  console.log(`Copied the rulebook to ${path.join(path.dirname(out), 'rulebook.json')}`);
+}
 
 // Spot the Hallucination uses the grader test's planted mistakes: the same question answered twice, once with
 // a mistake slipped in on purpose and once correctly. Copied into data/game-rounds.json.

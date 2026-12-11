@@ -13,6 +13,7 @@ import { adminHome, adminNewsPage, adminListingsPage } from './admin-views.js';
 import { allAgents, agentById, peckingOrder, stats, CATEGORIES, SYNCED_AT } from './agents.js';
 import { ARTICLES, articleBySlug } from './articles.js';
 import { methodologyPage } from './methodology-views.js';
+import { rulebookPage, ratingActionsPage, ratingActionsJson } from './rulebook-views.js';
 import { workCheckRulesPage } from './work-check-views.js';
 import { trustChainsPage } from './chain-views.js';
 import { chainRoutes } from './chain-routes.js';
@@ -324,6 +325,10 @@ export function createRoutes({
   });
 
   app.get('/methodology', (req, res) => res.send(methodologyPage({ agents: allAgents(), contactEmail: config.contactEmail })));
+  // The rulebook (dated versions of the grading rules, independence rules, appeals) and the public rating actions log.
+  app.get('/rulebook', (req, res) => res.send(rulebookPage({ agents: allAgents(), contactEmail: config.contactEmail })));
+  app.get('/rating-actions', (req, res) => res.send(ratingActionsPage({ agents: allAgents(), kind: String(req.query.kind ?? '') })));
+  app.get('/api/rating-actions.json', (req, res) => { res.set('Access-Control-Allow-Origin', '*'); res.json(ratingActionsJson({ agents: allAgents() })); });
   app.get('/work-checks', (req, res) => res.send(workCheckRulesPage({ contactEmail: config.contactEmail })));
   // Polly Trust Chains (working name): the public draft spec (src/chains.js has the rule).
   app.get('/trust-chains', async (req, res) => {
@@ -627,7 +632,7 @@ export function createRoutes({
   });
 
   app.get('/sitemap-pages.xml', async (req, res) => {
-    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/squawk', '/digest', '/about', '/privacy', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/rulebook', '/rating-actions', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/squawk', '/digest', '/about', '/privacy', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
     // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.

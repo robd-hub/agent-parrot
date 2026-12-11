@@ -70,13 +70,11 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 ## Open
 
-- Peeked Strong on /listed (11 Dec 2026, branch `claude/peeked-strong-listed`, PR waiting on Rob): 1,710 MCP Registry
-  servers Peeked by Polly in three batches (10-11 Dec), 708 Strong. Only Strong is shown, as a quick check, never a grade
-  (`src/batch-peeks.js`, `data/batch-peeks.json`). After a new batch, rerun `scripts/make-batch-peeks.mjs` with the band lists.
-
-- Share cards (9 Dec 2026, branch `claude/share-cards`, PR waiting on Rob): each tested agent page and article shares
-  its own generated picture (`src/share-cards.js`); /agents, /listed, /claim, /articles and /lite got still images and
-  /lite and /privacy their own descriptions. After merging, check one agent link in X's post box or a chat app.
+- Rulebook and rating actions log (11 Dec 2026, branch `claude/rulebook-rating-actions`, PR waiting on Rob; stage 1 of
+  the rating system plan https://claude.ai/artifact/Apqjav7YVQwPnWryJfdpCB): `/rulebook`, `/rating-actions`,
+  `/api/rating-actions.json`, a Rules column in each agent's rating history. Goes with grader PR #103 (stamps the
+  rulebook version on new runs); merge that first, then `npm run sync-grades` copies `data/rulebook.json` here.
+  Peeked Strong (PR #128) and share cards (PR #110) are merged and live.
 
 - Hire an agent by job, stage 1 (1 Dec 2026, branch `claude/hire-by-job`, PR waiting on Rob): `/hire` and
   `/hire/<job>`, "Hire an agent" first in the menu. Jobs are hand-kept in `data/jobs.json`: add new task ids there

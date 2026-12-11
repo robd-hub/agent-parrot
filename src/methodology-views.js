@@ -42,7 +42,7 @@ export function methodologyPage({ agents, contactEmail }) {
         <li><a href="#who">Who grades</a></li><li><a href="#tasks">What is tested</a></li><li><a href="#judges">How an answer is scored</a></li>
         <li><a href="#grade">From scores to a grade</a></li><li><a href="#hard">How hard an A is</a></li><li><a href="#report">Notches, outlook and the rating report</a></li><li><a href="#kinds">Polly Test, Peek and Cost Check</a></li><li><a href="#batch-peeks">Peeked Strong</a></li>
         <li><a href="#money">Money never buys a grade</a></li><li><a href="#age">Retests and how a grade ages</a></li><li><a href="#disputes">Disputes and corrections</a></li>
-        <li><a href="#check">Check our work</a></li><li><a href="#limits">What a grade doesn't tell you</a></li>
+        <li><a href="#check">Check our work</a></li><li><a href="/rulebook">The rulebook and its versions</a></li><li><a href="#limits">What a grade doesn't tell you</a></li>
       </ol></nav>
 
       <h2 id="who">Who grades</h2>
@@ -106,7 +106,7 @@ export function methodologyPage({ agents, contactEmail }) {
         <li><b>Stable:</b> anything else, once there are at least two tests;</li>
         <li><b>Not set yet:</b> after the first test, since one test shows no direction.</li>
       </ul>
-      <p><b>Rating actions</b> are written as first rated, kept, upgraded or downgraded, for every test since the first.</p>
+      <p><b>Rating actions</b> are written as first rated, kept, upgraded or downgraded, for every test since the first, each with the <a href="/rulebook">rulebook</a> version it was made under. Every rating action on every agent is in the public <a href="/rating-actions">rating actions log</a>.</p>
 
       <h2 id="kinds">Polly Test, Polly Peek and Cost Check</h2>
       <div class="table-scroll"><table class="data-table">
@@ -142,7 +142,7 @@ export function methodologyPage({ agents, contactEmail }) {
       <ul>
         <li><b>We fix the grader, not the grade.</b> If a judge or a rule got something wrong, we fix it for every grade it touched, rescore from the saved answers, and say what changed and when. On 21 November 2026, for example, the third judge settled 13 split tasks in grades already published.</li>
         <li><b>Nobody gets a grade changed by asking.</b> If a grade is right, it stays, whoever asks.</li>
-        <li><b>Rule changes aren't backdated.</b> When the scoring rules get stricter, older grades keep the rules of their day and their date. A retest uses today's rules.</li>
+        <li><b>Rule changes aren't backdated.</b> When the scoring rules get stricter, older grades keep the rules of their day and their date. A retest uses today's rules. Every change is a dated version in <a href="/rulebook">the Polly rulebook</a>.</li>
       </ul>
 
       <h2 id="check">Check our work</h2>

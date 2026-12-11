@@ -1004,3 +1004,10 @@ a.tag-peek:hover { background: color-mix(in srgb, var(--green) 10%, transparent)
 .peek-filter a:first-child { font-weight: 700; }
 .peek-line { margin-top: 4px; font-size: .95rem; }
 #batch-peeks { scroll-margin-top: 80px; }
+/* Rulebook and rating actions log (src/rulebook-views.js) */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-block; font-size: .8rem; font-weight: 700; padding: 4px 12px; border-radius: 999px; background: var(--surface-2); color: var(--ink); text-decoration: none; white-space: nowrap; }
+.chip.on { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green-ink); }
+.rulebook-version { border-left: 3px solid var(--line); padding-left: 14px; margin: 18px 0; scroll-margin-top: 80px; }
+.rulebook-version h3 { margin-bottom: 2px; }
+.nowrap { white-space: nowrap; }

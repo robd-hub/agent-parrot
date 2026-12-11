@@ -30,3 +30,29 @@ export function keepCrawlersOut(req, res, next) {
   res.status(403).set({ 'Cache-Control': 'public, s-maxage=86400', 'X-Robots-Tag': 'noindex, nofollow', Vary: 'User-Agent' })
     .type('text/plain').send('This page is disallowed for crawlers in /robots.txt.\n');
 }
+
+// Compare pages for scripts that don't say they are crawlers. On 10 Dec 2026 a client with an ordinary browser name
+// fetched about 177,000 /compare pairs in one day and used up the database's whole monthly quota, which took every
+// page of the site down. People open /compare in a browser that runs JavaScript, so a compare page that would read the
+// database (any a, b or q) needs the small ap_js cookie that every page of the site sets with one line of script.
+// Without it the visitor gets a tiny page, read from no database, whose script sets the cookie and loads the real one.
+// A person's own assistant (Claude-User and the like) still gets straight through.
+export const JS_MARK = 'ap_js';
+export const SET_JS_MARK = `document.cookie='${JS_MARK}=1;path=/;max-age=31536000;samesite=lax';`;
+const hasJsMark = (cookie = '') => new RegExp(`(?:^|;\\s*)${JS_MARK}=1(?:;|$)`).test(cookie);
+
+export function compareNeedsBrowser(req, res, next) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  if (req.path !== '/compare' && req.path !== '/compare/') return next();
+  const q = req.query ?? {};
+  if (!q.a && !q.b && !q.q) return next();
+  if (hasJsMark(req.headers.cookie) || PERSONAL.test(req.get('user-agent') ?? '')) return next();
+  res.status(200).set({ 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' }).type('html')
+    .send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Comparing agents · Agent Parrot</title>
+<script>${SET_JS_MARK}location.replace(location.href);</script></head>
+<body style="font-family:system-ui,sans-serif;max-width:36rem;margin:4rem auto;padding:0 1rem">
+<p>Loading the comparison…</p>
+<noscript><p>Comparing agents needs JavaScript switched on. You can still see each agent on its own page from
+<a href="/agents">the Pecking Order</a>.</p></noscript></body></html>`);
+}

@@ -18,7 +18,7 @@ async function start() {
   const server = app.listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
   const client = () => {
-    const jar = new Map();
+    const jar = new Map([['ap_js', '1']]); // a browser that runs JavaScript (src/crawlers.js)
     const req = async (path, { method = 'GET', form, headers = {} } = {}) => {
       const h = { ...headers, cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; ') };
       let body;

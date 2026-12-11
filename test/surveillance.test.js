@@ -46,9 +46,10 @@ test('a 90-day review is marked in the rating actions and shows how the outlook 
 test('/methodology explains 90-day reviews and whether they are on', () => {
   const off = methodologyPage({ agents: allAgents(), contactEmail: '', surveillance: { on: false, reviews: 0 } });
   assert.match(off, /id="surveillance"/);
-  assert.match(off, /It is not switched on yet/);
+  assert.match(off, /a \$5 retest brings it up to date/);
+  assert.doesNotMatch(off, /at our cost/);
   const on = methodologyPage({ agents: allAgents(), contactEmail: '', surveillance: { on: true, reviews: 2 } });
-  assert.match(on, /started 2 of these reviews/);
+  assert.match(on, /started 2 of these reviews itself/);
 });
 
 test('the rating actions JSON marks 90-day reviews only', () => {

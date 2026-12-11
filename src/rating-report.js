@@ -63,7 +63,7 @@ export function outlook(agent, now = Date.now()) {
   const h = (agent.history ?? []).filter((x) => Number.isFinite(x.score));
   if (agent.reviewUnderWay) {
     return { word: 'Under review', kind: 'watch', note: '90-day review under way',
-      why: `Polly started its 90-day review of this ${agent.grade} on ${dayLabel(agent.reviewUnderWay.since)}: a re-rating on the full test, paid by Agent Parrot. Its result decides whether the ${agent.grade} stands.` };
+      why: `Polly started its 90-day review of this ${agent.grade} on ${dayLabel(agent.reviewUnderWay.since)}: a re-rating on the full test. Its result decides whether the ${agent.grade} stands.` };
   }
   if (age.state === 'stale') return { word: 'Under review', kind: 'watch', note: 'Grade is stale', why: 'This grade is over six months old, and agents change. The next test decides where it stands now.' };
   if (agent.grade === 'A' && isShortTest(agent)) {

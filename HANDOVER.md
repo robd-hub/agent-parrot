@@ -70,7 +70,7 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 ## Open
 
-- 90-day reviews / surveillance (11 Dec 2026, branch `claude/surveillance`, PR waiting on Rob; grader PR on the same branch name). The grader re-rates A and B every 90 days, one at a time, cheap judges first; OFF and dry run only until the grader's repo variable `SURVEILLANCE` is 1. Site side is display only: `src/surveillance.js` (log copied by sync-grades to `data/surveillance.json`), `reviewUnderWay` on an agent puts its outlook Under review, a test stamped `trigger: surveillance` shows as a "90-day review" rating action, and `reviewOutcome` shows how the outlook moved. `/methodology#surveillance`.
+- 90-day reviews / surveillance (11 Dec 2026, site #136 and grader #117 merged; branch `claude/surveillance-paid` makes retests paid). Retests are paid ($5, Rob 11 Dec 2026); the grader only re-rates for free within a Reppo budget it is given (none by default), and stays OFF and dry run until the grader's repo variable `SURVEILLANCE` is 1. Site side is display only: `src/surveillance.js` (log copied by sync-grades to `data/surveillance.json`), `reviewUnderWay` on an agent puts its outlook Under review, a test stamped `trigger: surveillance` shows as a "90-day review" rating action, and `reviewOutcome` shows how the outlook moved. `/methodology#surveillance`.
 - Rulebook and rating actions log: merged and live 11 Dec 2026 (site #129, grader #103). Hidden tasks (grader #104)
   switched on 11 Dec 2026, rulebook 3.2.
 - Grades API v2 and the judge check (11 Dec 2026, merged and live, site #133 and #135, grader #115 and #116): `/api/v2/grades*`

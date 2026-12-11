@@ -156,8 +156,9 @@ test('short-test grades are marked as provisional ratings on the agent page, in 
 
 test('methodology and rulebook say who pays for a retest', async (t) => {
   const get = await start(t);
-  assert.match((await get('/methodology')).text, /Agent Parrot pays to re-rate A and B grades/);
-  assert.match((await get('/rulebook')).text, /Agent Parrot pays to re-rate A and B grades/);
+  assert.match((await get('/methodology')).text, /Every retest is paid/);
+  assert.doesNotMatch((await get('/methodology')).text, /Agent Parrot pays to re-rate/);
+  assert.match((await get('/rulebook')).text, /Every retest is paid/);
 });
 
 test('the judge check line: a plan before the first run, the figures after', async () => {

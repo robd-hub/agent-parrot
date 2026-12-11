@@ -5,6 +5,7 @@
 import { BRAND, esc, pageOgImage, gradeBadge, graderUrl, layout, siteUrl } from './views.js';
 import { pageVideos } from './videos.js';
 import { GRADE_MEANING } from './agents.js';
+import { NOTCH_GRADES, NOTCH_BANDS } from './rating-report.js';
 import { DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS, FULL_MCP_TEST_TASKS, isShortTest } from './freshness.js';
 
 export const METHODOLOGY_UPDATED = '2026-12-02';
@@ -38,7 +39,7 @@ export function methodologyPage({ agents, contactEmail }) {
 
       <nav class="toc" aria-label="On this page"><ol>
         <li><a href="#who">Who grades</a></li><li><a href="#tasks">What is tested</a></li><li><a href="#judges">How an answer is scored</a></li>
-        <li><a href="#grade">From scores to a grade</a></li><li><a href="#hard">How hard an A is</a></li><li><a href="#kinds">Polly Test, Peek and Cost Check</a></li>
+        <li><a href="#grade">From scores to a grade</a></li><li><a href="#hard">How hard an A is</a></li><li><a href="#report">Notches, outlook and the rating report</a></li><li><a href="#kinds">Polly Test, Peek and Cost Check</a></li>
         <li><a href="#money">Money never buys a grade</a></li><li><a href="#age">Retests and how a grade ages</a></li><li><a href="#disputes">Disputes and corrections</a></li>
         <li><a href="#check">Check our work</a></li><li><a href="#limits">What a grade doesn't tell you</a></li>
       </ol></nav>
@@ -92,6 +93,18 @@ export function methodologyPage({ agents, contactEmail }) {
       </ul>
       <p>A grade that scores 90 or more but misses any of these is held at B, and the agent's page says why. Grades made before that date keep the letter of their day until the agent is retested.</p>
       <p>${s.count.A ? `Today ${Number(s.count.A)} of ${Number(s.total)} tested agents hold an A. ${s.aShort === s.count.A ? `All of them earned it on the older three-task test, which is easier to ace.` : s.aShort ? `${Number(s.aShort)} of them earned it on the older three-task test, which is easier to ace.` : `All of them earned it on the full ${FULL_TEST_TASKS}-task test.`}` : 'No tested agent holds an A today.'} We'd rather an A be rare and mean something than be handed out.</p>
+
+      <h2 id="report">Notches, outlook and the rating report</h2>
+      <p>Every tested agent's page reads like a rating report: the rating, an outlook, the last rating action, the key factors behind the rating, strengths and watch points, every rating action so far, and the evidence. None of it changes a grade, a Squawk Score or a place in the Pecking Order: it explains them.</p>
+      <p><b>Notches.</b> A grade from the full test gets a plus or minus from the same Squawk Score, so two agents with the same letter can be told apart. ${NOTCH_GRADES.map((g) => { const b = NOTCH_BANDS[g]; return `${g}+ is ${b.plus[0]} to ${b.plus[1]}, ${g} is ${b.plain[0]} to ${b.plain[1]} and ${g}− is ${b.minus[0]} to ${b.minus[1]}`; }).join('; ')}. D and F have no notches. Grades from the older short test, grades held at B, grades still being scored and Polly Peeks stay as plain letters.</p>
+      <p><b>Outlook</b> says which way the rating is likely to go at the next test:</p>
+      <ul>
+        <li><b>Under review:</b> the grade is stale, or it is an A from the older short test (the next test, on the full rules, decides whether it stays an A);</li>
+        <li><b>Positive</b> or <b>Negative:</b> the Squawk Score moved more than 3 points up or down over the last three tests;</li>
+        <li><b>Stable:</b> anything else, once there are at least two tests;</li>
+        <li><b>Not set yet:</b> after the first test, since one test shows no direction.</li>
+      </ul>
+      <p><b>Rating actions</b> are written as first rated, kept, upgraded or downgraded, for every test since the first.</p>
 
       <h2 id="kinds">Polly Test, Polly Peek and Cost Check</h2>
       <div class="table-scroll"><table class="data-table">

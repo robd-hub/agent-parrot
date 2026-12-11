@@ -63,7 +63,7 @@ test('/methodology explains the grade, links up and is in the sitemap', async (t
   assert.match((await req('/sitemap-pages.xml')).text, /<loc>http:\/\/localhost\/methodology<\/loc>/);
   assert.match((await req('/')).text, /href="\/methodology"/);
   const agent = await req('/agents/coder');
-  assert.match(agent.text, /<b>Tested 19 November 2026<\/b> · /);
+  assert.match(agent.text, /<div class="rr-k">Tested<\/div><div class="rr-v">19 November 2026<\/div>/);
   assert.match(agent.text, /older, shorter Polly Test \(3 tasks\)/);
   assert.match(agent.text, /href="\/methodology"/);
   assert.match((await req('/articles/why-trust-a-polly-grade')).text, /href="\/methodology"/);

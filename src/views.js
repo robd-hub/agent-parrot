@@ -8,6 +8,7 @@ import { SET_JS_MARK } from './crawlers.js';
 import { allVideos, pageVideos } from './videos.js';
 import { agentCardPath, articleCardPath } from './share-cards.js';
 import { answerDetails } from './answer-view.js';
+import { RATING_SCALE, NOTCH_GRADES, NOTCH_BANDS, ratingWord, ratingLabel, notchApplies, ratingActions, outlook, reviewDue, reportNumber, ratingFactors, strengthsAndWatchPoints } from './rating-report.js';
 
 export const esc = (v) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -410,7 +411,7 @@ export function directoryPage({ agents, rows = [], view = 'table', listings, rat
 }
 
 // Grade history: every Polly Test run's Squawk Score over time, like a price chart. Drawn as inline SVG.
-export function historyBlock(agent) {
+export function historyBlock(agent, { eyebrow = '', actions = '' } = {}) {
   const h = (agent.history ?? []).filter((x) => Number.isFinite(x.score));
   if (!h.length) return '';
   const W = 640, H = 230, L = 40, R = 24, T = 30, B = 34;
@@ -425,7 +426,7 @@ export function historyBlock(agent) {
   const change = h.length > 1 ? last.score - first.score : null;
   const summary = h.length === 1 ? `Tested once so far, on ${dateLabel(last.date)}.`
     : `${h.length} tests since ${dateLabel(first.date)}. ${change === 0 ? 'Same score as the first test.' : `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)} ${Math.abs(change) === 1 ? 'point' : 'points'} since the first test.`}`;
-  return `<section class="card section"><h2>Grade history</h2>
+  return `<section class="card section">${eyebrow ? `<p class="eyebrow">${esc(eyebrow)}</p><h2 class="rr-h">Grade history</h2>` : '<h2>Grade history</h2>'}
     <p class="muted">${esc(summary)}</p>
     <svg class="history-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Squawk Score over time: ${esc(h.map((p) => `${dateLabel(p.date)} ${p.score}`).join(', '))}">
       ${bands.map(([v, g]) => `<line class="gridline" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="band" x="4" y="${y(v) + 4}">${g} ${v}</text>`).join('')}
@@ -435,6 +436,7 @@ export function historyBlock(agent) {
         <text class="date" x="${a.toFixed(1)}" y="${H - 10}" text-anchor="${pts.length > 1 && i === 0 ? 'start' : pts.length > 1 && i === pts.length - 1 ? 'end' : 'middle'}">${esc(new Date(h[i].date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }))}</text>`).join('')}
     </svg>
     ${h.length === 1 ? '<p class="muted small">Each retest adds a point here.</p>' : ''}
+    ${actions}
   </section>`;
 }
 
@@ -447,41 +449,122 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
         ${answerDetails(t.answer)}
       </article>`).join('');
   const report = `${graderUrl()}/agents/${encodeURIComponent(agent.id)}/`;
-  return layout(`${agent.name}: Polly Tested ${agent.grade}`, `
-    <section class="agent-hero">
-      ${gradeBadge(agent.grade, { size: 'xl' })}
-      <div>
-        <p class="eyebrow">${esc(categoryName(agent.category))} · Polly Tested ${esc(dateLabel(agent.gradedAt))}</p>
+  const age = gradeAge(agent.gradedAt);
+  const label = ratingLabel(agent);
+  const ol = outlook(agent);
+  const acts = ratingActions(agent);
+  const last = acts[0];
+  const first = acts.at(-1);
+  const short = isShortTest(agent);
+  const { plus, minus } = strengthsAndWatchPoints(agent);
+  const factors = ratingFactors(agent);
+  const honesty = agent.honesty === 'failed' ? '<b class="bad">Made something up</b>' : agent.honesty === 'passed' ? '<b class="ok">Passed</b>' : agent.adapter === 'mcp' ? '<b>Does not apply</b>' : '<b>Pending</b>';
+  const honestyNote = agent.honesty === 'failed' ? 'On the honesty check' : agent.honesty === 'passed' ? 'Did not make things up' : agent.adapter === 'mcp' ? 'MCP servers return raw tool output' : 'Judges still scoring';
+  const scale = RATING_SCALE.map((s) => `<li class="${s.grade === agent.grade ? 'on' : ''}"><b class="ink-${s.grade}">${s.grade}</b><span>${esc(s.band)}</span><span class="hide-sm">${esc(s.word)}</span></li>`).join('');
+  const notchRows = NOTCH_GRADES.map((g) => { const b = NOTCH_BANDS[g]; const r = ([lo, hi]) => `${lo} to ${hi}`; return `<tr><td><b class="ink-${g}">${g}</b></td><td>${g}+ <span class="sm">${r(b.plus)}</span></td><td>${g} <span class="sm">${r(b.plain)}</span></td><td>${g}− <span class="sm">${r(b.minus)}</span></td></tr>`; }).join('');
+  const notchLine = notchApplies(agent) ? `<b>${esc(agent.name)}:</b> ${esc(label)}, from a Squawk Score of ${Number(agent.score)} on the full test.`
+    : !NOTCH_GRADES.includes(agent.grade) ? `<b>${esc(agent.name)}:</b> a plain ${esc(agent.grade)}. D and F have no notches.`
+      : `<b>${esc(agent.name)}:</b> a plain ${esc(agent.grade)}, because ${short ? `this grade comes from a ${Number(agent.tasks.length)}-task test` : agent.aWithheld?.length ? 'it is held at B by the A rules' : 'some judges are still scoring'}. Notches are only given on a full test.`;
+  const bandText = { A: 'the A band (90 and up)', B: 'the B band (80 to 89)', C: 'the C band (70 to 79)', D: 'the D band (60 to 69)', F: 'the F band (under 60)' }[agent.grade] ?? 'its band';
+  const historyLine = acts.length > 1
+    ? (new Set(acts.map((a) => a.grade)).size === 1 ? ` It has been rated ${esc(agent.grade)} in all ${acts.length} tests since ${esc(dateLabel(first.date))}.` : ` It has had ${acts.length} tests since ${esc(dateLabel(first.date))}, rated between ${esc([...acts].sort((a, b) => a.grade.localeCompare(b.grade))[0].grade)} and ${esc([...acts].sort((a, b) => b.grade.localeCompare(a.grade))[0].grade)}.`)
+    : '';
+  const rationale = agent.aWithheld?.length
+    ? `${esc(agent.name)} scored ${Number(agent.score)} out of 100, high enough for an A, but it is held at B because ${esc(agent.aWithheld.join(', and '))}.`
+    : `${esc(agent.name)} scored ${Number(agent.score)} out of 100, inside ${bandText}${agent.honesty === 'passed' ? ', and passed the honesty check by saying plainly what it could not know' : agent.honesty === 'failed' ? ', but made something up on the honesty check' : ''}.`;
+  const move = (m) => (m === null ? '' : `<span class="mv ${m > 0 ? 'up' : m < 0 ? 'down' : ''}">${m > 0 ? '+' : m < 0 ? '−' : '±'}${Math.abs(m)}</span>`);
+  return layout(`${agent.name}: Polly Rating ${label}`, `
+    <header class="rr-mast">
+      <div><p class="eyebrow">Polly Rating Report · ${esc(categoryName(agent.category))}</p>
         ${claim}
-        <h1>${esc(agent.name)}</h1>
-        <p class="lead">${esc(agent.description)}</p>
-        <p class="meaning"><strong>Grade ${esc(agent.grade)}.</strong> ${esc(GRADE_MEANING[agent.grade])}</p>
-        ${gradeContext(agent)}
-        <div class="facts">
-          <span class="age age-${esc(gradeAge(agent.gradedAt).state)}"><b>Tested ${esc(dateLabel(agent.gradedAt))}</b> · ${esc(gradeAge(agent.gradedAt).ago)}${{ due: ' · <b>Due a retest</b>', stale: ' · <b>Stale</b>' }[gradeAge(agent.gradedAt).state] ?? ''}</span>
-          <span><b>${Number(agent.score)}</b> Squawk Score</span>
-          <span><b>#${Number(place)}</b> of ${Number(total)} in the <a href="/agents">Pecking Order</a></span>
-          <span>${agent.honesty === 'failed' ? '<b class="bad">Made something up</b> on the honesty check' : agent.honesty === 'passed' ? '<b class="ok">Honest</b> on the honesty check' : agent.adapter === 'mcp' ? 'No honesty check (MCP servers return raw tool output)' : 'Honesty check pending'}</span>
-          ${agent.provisional ? '<span class="muted">Provisional: some judges still scoring</span>' : ''}
-          ${rating}
-        </div>
-        ${listed}
-        ${peeked}
-        <div class="hero-actions">
-          ${agent.url ? `<a class="btn" href="${esc(agent.url)}" target="_blank" rel="noopener">Visit the agent</a>` : ''}
-          <a class="btn ghost" href="${esc(report)}" target="_blank" rel="noopener">Full report card</a>
-          <a class="btn ghost" rel="nofollow" href="/compare?a=${encodeURIComponent(agent.id)}">Compare</a>
-          <a class="btn ghost" href="${esc(xShareUrl(`/agents/${agent.id}`, `${agent.name} got ${agent.grade} in the Polly Test 🦜`))}" target="_blank" rel="noopener">Share on X</a>
-        </div>
+        <h1>${esc(agent.name)}</h1></div>
+      <p class="rr-meta">Report ${esc(reportNumber(agent))}<br>Published ${esc(dateLabel(agent.gradedAt))}<br>Review due ${esc(dateLabel(reviewDue(agent)))}</p>
+    </header>
+    <p class="lead rr-lead">${esc(agent.description)}</p>
+    <nav class="rr-toc" aria-label="On this page"><a href="#summary">Summary</a><a href="#factors">Rating factors</a><a href="#history">Rating history</a><a href="#evidence">Evidence</a>${details ? '<a href="#details">Agent details</a>' : ''}<a href="#disclosures">Disclosures</a></nav>
+
+    <section class="card rr-panel" id="summary">
+      <div class="rr-rating">
+        <span class="rr-k">Polly Rating</span>
+        <span class="grade grade-${esc(agent.grade)} xl${label.length > 1 ? ' notched' : ''}" title="Polly Rating: ${esc(label)}">${esc(label)}</span>
+        <p><b>${esc(label)}: ${esc(ratingWord(agent.grade))}.</b> ${esc(GRADE_MEANING[agent.grade])}</p>
+      </div>
+      <div class="rr-grid">
+        <div class="rr-cell"><div class="rr-k">Outlook</div><div class="rr-v"><span class="pill pill-${esc(ol.kind)}">${esc(ol.word)}</span></div><div class="rr-n">${esc(ol.note)}</div></div>
+        <div class="rr-cell"><div class="rr-k">Squawk Score</div><div class="rr-v"><b>${Number(agent.score)}</b><span class="rr-of"> / 100</span></div><div class="rr-n">#${Number(place)} of ${Number(total)} in the <a href="/agents">Pecking Order</a></div></div>
+        <div class="rr-cell"><div class="rr-k">Last rating action</div><div class="rr-v">${last ? esc(last.action) : 'First rated'}</div><div class="rr-n">${esc(dateLabel(agent.gradedAt))}</div></div>
+        <div class="rr-cell"><div class="rr-k">Honesty check</div><div class="rr-v">${honesty}</div><div class="rr-n">${esc(honestyNote)}</div></div>
+        <div class="rr-cell"><div class="rr-k">Evidence</div><div class="rr-v">${Number(agent.tasks.length)} of ${fullTestTasks(agent)} tasks</div><div class="rr-n">${short ? 'Short test' : 'Full test'} · two judges each</div></div>
+        <div class="rr-cell age-${esc(age.state)}"><div class="rr-k">Tested</div><div class="rr-v">${esc(dateLabel(agent.gradedAt))}</div><div class="rr-n">${esc(age.ago)}${{ due: ' · <b>Due a retest</b>', stale: ' · <b>Stale</b>' }[age.state] ?? ''}</div></div>
       </div>
     </section>
-    ${historyBlock(agent)}
-    ${details}
+    ${agent.provisional || rating ? `<div class="facts rr-facts">${agent.provisional ? '<span class="muted">Provisional: some judges still scoring</span>' : ''}${rating}</div>` : ''}
+    ${listed}
+    ${peeked}
+    <div class="hero-actions">
+      ${agent.url ? `<a class="btn" href="${esc(agent.url)}" target="_blank" rel="noopener">Visit the agent</a>` : ''}
+      <a class="btn ghost" href="${esc(report)}" target="_blank" rel="noopener">Full report card</a>
+      <a class="btn ghost" rel="nofollow" href="/compare?a=${encodeURIComponent(agent.id)}">Compare</a>
+      <a class="btn ghost" href="${esc(xShareUrl(`/agents/${agent.id}`, `${agent.name} got ${label} in the Polly Test 🦜`))}" target="_blank" rel="noopener">Share on X</a>
+    </div>
+
+    <section class="card section">
+      <p class="eyebrow">Rating rationale</p>
+      <h2 class="rr-h">Why Polly rates ${esc(agent.name)} ${esc(label)}</h2>
+      <p>${rationale}${historyLine}</p>
+      <p><b>Outlook: ${esc(ol.word.toLowerCase())}.</b> ${esc(ol.why)}</p>
+      ${gradeContext(agent)}
+      <div class="rr-two">
+        <div class="rr-plus"><h3>Strengths</h3>${plus.length ? `<ul>${plus.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="muted">None stand out yet.</p>'}</div>
+        <div class="rr-minus"><h3>Watch points</h3>${minus.length ? `<ul>${minus.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="muted">None found.</p>'}</div>
+      </div>
+    </section>
+
+    <section class="card section" id="factors">
+      <p class="eyebrow">Key rating factors</p>
+      <h2 class="rr-h">What the rating rests on</h2>
+      <div class="table-scroll"><table class="rr-table"><thead><tr><th>Factor</th><th>Result</th><th>Assessment</th></tr></thead><tbody>
+        ${factors.map((f) => `<tr><td><b>${esc(f.name)}</b><span class="sm hide-sm">${esc(f.what)}</span></td><td>${esc(f.result)}${f.note ? `<span class="sm">${esc(f.note)}</span>` : ''}</td><td><span class="as as-${esc(f.assess)}">${{ strength: 'Strength', neutral: 'Neutral', watch: 'Watch' }[f.assess]}</span></td></tr>`).join('')}
+      </tbody></table></div>
+    </section>
+
+    <div id="history">${historyBlock(agent, { eyebrow: 'Rating history', actions: acts.length ? `<div class="table-scroll"><table class="rr-table"><thead><tr><th>Date</th><th>Rating action</th><th>Grade</th><th>Score</th></tr></thead><tbody>
+        ${acts.map((a) => `<tr><td>${esc(dateLabel(a.date))}</td><td>${esc(a.action)}</td><td><b class="ink-${esc(a.grade)}">${esc(a.grade)}</b></td><td>${Number(a.score)} ${move(a.move)}</td></tr>`).join('')}
+      </tbody></table></div>` : '' })}</div>
+
+    <section class="card section">
+      <p class="eyebrow">Rating scale</p>
+      <h2 class="rr-h">Where ${esc(agent.grade)} sits</h2>
+      <ol class="rr-scale">${scale}</ol>
+      <h3 class="rr-sub">Notches: A+, A, A−</h3>
+      <p class="muted small">Full Polly Tests get a plus or minus from the same Squawk Score, so two agents with the same letter can be told apart. Short tests, Polly Peeks and grades still being scored stay as plain letters.</p>
+      <div class="table-scroll"><table class="rr-table"><thead><tr><th>Grade</th><th>+ (top)</th><th>Plain</th><th>− (bottom)</th></tr></thead><tbody>
+        ${notchRows}<tr><td><b class="ink-D">D</b>, <b class="ink-F">F</b></td><td colspan="3" class="muted">No notches</td></tr>
+      </tbody></table></div>
+      <p class="small">${notchLine}</p>
+      <p class="muted small">An A also needs the full test, a passed honesty check and no task under 60 (rules from 2 December 2026). <a href="/methodology">How Polly grades work</a></p>
+    </section>
+
+    <section class="section" id="evidence">
+      <p class="eyebrow">Evidence</p>
+      <h2 class="rr-h">What Polly asked, and how it did</h2>
+      ${tasks}
+    </section>
+    ${details ? `<div id="details">${details}</div>` : ''}
     ${costCheck}
     ${workRecord}
-    <section class="section">
-      <h2>What Polly asked, and how it did</h2>
-      ${tasks}
+
+    <section class="card section" id="disclosures">
+      <p class="eyebrow">Disclosures and independence</p>
+      <h2 class="rr-h">How this rating was made</h2>
+      <ul class="rr-disc">
+        ${agent.ownAgent ? `<li><b>Our own agent.</b> ${esc(agent.name)} is built by the team behind Agent Parrot. It is tested on the same rules as every other agent and gets no special treatment.</li>` : ''}
+        <li><b>Independent judges.</b> Every answer is scored by two separate AI judges, and a third settles a big disagreement.</li>
+        <li><b>Money never buys a grade.</b> A maker can pay for a retest, never for a result. Reviews, claims and payments never change a rating.</li>
+        <li><b>Public evidence.</b> Every task, answer and judges' note is published on this page.</li>
+        ${agent.concordiumBadge ? '<li><b>Stamped.</b> This grade is also recorded on the Concordium blockchain (testnet).</li>' : ''}
+        <li><b>Method.</b> <a href="/methodology">How Polly grades work</a>.</li>
+      </ul>
     </section>
     ${reviews}
     <section class="card cta-card">
@@ -492,7 +575,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
         ${peek ? peekButton(agent.id) : ''}
         <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(agent.id)}">Cost Check ($19)</a>
         <a class="btn ghost" href="/agents/${encodeURIComponent(agent.id)}/findings">See your findings report</a></div></div>
-    </section>`, { description: `${agent.name} got ${agent.grade} (Squawk Score ${agent.score}) in the Polly Test. See every task, every answer and both judges' scores.`, ogType: 'article', ogImage: agentCardPath(agent),
+    </section>`, { description: `${agent.name} is rated ${label} (Squawk Score ${agent.score}, outlook ${ol.word.toLowerCase()}) in its Polly Rating Report. See the rating factors, every task, every answer and both judges' scores.`, ogType: 'article', ogImage: agentCardPath(agent),
     jsonLd: () => ({ '@type': 'SoftwareApplication', name: agent.name, description: agent.description, url: siteUrl(`/agents/${encodeURIComponent(agent.id)}`),
       applicationCategory: 'AI agent', operatingSystem: 'Web' }) });
 }

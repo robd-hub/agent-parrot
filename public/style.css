@@ -221,7 +221,7 @@ legend { font-weight: 700; padding: 0 6px; }
 .pecking-mini a:hover { background: var(--surface-2); }
 .pecking-mini .place { width: 1.6em; color: var(--muted); font-weight: 700; text-align: right; }
 .pecking-mini .pname { flex: 1; font-weight: 600; }
-.pecking-mini .pscore { font-family: var(--mono); font-weight: 700; }
+.pecking-mini .pscore { font-family: var(--body); font-variant-numeric: tabular-nums; font-weight: 800; }
 
 .daily-col { display: grid; gap: 12px; }
 .daily-teaser { display: grid; gap: 4px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); text-decoration: none; box-shadow: var(--shadow); }
@@ -359,9 +359,10 @@ details summary { cursor: pointer; font-weight: 700; color: var(--green-ink); }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 th { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-.num { text-align: right; font-family: var(--mono); font-weight: 700; }
+/* Scores and other table numbers: Plus Jakarta Sans with even-width (tabular) figures, so columns line up and read like a ratings table. JetBrains Mono stays for code. */
+.num { text-align: right; font-family: var(--body); font-variant-numeric: tabular-nums; font-weight: 800; }
 /* Score columns: a plain header (not mono), centred over centred numbers so the two line up. */
-th.num { font-family: var(--body); }
+th.num { font-family: var(--body); font-weight: 700; }
 .agent-table .num, .pecking .num { text-align: center; font-variant-numeric: tabular-nums; }
 .agent-table td.num, .pecking td.num { font-size: 1.05rem; }
 .agent-table th.num + th, .agent-table td.num + td { padding-left: 18px; }
@@ -957,7 +958,7 @@ mark.likely-grade { background: color-mix(in srgb, var(--yellow) 45%, transparen
 .as::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: currentColor; }
 .as-strength { color: var(--green-ink); } .as-neutral { color: var(--muted); } .as-watch { color: #a15c00; }
 :root[data-theme="dark"] .as-watch { color: #ffc531; }
-.mv { font-family: var(--mono); font-size: .82rem; color: var(--muted); } .mv.up { color: var(--green-ink); } .mv.down { color: var(--red); }
+.mv { font-family: var(--body); font-variant-numeric: tabular-nums; font-size: .82rem; color: var(--muted); } .mv.up { color: var(--green-ink); } .mv.down { color: var(--red); }
 .ink-A { color: var(--green-ink); } .ink-B { color: #4d7c0f; } .ink-C { color: #a16207; } .ink-D { color: #c2410c; } .ink-F { color: #b42318; }
 :root[data-theme="dark"] .ink-B { color: #a3e635; } :root[data-theme="dark"] .ink-C { color: #facc15; } :root[data-theme="dark"] .ink-D { color: #fb923c; } :root[data-theme="dark"] .ink-F { color: #ff8a80; }
 .rr-scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }

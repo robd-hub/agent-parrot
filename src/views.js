@@ -597,15 +597,21 @@ export function notOnTheList() {
 
 // The ranked table on /agents (the Pecking Order): place, agent, grade, Squawk Score, honesty.
 function rankedTable(rows) {
-  const body = rows.map((a) => `<tr>
+  const body = rows.map((a) => {
+    const ol = outlook(a);
+    return `<tr>
       <td class="place">${Number(a.place)}</td>
-      <td><a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a><br><span class="muted small">${esc(categoryName(a.category))}</span><span class="show-sm"> ${honestyTag(a, { label: 'Honesty n/a' })} ${shortTestTag(a, { br: false })}</span></td>
-      <td>${ratingBadge(a, { size: 'sm' })}<span class="hide-sm">${nickTag(a)}${shortTestTag(a)}</span></td>
+      <td class="pk-agent"><a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a><span class="pk-desc hide-sm">${esc(a.description)}</span><span class="muted small">${esc(categoryName(a.category))}</span><span class="show-sm"> ${honestyTag(a, { label: 'Honesty n/a' })} ${shortTestTag(a, { br: false })}</span></td>
+      <td><span class="pk-rating">${ratingBadge(a, { size: 'sm' })}<span class="nick hide-sm">${esc(nickname(a))}</span></span></td>
       <td class="num">${Number(a.score)}</td>
-      <td class="hide-sm">${honestyTag(a)}</td></tr>`).join('');
-  return `<div class="card table-scroll"><table class="pecking">
-      <thead><tr><th>#</th><th>Agent</th><th>Grade</th><th class="num"><span class="hide-sm">Squawk </span>Score</th><th class="hide-sm">Honesty</th></tr></thead>
-      <tbody>${body || '<tr><td colspan="5" class="muted">No agents in this category yet.</td></tr>'}</tbody>
+      <td class="hide-sm"><span class="pill pill-${esc(ol.kind)} pill-sm" title="${esc(ol.why)}">${esc(ol.word)}</span></td>
+      <td class="hide-sm">${taskBars(a.tasks)}</td>
+      <td class="hide-sm">${honestyTag(a)}</td>
+      <td class="hide-sm pk-tested">${esc(shortDate(a.gradedAt))}${shortTestTag(a)}${ageTag(a.gradedAt, true)}</td></tr>`;
+  }).join('');
+  return `<div class="card table-scroll"><table class="pecking pecking-rich">
+      <thead><tr><th>#</th><th>Agent</th><th>Rating</th><th class="num"><span class="hide-sm">Squawk </span>Score</th><th class="hide-sm">Outlook</th><th class="hide-sm">Tasks</th><th class="hide-sm">Honesty</th><th class="hide-sm">Tested</th></tr></thead>
+      <tbody>${body || '<tr><td colspan="8" class="muted">No agents in this category yet.</td></tr>'}</tbody>
     </table></div>`;
 }
 

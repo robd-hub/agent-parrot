@@ -8,6 +8,7 @@ import { SET_JS_MARK } from './crawlers.js';
 import { allVideos, pageVideos } from './videos.js';
 import { agentCardPath, articleCardPath } from './share-cards.js';
 import { answerDetails } from './answer-view.js';
+import { rulebookFor, versionLink } from './rulebook.js';
 import { RATING_SCALE, NOTCH_GRADES, NOTCH_BANDS, ratingWord, ratingLabel, notchApplies, ratingActions, outlook, reviewDue, reportNumber, ratingFactors, strengthsAndWatchPoints, nickname, nicknameFor } from './rating-report.js';
 
 export const esc = (v) =>
@@ -128,7 +129,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
         <div><h2>Agents</h2><a href="/hire">Hire an agent</a><a href="/agents">Pecking Order</a><a href="/listed">All agents</a><a href="/compare">Compare</a></div>
         <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Full Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/cost-check">Cost Check</a><a href="/claim">Claim your agent</a></div>
         <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a>${PINNED_ARTICLE ? `<a href="/articles/${esc(PINNED_ARTICLE.slug)}">Our launch story</a>` : ''}<a href="/articles">Articles</a>${hasVideos ? '<a href="/videos">Videos</a>' : ''}<a href="${YOUTUBE_URL}" rel="noopener">YouTube</a><a href="/news">The Daily Hallucination</a></div>
-        <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/methodology">How Polly grades work</a><a href="/work-checks">Neutral checker rules</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a><a href="/grades-api">Grades API</a><a href="/check">Polly Check</a><a href="/privacy">Privacy</a></div>
+        <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/methodology">How Polly grades work</a><a href="/rulebook">The Polly rulebook</a><a href="/rating-actions">Rating actions</a><a href="/work-checks">Neutral checker rules</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a><a href="/grades-api">Grades API</a><a href="/check">Polly Check</a><a href="/privacy">Privacy</a></div>
       </nav>
     </div>
   </footer>
@@ -533,9 +534,9 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       </tbody></table></div>
     </section>
 
-    <div id="history">${historyBlock(agent, { eyebrow: 'Rating history', actions: acts.length ? `<div class="table-scroll"><table class="rr-table"><thead><tr><th>Date</th><th>Rating action</th><th>Grade</th><th>Score</th></tr></thead><tbody>
-        ${acts.map((a) => `<tr><td>${esc(dateLabel(a.date))}</td><td>${esc(a.action)}</td><td><b class="ink-${esc(a.grade)}">${esc(a.grade)}</b></td><td>${Number(a.score)} ${move(a.move)}</td></tr>`).join('')}
-      </tbody></table></div>` : '' })}</div>
+    <div id="history">${historyBlock(agent, { eyebrow: 'Rating history', actions: acts.length ? `<div class="table-scroll"><table class="rr-table"><thead><tr><th>Date</th><th>Rating action</th><th>Grade</th><th>Score</th><th>Rules</th></tr></thead><tbody>
+        ${acts.map((a) => { const v = a.rulebook || rulebookFor(a.date).version; return `<tr><td>${esc(dateLabel(a.date))}</td><td>${esc(a.action)}</td><td><b class="ink-${esc(a.grade)}">${esc(a.grade)}</b></td><td>${Number(a.score)} ${move(a.move)}</td><td><a href="${esc(versionLink(v))}" title="Rulebook version ${esc(v)}">v${esc(v)}</a></td></tr>`; }).join('')}
+      </tbody></table></div><p class="muted small">Rules: the <a href="/rulebook">rulebook</a> version each test was made under. Every rating action on ${BRAND} is in the <a href="/rating-actions">public log</a>.</p>` : '' })}</div>
 
     <section class="card section">
       <p class="eyebrow">Rating scale</p>

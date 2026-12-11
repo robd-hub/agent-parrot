@@ -47,7 +47,7 @@ export function ratingActions(agent) {
     const prev = h[i - 1];
     let action = 'First rated';
     if (prev) action = p.grade === prev.grade ? `Kept at ${p.grade}` : p.grade < prev.grade ? `Upgraded to ${p.grade}` : `Downgraded to ${p.grade}`;
-    return { date: p.date, grade: p.grade, score: p.score, action, move: prev ? p.score - prev.score : null };
+    return { date: p.date, grade: p.grade, score: p.score, action, move: prev ? p.score - prev.score : null, ...(p.rulebook ? { rulebook: p.rulebook } : {}) };
   }).reverse();
 }
 

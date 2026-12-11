@@ -70,6 +70,10 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 ## Open
 
+- Peeked Strong on /listed (11 Dec 2026, branch `claude/peeked-strong-listed`, PR waiting on Rob): 1,710 MCP Registry
+  servers Peeked by Polly in three batches (10-11 Dec), 708 Strong. Only Strong is shown, as a quick check, never a grade
+  (`src/batch-peeks.js`, `data/batch-peeks.json`). After a new batch, rerun `scripts/make-batch-peeks.mjs` with the band lists.
+
 - Share cards (9 Dec 2026, branch `claude/share-cards`, PR waiting on Rob): each tested agent page and article shares
   its own generated picture (`src/share-cards.js`); /agents, /listed, /claim, /articles and /lite got still images and
   /lite and /privacy their own descriptions. After merging, check one agent link in X's post box or a chat app.

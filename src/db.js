@@ -799,10 +799,15 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       // shown, both from listedCursor in src/directory-views.js), so a deep page costs the same as page 2: no OFFSET
       // walking past thousands of rows. Offset paging is kept only for old ?page= links. `more` says whether
       // another page exists in the direction read.
-      async search({ query = '', source = '', live = false, limit = 50, offset = 0, after = null, before = null, total: wantTotal = true } = {}) {
+      async search({ query = '', source = '', live = false, ids = null, limit = 50, offset = 0, after = null, before = null, total: wantTotal = true } = {}) {
         const where = ['tested_id IS NULL'];
         if (live) where.push('up IS TRUE');
         const params = [];
+        // Only these MCP Registry names (the Peeked Strong filter, src/batch-peeks.js): looked up by primary key.
+        if (ids) {
+          params.push(ids);
+          where.push(`source = 'mcp' AND source_id = ANY($${params.length}::text[])`);
+        }
         if (source) {
           params.push(source);
           where.push(`source = $${params.length}`);

@@ -4,6 +4,7 @@ import { costCheckedSection, LIMITS as COST_CHECK_LIMITS } from './cost-checks.j
 import { workRecordSection } from './work-check-api.js';
 import { peekIsOpen } from './lite-checks.js';
 import { peekedSection } from './peek-badges.js';
+import { batchPeek, strongIds, peekedStrongNote } from './batch-peeks.js';
 import { syncDirectories, SOURCES } from './directories.js';
 import { listedPage, listedAgentPage, makerPage, adminDirectoriesPage, PER_PAGE, readCursor } from './directory-views.js';
 
@@ -41,6 +42,8 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     const query = String(req.query.q ?? '').trim().slice(0, 80);
     const source = SOURCES[req.query.source] ? req.query.source : '';
     const live = req.query.live === '1';
+    // Only agents Polly Peeked Strong in a batch (src/batch-peeks.js); MCP Registry only.
+    const peeked = req.query.peeked === '1' && (!source || source === 'mcp');
     // Older and Newer links carry a cursor (keyset paging, see db.listed.search), so every page is reachable and
     // costs the same to read. A bare ?page= (older links) still works by offset, but only up to OLD_PAGE_LIMIT,
     // so nobody can make the database walk past tens of thousands of rows; past it the page doesn't exist.
@@ -51,9 +54,9 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     if (!cursor && asked > OLD_PAGE_LIMIT) return res.status(404).send(pageNotFound());
     const page = cursor ? Math.max(2, asked) : asked;
     // Without a search or the live filter, the total is already in the per-source counts, so it isn't counted again.
-    const plain = !query && !live;
+    const plain = !query && !live && !peeked;
     const [{ rows: found, total: matches, more }, counts] = await Promise.all([
-      db.listed.search({ query, source, live, limit: PER_PAGE, offset: (page - 1) * PER_PAGE, after, before, total: !plain }),
+      db.listed.search({ query, source, live, ids: peeked ? strongIds(now()) : null, limit: PER_PAGE, offset: (page - 1) * PER_PAGE, after, before, total: !plain }),
       db.listed.counts(),
     ]);
     // A page with nothing on it (a cursor past the end, or an old page number past the last page) isn't a page.
@@ -73,7 +76,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     // Reading forwards, `more` means an older page exists; reading back (before), it means a newer one does.
     const hasOlder = before ? true : more;
     const hasNewer = before ? more : page > 1;
-    res.send(listedPage({ rows, total, query, source, live, page, hasNewer, hasOlder, counts, makerCounts, ratings, reports, makerRatings: makerRatingsByKey }));
+    res.send(listedPage({ rows, total, query, source, live, peeked, peekedCount: strongIds(now()).length, now: now(), page, hasNewer, hasOlder, counts, makerCounts, ratings, reports, makerRatings: makerRatingsByKey }));
   });
 
   // One listed agent. MCP names have a slash in them, so the id can be several path segments.
@@ -99,7 +102,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     res.send(listedAgentPage({ r, rep: maker?.rep, more, reviews, report, claim: claimTag(claimed), makerRating: makerRating[r.maker_key],
       costCheck: await costCheckedSection(db, listedRef(r)),
       workRecord: await workRecordSection(db, [listedRef(r), r.url, r.endpoint], now()),
-      peeked: await peekedSection(db, listedRef(r), now()),
+      peeked: `${peekedStrongNote(batchPeek(r, now()))}${await peekedSection(db, listedRef(r), now())}`, quickChecked: Boolean(batchPeek(r, now())),
       // A Polly Peek needs a public https address to try, so listings without one don't get the button.
       peek: /^https:\/\//i.test(r.endpoint || r.url || '') && (await peekIsOpen(db, config)) }));
   });

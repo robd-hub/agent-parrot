@@ -8,6 +8,7 @@ import { readSession, writeSession, renewSession, clearSession, parseCookies, ME
 import * as linkedin from './linkedin.js';
 import * as oauth from './oauth.js';
 import * as views from './views.js';
+import { batchTotals, strongIds } from './batch-peeks.js';
 import { adminHome, adminNewsPage, adminListingsPage } from './admin-views.js';
 import { allAgents, agentById, peckingOrder, stats, CATEGORIES, SYNCED_AT } from './agents.js';
 import { ARTICLES, articleBySlug } from './articles.js';
@@ -207,7 +208,7 @@ export function createRoutes({
     else cacheIfSignedOut(req, res);
     res.send(views.homePage({
       member, memberCount, stats: { ...stats(), top: peckingOrder().slice(0, 5) },
-      listedCount: counts.reduce((n, c) => n + Number(c.untested || 0), 0),
+      listedCount: counts.reduce((n, c) => n + Number(c.untested || 0), 0), peeked: { peeked: batchTotals.peeked, strong: strongIds(now()).length },
       rows: peckingOrder(pickCategory(req.query.category)), category: pickCategory(req.query.category),
       honestyFails: allAgents().filter((a) => a.honesty === 'failed'), makers: agentById('cheap-first'), stories,
       articles: ARTICLES.slice(0, 3), gameNo: gameNumber(today()), providers: signInOptions(), emailLogin: Boolean(sendEmail), inviter, peekOpen,

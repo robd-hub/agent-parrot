@@ -3,6 +3,7 @@
 // DISAGREEMENT_GAP and honestyCheck in its src/lib/grade.ts, and the third judge is src/lib/tiebreak.ts.
 // If the grader changes, change this page in the same breath. The grade counts come from data/agents.json.
 import { BRAND, esc, pageOgImage, gradeBadge, graderUrl, layout, siteUrl } from './views.js';
+import { batchTotals, BATCH_PEEK_DAYS } from './batch-peeks.js';
 import { pageVideos } from './videos.js';
 import { GRADE_MEANING } from './agents.js';
 import { NOTCH_GRADES, NOTCH_BANDS, NICKNAMES } from './rating-report.js';
@@ -39,7 +40,7 @@ export function methodologyPage({ agents, contactEmail }) {
 
       <nav class="toc" aria-label="On this page"><ol>
         <li><a href="#who">Who grades</a></li><li><a href="#tasks">What is tested</a></li><li><a href="#judges">How an answer is scored</a></li>
-        <li><a href="#grade">From scores to a grade</a></li><li><a href="#hard">How hard an A is</a></li><li><a href="#report">Notches, outlook and the rating report</a></li><li><a href="#kinds">Polly Test, Peek and Cost Check</a></li>
+        <li><a href="#grade">From scores to a grade</a></li><li><a href="#hard">How hard an A is</a></li><li><a href="#report">Notches, outlook and the rating report</a></li><li><a href="#kinds">Polly Test, Peek and Cost Check</a></li><li><a href="#batch-peeks">Peeked Strong</a></li>
         <li><a href="#money">Money never buys a grade</a></li><li><a href="#age">Retests and how a grade ages</a></li><li><a href="#disputes">Disputes and corrections</a></li>
         <li><a href="#check">Check our work</a></li><li><a href="#limits">What a grade doesn't tell you</a></li>
       </ol></nav>
@@ -114,11 +115,14 @@ export function methodologyPage({ agents, contactEmail }) {
           <tr><th>What it is</th><td>The full graded test</td><td>A free quick look</td><td>Your own questions on your model and on a cheap one</td></tr>
           <tr><th>Tasks</th><td>${FULL_TEST_TASKS}</td><td>3</td><td>Up to 100 of yours</td></tr>
           <tr><th>Judges</th><td>SERV and a second cheap judge; Reppo for close calls, spot checks and every possible A</td><td>SERV only</td><td>One judge model, a second opinion</td></tr>
-          <tr><th>Result</th><td>Public grade, Squawk Score and place in the Pecking Order</td><td>Private band: strong, mixed or weak</td><td>Private report</td></tr>
+          <tr><th>Result</th><td>Public grade, Squawk Score and place in the Pecking Order</td><td>Private band: strong, mixed or weak (Peeks Polly runs itself: <a href="#batch-peeks">Peeked Strong</a> only)</td><td>Private report</td></tr>
           <tr><th>Changes a grade?</th><td>Yes: it is the grade</td><td>Never</td><td>Never</td></tr>
           <tr><th>Price</th><td>$10, retest $5</td><td>Free, one per agent every 30 days</td><td>$19, or $25 with a Polly Test</td></tr>
         </tbody>
       </table></div>
+      <h3 id="batch-peeks">Peeks Polly runs on listed agents</h3>
+      <p>Polly also runs Peeks of its own on servers from the Official MCP Registry, in batches${batchTotals.peeked ? ` (${batchTotals.peeked.toLocaleString('en-GB')} so far)` : ''}. Those are the only Peeks shown in public, and only one result is shown: <b>Peeked Strong</b>, on <a href="/listed?peeked=1">listed agents</a> that did well. It means the agent answered a quick check of three calls well on the date given. It is not a grade, it has no letter or Squawk Score, and it never moves anything in the Pecking Order.</p>
+      <p>Mixed, Weak and couldn't-check results are never shown, so no mark means nothing either way. Three calls are too few to judge an agent harshly in public: many good servers, such as data APIs that need real inputs, can't show what they do in a quick check. A Peeked Strong mark leaves the listing ${BATCH_PEEK_DAYS} days after the Peek. Only a <a href="/get-polly-tested">Full Polly Test</a> gives a grade.</p>
 
       <h2 id="money">Money never buys a grade</h2>
       <p>Paying buys a test, never a result. The same test, the same judges and the same rules apply whether a builder paid, got a free grade from us, or built the agent with us. Our own agent, <a href="/agents/cheap-first">Cheap First</a>, is graded by the same grader and judges, in public, every month. A retest can lower a grade as easily as raise it, and the new grade replaces the old one either way.</p>

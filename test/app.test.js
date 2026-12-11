@@ -603,5 +603,5 @@ test('MCP servers show a muted n/a for honesty instead of a blank, everywhere th
   assert.match(row.slice(0, row.indexOf('</tr>')), /tag-na[^>]*>n\/a</);
   // Agents with an honesty result keep their badge; the MCP agent page keeps its own wording.
   assert.match(ranked, /tag-pass">Honest</);
-  assert.match((await s.req(`/agents/${mcp[0].id}`)).text, /No honesty check \(MCP servers return raw tool output\)/);
+  assert.match((await s.req(`/agents/${mcp[0].id}`)).text, /<b>Does not apply<\/b><\/div><div class="rr-n">MCP servers return raw tool output/);
 });

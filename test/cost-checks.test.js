@@ -174,7 +174,7 @@ test('an order stays private, Rob gets the outline, and the card shows only with
     assert.match(agentPage, /3\.4 s/);
     assert.ok(!agentPage.includes(SECRET_Q));
     // The grade and score don't move.
-    assert.match(agentPage, new RegExp(`<b>${agent.score}</b> Squawk Score`));
+    assert.match(agentPage, new RegExp(`<b>${agent.score}</b><span class="rr-of"> / 100</span>`));
 
     // Ada changes her mind: the card goes.
     await ada.req(`${orderPath}/share`, { method: 'POST', form: {} });

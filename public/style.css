@@ -1011,3 +1011,4 @@ a.tag-peek:hover { background: color-mix(in srgb, var(--green) 10%, transparent)
 .rulebook-version { border-left: 3px solid var(--line); padding-left: 14px; margin: 18px 0; scroll-margin-top: 80px; }
 .rulebook-version h3 { margin-bottom: 2px; }
 .nowrap { white-space: nowrap; }
+.rr-review { border-left: 3px solid var(--green-ink); padding: 4px 0 4px 12px; }

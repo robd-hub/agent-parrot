@@ -83,7 +83,9 @@ export function feedAgentV2(a, { baseUrl, graderUrl }, now = Date.now()) {
     reviewDue: reviewDue(a),
     outlook: { word: look.word, why: look.why },
     ratingActions: ratingActions(a).map((x) => ({ date: x.date, kind: kindOf(x.action), action: x.action, grade: x.grade, score: x.score, move: x.move,
-      rulebook: x.rulebook || rulebookFor(x.date).version })),
+      rulebook: x.rulebook || rulebookFor(x.date).version, ...(x.review ? { review: true } : {}) })),
+    // A 90-day review under way (the grader's surveillance queued a re-rating), else null.
+    reviewUnderWay: a.reviewUnderWay ? { since: a.reviewUnderWay.since } : null,
     proof: { report: v1.report, concordium: a.concordiumBadge || null },
   };
 }

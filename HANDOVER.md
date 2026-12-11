@@ -70,9 +70,10 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 ## Open
 
+- 90-day reviews / surveillance (11 Dec 2026, branch `claude/surveillance`, PR waiting on Rob; grader PR on the same branch name). The grader re-rates A and B every 90 days, one at a time, cheap judges first; OFF and dry run only until the grader's repo variable `SURVEILLANCE` is 1. Site side is display only: `src/surveillance.js` (log copied by sync-grades to `data/surveillance.json`), `reviewUnderWay` on an agent puts its outlook Under review, a test stamped `trigger: surveillance` shows as a "90-day review" rating action, and `reviewOutcome` shows how the outlook moved. `/methodology#surveillance`.
 - Rulebook and rating actions log: merged and live 11 Dec 2026 (site #129, grader #103). Hidden tasks (grader #104)
   switched on 11 Dec 2026, rulebook 3.2.
-- Grades API v2 and the judge check (11 Dec 2026, branch `claude/grades-api-v2`, PR waiting on Rob): `/api/v2/grades*`
+- Grades API v2 and the judge check (11 Dec 2026, merged and live, site #133 and #135, grader #115 and #116): `/api/v2/grades*`
   (notch, status, rulebook version, judges, consistency, outlook, rating actions; v1 and badges unchanged) and the
   quarterly judge check line on `/methodology#judge-check` (grader PR #115; shows a plan until the first full run is synced
   into `data/judge-check.json`). Judges and stamped rulebook versions appear after the next `npm run sync-grades`.

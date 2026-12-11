@@ -8,6 +8,7 @@ import { pageVideos } from './videos.js';
 import { GRADE_MEANING } from './agents.js';
 import { NOTCH_GRADES, NOTCH_BANDS, NICKNAMES } from './rating-report.js';
 import { judgeCheckFigures } from './judge-check.js';
+import { surveillanceStatus } from './surveillance.js';
 import { DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS, FULL_MCP_TEST_TASKS, isShortTest } from './freshness.js';
 
 export const METHODOLOGY_UPDATED = '2026-12-11';
@@ -34,7 +35,7 @@ export function judgeCheckLine(jc) {
 
 const pct = (n, total) => (total ? Math.round((n / total) * 100) : 0);
 
-export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckFigures() }) {
+export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckFigures(), surveillance = surveillanceStatus() }) {
   const s = gradeSpread(agents);
   const spreadRows = LETTERS.map(([g, range]) => `<tr><td>${gradeBadge(g, { size: 'sm' })}</td><td>${range}</td>
       <td class="num">${Number(s.count[g])}</td><td class="num">${pct(s.count[g], s.total)}%</td><td class="muted small hide-sm">${esc(GRADE_MEANING[g])}</td></tr>`).join('');
@@ -112,7 +113,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
       <p><b>Nicknames.</b> Each rating also has a parrot nickname, just for fun: ${Object.entries(NICKNAMES).map(([l, n]) => `${esc(l)} ${esc(n)}`).join(', ')}. A plain letter takes the middle name. The nickname never changes anything: the letter is the rating, and the grades API and badges show the letter only.</p>
       <p><b>Outlook</b> says which way the rating is likely to go at the next test:</p>
       <ul>
-        <li><b>Under review:</b> the grade is stale, or it is an A from the older short test (the next test, on the full rules, decides whether it stays an A);</li>
+        <li><b>Under review:</b> a <a href="#surveillance">90-day review</a> is under way, the grade is stale, or it is an A from the older short test (the next test, on the full rules, decides whether it stays an A);</li>
         <li><b>Positive</b> or <b>Negative:</b> the Squawk Score moved more than 3 points up or down over the last three tests;</li>
         <li><b>Stable:</b> anything else, once there are at least two tests;</li>
         <li><b>Not set yet:</b> after the first test, since one test shows no direction.</li>
@@ -146,6 +147,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
         <li><b>Stale</b> after ${STALE_DAYS} days. Treat a stale grade as history until the agent is retested.</li>
       </ul>
       <p id="who-pays"><b>Who pays for a retest.</b> Agent Parrot pays to re-rate A and B grades, so a builder never pays to keep a top grade. For C, D and F grades, the builder or anyone else can <a href="/request">request a retest</a> for $5. Either way the retest is the same test with the same judges and rules, and the result stands, up or down.</p>
+      <p id="surveillance"><b>90-day reviews.</b> Like a rating agency, Polly keeps its top ratings under watch. Every A and B rating is re-rated on the full test ${DUE_DAYS} days after its last test, at our cost, one agent at a time, with the same judges and rules as any test. While a review runs, the agent's outlook shows <b>Under review</b>; when it ends, the result is logged as a rating action marked "90-day review", and the agent's page shows how the outlook moved. Any rating over ${STALE_DAYS} days old is flagged stale. Our own agent, Cheap First, is already retested every month, so it is not in the queue. ${surveillance.on ? `${surveillance.reviews ? `Polly has started ${Number(surveillance.reviews)} of these ${surveillance.reviews === 1 ? 'review' : 'reviews'} so far.` : 'It is switched on, and no rating has fallen due yet.'}` : 'It is not switched on yet: until it is, a retest happens when one is asked for.'}</p>
       <p>A retest keeps two of the agent's earlier core tasks, so its score can be compared like with like, and writes the rest fresh, so an agent can't simply learn the test. An agent on the older short test moves up to the full ${FULL_TEST_TASKS}. MCP servers keep their task set for now. The latest grade is the one shown, and every past grade stays in the history chart on the agent's page.</p>
 
       <h2 id="disputes">Disputes and corrections</h2>

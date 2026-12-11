@@ -26,8 +26,8 @@ const requestLink = (row) => `/request?${row.agent_ref ? `ref=${encodeURICompone
 const costCheckLink = (row) => `/cost-check${row.agent_ref ? `?ref=${encodeURIComponent(row.agent_ref)}` : ''}`;
 
 // Same prices as the request page (src/test-request-views.js).
-const TEST_PRICE = { test: 10, retest: 5 };
-// A tested agent's ref is its bare id (listed ones are source:id), and Polly has graded it before: that's a $5 retest.
+const TEST_PRICE = { test: 10, retest: 10 };
+// A tested agent's ref is its bare id (listed ones are source:id), and Polly has graded it before: that's a retest.
 const isRetest = (row) => Boolean(row.agent_ref) && !row.agent_ref.includes(':');
 const testButton = (row) => (isRetest(row) ? `Request a retest ($${TEST_PRICE.retest})` : `Get a Full Polly Test ($${TEST_PRICE.test})`);
 

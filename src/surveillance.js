@@ -1,4 +1,4 @@
-// Surveillance: the grader marks A and B ratings due a retest at 90 days (retests are paid, $5) and may re-rate some for free within a Reppo budget Rob sets (none by default), and
+// Surveillance: the grader marks A and B ratings due a retest at 90 days (retests are paid, $10) and may re-rate some for free within a Reppo budget Rob sets (none by default), and
 // flags any rating over 180 days old (Agent Report Card src/lib/surveillance.ts, workflow surveillance.yml).
 // data/surveillance.json is its log (90-day reviews started, stale flags), copied by `npm run sync-grades`; `mode`
 // stays "off" until Rob switches it on in the grader. Display only: nothing here changes a grade.

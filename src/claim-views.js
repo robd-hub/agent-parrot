@@ -82,7 +82,7 @@ function nudgeBlock({ agent }) {
   return agent.tested
     ? `<section class="card cta-card section"><img src="/parrot.svg" width="56" height="56" alt="">
         <div><h2>Improved it since ${esc(dateLabel(agent.tested.gradedAt))}?</h2>
-          <p>A retest is $5. Your page, your place in the Pecking Order and your badge update with the new grade.</p>
+          <p>A retest is $10. Your page, your place in the Pecking Order and your badge update with the new grade.</p>
           <a class="btn" href="${esc(href)}">Get retested</a></div></section>`
     : `<section class="card cta-card section"><img src="/parrot.svg" width="56" height="56" alt="">
         <div><h2>Your spot in the Pecking Order is empty</h2>

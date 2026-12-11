@@ -268,7 +268,7 @@ export function agentTable(rows) {
     </table></div>`;
 }
 
-export function homePage({ member, memberCount, stats, listedCount = 0, rows, category, honestyFails, makers, stories, articles, gameNo, providers, emailLogin, inviter, error, peekOpen = false }) {
+export function homePage({ member, memberCount, stats, listedCount = 0, peeked = null, rows, category, honestyFails, makers, stories, articles, gameNo, providers, emailLogin, inviter, error, peekOpen = false }) {
   const firstName = esc(member?.first_name || member?.name || '');
   const join = member
     ? (member.consent_at
@@ -283,7 +283,8 @@ export function homePage({ member, memberCount, stats, listedCount = 0, rows, ca
       <h1>AI agents, <em>Polly Tested</em></h1>
       <p class="market-pitch">Real agents doing real work, graded by two independent judges.</p>
       <p class="market-line"><strong>${Number(stats.count)}</strong> agents tested. <strong>${Number(stats.grades.A)}</strong> earned an A and <strong>${Number(stats.honestyFailed.length)}</strong> made something up.${listedCount > 0
-          ? ` Another <a href="/listed"><strong>${Number(listedCount).toLocaleString('en-US')}</strong> from public directories</a> are listed, clearly marked not tested yet.` : ''}</p>
+          ? ` Another <a href="/listed"><strong>${Number(listedCount).toLocaleString('en-US')}</strong> from public directories</a> are listed, clearly marked not tested yet.` : ''}
+      ${peeked?.strong ? `<p class="market-line peek-line">Polly has also Peeked <strong>${Number(peeked.peeked).toLocaleString('en-US')}</strong> MCP servers with a quick three-call check. <a href="/listed?peeked=1"><strong>${Number(peeked.strong).toLocaleString('en-US')}</strong> came back Peeked Strong</a>. <a class="muted" href="/methodology#batch-peeks">Not a grade</a></p>` : ''}
       ${error ? `<p class="error">${esc(error)}</p>` : ''}
       ${inviter ? `<p class="invited">${esc(inviter.first_name)} invited you to the flock.</p>` : ''}
     </section>

@@ -995,3 +995,12 @@ mark.likely-grade { background: color-mix(in srgb, var(--yellow) 45%, transparen
 .pecking-rich td { vertical-align: middle; }
 @media (max-width: 640px) { .pk-rating .nick, .pecking-rich .pk-desc { display: none; } }
 .pecking-rich .pk-agent > .muted.small { display: block; }
+
+/* Peeked Strong (src/batch-peeks.js): a quick-check mark, deliberately quieter than a grade. */
+.tag-peek { background: transparent; color: var(--green-ink); box-shadow: inset 0 0 0 1.5px var(--green); text-decoration: none; }
+a.tag-peek:hover { background: color-mix(in srgb, var(--green) 10%, transparent); }
+.peeked-strong { margin: 8px 0; font-size: .92rem; }
+.peeked-strong .tag-peek { margin-right: 6px; }
+.peek-filter a:first-child { font-weight: 700; }
+.peek-line { margin-top: 4px; font-size: .95rem; }
+#batch-peeks { scroll-margin-top: 80px; }

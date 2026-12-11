@@ -8,6 +8,7 @@ import { securityFlags, cardFlags, toolPowers, POWERS } from './security.js';
 import { reportBox, flagItem } from './agent-report-views.js';
 import { communityTag } from './agent-reports.js';
 import { licenceInfo, privacyInfo } from './openness.js';
+import { batchPeek, peekedStrongTag } from './batch-peeks.js';
 
 // A listed agent's own page: /listed/<source>/<id>. MCP ids have slashes, kept as path segments.
 export const listedPath = (r) => `/listed/${encodeURIComponent(r.source)}/${String(r.source_id).split('/').map(encodeURIComponent).join('/')}`;
@@ -172,7 +173,7 @@ export { PER_PAGE };
 
 const sourceTag = (r) => `<span class="tag">${esc(r.source === 'erc8004' ? `ERC-8004${r.chain ? ` · ${r.chain}` : ''}` : 'MCP Registry')}</span>`;
 
-function listedCard(r, makerCounts = {}, rating = null, reports = null, makerRating = null) {
+function listedCard(r, makerCounts = {}, rating = null, reports = null, makerRating = null, now = new Date()) {
   const link = listedPath(r);
   const others = (makerCounts[r.maker_key] ?? 0) - 1;
   return `<div class="agent-card untested">
@@ -180,7 +181,7 @@ function listedCard(r, makerCounts = {}, rating = null, reports = null, makerRat
       <span class="agent-main"><strong><a href="${esc(link)}">${esc(r.name)}</a></strong>
         <span class="muted small">${r.maker_name ? `by ${makerPath(r.maker_key) ? `<a href="${esc(makerPath(r.maker_key))}">${esc(r.maker_name)}</a>` : esc(r.maker_name)}${others > 0 ? ` (+${others.toLocaleString('en-GB')} more)` : ''}` : r.source === 'mcp' ? esc(r.source_id) : `Agent #${esc(r.source_id.split(':')[1])}`} · not Polly Tested yet</span>
         ${r.description ? `<span class="agent-desc">${esc(r.description)}</span>` : ''}</span>
-      <span class="agent-tags">${ratingTag(rating)}${makerRatingTag(makerRating)}${healthTag(r)}${toolsOf(r)?.length ? `<span class="tag">${toolsOf(r).length}${r.health?.toolsMore ? '+' : ''} ${r.source === 'erc8004' && !r.details?.mcp ? 'skills' : 'tools'}</span>` : ''}${shortPrice(r) ? `<span class="tag">${esc(shortPrice(r))}</span>` : ''}${[communityTag(reports), ...cardFlags(r)].filter(Boolean).slice(0, 2).map((f) => `<span class="tag ${f.level === 'bad' ? 'tag-fail' : 'tag-mid'}">${esc(f.text)}</span>`).join('')}${sourceTag(r)}${r.x402 ? '<span class="tag">x402</span>' : ''}
+      <span class="agent-tags">${peekedStrongTag(batchPeek(r, now))}${ratingTag(rating)}${makerRatingTag(makerRating)}${healthTag(r)}${toolsOf(r)?.length ? `<span class="tag">${toolsOf(r).length}${r.health?.toolsMore ? '+' : ''} ${r.source === 'erc8004' && !r.details?.mcp ? 'skills' : 'tools'}</span>` : ''}${shortPrice(r) ? `<span class="tag">${esc(shortPrice(r))}</span>` : ''}${[communityTag(reports), ...cardFlags(r)].filter(Boolean).slice(0, 2).map((f) => `<span class="tag ${f.level === 'bad' ? 'tag-fail' : 'tag-mid'}">${esc(f.text)}</span>`).join('')}${sourceTag(r)}${r.x402 ? '<span class="tag">x402</span>' : ''}
         <a class="btn small ghost" rel="nofollow" href="${esc(compareHref(listedRef(r)))}">Compare</a>
         <a class="btn small" href="/request?ref=${encodeURIComponent(listedRef(r))}">Test this agent</a></span>
     </div>`;
@@ -200,16 +201,17 @@ export function readCursor(text) {
   }
 }
 
-export function listedPage({ rows, total, query, source, live = false, page, hasNewer = page > 1, hasOlder = false, counts, makerCounts = {}, ratings = {}, reports = {}, makerRatings = {} }) {
+export function listedPage({ rows, total, query, source, live = false, peeked = false, peekedCount = 0, now = new Date(), page, hasNewer = page > 1, hasOlder = false, counts, makerCounts = {}, ratings = {}, reports = {}, makerRatings = {} }) {
   const all = counts.reduce((n, c) => n + c.untested, 0);
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
   // Older and Newer carry a cursor (the row at the edge of this page) so any page is a cheap read; page= only
   // numbers the page for the reader. Newer from page 2 goes straight back to the first page.
-  const link = (p, s = source, l = live, cursor = null) => {
+  const link = (p, s = source, l = live, cursor = null, pk = peeked) => {
     const qs = new URLSearchParams();
     if (query) qs.set('q', query);
     if (s) qs.set('source', s);
     if (l) qs.set('live', '1');
+    if (pk && (!s || s === 'mcp')) qs.set('peeked', '1');
     if (p > 1) qs.set('page', String(p));
     if (p > 1 && cursor) qs.set(cursor[0], cursor[1]);
     return `/listed${qs.size ? `?${qs}` : ''}`;
@@ -221,7 +223,7 @@ export function listedPage({ rows, total, query, source, live = false, page, has
       <p class="eyebrow">The wider flock</p>
       <h1>Listed elsewhere, not Polly Tested yet</h1>
       <p class="lead">Agents from public directories: the Official MCP Registry and the on-chain ERC-8004 registry.
-        They're here so you can find them, but Polly hasn't checked their work, so none of them has a grade.
+        They're here so you can find them, but Polly hasn't fully tested them, so none of them has a grade.
         For graded agents, see the <a href="/agents">directory</a>.</p>
     </section>
     <nav class="tabs tabs-wrap" aria-label="Directories">${tabs.map(([id, name]) => `<a href="${esc(link(1, id))}"${(source || '') === id ? ' aria-current="page"' : ''}>${esc(name)}</a>`).join('')}</nav>
@@ -230,11 +232,14 @@ export function listedPage({ rows, total, query, source, live = false, page, has
       <label class="sr-only" for="listed-q">Search agents</label>
       <input id="listed-q" name="q" value="${esc(query)}" maxlength="80" placeholder="Search by name or what it does">
       ${live ? '<input type="hidden" name="live" value="1">' : ''}
+      ${peeked ? '<input type="hidden" name="peeked" value="1">' : ''}
       <button type="submit">Search</button>
     </form>
     <p class="small"><a href="/compare">Compare two agents side by side</a> · <a href="${esc(link(1, source, !live))}">${live ? 'Show all agents' : 'Only show agents that answered their last health check'}</a></p>
-    <p class="muted small">${total ? `${total.toLocaleString('en-GB')} ${total === 1 ? 'agent' : 'agents'}${query ? ` matching "${esc(query)}"` : ''}${live ? ' that answered their last health check' : ''}. Newest first.` : ''}</p>
-    <div class="agent-list">${rows.map((r) => listedCard(r, makerCounts, ratings[listedRef(r)], reports[listedRef(r)], makerRatings[r.maker_key])).join('') || `<p class="muted">${all ? 'No agents match that search.' : 'Nothing synced yet. Check back tomorrow.'}</p>`}</div>
+    ${peekedCount && source !== 'erc8004' ? `<p class="small peek-filter"><a href="${esc(link(1, source, live, null, !peeked))}">${peeked ? 'Show every agent, Peeked or not' : `Only show the ${peekedCount.toLocaleString('en-GB')} Peeked Strong`}</a>
+      <span class="muted">· Peeked Strong means it did well on Polly's quick check of three calls. That isn't a grade, and no mark means nothing. <a href="/methodology#batch-peeks">How it works</a></span></p>` : ''}
+    <p class="muted small">${total ? `${total.toLocaleString('en-GB')} ${total === 1 ? 'agent' : 'agents'}${query ? ` matching "${esc(query)}"` : ''}${live ? ' that answered their last health check' : ''}${peeked ? ' Peeked Strong' : ''}. Newest first.` : ''}</p>
+    <div class="agent-list">${rows.map((r) => listedCard(r, makerCounts, ratings[listedRef(r)], reports[listedRef(r)], makerRatings[r.maker_key], now)).join('') || `<p class="muted">${all ? 'No agents match that search.' : 'Nothing synced yet. Check back tomorrow.'}</p>`}</div>
     ${pages > 1 && rows.length ? `<nav class="pager" aria-label="Pages">
       ${hasNewer ? `<a class="btn ghost small" href="${esc(link(page - 1, source, live, ['before', listedCursor(rows[0])]))}">Newer</a>` : ''}
       <span class="muted small">Page ${page} of ${pages.toLocaleString('en-GB')}</span>
@@ -287,7 +292,7 @@ export function adminDirectoriesPage({ counts, state, hasGraphKey, hasGithubToke
 }
 
 // One listed agent's page, with everything its directory says about it.
-export function listedAgentPage({ r, rep, more = [], reviews = null, report = null, claim = '', makerRating = null, costCheck = '', peek = false, peeked = '', workRecord = '' }) {
+export function listedAgentPage({ r, rep, more = [], reviews = null, report = null, claim = '', makerRating = null, costCheck = '', peek = false, peeked = '', quickChecked = false, workRecord = '' }) {
   const d = r.details ?? {};
   const isMcp = r.source === 'mcp';
   const kind = MAKER_KINDS[String(r.maker_key).split(':')[0]];
@@ -312,7 +317,7 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
         <h1>${r.owner_logo ? `<img class="agent-logo" src="${esc(r.owner_logo)}" alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer"> ` : ''}${esc(r.name)}</h1>
         ${r.description ? `<p class="lead">${esc(r.description)}</p>` : '<p class="lead muted">No description given.</p>'}
         ${r.owner_edited ? '<p class="muted small">Description and links from its maker.</p>' : ''}
-        <p class="meaning">Polly hasn't checked this agent's work, so it has no grade. The details below are what ${r.owner_edited ? 'its maker and its directory say' : 'its directory says'}.</p>
+        <p class="meaning">${quickChecked ? "Polly has only given this agent a quick check, not a full test" : "Polly hasn't checked this agent's work"}, so it has no grade. The details below are what ${r.owner_edited ? 'its maker and its directory say' : 'its directory says'}.</p>
         ${reviews ? `<div class="facts">${ratingFact(reviews.summary)}</div>` : ''}
         ${peeked}
         <div class="hero-actions">

@@ -577,10 +577,10 @@ test('the Pecking Order and the tested agents directory are one page: ranked lis
   t.after(s.close);
   const ranked = (await s.req('/agents')).text;
   assert.match(ranked, /<h1>The Pecking Order<\/h1>/);
-  assert.match(ranked, /<table class="pecking">/);
+  assert.match(ranked, /<table class="pecking pecking-rich">/);
   assert.match(ranked, /href="\/agents\?view=cards"/);
   const cards = (await s.req('/agents?view=cards&category=writing')).text;
-  assert.doesNotMatch(cards, /<table class="pecking">/);
+  assert.doesNotMatch(cards, /<table class="pecking/);
   assert.match(cards, /class="agent-card"/);
   assert.match(cards, /href="\/agents\?category=research&amp;view=cards"/);
   for (const [from, to] of [['/pecking-order', '/agents'], ['/pecking-order?category=writing', '/agents?category=writing']]) {

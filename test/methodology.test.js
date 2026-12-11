@@ -114,7 +114,15 @@ test('nicknames show beside the rating on agent pages and the Pecking Order, nev
   const req = await start(t);
   const nick = nickname(agentById('coder'));
   assert.ok((await req('/agents/coder')).text.includes(`“${nick}”`));
-  assert.ok((await req('/agents')).text.includes(`<span class="nick">${nick}</span>`));
+  assert.ok((await req('/agents')).text.includes(`<span class="nick hide-sm">${nick}</span>`));
   assert.match((await req('/methodology')).text, /Prime Nut/);
   assert.ok(!(await req('/api/grades.json')).text.includes(nick));
+});
+
+test('the Pecking Order shows each agent\'s outlook, task scores and test date', async (t) => {
+  const req = await start(t);
+  const page = (await req('/agents')).text;
+  for (const th of ['Rating', 'Outlook', 'Tasks', 'Honesty', 'Tested']) assert.ok(page.includes(`<th class="hide-sm">${th}</th>`) || page.includes(`<th>${th}</th>`), th);
+  assert.match(page, /class="pill pill-\w+ pill-sm"/);
+  assert.match(page, /class="task-bars"/);
 });

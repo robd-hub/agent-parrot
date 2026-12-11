@@ -4,6 +4,7 @@ import { agentById, CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_MEANING, ve
 import { ratingTag, makerRatingTag } from './review-views.js';
 import { gradeAge, isShortTest, fullTestTasks, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 import { PINNED_ARTICLE } from './articles.js';
+import { SET_JS_MARK } from './crawlers.js';
 import { allVideos, pageVideos } from './videos.js';
 import { agentCardPath, articleCardPath } from './share-cards.js';
 import { answerDetails } from './answer-view.js';
@@ -97,7 +98,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
   <link rel="preload" href="/fonts/plus-jakarta-sans-latin-v1.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/bricolage-grotesque-latin-v1.woff2" as="font" type="font/woff2" crossorigin>
   <meta name="theme-color" content="#ffffff">
-  <script>${FRESH_FOR_MEMBERS}${THEME_BOOT}</script>
+  <script>${FRESH_FOR_MEMBERS}${THEME_BOOT}${SET_JS_MARK}</script>
   <link rel="stylesheet" href="/style.css">
   <script src="/theme.js" defer></script>
   <!-- Vercel Web Analytics: counts real visitors (not bots); served by Vercel, so it does nothing on local runs. -->

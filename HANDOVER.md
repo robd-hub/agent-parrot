@@ -16,6 +16,10 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   `ADMIN_PASSWORD`, `CRON_SECRET`, `GRAPH_API_KEY`, `GITHUB_TOKEN`, `ANTHROPIC_API_KEY`, `LITE_SECRET`, `X402_PAY_TO`, and Google,
   GitHub and LinkedIn sign-in keys. Not set yet: email (`BREVO_API_KEY` or `RESEND_API_KEY`, `EMAIL_FROM`,
   `ADMIN_EMAIL`), `API_DEVELOPER_LINK`, `API_BUSINESS_LINK`, `COST_CHECK_LINK`, `COST_CHECK_BUNDLE_LINK`. Every name is in `.env.example`.
+- Database traffic: /compare (one page per pair of agents) is what crawlers and scrapers walk. Named crawlers get a 403
+  on robots.txt-disallowed pages (`src/crawlers.js`); /compare pages that read the database also need the `ap_js` cookie,
+  which every page sets with one line of script. On 10 Dec 2026 an unnamed client fetched about 177,000 pairs in a day,
+  used up Neon's free monthly quota and took the whole site down (every page showed "Squawk!").
 - Crons (`vercel.json`, times UTC): `/api/cron/health` 01:00 and 13:00, `/api/cron/directories` 05:00,
   `/api/cron/webhooks` 05:30, `/api/cron/hallucination` 06:00, `/api/cron/digest` Mondays 07:00. On Vercel they need
   `CRON_SECRET` (Vercel sends it as a Bearer token); without it they refuse to run (503), so nobody outside can start them.

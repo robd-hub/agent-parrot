@@ -32,7 +32,7 @@ async function start(overrides = {}) {
   });
   const server = app.listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
-  const jar = new Map();
+  const jar = new Map([['ap_js', '1']]); // a browser that runs JavaScript (src/crawlers.js)
   const req = async (path, { method = 'GET', form, headers = {}, json } = {}) => {
     const h = { ...headers, cookie: headers.cookie ?? [...jar].map(([k, v]) => `${k}=${v}`).join("; ") };
     let body;
@@ -526,6 +526,23 @@ test('crawlers are kept off /compare: every pair of agents is its own page', asy
   assert.equal(pick.headers.get('x-robots-tag'), 'noindex, nofollow');
   assert.doesNotMatch(pick.text, /<a (?![^>]*rel="nofollow")[^>]*href="\/compare\?/);
   assert.match((await s.req('/agents/coder')).text, /rel="nofollow" href="\/compare\?a=coder"/);
+});
+
+test('compare pages need a browser that runs JavaScript, so scripts cannot walk the pairs', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const plain = { cookie: '', 'user-agent': 'Mozilla/5.0 (Macintosh) Safari/605' };
+  const gate = await s.req('/compare?a=coder&b=writer', { headers: plain });
+  assert.equal(gate.status, 200);
+  assert.match(gate.headers.get('cache-control'), /no-store/);
+  assert.match(gate.text, /ap_js=1/);
+  assert.doesNotMatch(gate.text, /Squawk Score/);
+  // The bare picker reads no database and stays open; so does a person's own assistant.
+  assert.match((await s.req('/compare', { headers: plain })).text, /Squawk Score/);
+  assert.match((await s.req('/compare?a=coder&b=writer', { headers: { cookie: '', 'user-agent': 'Mozilla/5.0 (compatible; Claude-User/1.0)' } })).text, /Squawk Score/);
+  // Every page sets the cookie, and with it the real comparison loads.
+  assert.match((await s.req('/')).text, /document\.cookie='ap_js=1;/);
+  assert.match((await s.req('/compare?a=coder&b=writer', { headers: { cookie: 'ap_js=1' } })).text, /Squawk Score/);
 });
 
 test('crawlers that ignore robots.txt get a 403 on disallowed pages, before any database work', async (t) => {

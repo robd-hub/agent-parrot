@@ -19,7 +19,7 @@ async function start() {
   const server = app.listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
   const req = async (path) => {
-    const res = await fetch(base + path, { redirect: 'manual' });
+    const res = await fetch(base + path, { redirect: 'manual', headers: { cookie: 'ap_js=1' } });
     return { status: res.status, text: await res.text() };
   };
   return { db, req, close: () => server.close() };

@@ -1,5 +1,5 @@
 import { compareRoutes } from './compare.js';
-import { DISALLOWED, ALLOWED, keepCrawlersOut } from './crawlers.js';
+import { DISALLOWED, ALLOWED, keepCrawlersOut, compareNeedsBrowser } from './crawlers.js';
 import { shareCardRoutes } from './share-cards.js';
 import express from 'express';
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
@@ -98,6 +98,8 @@ export function createRoutes({
   app.use(serverTiming);
   // Crawlers that ignore robots.txt are turned away from its disallowed pages before any database work (src/crawlers.js).
   app.use(keepCrawlersOut);
+  // Compare pages need a browser that runs JavaScript, so scripts can't walk the pairs (src/crawlers.js).
+  app.use(compareNeedsBrowser);
   app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
   // Share cards for tested agents and articles (src/share-cards.js). Before the session code on purpose: a card is the
   // same for everyone, sets no cookie and reads no database, so the CDN can keep it.

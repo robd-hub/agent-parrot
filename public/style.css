@@ -820,6 +820,7 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .site-video details { margin-top: 4px; }
 .site-video details p { margin: 6px 0 0; }
 .methodology .site-video { clear: none; }
+.site-video.compact { max-width: 520px; }
 
 /* Polly Trust Chains: the plan check form (/trust-chains/check) */
 .chain-step { border: 1px solid var(--line); margin: 0 0 12px; }

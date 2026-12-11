@@ -179,6 +179,27 @@ export function gradesApiPage({ baseUrl, graderUrl = 'https://grader.designimp.c
       <p class="muted small">Also in each agent: <code>name</code>, <code>description</code> and <code>category</code>. New fields may be added; existing ones won't change meaning without a new <code>version</code>.</p>
     </section>
 
+    <section class="card section" id="v2">
+      <h2>Version 2: the rating behind the letter</h2>
+      <p>The same grades with more of the record behind each one. Same keys, limits and plans as above; the version 1 addresses stay exactly as they are.</p>
+      <pre class="answer">curl ${esc(baseUrl)}/api/v2/grades.json
+curl ${esc(baseUrl)}/api/v2/grades/cheap-first.json
+curl "${esc(baseUrl)}/api/v2/grades/lookup?mcp=io.github.robd-hub/cheap-first"</pre>
+      <p>Each agent has every version 1 field, plus:</p>
+      <div class="table-scroll"><table class="data-table"><thead><tr><th>Field</th><th>What it is</th></tr></thead><tbody>
+        ${field('rating', '<code>grade</code>, <code>notch</code> (<code>"+"</code>, <code>"-"</code> or <code>""</code>; <code>null</code> when the grade gets none), <code>label</code> (such as <code>"A+"</code>), <code>score</code>, <code>meaning</code>, and <code>badge</code>: the plain letter, which is what badges and embeds show. Only full-test A, B and C grades get a notch.')}
+        ${field('status', '<code>scoring</code> (judges still scoring), <code>provisionalRating</code> (from the older, shorter test), <code>fullTest</code>, <code>tasks</code>, <code>fullTestTasks</code>, <code>heldAtB</code> (why a 90+ score is held at B, or <code>null</code>) and <code>ownAgent</code> (one of our own agents).')}
+        ${field('rulebook', 'The rulebook <code>version</code> the test was made under, whether the grader <code>stamped</code> it on the test (tests from 11 December 2026) or it is worked out from the date, and a <code>url</code> to that version.')}
+        ${field('judges', 'The judge models behind the latest test, as the grader saved them, or <code>null</code> for tests from before 11 December 2026.')}
+        ${field('consistency', 'When each task was asked more than once: how many tasks gave steady answers and the average spread, or <code>null</code>.')}
+        ${field('testedAt, age, reviewDue', `When it was tested, how old the grade is (<code>fresh</code>, <code>due</code> after ${DUE_DAYS} days, <code>stale</code> after ${STALE_DAYS}), and when a retest is due.`)}
+        ${field('outlook', '<code>word</code> (Under review, Positive, Negative, Stable or Not set yet) and <code>why</code>.')}
+        ${field('ratingActions', 'Every rating action, newest first: <code>date</code>, <code>kind</code> (first, upgraded, downgraded, kept), <code>grade</code>, <code>score</code>, <code>move</code> since the test before, and its <code>rulebook</code> version.')}
+        ${field('proof', 'The full report card and, when there is one, the Concordium record id.')}
+      </tbody></table></div>
+      <p class="muted small">The top of a version 2 answer also carries the current rulebook version, the notch bands in <code>scale</code>, and the latest quarterly <code>judgeCheck</code> of the low-cost judges (how many planted errors they caught, passed up and missed, and how many clean answers they wrongly failed), or <code>null</code> before its first run.</p>
+    </section>
+
     <section class="card section" id="show">
       <h2>Showing a grade</h2>
       <ul>

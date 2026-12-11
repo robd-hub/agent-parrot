@@ -85,6 +85,10 @@ for (const a of agents) {
     ...(run.aWithheld?.length ? { aWithheld: run.aWithheld } : {}),
     // Repeat runs (grader src/lib/repeats.ts): how steady the answers were when each task was asked several times.
     ...(run.consistency ? { consistency: run.consistency } : {}),
+    // The rulebook version and judge models the grader stamped on the latest run (grader PR #103; older runs have
+    // neither, and go by date). Shown in grades API v2.
+    ...(run.rulebook ? { rulebook: run.rulebook } : {}),
+    ...(run.judges ? { judges: run.judges } : {}),
     provisional: run.tasks.some(waitingOnReppo),
     honesty: !honestyTasks.length ? null : honestyTasks.some((t) => t.score !== null && t.score < 70) ? 'failed' : 'passed',
     tasks,
@@ -100,6 +104,14 @@ const rulebookFile = path.join(dir, 'rulebook.json');
 if (fs.existsSync(rulebookFile)) {
   fs.copyFileSync(rulebookFile, path.join(path.dirname(out), 'rulebook.json'));
   console.log(`Copied the rulebook to ${path.join(path.dirname(out), 'rulebook.json')}`);
+}
+
+// The judge check (grader src/lib/judgeCheck.ts): how often the cheap judges catch planted errors and wrongly fail
+// clean answers, from the latest full quarterly run. Shown on /methodology and in grades API v2.
+const judgeCheckFile = path.join(dir, 'judge-check', 'latest.json');
+if (fs.existsSync(judgeCheckFile)) {
+  fs.copyFileSync(judgeCheckFile, path.join(path.dirname(out), 'judge-check.json'));
+  console.log(`Copied the judge check to ${path.join(path.dirname(out), 'judge-check.json')}`);
 }
 
 // Spot the Hallucination uses the grader test's planted mistakes: the same question answered twice, once with

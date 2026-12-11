@@ -159,3 +159,18 @@ test('methodology and rulebook say who pays for a retest', async (t) => {
   assert.match((await get('/methodology')).text, /Agent Parrot pays to re-rate A and B grades/);
   assert.match((await get('/rulebook')).text, /Agent Parrot pays to re-rate A and B grades/);
 });
+
+test('the judge check line: a plan before the first run, the figures after', async () => {
+  const { judgeCheckLine } = await import('../src/methodology-views.js');
+  const { judgeCheckFigures } = await import('../src/judge-check.js');
+  assert.match(judgeCheckLine(null), /100 with one error planted/);
+  assert.equal(judgeCheckFigures({ complete: false, summary: {} }), null, 'a trial run is never shown');
+  const r = (hits, total) => ({ hits, total, rate: Math.round((hits / total) * 100) });
+  const run = { complete: true, date: '2027-01-02T03:00:00Z', quarter: '2027-Q1', setVersion: '2026-12', judges: { a: 'gpt-5.4-mini', b: 'gemini-x' }, reppoSample: null,
+    summary: { flawed: 100, clean: 50, pair: { caught: r(88, 100), sentUp: r(10, 100), missed: r(2, 100), falseAlarms: r(1, 50) } } };
+  const line = judgeCheckLine(judgeCheckFigures(run));
+  assert.match(line, /Judge check, 2027 Q1/);
+  assert.match(line, /caught 88 \(88%\)/);
+  assert.match(line, /missed 2 \(2%\)/);
+  assert.match(line, /wrongly failed 1 of 50 clean answers/);
+});

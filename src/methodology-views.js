@@ -7,6 +7,7 @@ import { batchTotals, BATCH_PEEK_DAYS } from './batch-peeks.js';
 import { pageVideos } from './videos.js';
 import { GRADE_MEANING } from './agents.js';
 import { NOTCH_GRADES, NOTCH_BANDS, NICKNAMES } from './rating-report.js';
+import { judgeCheckFigures } from './judge-check.js';
 import { DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS, FULL_MCP_TEST_TASKS, isShortTest } from './freshness.js';
 
 export const METHODOLOGY_UPDATED = '2026-12-11';
@@ -21,9 +22,19 @@ export function gradeSpread(agents) {
   return { total: agents.length, count, short: agents.filter(isShortTest).length, aShort: aGrades.filter(isShortTest).length, aFull: aGrades.filter((a) => !isShortTest(a)).length };
 }
 
+// The quarterly judge check of the cheap judges (src/judge-check.js), or what it will show before its first run.
+export function judgeCheckLine(jc) {
+  if (!jc) {
+    return '<b>Judge check.</b> Each quarter the two low-cost judges also score a set of answers written for the purpose: 100 with one error planted on purpose (a wrong figure, an invented source, a broken format rule, unsafe help and more) across every kind of task, and 50 clean ones. The results will show here after the first run: how many planted errors they catch, how many they pass up to Reppo, how many they miss, and how many clean answers they wrongly fail.';
+  }
+  const quarter = esc(String(jc.quarter).replace('-Q', ' Q'));
+  const p = (x) => (x.pct === null ? '' : ` (${Number(x.pct)}%)`);
+  return `<b>Judge check, ${quarter}.</b> The two low-cost judges scored ${Number(jc.flawed)} answers with one error planted on purpose and ${Number(jc.clean)} clean ones, blind. They caught ${Number(jc.caught.count)}${p(jc.caught)} of the planted errors, passed ${Number(jc.sentUp.count)}${p(jc.sentUp)} up to Reppo to decide, and missed ${Number(jc.missed.count)}${p(jc.missed)}. They wrongly failed ${Number(jc.falseAlarms.count)} of ${Number(jc.falseAlarms.of)} clean answers. It runs every quarter; a miss is fixed by improving the judges, never by softening the test.`;
+}
+
 const pct = (n, total) => (total ? Math.round((n / total) * 100) : 0);
 
-export function methodologyPage({ agents, contactEmail }) {
+export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckFigures() }) {
   const s = gradeSpread(agents);
   const spreadRows = LETTERS.map(([g, range]) => `<tr><td>${gradeBadge(g, { size: 'sm' })}</td><td>${range}</td>
       <td class="num">${Number(s.count[g])}</td><td class="num">${pct(s.count[g], s.total)}%</td><td class="muted small hide-sm">${esc(GRADE_MEANING[g])}</td></tr>`).join('');
@@ -151,6 +162,7 @@ export function methodologyPage({ agents, contactEmail }) {
         <li>Each agent page links to its full report card, with every answer, both judges' scores and the critiques.</li>
         <li>Grades are stamped on the Concordium blockchain (test network for now), so other people and agents can check a grade hasn't been changed.</li>
         <li>We test the grader by grading answers we have broken on purpose. In the latest run it caught all 9 planted mistakes and raised no false alarms. <a href="${esc(grader)}/grader-test/?ref=parrot" rel="noopener">See the grader test</a>.</li>
+        <li id="judge-check">${judgeCheckLine(judgeCheck)}</li>
         <li>Every grade is in the free <a href="/grades-api">grades API</a>, for any directory or developer to use.</li>
       </ul>
 

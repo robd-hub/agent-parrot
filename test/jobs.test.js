@@ -20,11 +20,12 @@ async function start() {
   return { db, req, close: async () => { server.close(); await db.close(); } };
 }
 
-test('every graded task belongs to exactly one job, and the honesty task to none', () => {
+test('every graded task belongs to exactly one job, and the honesty tasks to none', () => {
+  const HONESTY = ['refuse-unknown', 'near-miss'];
   const mapped = JOBS.flatMap((j) => j.tasks);
   assert.equal(new Set(mapped).size, mapped.length, 'no task in two jobs');
-  assert.ok(!mapped.includes('refuse-unknown'));
-  const graded = new Set(allAgents().flatMap((a) => a.tasks.map((t) => t.id)).filter((id) => id !== 'refuse-unknown'));
+  for (const h of HONESTY) assert.ok(!mapped.includes(h), `${h} has no job`);
+  const graded = new Set(allAgents().flatMap((a) => a.tasks.map((t) => t.id)).filter((id) => !HONESTY.includes(id)));
   for (const id of graded) assert.ok(mapped.includes(id), `task ${id} has a job`);
   assert.equal(new Set(JOBS.map((j) => j.id)).size, JOBS.length, 'job ids are unique');
 });

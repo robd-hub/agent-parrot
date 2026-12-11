@@ -126,3 +126,12 @@ test('the Pecking Order shows each agent\'s outlook, task scores and test date',
   assert.match(page, /class="pill pill-\w+ pill-sm"/);
   assert.match(page, /class="task-bars"/);
 });
+
+test('methodology says retests write fresh tasks and honesty questions are unseen (rulebook 3.2)', async (t) => {
+  const get = await start(t);
+  const { status, text } = await get('/methodology');
+  assert.equal(status, 200);
+  assert.match(text, /private bank of unseen questions/);
+  assert.match(text, /writes the rest fresh/);
+  assert.doesNotMatch(text, /runs the same tasks again/);
+});

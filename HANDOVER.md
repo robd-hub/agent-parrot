@@ -70,10 +70,8 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 ## Open
 
-- Rulebook and rating actions log (11 Dec 2026, branch `claude/rulebook-rating-actions`, PR waiting on Rob; stage 1 of
-  the rating system plan https://claude.ai/artifact/Apqjav7YVQwPnWryJfdpCB): `/rulebook`, `/rating-actions`,
-  `/api/rating-actions.json`, a Rules column in each agent's rating history. Goes with grader PR #103 (stamps the
-  rulebook version on new runs); merge that first, then `npm run sync-grades` copies `data/rulebook.json` here.
+- Rulebook and rating actions log: merged and live 11 Dec 2026 (site #129, grader #103). Hidden tasks (grader #104)
+  switched on 11 Dec 2026, rulebook 3.2.
   Peeked Strong (PR #128) and share cards (PR #110) are merged and live.
 
 - Hire an agent by job, stage 1 (1 Dec 2026, branch `claude/hire-by-job`, PR waiting on Rob): `/hire` and

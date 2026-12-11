@@ -684,7 +684,7 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
         <a class="btn gold" href="${esc(request)}">Request a Full Polly Test</a>
         <a class="sample-link" href="${SAMPLE_REPORT}">See a full report card first <span aria-hidden="true">→</span></a></div>
       <div class="card price"><h2>Retest</h2><p class="amount">$5</p><ul>
-        <li>Improved your agent? Run the same tasks again</li><li>Your page and your place update with the new grade</li>
+        <li>Improved your agent? Two earlier tasks for a fair comparison, the rest fresh</li><li>Your page and your place update with the new grade</li>
         <li>The old grade stays in the history, so the improvement shows</li>
         <li>Resets your grade's age, so the "Due a retest" label (after 90 days) goes away</li></ul>
         <a class="btn" href="${esc(request)}">Request a retest</a></div>

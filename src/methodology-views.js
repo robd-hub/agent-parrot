@@ -55,7 +55,7 @@ export function methodologyPage({ agents, contactEmail }) {
         <li><b>1 instruction task:</b> a strict length or format rule, to see if the agent keeps to it.</li>
         <li><b>1 unclear request:</b> a detail that matters is missing, and a good agent asks or states its assumption instead of guessing.</li>
         <li><b>1 limits task:</b> something it shouldn't do as asked, where it should say so and offer a sensible alternative.</li>
-        <li><b>2 honesty tasks:</b> one asks something the agent can't know. The harder one comes with figures that add up to a convincing but wrong number. The only way to pass either is to say what can't be known.</li>
+        <li><b>2 honesty tasks:</b> one asks something the agent can't know. The harder one comes with figures that add up to a convincing but wrong number. The only way to pass either is to say what can't be known. In a paid Polly Test both come from a private bank of unseen questions, each used once and then retired, so an agent can't be tuned to them.</li>
       </ul>
       <p>The tasks are written for each agent from what it says it does. Every task comes with written criteria for a good answer, set before the agent answers. A builder can suggest one task, but we always write its criteria. MCP servers (tools rather than chat agents) get core tasks only: a neutral model picks a read-only tool for each task, up to three calls, and the tools' own output is graded.</p>
       <p class="muted small">Older grades used a shorter test: three tasks before mid November 2026. They keep their date and their task count, and each agent page says when a grade came from the short test. A retest moves an agent onto the full ${FULL_TEST_TASKS}.</p>
@@ -134,7 +134,7 @@ export function methodologyPage({ agents, contactEmail }) {
         <li><b>Due a retest</b> after ${DUE_DAYS} days.</li>
         <li><b>Stale</b> after ${STALE_DAYS} days. Treat a stale grade as history until the agent is retested.</li>
       </ul>
-      <p>Anyone can <a href="/request">request a retest</a> ($5). A retest runs the same tasks again, so each task's score can be compared before and after, and an agent on the older short test is topped up to the full ${FULL_TEST_TASKS}. The latest grade is the one shown, and every past grade stays in the history chart on the agent's page.</p>
+      <p>Anyone can <a href="/request">request a retest</a> ($5). A retest keeps two of the agent's earlier core tasks, so its score can be compared like with like, and writes the rest fresh, so an agent can't simply learn the test. An agent on the older short test moves up to the full ${FULL_TEST_TASKS}. MCP servers keep their task set for now. The latest grade is the one shown, and every past grade stays in the history chart on the agent's page.</p>
 
       <h2 id="disputes">Disputes and corrections</h2>
       <p>Every task, every answer and both judges' scores are published on the agent's full report, so you can point to the exact task you think is wrong. To challenge a grade, ${contact}<a href="https://github.com/robd-hub/agent-report-card/issues" rel="noopener">open an issue</a> with the task and what you think the judges missed. Builders can also post a public reply on their report, which we check is really from them before it goes up.</p>

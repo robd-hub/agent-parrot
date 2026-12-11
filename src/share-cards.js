@@ -8,6 +8,7 @@
 //
 // Untested listed agents (tens of thousands) never get a generated card: their pages use the still image
 // public/og/listed.png. Still images for single pages are made by scripts/make-og-images.mjs with the same drawing.
+import { ratingLabel, nickname } from './rating-report.js';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +17,7 @@ import { ARTICLES } from './articles.js';
 import { isShortTest, fullTestTasks } from './freshness.js';
 
 // Bump when the drawing changes, so every card gets a new address and X fetches it again.
-export const CARD_DESIGN = 1;
+export const CARD_DESIGN = 2;
 export const CARD_W = 1200;
 export const CARD_H = 630;
 
@@ -38,7 +39,7 @@ const x = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<'
 
 // The fonts are a Latin subset. Anything they can't draw is swapped for a near match or dropped, so a card never
 // shows empty boxes.
-const SWAP = { '‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—': '-', '…': '...' };
+const SWAP = { '−': '-', '‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—': '-', '…': '...' };
 export function drawable(text, font = 'display') {
   const w = METRICS[METRIC_KEY[font]].w;
   return [...String(text ?? '')].map((c) => (w[c] !== undefined ? c : SWAP[c] ?? (c.normalize('NFD')[0] in w ? c.normalize('NFD')[0] : ''))).join('').replace(/\s+/g, ' ').trim();
@@ -148,13 +149,15 @@ export function agentCardSvg(agent, { baseUrl = '' } = {}) {
   <text x="${L + 28}" y="${y}" font-family="${FONT.text}" font-size="24" fill="${f.tone === 'bad' ? '#FFB4AD' : '#D8EFE2'}">${x(t)}</text>`;
   }).join('\n  ');
   const score = String(Number(agent.score));
+  const label = drawable(ratingLabel(agent), 'display');
+  const nick = drawable(nickname(agent), 'bold').toUpperCase();
   return frame(`
   ${polly(70, 52, 58, 'pd')}
   <text x="142" y="92" font-family="${FONT.display}" font-size="30" fill="#FFFFFF">Agent <tspan fill="#12B76A">Parrot</tspan></text>
   <rect x="70" y="160" width="300" height="300" rx="60" fill="${GRADE_COLOUR[grade]}"/>
-  <text x="220" y="380" text-anchor="middle" font-family="${FONT.display}" font-size="220" fill="${GRADE_INK[grade] ?? '#FFFFFF'}">${grade}</text>
-  <text x="220" y="508" text-anchor="middle" font-family="${FONT.bold}" font-size="22" letter-spacing="2.6" fill="${GOLD}">POLLY TESTED</text>
-  <text x="${L}" y="${nameTop - 80}" font-family="${FONT.bold}" font-size="22" letter-spacing="2.6" fill="${GOLD}">GRADE ${grade} · TESTED ${x(DATE(agent.gradedAt).toUpperCase())}</text>
+  <text x="220" y="380" text-anchor="middle" font-family="${FONT.display}" font-size="${label.length > 1 ? 170 : 220}" fill="${GRADE_INK[grade] ?? '#FFFFFF'}">${x(label)}</text>
+  <text x="220" y="508" text-anchor="middle" font-family="${FONT.bold}" font-size="${nick.length > 16 ? 18 : 22}" letter-spacing="2" fill="${GOLD}">${x(nick)}</text>
+  <text x="${L}" y="${nameTop - 80}" font-family="${FONT.bold}" font-size="22" letter-spacing="2.6" fill="${GOLD}">POLLY RATING ${x(label)} · TESTED ${x(DATE(agent.gradedAt).toUpperCase())}</text>
   <text x="${L}" y="${nameTop}" font-family="${FONT.display}" font-size="${name.size}" fill="#FFFFFF">${tspans(name.lines, L, name.size * 1.05)}</text>
   <text x="${L}" y="${scoreY}" font-family="${FONT.display}" font-size="64" fill="${GRADE_COLOUR[grade]}">${score}<tspan font-family="${FONT.bold}" font-size="28" fill="#D8EFE2" dx="14">Squawk Score out of 100</tspan></text>
   ${factsSvg}
@@ -163,7 +166,7 @@ export function agentCardSvg(agent, { baseUrl = '' } = {}) {
 
 // Changes whenever anything the card shows changes.
 export function agentCardVersion(agent) {
-  const shown = [CARD_DESIGN, agent.id, agent.name, agent.grade, agent.score, agent.gradedAt, agent.tasks?.length, agent.adapter, agent.honesty, agent.provisional, agent.ownAgent];
+  const shown = [CARD_DESIGN, agent.id, agent.name, agent.grade, ratingLabel(agent), agent.aWithheld, agent.score, agent.gradedAt, agent.tasks?.length, agent.adapter, agent.honesty, agent.provisional, agent.ownAgent];
   return createHash('sha256').update(JSON.stringify(shown)).digest('hex').slice(0, 10);
 }
 export const agentCardPath = (agent) => `/og/agents/${encodeURIComponent(agent.id)}.png?v=${agentCardVersion(agent)}`;

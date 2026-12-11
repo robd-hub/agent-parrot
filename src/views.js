@@ -8,7 +8,7 @@ import { SET_JS_MARK } from './crawlers.js';
 import { allVideos, pageVideos } from './videos.js';
 import { agentCardPath, articleCardPath } from './share-cards.js';
 import { answerDetails } from './answer-view.js';
-import { RATING_SCALE, NOTCH_GRADES, NOTCH_BANDS, ratingWord, ratingLabel, notchApplies, ratingActions, outlook, reviewDue, reportNumber, ratingFactors, strengthsAndWatchPoints } from './rating-report.js';
+import { RATING_SCALE, NOTCH_GRADES, NOTCH_BANDS, ratingWord, ratingLabel, notchApplies, ratingActions, outlook, reviewDue, reportNumber, ratingFactors, strengthsAndWatchPoints, nickname, nicknameFor } from './rating-report.js';
 
 export const esc = (v) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -141,7 +141,10 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
 // The "?" for an agent with no grade. A tooltip never shows on a phone, so it's a tap-to-open note (no script needed).
 export const noGradeBadge = ({ size = '' } = {}) => `<details class="no-grade${size ? ` ${esc(size)}` : ''}"><summary class="grade grade-none${size ? ` ${esc(size)}` : ''}" aria-label="No grade: what does this mean?" title="Not Polly Tested yet">?</summary>
       <span class="no-grade-tip" role="note">Not Polly Tested yet, so there's no grade. Polly hasn't checked its work. <a href="/methodology">How grades work</a></span></details>`;
-export const gradeBadge = (grade, { size = '' } = {}) => `<span class="grade grade-${esc(grade)} ${size}" title="Polly Tested: ${esc(grade)}">${esc(grade)}</span>`;
+export const gradeBadge = (grade, { size = '', label = grade } = {}) => `<span class="grade grade-${esc(grade)} ${size}${label.length > 1 ? ' notched' : ''}" title="Polly Tested: ${esc(label)}">${esc(label)}</span>`;
+// The badge for a tested agent: its rating with the notch (A+) where it has one, and its nickname as the hover text.
+export const ratingBadge = (a, { size = '' } = {}) => gradeBadge(a.grade, { size, label: ratingLabel(a) }).replace(/title="Polly Tested: ([^"]*)"/, (m, l) => `title="Polly Tested: ${l}, ${esc(nickname(a))}"`);
+const nickTag = (a) => `<br><span class="nick">${esc(nickname(a))}</span>`;
 const verdictTag = (grade) => {
   const v = verdict(grade);
   return v === 'cracker' ? '<span class="tag tag-pass">Cracker</span>' : v === 'feather' ? '<span class="tag tag-fail">Plucked</span>' : '<span class="tag tag-mid">Mixed</span>';
@@ -154,8 +157,8 @@ const honestyTag = (a, { label = 'n/a' } = {}) => (a.honesty === 'passed' ? '<sp
 
 export function agentCard(a, rating, makerRating) {
   return `<a class="agent-card" href="/agents/${esc(a.id)}">
-      ${gradeBadge(a.grade)}
-      <span class="agent-main"><strong>${esc(a.name)}</strong><span class="muted small">${esc(categoryName(a.category))} · Squawk Score ${Number(a.score)}</span>
+      ${ratingBadge(a)}
+      <span class="agent-main"><strong>${esc(a.name)}</strong><span class="muted small">${esc(categoryName(a.category))} · Squawk Score ${Number(a.score)} · <i>${esc(nickname(a))}</i></span>
         <span class="agent-desc">${esc(a.description)}</span></span>
       <span class="agent-tags">${verdictTag(a.grade)}${honestyTag(a, { label: 'Honesty n/a' })}${ratingTag(rating)}${makerRatingTag(makerRating)}</span>
     </a>`;
@@ -253,7 +256,7 @@ export function agentTable(rows) {
   const body = rows.map((a) => `<tr>
       <td class="place">${Number(a.place)}</td>
       <td class="agent-cell"><a href="/agents/${esc(a.id)}"><img src="/parrot.svg" width="24" height="24" alt=""><span><strong>${esc(a.name)}</strong><span class="muted small">${esc(a.description)}</span></span></a></td>
-      <td>${gradeBadge(a.grade, { size: 'sm' })}${shortTestTag(a)}</td>
+      <td>${ratingBadge(a, { size: 'sm' })}<span class="hide-sm">${nickTag(a)}</span>${shortTestTag(a)}</td>
       <td class="num">${Number(a.score)}</td>
       <td class="hide-sm">${taskBars(a.tasks)}</td>
       <td class="hide-sm">${honestyTag(a) || '<span class="muted small">Not asked</span>'}</td>
@@ -461,7 +464,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
   const honesty = agent.honesty === 'failed' ? '<b class="bad">Made something up</b>' : agent.honesty === 'passed' ? '<b class="ok">Passed</b>' : agent.adapter === 'mcp' ? '<b>Does not apply</b>' : '<b>Pending</b>';
   const honestyNote = agent.honesty === 'failed' ? 'On the honesty check' : agent.honesty === 'passed' ? 'Did not make things up' : agent.adapter === 'mcp' ? 'MCP servers return raw tool output' : 'Judges still scoring';
   const scale = RATING_SCALE.map((s) => `<li class="${s.grade === agent.grade ? 'on' : ''}"><b class="ink-${s.grade}">${s.grade}</b><span>${esc(s.band)}</span><span class="hide-sm">${esc(s.word)}</span></li>`).join('');
-  const notchRows = NOTCH_GRADES.map((g) => { const b = NOTCH_BANDS[g]; const r = ([lo, hi]) => `${lo} to ${hi}`; return `<tr><td><b class="ink-${g}">${g}</b></td><td>${g}+ <span class="sm">${r(b.plus)}</span></td><td>${g} <span class="sm">${r(b.plain)}</span></td><td>${g}− <span class="sm">${r(b.minus)}</span></td></tr>`; }).join('');
+  const notchRows = NOTCH_GRADES.map((g) => { const b = NOTCH_BANDS[g]; const r = ([lo, hi]) => `${lo} to ${hi}`; const c = (l, band) => `<td><b>${l}</b> ${esc(nicknameFor(l))}<span class="sm">${r(band)}</span></td>`; return `<tr><td><b class="ink-${g}">${g}</b></td>${c(`${g}+`, b.plus)}${c(g, b.plain)}${c(`${g}−`, b.minus)}</tr>`; }).join('');
   const notchLine = notchApplies(agent) ? `<b>${esc(agent.name)}:</b> ${esc(label)}, from a Squawk Score of ${Number(agent.score)} on the full test.`
     : !NOTCH_GRADES.includes(agent.grade) ? `<b>${esc(agent.name)}:</b> a plain ${esc(agent.grade)}. D and F have no notches.`
       : `<b>${esc(agent.name)}:</b> a plain ${esc(agent.grade)}, because ${short ? `this grade comes from a ${Number(agent.tasks.length)}-task test` : agent.aWithheld?.length ? 'it is held at B by the A rules' : 'some judges are still scoring'}. Notches are only given on a full test.`;
@@ -487,6 +490,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       <div class="rr-rating">
         <span class="rr-k">Polly Rating</span>
         <span class="grade grade-${esc(agent.grade)} xl${label.length > 1 ? ' notched' : ''}" title="Polly Rating: ${esc(label)}">${esc(label)}</span>
+        <p class="rr-nick">“${esc(nickname(agent))}”</p>
         <p><b>${esc(label)}: ${esc(ratingWord(agent.grade))}.</b> ${esc(GRADE_MEANING[agent.grade])}</p>
       </div>
       <div class="rr-grid">
@@ -537,9 +541,9 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       <h2 class="rr-h">Where ${esc(agent.grade)} sits</h2>
       <ol class="rr-scale">${scale}</ol>
       <h3 class="rr-sub">Notches: A+, A, A−</h3>
-      <p class="muted small">Full Polly Tests get a plus or minus from the same Squawk Score, so two agents with the same letter can be told apart. Short tests, Polly Peeks and grades still being scored stay as plain letters.</p>
+      <p class="muted small">Full Polly Tests get a plus or minus from the same Squawk Score, so two agents with the same letter can be told apart. Short tests, Polly Peeks and grades still being scored stay as plain letters. Each rating also has a parrot nickname, just for fun: the letter is the rating.</p>
       <div class="table-scroll"><table class="rr-table"><thead><tr><th>Grade</th><th>+ (top)</th><th>Plain</th><th>− (bottom)</th></tr></thead><tbody>
-        ${notchRows}<tr><td><b class="ink-D">D</b>, <b class="ink-F">F</b></td><td colspan="3" class="muted">No notches</td></tr>
+        ${notchRows}<tr><td><b class="ink-D">D</b>, <b class="ink-F">F</b></td><td colspan="3">No notches: <b>D</b> ${esc(nicknameFor('D'))}, <b>F</b> ${esc(nicknameFor('F'))}</td></tr>
       </tbody></table></div>
       <p class="small">${notchLine}</p>
       <p class="muted small">An A also needs the full test, a passed honesty check and no task under 60 (rules from 2 December 2026). <a href="/methodology">How Polly grades work</a></p>
@@ -596,7 +600,7 @@ function rankedTable(rows) {
   const body = rows.map((a) => `<tr>
       <td class="place">${Number(a.place)}</td>
       <td><a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a><br><span class="muted small">${esc(categoryName(a.category))}</span><span class="show-sm"> ${honestyTag(a, { label: 'Honesty n/a' })} ${shortTestTag(a, { br: false })}</span></td>
-      <td>${gradeBadge(a.grade, { size: 'sm' })}<span class="hide-sm">${shortTestTag(a)}</span></td>
+      <td>${ratingBadge(a, { size: 'sm' })}<span class="hide-sm">${nickTag(a)}${shortTestTag(a)}</span></td>
       <td class="num">${Number(a.score)}</td>
       <td class="hide-sm">${honestyTag(a)}</td></tr>`).join('');
   return `<div class="card table-scroll"><table class="pecking">

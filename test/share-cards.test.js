@@ -6,6 +6,7 @@ import { createApp } from '../src/routes.js';
 import { allAgents, agentById } from '../src/agents.js';
 import { ARTICLES } from '../src/articles.js';
 import { isShortTest } from '../src/freshness.js';
+import { ratingLabel, nickname } from '../src/rating-report.js';
 import { agentCardSvg, agentCardPath, agentCardVersion, agentFacts, articleCardPath, wrap, drawable, textWidth, CARD_CACHE, STILLS } from '../src/share-cards.js';
 
 const config = { baseUrl: 'http://localhost', sessionSecret: 's', adminPassword: 'pw', graderUrl: 'https://grader.example', linkedin: {}, google: {}, github: {} };
@@ -14,9 +15,11 @@ const size = (buf) => [buf.readUInt32BE(16), buf.readUInt32BE(20)];
 test('every tested agent card shows its own grade, score and test date, and is honest about short tests', () => {
   for (const agent of allAgents()) {
     const svg = agentCardSvg(agent);
-    assert.ok(svg.includes(`>${agent.grade}</text>`), `${agent.id} grade letter`);
+    const label = drawable(ratingLabel(agent));
+    assert.ok(svg.includes(`>${label}</text>`), `${agent.id} rating with notch`);
+    assert.ok(svg.includes(`>${nickname(agent).toUpperCase()}</text>`), `${agent.id} nickname`);
     assert.ok(svg.includes(`>${agent.score}<tspan`), `${agent.id} score`);
-    assert.ok(svg.includes(`GRADE ${agent.grade} · TESTED`), `${agent.id} eyebrow`);
+    assert.ok(svg.includes(`POLLY RATING ${label} · TESTED`), `${agent.id} eyebrow`);
     const facts = agentFacts(agent).map((f) => f.text).join(' | ');
     if (isShortTest(agent)) assert.match(facts, new RegExp(`Older, shorter test: ${agent.tasks.length} tasks`), agent.id);
     else assert.match(facts, new RegExp(`Full ${agent.tasks.length}-task`), agent.id);

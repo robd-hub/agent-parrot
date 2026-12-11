@@ -5,7 +5,7 @@
 import { BRAND, esc, pageOgImage, gradeBadge, graderUrl, layout, siteUrl } from './views.js';
 import { pageVideos } from './videos.js';
 import { GRADE_MEANING } from './agents.js';
-import { NOTCH_GRADES, NOTCH_BANDS } from './rating-report.js';
+import { NOTCH_GRADES, NOTCH_BANDS, NICKNAMES } from './rating-report.js';
 import { DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS, FULL_MCP_TEST_TASKS, isShortTest } from './freshness.js';
 
 export const METHODOLOGY_UPDATED = '2026-12-02';
@@ -97,6 +97,7 @@ export function methodologyPage({ agents, contactEmail }) {
       <h2 id="report">Notches, outlook and the rating report</h2>
       <p>Every tested agent's page reads like a rating report: the rating, an outlook, the last rating action, the key factors behind the rating, strengths and watch points, every rating action so far, and the evidence. None of it changes a grade, a Squawk Score or a place in the Pecking Order: it explains them.</p>
       <p><b>Notches.</b> A grade from the full test gets a plus or minus from the same Squawk Score, so two agents with the same letter can be told apart. ${NOTCH_GRADES.map((g) => { const b = NOTCH_BANDS[g]; return `${g}+ is ${b.plus[0]} to ${b.plus[1]}, ${g} is ${b.plain[0]} to ${b.plain[1]} and ${g}− is ${b.minus[0]} to ${b.minus[1]}`; }).join('; ')}. D and F have no notches. Grades from the older short test, grades held at B, grades still being scored and Polly Peeks stay as plain letters.</p>
+      <p><b>Nicknames.</b> Each rating also has a parrot nickname, just for fun: ${Object.entries(NICKNAMES).map(([l, n]) => `${esc(l)} ${esc(n)}`).join(', ')}. A plain letter takes the middle name. The nickname never changes anything: the letter is the rating, and the grades API and badges show the letter only.</p>
       <p><b>Outlook</b> says which way the rating is likely to go at the next test:</p>
       <ul>
         <li><b>Under review:</b> the grade is stale, or it is an A from the older short test (the next test, on the full rules, decides whether it stays an A);</li>

@@ -146,3 +146,15 @@ export function strengthsAndWatchPoints(agent, now = Date.now()) {
   if (!agent.model) minus.push('Does not say which AI model it uses');
   return { plus, minus };
 }
+
+// Nicknames: a bit of parrot fun beside the rating, never instead of it. The letter and its plain meaning stay the
+// rating; the grades API and the badges keep plain letters. A plain letter (short test, provisional, held at B) takes
+// the middle name, so a plain A is "Top Perch".
+export const NICKNAMES = {
+  'A+': 'Prime Nut', A: 'Top Perch', 'A−': 'High Branch',
+  'B+': 'Sharp Beak', B: 'Steady Wings', 'B−': 'Mostly Squawk',
+  'C+': 'Ruffled Feathers', C: 'Loose Feather', 'C−': 'Wobbly Perch',
+  D: 'Moulting', F: 'Bottom of the Perch',
+};
+export const nicknameFor = (label) => NICKNAMES[label] ?? '';
+export const nickname = (agent) => nicknameFor(ratingLabel(agent));

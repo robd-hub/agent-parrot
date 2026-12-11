@@ -67,7 +67,7 @@ export function findingsPage({ agent, report }) {
     <section class="card cta-card">
       <img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>Fixed something?</h2>
-        <p>A retest is $5. It runs the same tasks again and updates the grade, the Pecking Order and the grade history.</p>
+        <p>A retest is $5. It repeats two earlier tasks for a like-for-like comparison, sets fresh ones for the rest, and updates the grade, the Pecking Order and the grade history.</p>
         <a class="btn" href="/request?ref=${encodeURIComponent(agent.id)}">Request a retest</a>
         <a class="btn ghost" href="/agents/${encodeURIComponent(agent.id)}">Back to the agent page</a></div>
     </section>`, { description: `Findings report for ${agent.name}'s Polly Test.` });

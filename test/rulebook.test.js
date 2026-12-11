@@ -24,6 +24,7 @@ test('the rulebook is in date order and picks the version in force on a date', (
   assert.equal(rulebookFor('2026-11-04T12:00:00Z').version, '1.0');
   assert.equal(rulebookFor('2026-12-01T23:00:00Z').version, '2.1');
   assert.equal(rulebookFor('2026-12-02').version, '3.0');
+  assert.equal(rulebookFor('2026-12-11').version, '3.2');
   assert.equal(rulebookFor('2031-01-01').version, CURRENT_RULEBOOK.version);
   assert.equal(versionLink('3.1'), '/rulebook#v3-1');
 });

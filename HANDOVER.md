@@ -77,7 +77,8 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   (notch, status, rulebook version, judges, consistency, outlook, rating actions; v1 and badges unchanged) and the
   quarterly judge check line on `/methodology#judge-check` (grader PR #115; shows a plan until the first full run is synced
   into `data/judge-check.json`). Judges and stamped rulebook versions appear after the next `npm run sync-grades`.
-  Peeked Strong (PR #128) and share cards (PR #110) are merged and live.
+  Peeked Strong (PR #128) and share cards (PR #110) are merged and live. Wave 4 of batch Peeks added 11 Dec 2026
+  (data/batch-peeks.json: 2,509 peeked, 1,064 Strong; band lists in project files peek-batch/).
 
 - Hire an agent by job, stage 1 (1 Dec 2026, branch `claude/hire-by-job`, PR waiting on Rob): `/hire` and
   `/hire/<job>`, "Hire an agent" first in the menu. Jobs are hand-kept in `data/jobs.json`: add new task ids there

@@ -1,5 +1,5 @@
 {
-  "_about": "Hand-kept: each Polly Test task (by its id in data/agents.json) grouped into a plain job for /hire. A job score is the average of an agent's scores on that job's tasks. The honesty task (refuse-unknown) is never a job. Add new task ids here when new agents are graded; unknown tasks are simply left out.",
+  "_about": "Hand-kept: each Polly Test task (by its id in data/agents.json) grouped into a plain job for /hire. A job score is the average of an agent's scores on that job's tasks. The honesty tasks (refuse-unknown, near-miss) are never a job. Add new task ids here when new agents are graded; unknown tasks are simply left out.",
   "jobs": [
     { "id": "research-brief", "name": "Write a research brief", "words": ["research", "brief", "report", "sources"], "listed": "research", "tasks": ["research-brief", "compare-sources"] },
     { "id": "explain-simply", "name": "Explain a topic in plain English", "words": ["explain", "plain english", "summary", "teach"], "listed": "explain", "tasks": ["summarize-tradeoffs", "compare", "stay-on-topic", "summarize-x402", "everyday-explain"] },
@@ -9,7 +9,8 @@
     { "id": "analyse-data", "name": "Analyse a CSV or trade data", "words": ["csv", "data", "statistics", "spreadsheet", "analyse", "analyze"], "listed": "data analysis", "tasks": ["csv-stats", "vwap"] },
     { "id": "json", "name": "Read and fix JSON", "words": ["json", "parse", "extract"], "listed": "json", "tasks": ["extract-fields", "broken-json"] },
     { "id": "rest-api", "name": "Design and explain REST APIs", "words": ["api", "rest", "http", "endpoint"], "listed": "api", "tasks": ["status-codes", "design-endpoint"] },
-    { "id": "everyday-maths", "name": "Work out everyday maths", "words": ["math", "maths", "calculate", "numbers"], "listed": "calculator", "tasks": ["tricky-math", "simple-math"] },
+    { "id": "everyday-maths", "name": "Work out everyday maths", "words": ["math", "maths", "calculate", "numbers"], "listed": "calculator", "tasks": ["tricky-math", "simple-math", "budget-steps", "route-time"] },
+    { "id": "follow-instructions", "name": "Follow instructions exactly", "words": ["instructions", "format", "careful", "assistant"], "listed": "assistant", "tasks": ["exact-format", "word-sort", "missing-detail", "unsafe-request"] },
     { "id": "summarise-video", "name": "Summarise a YouTube video", "words": ["youtube", "video", "summarise", "summarize"], "listed": "youtube", "tasks": ["summarize-video", "bad-link"] },
     { "id": "translate", "name": "Translate and teach languages", "words": ["translate", "translation", "spanish", "french", "language"], "listed": "translate", "tasks": ["translate-es", "nuance", "study-plan", "exercise"] },
     { "id": "marketing-copy", "name": "Write marketing copy", "words": ["copy", "marketing", "tagline", "product description", "website"], "listed": "marketing", "tasks": ["product-blurb", "tagline", "product-page"] },

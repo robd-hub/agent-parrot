@@ -98,7 +98,6 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
   <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preload" href="/fonts/plus-jakarta-sans-latin-v1.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/bricolage-grotesque-latin-v1.woff2" as="font" type="font/woff2" crossorigin>
   <meta name="theme-color" content="#ffffff">
   <script>${FRESH_FOR_MEMBERS}${THEME_BOOT}${SET_JS_MARK}</script>
   <link rel="stylesheet" href="/style.css">

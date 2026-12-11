@@ -17,3 +17,10 @@ test('scores use Plus Jakarta Sans with even-width figures, not the code font', 
 test('code keeps JetBrains Mono', () => {
   assert.match(rule('code'), /font-family: var\(--mono\)/);
 });
+
+test('headings use Plus Jakarta Sans and no Bricolage file is loaded', async () => {
+  assert.match(css, /--head: 'Plus Jakarta Sans'/);
+  assert.doesNotMatch(css, /Bricolage/);
+  const views = readFileSync(new URL('../src/views.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(views, /bricolage/i);
+});

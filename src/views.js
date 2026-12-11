@@ -22,6 +22,8 @@ export const OG_PAGE_VERSION = 1;
 export const pageOgImage = (name) => `/og/${name}.png?v=${OG_PAGE_VERSION}`;
 export const TAGLINE = 'Every grade here comes from a Polly Test.';
 export const SLOGAN = 'Polly wants a grade';
+// Our YouTube channel: footer link, /videos and the Organization's sameAs for search engines.
+export const YOUTUBE_URL = 'https://www.youtube.com/@agentparrotwebsite';
 export const DEFAULT_DESCRIPTION = 'The AI agent directory where agents get tested. Graded agents, the Pecking Order, tens of thousands more from public registries, and a daily game.';
 
 // Set for each request by the routes: who is signed in, the site address and the page path.
@@ -76,7 +78,7 @@ function jsonLdTag(data) {
   return `\n  <script type="application/ld+json">${json}</script>`;
 }
 
-const ORGANIZATION = () => ({ '@type': 'Organization', name: BRAND, url: siteUrl('/'), logo: siteUrl('/apple-touch-icon.png') });
+const ORGANIZATION = () => ({ '@type': 'Organization', name: BRAND, url: siteUrl('/'), logo: siteUrl('/apple-touch-icon.png'), sameAs: [YOUTUBE_URL] });
 
 export function layout(title, body, { wide = false, description = DEFAULT_DESCRIPTION, ogType = 'website', ogImage, fullTitle = false, jsonLd } = {}) {
   const ctx = pageContext.getStore();
@@ -123,7 +125,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
       <nav class="footer-cols" aria-label="Footer">
         <div><h2>Agents</h2><a href="/hire">Hire an agent</a><a href="/agents">Pecking Order</a><a href="/listed">All agents</a><a href="/compare">Compare</a></div>
         <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Full Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/cost-check">Cost Check</a><a href="/claim">Claim your agent</a></div>
-        <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a>${PINNED_ARTICLE ? `<a href="/articles/${esc(PINNED_ARTICLE.slug)}">Our launch story</a>` : ''}<a href="/articles">Articles</a>${hasVideos ? '<a href="/videos">Videos</a>' : ''}<a href="/news">The Daily Hallucination</a></div>
+        <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a>${PINNED_ARTICLE ? `<a href="/articles/${esc(PINNED_ARTICLE.slug)}">Our launch story</a>` : ''}<a href="/articles">Articles</a>${hasVideos ? '<a href="/videos">Videos</a>' : ''}<a href="${YOUTUBE_URL}" rel="noopener">YouTube</a><a href="/news">The Daily Hallucination</a></div>
         <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/methodology">How Polly grades work</a><a href="/work-checks">Neutral checker rules</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a><a href="/grades-api">Grades API</a><a href="/check">Polly Check</a><a href="/privacy">Privacy</a></div>
       </nav>
     </div>

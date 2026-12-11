@@ -54,3 +54,16 @@ test('pages show their finished videos, and /videos lists them', async (t) => {
     assert.match(await get('/sitemap-pages.xml'), /\/videos</);
   }
 });
+
+test('the YouTube channel is linked from the footer, /videos and the site JSON-LD', async (t) => {
+  const db = await connect();
+  const server = createApp({ db, config, getHeadlines: async () => [], sendEmail: async () => {} }).listen(0);
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = async (p) => (await fetch(base + p)).text();
+  const channel = 'https://www.youtube.com/@agentparrotwebsite';
+  const home = await get('/');
+  assert.ok(home.includes(`<a href="${channel}" rel="noopener">YouTube</a>`), 'footer link');
+  assert.ok(home.includes(`"sameAs":["${channel}"]`), 'Organization sameAs');
+  assert.ok((await get('/videos')).includes(`href="${channel}"`), '/videos link');
+});

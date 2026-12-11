@@ -1,7 +1,7 @@
 // Site videos. data/videos.json says which video goes on which page; a video only shows once its `file` is set,
 // so a slot can wait for a finished cut without changing any page. How-to in docs/videos.md.
 import { readFileSync } from 'node:fs';
-import { BRAND, esc, layout, siteUrl } from './views.js';
+import { BRAND, YOUTUBE_URL, esc, layout, siteUrl } from './views.js';
 
 const DATA = JSON.parse(readFileSync(new URL('../data/videos.json', import.meta.url), 'utf8'));
 
@@ -44,7 +44,8 @@ const placeName = (p) => PAGE_NAMES[p] ?? (p.startsWith('/articles/') ? 'the art
 export function videosPage(list = DATA.videos) {
   const ready = allVideos(list);
   return layout('Videos', `<section class="page-head"><p class="eyebrow">Watch</p><h1>Polly on video</h1>
-      <p class="lead">Short videos about how ${esc(BRAND)} checks AI agents. Each one plays only when you press play.</p></section>
+      <p class="lead">Short videos about how ${esc(BRAND)} checks AI agents. Each one plays only when you press play.</p>
+      <p><a class="btn small ghost" href="${YOUTUBE_URL}" rel="noopener">More on our YouTube channel</a></p></section>
     ${ready.length ? ready.map((v) => `${videoFigure(v)}
       ${v.places?.length ? `<p class="muted small">More on ${v.places.map((p) => `<a href="${esc(p)}">${esc(placeName(p))}</a>`).join(', ')}.</p>` : ''}`).join('')
     : '<p class="card section">Polly is still filming. Check back soon.</p>'}`,

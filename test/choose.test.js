@@ -1,0 +1,70 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { connect } from '../src/db.js';
+import { createApp } from '../src/routes.js';
+import { chooseAgents, chooseQuery, CHOOSE_DEFAULTS } from '../src/choose.js';
+import { JOBS } from '../src/jobs.js';
+
+const ctx = { baseUrl: 'https://ap.example', graderUrl: 'https://grader.example', now: Date.parse('2026-12-12T00:00:00Z') };
+const task = (id, score) => ({ id, score });
+const job = JOBS.find((j) => j.tasks.length);
+const agent = (id, over = {}) => ({ id, name: id, grade: 'A', score: 92, honesty: 'passed', gradedAt: '2026-12-01', provisional: false,
+  tasks: [task(job.tasks[0], 90), ...Array.from({ length: 9 }, (_, i) => task(`t${i}`, 90))], ...over });
+
+test('the question falls back to the recommended rules', () => {
+  assert.deepEqual(chooseQuery({}), { job: null, minGrade: 'B', maxAgeDays: 180, fullTest: true, min: null, limit: 3 });
+  assert.equal(CHOOSE_DEFAULTS.maxAgeDays, 180);
+  const q = chooseQuery({ minGrade: 'c', fullTest: '0', limit: '99', min: '75', maxAgeDays: 'x' });
+  assert.equal(q.minGrade, 'C');
+  assert.equal(q.fullTest, false);
+  assert.equal(q.limit, 10);
+  assert.equal(q.min, 75);
+  assert.equal(q.maxAgeDays, 180);
+});
+
+test('picks follow the criteria, and every agent left out says why', () => {
+  const agents = [
+    agent('best', { tasks: [task(job.tasks[0], 99), ...agent('x').tasks.slice(1)] }),
+    agent('good', { grade: 'B', score: 85 }),
+    agent('short', { tasks: [task(job.tasks[0], 100), task('a', 90), task('b', 90)] }),
+    agent('old', { gradedAt: '2026-01-01' }),
+    agent('liar', { honesty: 'failed' }),
+    agent('weak', { grade: 'C', score: 72 }),
+    agent('serv-baseline', { tasks: [task(job.tasks[0], 100)] }),
+  ];
+  const out = chooseAgents({ job: job.id }, { ...ctx, agents });
+  assert.deepEqual(out.picks.map((p) => p.id), ['best', 'good']);
+  assert.equal(out.picks[0].rank, 1);
+  assert.equal(out.picks[0].jobScore, 99);
+  assert.match(out.picks[0].check, /job=/);
+  const why = Object.fromEntries(out.leftOut.map((l) => [l.id, l.why.join(' ')]));
+  assert.match(why.short, /short test/);
+  assert.match(why.old, /days old/);
+  assert.match(why.liar, /honesty/);
+  assert.match(why.weak, /below B/);
+  assert.ok(!('serv-baseline' in why) && !out.picks.some((p) => p.id === 'serv-baseline'), 'the plain-assistant baseline is never a pick');
+  assert.match(out.leftOut.find((l) => l.id === 'old').fix, /\$10/);
+  assert.equal(out.source.name, 'Agent Report Card');
+  // Relaxing the rules brings agents back in.
+  assert.ok(chooseAgents({ job: job.id, fullTest: '0', minGrade: 'C', limit: 10 }, { ...ctx, agents }).picks.some((p) => p.id === 'short'));
+  assert.ok(chooseAgents({ job: 'no-such-job' }, { ...ctx, agents }).error);
+});
+
+test('choose works over HTTP and as the choose_agent MCP tool', async (t) => {
+  const db = await connect();
+  const server = createApp({ db, config: { baseUrl: 'http://localhost', sessionSecret: 's', graderUrl: 'https://grader.example', linkedin: {}, google: {}, github: {} },
+    getHeadlines: async () => [], writeStories: null, sendEmail: null }).listen(0);
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const r = await fetch(`${base}/api/v2/choose?minGrade=F&fullTest=0&limit=10`, { headers: { 'user-agent': 'GPTBot/1.0' } });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('access-control-allow-origin'), '*');
+  const body = await r.json();
+  assert.equal(body.choose, 'best-agent');
+  assert.ok(body.picks.length > 0);
+  assert.equal((await fetch(`${base}/api/v2/choose?job=nope`)).status, 400);
+  const call = await (await fetch(`${base}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'choose_agent', arguments: { minGrade: 'F', fullTest: false } } }) })).json();
+  assert.equal(call.result.structuredContent.choose, 'best-agent');
+  assert.match((await (await fetch(`${base}/robots.txt`)).text()), /^Allow: \/api\/v2\/choose$/m);
+});

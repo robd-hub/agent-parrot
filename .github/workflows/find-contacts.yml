@@ -1,0 +1,34 @@
+name: Find owner contacts
+
+# By hand only. Reads the websites of Peeked Strong MCP servers for company contact addresses and saves them to the
+# owner-notice queue at /admin/notices. Sends no email: Rob approves and sends every message himself.
+on:
+  workflow_dispatch:
+    inputs:
+      max:
+        description: How many servers to check
+        default: '200'
+      dry:
+        description: Dry run (print counts, save nothing)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node scripts/find-contacts.mjs --max "$MAX" $([ "$DRY" = "true" ] && echo --dry)
+        env:
+          MAX: ${{ inputs.max }}
+          DRY: ${{ inputs.dry }}
+          PEEK_BATCH_SECRET: ${{ secrets.PEEK_BATCH_SECRET }}

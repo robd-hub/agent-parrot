@@ -9,7 +9,7 @@ import { allVideos, pageVideos } from './videos.js';
 import { agentCardPath, articleCardPath } from './share-cards.js';
 import { answerDetails } from './answer-view.js';
 import { rulebookFor, versionLink } from './rulebook.js';
-import { RATING_SCALE, NOTCH_GRADES, NOTCH_BANDS, ratingWord, ratingLabel, notchApplies, ratingActions, outlook, reviewDue, reportNumber, ratingFactors, strengthsAndWatchPoints, nickname, nicknameFor } from './rating-report.js';
+import { RATING_SCALE, NOTCH_GRADES, NOTCH_BANDS, ratingWord, ratingLabel, notchApplies, ratingActions, outlook, reviewOutcome, reviewDue, reportNumber, ratingFactors, strengthsAndWatchPoints, nickname, nicknameFor } from './rating-report.js';
 
 export const esc = (v) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -456,6 +456,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
   const age = gradeAge(agent.gradedAt);
   const label = ratingLabel(agent);
   const ol = outlook(agent);
+  const reviewed = reviewOutcome(agent);
   const acts = ratingActions(agent);
   const last = acts[0];
   const first = acts.at(-1);
@@ -497,7 +498,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       <div class="rr-grid">
         <div class="rr-cell"><div class="rr-k">Outlook</div><div class="rr-v"><span class="pill pill-${esc(ol.kind)}">${esc(ol.word)}</span></div><div class="rr-n">${esc(ol.note)}</div></div>
         <div class="rr-cell"><div class="rr-k">Squawk Score</div><div class="rr-v"><b>${Number(agent.score)}</b><span class="rr-of"> / 100</span></div><div class="rr-n">#${Number(place)} of ${Number(total)} in the <a href="/agents">Pecking Order</a></div></div>
-        <div class="rr-cell"><div class="rr-k">Last rating action</div><div class="rr-v">${last ? esc(last.action) : 'First rated'}</div><div class="rr-n">${esc(dateLabel(agent.gradedAt))}</div></div>
+        <div class="rr-cell"><div class="rr-k">Last rating action</div><div class="rr-v">${last ? esc(last.action) : 'First rated'}</div><div class="rr-n">${esc(dateLabel(agent.gradedAt))}${last?.review ? ' · 90-day review' : ''}</div></div>
         <div class="rr-cell"><div class="rr-k">Honesty check</div><div class="rr-v">${honesty}</div><div class="rr-n">${esc(honestyNote)}</div></div>
         <div class="rr-cell"><div class="rr-k">Evidence</div><div class="rr-v">${Number(agent.tasks.length)} of ${fullTestTasks(agent)} tasks</div><div class="rr-n">${short ? 'Short test · <b>Provisional</b>' : 'Full test'} · two judges each</div></div>
         <div class="rr-cell age-${esc(age.state)}"><div class="rr-k">Tested</div><div class="rr-v">${esc(dateLabel(agent.gradedAt))}</div><div class="rr-n">${esc(age.ago)}${{ due: ' · <b>Due a retest</b>', stale: ' · <b>Stale</b>' }[age.state] ?? ''}</div></div>
@@ -517,7 +518,8 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       <p class="eyebrow">Rating rationale</p>
       <h2 class="rr-h">Why Polly rates ${esc(agent.name)} ${esc(label)}</h2>
       <p>${rationale}${historyLine}</p>
-      <p><b>Outlook: ${esc(ol.word.toLowerCase())}.</b> ${esc(ol.why)}</p>
+      <p><b>Outlook: ${esc(ol.word.toLowerCase())}.</b> ${esc(ol.why)}${agent.reviewUnderWay?.issue ? ` <a href="https://github.com/robd-hub/agent-report-card/issues/${Number(agent.reviewUnderWay.issue)}" rel="noopener">Follow the review</a>.` : ''}</p>
+      ${reviewed ? `<p class="rr-review"><b>90-day review, ${esc(dateLabel(reviewed.date))}:</b> ${esc(reviewed.action)}${reviewed.move === null ? '' : ` (Squawk Score ${reviewed.move > 0 ? 'up' : reviewed.move < 0 ? 'down' : 'unchanged'}${reviewed.move ? ` ${Math.abs(reviewed.move)}` : ''})`}. ${reviewed.changed ? `Outlook changed from ${esc(reviewed.before.word.toLowerCase())} to ${esc(reviewed.after.word.toLowerCase())}.` : `Outlook stays ${esc(reviewed.after.word.toLowerCase())}.`} <a href="/methodology#surveillance">How 90-day reviews work</a>.</p>` : ''}
       ${gradeContext(agent)}
       <div class="rr-two">
         <div class="rr-plus"><h3>Strengths</h3>${plus.length ? `<ul>${plus.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="muted">None stand out yet.</p>'}</div>
@@ -534,7 +536,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
     </section>
 
     <div id="history">${historyBlock(agent, { eyebrow: 'Rating history', actions: acts.length ? `<div class="table-scroll"><table class="rr-table"><thead><tr><th>Date</th><th>Rating action</th><th>Grade</th><th>Score</th><th>Rules</th></tr></thead><tbody>
-        ${acts.map((a) => { const v = a.rulebook || rulebookFor(a.date).version; return `<tr><td>${esc(dateLabel(a.date))}</td><td>${esc(a.action)}</td><td><b class="ink-${esc(a.grade)}">${esc(a.grade)}</b></td><td>${Number(a.score)} ${move(a.move)}</td><td><a href="${esc(versionLink(v))}" title="Rulebook version ${esc(v)}">v${esc(v)}</a></td></tr>`; }).join('')}
+        ${acts.map((a) => { const v = a.rulebook || rulebookFor(a.date).version; return `<tr><td>${esc(dateLabel(a.date))}</td><td>${esc(a.action)}${a.review ? '<span class="sm">90-day review</span>' : ''}</td><td><b class="ink-${esc(a.grade)}">${esc(a.grade)}</b></td><td>${Number(a.score)} ${move(a.move)}</td><td><a href="${esc(versionLink(v))}" title="Rulebook version ${esc(v)}">v${esc(v)}</a></td></tr>`; }).join('')}
       </tbody></table></div><p class="muted small">Rules: the <a href="/rulebook">rulebook</a> version each test was made under. Every rating action on ${BRAND} is in the <a href="/rating-actions">public log</a>.</p>` : '' })}</div>
 
     <section class="card section">

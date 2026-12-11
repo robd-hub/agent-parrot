@@ -47,18 +47,24 @@ export function ratingActions(agent) {
     const prev = h[i - 1];
     let action = 'First rated';
     if (prev) action = p.grade === prev.grade ? `Kept at ${p.grade}` : p.grade < prev.grade ? `Upgraded to ${p.grade}` : `Downgraded to ${p.grade}`;
-    return { date: p.date, grade: p.grade, score: p.score, action, move: prev ? p.score - prev.score : null, ...(p.rulebook ? { rulebook: p.rulebook } : {}) };
+    return { date: p.date, grade: p.grade, score: p.score, action, move: prev ? p.score - prev.score : null, ...(p.rulebook ? { rulebook: p.rulebook } : {}),
+      // A 90-day review: a re-rating the grader's surveillance queued itself (src/surveillance.js), not one anyone asked for.
+      ...(p.trigger === 'surveillance' ? { review: true } : {}) };
   }).reverse();
 }
 
 // The outlook: which way the rating is likely to go at the next test.
-// - Under review: the grade is stale, or it is an A from a short test (since 2 December 2026 an A needs the full test,
+// - Under review: a 90-day review is under way (surveillance queued a re-rating), the grade is stale, or it is an A from a short test (since 2 December 2026 an A needs the full test,
 //   so the next test decides whether it stays an A).
 // - Positive / Negative: the last three scores moved more than 3 points up or down.
 // - Stable: anything else with at least two tests. One test is too few to say: "Not set yet".
 export function outlook(agent, now = Date.now()) {
   const age = gradeAge(agent.gradedAt, now);
   const h = (agent.history ?? []).filter((x) => Number.isFinite(x.score));
+  if (agent.reviewUnderWay) {
+    return { word: 'Under review', kind: 'watch', note: '90-day review under way',
+      why: `Polly started its 90-day review of this ${agent.grade} on ${dayLabel(agent.reviewUnderWay.since)}: a re-rating on the full test, paid by Agent Parrot. Its result decides whether the ${agent.grade} stands.` };
+  }
   if (age.state === 'stale') return { word: 'Under review', kind: 'watch', note: 'Grade is stale', why: 'This grade is over six months old, and agents change. The next test decides where it stands now.' };
   if (agent.grade === 'A' && isShortTest(agent)) {
     return { word: 'Under review', kind: 'watch', note: 'Next test decides',
@@ -70,6 +76,23 @@ export function outlook(agent, now = Date.now()) {
   if (change > 3) return { word: 'Positive', kind: 'up', note: 'Scores rising', why: `Scores have risen ${change} points over the last ${last.length} tests.` };
   if (change < -3) return { word: 'Negative', kind: 'down', note: 'Scores falling', why: `Scores have fallen ${-change} points over the last ${last.length} tests.` };
   return { word: 'Stable', kind: 'stable', note: 'Scores steady', why: `Scores have held steady over the last ${last.length} tests.` };
+}
+
+const dayLabel = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+// After a 90-day review: what the review did and how the outlook moved. The outlook before is worked out from the
+// agent as it stood the moment before the review's test (its previous test, history and task count). Null unless the
+// latest test was a 90-day review.
+export function reviewOutcome(agent, now = Date.now()) {
+  const h = (agent.history ?? []).filter((x) => Number.isFinite(x.score) && x.grade);
+  const last = h.at(-1);
+  if (!last || last.trigger !== 'surveillance' || h.length < 2) return null;
+  const prev = h.at(-2);
+  const before = outlook({ ...agent, reviewUnderWay: null, grade: prev.grade, score: prev.score, gradedAt: prev.date, history: h.slice(0, -1),
+    tasks: Array.from({ length: Number(prev.taskCount ?? agent.tasks?.length ?? 0) }) }, new Date(last.date).getTime() - 1);
+  const after = outlook(agent, now);
+  const action = ratingActions(agent)[0];
+  return { date: last.date, action: action.action, move: action.move, before, after, changed: before.word !== after.word };
 }
 
 // When the next review is due: the retest date (DUE_DAYS after the test).

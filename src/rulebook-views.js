@@ -59,7 +59,8 @@ export function rulebookPage({ agents, contactEmail }) {
       <h2 id="actions">Rating actions</h2>
       <p>Each test of an agent is a rating action, logged in public on <a href="/rating-actions">the rating actions log</a> with its date, letter, score and rulebook version:</p>
       <ul>${ACTION_KINDS.map((k) => `<li><b>${esc(k.label)}:</b> ${esc(k.means)}</li>`).join('')}
-        <li><b>Under review:</b> not an event but today's outlook: the grade is over six months old, or it is an A from the older short test, so the next test decides where it stands.</li>
+        <li><b>90-day review:</b> a retest Polly started itself to keep an A or B fresh (<a href="/methodology#surveillance">surveillance</a>); its result is logged as kept, upgraded or downgraded like any other.</li>
+        <li><b>Under review:</b> not an event but today's outlook: a 90-day review is under way, the grade is over six months old, or it is an A from the older short test, so the next test decides where it stands.</li>
       </ul>
     </article>`, {
     description: 'The Polly rulebook: every dated change to how a Polly grade is made, the independence rules, and how to appeal a grade.',
@@ -79,7 +80,7 @@ export function ratingActionsPage({ agents, kind = '' }) {
       <thead><tr><th>Date</th><th>Agent</th><th>Rating action</th><th>Grade</th><th>Score</th><th>Rules</th></tr></thead>
       <tbody>${rows.map((a) => `<tr><td class="nowrap">${esc(shortDate(a.date))}</td>
         <td><a href="/agents/${encodeURIComponent(a.agentId)}">${esc(a.agentName)}</a>${a.ownAgent ? ' <span class="muted small">(our own agent)</span>' : ''}</td>
-        <td>${esc(a.action)}</td><td><b class="ink-${esc(a.grade)}">${esc(a.grade)}</b></td><td>${Number(a.score)}${move(a.move)}</td>
+        <td>${esc(a.action)}${a.review ? '<span class="sm">90-day review</span>' : ''}</td><td><b class="ink-${esc(a.grade)}">${esc(a.grade)}</b></td><td>${Number(a.score)}${move(a.move)}</td>
         <td><a href="${esc(versionLink(a.rulebook))}">v${esc(a.rulebook)}</a></td></tr>`).join('')}</tbody>
     </table></div>` : '<p class="muted">No rating actions of this kind yet.</p>';
   return layout('Rating actions', `
@@ -107,6 +108,6 @@ export function ratingActionsJson({ agents }) {
   return {
     rulebook: { current: CURRENT_RULEBOOK.version, versions: RULEBOOK.map(({ version, from, title }) => ({ version, from, title })) },
     underReview: underReview(agents).map(({ agentId, grade, gradedAt, reason }) => ({ agentId, grade, gradedAt, reason })),
-    actions: allRatingActions(agents).map((a) => ({ date: a.date, agentId: a.agentId, action: a.kind, grade: a.grade, score: a.score, move: a.move, rulebook: a.rulebook, ownAgent: a.ownAgent })),
+    actions: allRatingActions(agents).map((a) => ({ date: a.date, agentId: a.agentId, action: a.kind, grade: a.grade, score: a.score, move: a.move, rulebook: a.rulebook, ownAgent: a.ownAgent, ...(a.review ? { review: true } : {}) })),
   };
 }

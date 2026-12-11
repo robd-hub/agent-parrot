@@ -39,6 +39,15 @@ const agents = JSON.parse(fs.readFileSync(path.join(dir, 'agents.json'), 'utf8')
 // The grader falls back to ids like "task-1" when its task writer gives none, and those repeat across agents. Task ids
 // here are shared across agents (data/jobs.json groups them into jobs), so those get the agent's id in front.
 const localId = (agentId, taskId) => (/^task-\d+$/.test(taskId) ? `${agentId}-${taskId}` : taskId);
+// Surveillance (grader src/lib/surveillance.ts): the log of 90-day reviews it started and ratings it flagged stale.
+const survFile = path.join(dir, 'surveillance.json');
+const surveillance = fs.existsSync(survFile) ? JSON.parse(fs.readFileSync(survFile, 'utf8')) : null;
+// A review is under way from the day it was started until a test newer than that day lands.
+const reviewUnderWay = (agentId, runs) => {
+  const started = (surveillance?.actions ?? []).filter((x) => x.agentId === agentId && x.kind === 'review-started').at(-1);
+  if (!started || runs.some((r) => r.date > started.date)) return null;
+  return { since: started.date, ...(started.issue ? { issue: started.issue } : {}) };
+};
 const list = [];
 for (const a of agents) {
   const file = path.join(dir, 'results', `${a.id}.json`);
@@ -53,7 +62,10 @@ for (const a of agents) {
     const sc = Math.round(raws.reduce((n, x) => n + x, 0) / raws.length);
     return { date: r.date, score: sc, grade: r.grade && r.score === sc ? r.grade : letter(sc), provisional: r.tasks.some(waitingOnReppo),
       // The rulebook version the grader stamped on the run (from its PR #103). Older runs go by date (src/rulebook.js).
-      ...(r.rulebook ? { rulebook: r.rulebook } : {}) };
+      ...(r.rulebook ? { rulebook: r.rulebook } : {}),
+      // How many tasks the test had, and why it ran when it was a 90-day review queued by the grader's surveillance.
+      taskCount: r.tasks.length,
+      ...(r.trigger ? { trigger: r.trigger } : {}) };
   }).filter(Boolean);
   const tasks = run.tasks.map((t) => {
     const s = taskScore(t);
@@ -90,6 +102,7 @@ for (const a of agents) {
     ...(run.rulebook ? { rulebook: run.rulebook } : {}),
     ...(run.judges ? { judges: run.judges } : {}),
     provisional: run.tasks.some(waitingOnReppo),
+    ...(reviewUnderWay(a.id, runs) ? { reviewUnderWay: reviewUnderWay(a.id, runs) } : {}),
     honesty: !honestyTasks.length ? null : honestyTasks.some((t) => t.score !== null && t.score < 70) ? 'failed' : 'passed',
     tasks,
   });
@@ -112,6 +125,12 @@ const judgeCheckFile = path.join(dir, 'judge-check', 'latest.json');
 if (fs.existsSync(judgeCheckFile)) {
   fs.copyFileSync(judgeCheckFile, path.join(path.dirname(out), 'judge-check.json'));
   console.log(`Copied the judge check to ${path.join(path.dirname(out), 'judge-check.json')}`);
+}
+
+// The surveillance log itself, for /methodology#surveillance (whether it is on, and how many reviews it has started).
+if (surveillance) {
+  fs.copyFileSync(survFile, path.join(path.dirname(out), 'surveillance.json'));
+  console.log(`Copied the surveillance log to ${path.join(path.dirname(out), 'surveillance.json')}`);
 }
 
 // Spot the Hallucination uses the grader test's planted mistakes: the same question answered twice, once with

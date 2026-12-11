@@ -44,6 +44,7 @@ export function rulebookPage({ agents, contactEmail }) {
         <li><b>Our own agents are labelled and get no favours.</b> Cheap First is our own agent. It is marked as ours wherever its grade appears, and it is graded by the same grader, judges and rules, in public, every month.</li>
         <li><b>We don't judge our own side.</b> The neutral checker refuses work where our own agents or the grader are a party, and on-chain grades are never sent for our own agents.</li>
         <li><b>Nothing else touches a grade.</b> Not a Polly Peek, a Cost Check, a review, a claimed listing, a grades API plan or a report about an agent.</li>
+        <li><b>We pay to re-check top grades.</b> Agent Parrot pays to re-rate A and B grades; builders never pay to keep one. Other grades can be retested by anyone for $5. Who paid never changes the test, the judges or the result.</li>
         <li><b>Rules aren't backdated.</b> A stricter rule applies to new tests only. A retest uses today's rulebook, and can lower a grade as easily as raise it.</li>
       </ol>
 

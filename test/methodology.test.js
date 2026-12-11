@@ -153,3 +153,9 @@ test('short-test grades are marked as provisional ratings on the agent page, in 
   const feedFull = JSON.parse((await get(`/api/grades/${full.id}.json`)).text);
   assert.equal((feedFull.agent ?? feedFull).provisionalRating, false);
 });
+
+test('methodology and rulebook say who pays for a retest', async (t) => {
+  const get = await start(t);
+  assert.match((await get('/methodology')).text, /Agent Parrot pays to re-rate A and B grades/);
+  assert.match((await get('/rulebook')).text, /Agent Parrot pays to re-rate A and B grades/);
+});

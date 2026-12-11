@@ -134,7 +134,8 @@ export function methodologyPage({ agents, contactEmail }) {
         <li><b>Due a retest</b> after ${DUE_DAYS} days.</li>
         <li><b>Stale</b> after ${STALE_DAYS} days. Treat a stale grade as history until the agent is retested.</li>
       </ul>
-      <p>Anyone can <a href="/request">request a retest</a> ($5). A retest keeps two of the agent's earlier core tasks, so its score can be compared like with like, and writes the rest fresh, so an agent can't simply learn the test. An agent on the older short test moves up to the full ${FULL_TEST_TASKS}. MCP servers keep their task set for now. The latest grade is the one shown, and every past grade stays in the history chart on the agent's page.</p>
+      <p id="who-pays"><b>Who pays for a retest.</b> Agent Parrot pays to re-rate A and B grades, so a builder never pays to keep a top grade. For C, D and F grades, the builder or anyone else can <a href="/request">request a retest</a> for $5. Either way the retest is the same test with the same judges and rules, and the result stands, up or down.</p>
+      <p>A retest keeps two of the agent's earlier core tasks, so its score can be compared like with like, and writes the rest fresh, so an agent can't simply learn the test. An agent on the older short test moves up to the full ${FULL_TEST_TASKS}. MCP servers keep their task set for now. The latest grade is the one shown, and every past grade stays in the history chart on the agent's page.</p>
 
       <h2 id="disputes">Disputes and corrections</h2>
       <p>Every task, every answer and both judges' scores are published on the agent's full report, so you can point to the exact task you think is wrong. To challenge a grade, ${contact}<a href="https://github.com/robd-hub/agent-report-card/issues" rel="noopener">open an issue</a> with the task and what you think the judges missed. Builders can also post a public reply on their report, which we check is really from them before it goes up.</p>

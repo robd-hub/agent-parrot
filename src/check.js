@@ -100,7 +100,7 @@ const TOOL = {
   inputSchema: {
     type: 'object',
     properties: {
-      id: { type: 'string', description: 'Agent Report Card id, e.g. "coder".' },
+      id: { type: 'string', description: 'Agent Report Card id, e.g. "cheap-first".' },
       url: { type: 'string', description: "The agent's web address." },
       mcp: { type: 'string', description: 'Its Official MCP Registry name, e.g. "io.github.example/server".' },
       erc8004: { type: 'string', description: 'Its ERC-8004 id as "<chain id>:<agent id>", e.g. "8453:1234".' },
@@ -183,7 +183,7 @@ const VERDICT_WORDS = { pass: 'Pass', caution: 'Caution', fail: 'Fail', untested
 export function checkPage({ baseUrl, example, sample, validator = null }) {
   const short = sample ? JSON.stringify({ verdict: sample.verdict, hire: sample.hire, reasons: sample.reasons, notes: sample.notes,
     agent: { id: sample.agent.id, grade: sample.agent.grade, score: sample.agent.score, gradedAt: sample.agent.gradedAt }, age: sample.age, proof: sample.proof }, null, 2) : '';
-  const id = example?.id ?? 'coder';
+  const id = example?.id ?? 'cheap-first';
   return layout('Polly Check', `
     <section class="page-head">
       <p class="eyebrow">For agents that hire agents</p>

@@ -100,7 +100,7 @@ test('the free feed still needs no key; a key is counted and never cached', asyn
   assert.equal(keyed.headers.get('cache-control'), 'private, no-store');
   assert.equal(keyed.headers.get('x-ratelimit-limit'), '1000/day');
   assert.equal(keyed.headers.get('x-ratelimit-remaining'), '999');
-  const byHeader = await anon.req('/api/grades/coder.json', { headers: { 'X-API-Key': key } });
+  const byHeader = await anon.req('/api/grades/deepwiki-mcp.json', { headers: { 'X-API-Key': key } });
   assert.equal(byHeader.headers.get('x-ratelimit-remaining'), '998');
   const acct = await anon.req('/api/account', { headers: { Authorization: `Bearer ${key}` } });
   assert.equal(acct.json.plan, 'starter');
@@ -121,11 +121,11 @@ test('grade history: paid keys only, switched on by Rob at /admin/api', async (t
   const s = await start();
   t.after(s.close);
   const anon = s.client();
-  assert.equal((await anon.req('/api/grades/coder/history.json')).status, 403, 'no key, no x402 wallet set');
+  assert.equal((await anon.req('/api/grades/deepwiki-mcp/history.json')).status, 403, 'no key, no x402 wallet set');
   const ada = await s.member('ada');
   const key = await s.makeKey(ada);
   const auth = { headers: { Authorization: `Bearer ${key}` } };
-  const starter = await anon.req('/api/grades/coder/history.json', auth);
+  const starter = await anon.req('/api/grades/deepwiki-mcp/history.json', auth);
   assert.equal(starter.status, 403);
   assert.match(starter.json.plans, /grades-api#plans/);
 
@@ -136,9 +136,9 @@ test('grade history: paid keys only, switched on by Rob at /admin/api', async (t
   assert.match(adminPage.text, /Developer/);
   assert.match(adminPage.text, new RegExp(row.id));
 
-  const hist = await anon.req('/api/grades/coder/history.json', auth);
+  const hist = await anon.req('/api/grades/deepwiki-mcp/history.json', auth);
   assert.equal(hist.status, 200);
-  const real = allAgents().find((a) => a.id === 'coder');
+  const real = allAgents().find((a) => a.id === 'deepwiki-mcp');
   assert.equal(hist.json.agent.grade, real.grade);
   assert.equal(hist.json.history.length, real.history.length);
   assert.equal(hist.json.source.name, 'Agent Report Card');
@@ -154,7 +154,7 @@ test('pay per call over x402: 402 with payment details, then verified and settle
   const s = await start({ x402PayTo: '0x1111111111111111111111111111111111111111' });
   t.after(s.close);
   const anon = s.client();
-  const ask = await anon.req('/api/grades/coder/history.json');
+  const ask = await anon.req('/api/grades/deepwiki-mcp/history.json');
   assert.equal(ask.status, 402);
   const reqs = ask.json.accepts[0];
   assert.equal(ask.json.x402Version, 1);
@@ -162,16 +162,16 @@ test('pay per call over x402: 402 with payment details, then verified and settle
   assert.equal(reqs.network, 'base');
   assert.equal(reqs.maxAmountRequired, '2000');
   assert.equal(reqs.payTo, '0x1111111111111111111111111111111111111111');
-  assert.equal(reqs.resource, 'http://localhost/api/grades/coder/history.json');
+  assert.equal(reqs.resource, 'http://localhost/api/grades/deepwiki-mcp/history.json');
 
   const pay = (payload) => ({ headers: { 'X-PAYMENT': Buffer.from(JSON.stringify(payload)).toString('base64') } });
-  const bad = await anon.req('/api/grades/coder/history.json', pay({ ok: false }));
+  const bad = await anon.req('/api/grades/deepwiki-mcp/history.json', pay({ ok: false }));
   assert.equal(bad.status, 402);
   assert.match(bad.json.error, /bad_signature/);
   assert.ok(!s.calls.some((c) => c.url.endsWith('/settle')), 'a bad payment is never settled');
-  assert.equal((await anon.req('/api/grades/coder/history.json', { headers: { 'X-PAYMENT': '%%%' } })).status, 402);
+  assert.equal((await anon.req('/api/grades/deepwiki-mcp/history.json', { headers: { 'X-PAYMENT': '%%%' } })).status, 402);
 
-  const good = await anon.req('/api/grades/coder/history.json', pay({ ok: true }));
+  const good = await anon.req('/api/grades/deepwiki-mcp/history.json', pay({ ok: true }));
   assert.equal(good.status, 200);
   assert.ok(good.json.history.length > 0);
   const receipt = JSON.parse(Buffer.from(good.headers.get('x-payment-response'), 'base64').toString());

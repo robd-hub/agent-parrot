@@ -1,8 +1,11 @@
+import { agentById } from './agents.js';
 // Launch articles. Each one is built on Polly Test results, not on press releases, so every claim links to a grade.
 // Body text is HTML written here by hand (no member input), with links to agent pages as /agents/<id>.
 // Numbers come from data/agents.json as synced on 20 November 2026.
 
-const a = (id, name) => `<a href="/agents/${id}">${name}</a>`;
+// Links a tested agent by id. Articles are dated records, so an agent that has since left the site (the old OpenServ
+// marketplace agents, removed 11 Dec 2026) keeps its name in the text without a link to a page that no longer exists.
+const a = (id, name) => (agentById(id) ? `<a href="/agents/${id}">${name}</a>` : name);
 // Outside source link for the launch story: opens in a new tab, no referrer, marked as a citation.
 const src = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
 

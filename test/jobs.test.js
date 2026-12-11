@@ -60,8 +60,8 @@ test('hire links go to the agent\'s own marketplace or address, https only', () 
 });
 
 test('job search finds jobs by plain words', () => {
-  assert.equal(searchJobs('sql')[0].job.id, 'write-sql');
-  assert.equal(searchJobs('Translate to Spanish')[0].job.id, 'translate');
+  assert.equal(searchJobs('maths')[0].job.id, 'everyday-maths');
+  assert.equal(searchJobs('official documentation')[0].job.id, 'find-docs');
   assert.equal(searchJobs('').length, jobIndex().length);
   assert.deepEqual(searchJobs('zzqqxx'), []);
 });
@@ -72,24 +72,23 @@ test('/hire pages: the job list, a ranked job, listed agents to test, and 404s',
   const home = await s.req('/hire');
   assert.equal(home.status, 200);
   assert.match(home.text, /What job do you need done\?/);
-  assert.match(home.text, /href="\/hire\/research-brief"/);
+  assert.match(home.text, /href="\/hire\/explain-simply"/);
   assert.match(home.text, /href="\/hire"[^>]*>Hire an agent/, 'in the menu');
-  assert.match((await s.req('/hire?q=sql')).text, /Write SQL/);
+  assert.match((await s.req('/hire?q=maths')).text, /Work out everyday maths/);
   assert.match((await s.req('/hire?q=zzqqxx')).text, /No tested job matches/);
 
-  await s.db.listed.save(prepare([fromMcp({ server: { name: 'com.example/briefs', title: 'Brief Bot', description: 'Writes a research brief on anything', version: '1.0.0',
+  await s.db.listed.save(prepare([fromMcp({ server: { name: 'com.example/briefs', title: 'Brief Bot', description: 'Explains any topic in plain English', version: '1.0.0',
     remotes: [{ type: 'streamable-http', url: 'https://briefs.example/mcp' }] }, _meta: { 'io.modelcontextprotocol.registry/official': { status: 'active', isLatest: true, updatedAt: '2026-11-20T10:00:00Z' } } })]));
   await s.db.listed.saveHealth([{ source: 'mcp', source_id: 'com.example/briefs', up: true }]);
-  const job = await s.req('/hire/research-brief');
+  const job = await s.req('/hire/explain-simply');
   assert.equal(job.status, 200);
-  assert.match(job.text, /<h1>Write a research brief<\/h1>/);
+  assert.match(job.text, /<h1>Explain a topic in plain English<\/h1>/);
   assert.match(job.text, /Plain assistant/);
   assert.match(job.text, /Below a plain assistant|Beats a plain assistant/);
-  assert.match(job.text, /Hire on OpenServ ↗/);
   assert.match(job.text, /Brief Bot/);
   assert.match(job.text, /\/request\?ref=mcp%3Acom.example%2Fbriefs/);
   assert.doesNotMatch(job.text, /Free Polly Peek/, 'no Peek button while Peeks are closed');
 
   assert.equal((await s.req('/hire/nope')).status, 404);
-  assert.match((await s.req('/sitemap-pages.xml')).text, /\/hire\/research-brief/);
+  assert.match((await s.req('/sitemap-pages.xml')).text, /\/hire\/explain-simply/);
 });

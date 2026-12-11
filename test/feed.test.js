@@ -47,7 +47,7 @@ test('the feed lists every grade, credited to Agent Report Card', async (t) => {
 test('one agent, and a lookup by registry entry or website', async (t) => {
   const s = await start();
   t.after(s.close);
-  assert.equal((await s.get('/api/grades/coder.json')).body.agent.name, 'Coder');
+  assert.equal((await s.get('/api/grades/deepwiki-mcp.json')).body.agent.name, 'DeepWiki MCP');
   assert.equal((await s.get('/api/grades/nope.json')).status, 404);
   for (const q of ['mcp=io.github.robd-hub/cheap-first', 'erc8004=8453:1202503', 'url=https://cheap-first.vercel.app/mcp']) {
     const r = await s.get(`/api/grades/lookup?${q}`);
@@ -106,7 +106,7 @@ test('directory sync jobs that call themselves bots can read the feed', async (t
   const s = await start();
   t.after(s.close);
   const bot = { 'user-agent': 'ExampleDirectoryBot/1.0' };
-  for (const p of ['/api/grades.json', '/api/grades/coder.json', '/api/grades/lookup?url=https://example.com']) {
+  for (const p of ['/api/grades.json', '/api/grades/deepwiki-mcp.json', '/api/grades/lookup?url=https://example.com']) {
     assert.equal((await fetch(s.base + p, { headers: bot })).status, 200, p);
   }
   assert.equal((await fetch(`${s.base}/api-keys`, { headers: bot, redirect: 'manual' })).status, 403, 'other disallowed pages stay closed');
@@ -189,6 +189,6 @@ test('a full-test grade gets its notch in v2, from the score', async () => {
 test('crawlers may read v2', async () => {
   const { isDisallowed } = await import('../src/crawlers.js');
   assert.equal(isDisallowed('/api/v2/grades.json'), false);
-  assert.equal(isDisallowed('/api/v2/grades/coder.json'), false);
+  assert.equal(isDisallowed('/api/v2/grades/deepwiki-mcp.json'), false);
   assert.equal(isDisallowed('/api/v2/other'), true);
 });

@@ -84,7 +84,7 @@ test('the weekly run keeps last week, fills in earlier weeks, and shows on the s
   // Two member reviews of a tested agent this week.
   for (const who of ['ada', 'bob']) {
     const id = await db.recordLogin({ id: `github:${who}`, name: who });
-    await db.reviews.save('coder', id, who === 'ada' ? 5 : 4, '');
+    await db.reviews.save('deepwiki-mcp', id, who === 'ada' ? 5 : 4, '');
   }
 
   assert.equal((await get('/api/cron/digest')).status, 200);
@@ -92,7 +92,7 @@ test('the weekly run keeps last week, fills in earlier weeks, and shows on the s
   assert.ok(kept, 'last week is kept');
   assert.equal(kept.content.live, true);
   assert.equal(kept.content.reviews.total, 2);
-  assert.equal(kept.content.reviews.top[0].name, 'Coder');
+  assert.equal(kept.content.reviews.top[0].name, 'DeepWiki MCP');
   assert.equal(kept.content.reviews.top[0].avg, 4.5);
   assert.equal(kept.content.newListed, 2);
   assert.deepEqual(kept.content.health.newlyDown.map((a) => a.name), ['Quiet One']);
@@ -100,8 +100,8 @@ test('the weekly run keeps last week, fills in earlier weeks, and shows on the s
   // Earlier weeks with grades in them were filled in from the history, without health checks.
   const weeks = await db.digest.weeks();
   assert.ok(weeks.includes('2026-11-16') || week === '2026-11-16');
-  assert.ok(weeks.includes('2026-11-09'));
-  assert.equal((await db.digest.get('2026-11-09')).content.health, null);
+  assert.ok(weeks.includes('2026-11-02'));
+  assert.equal((await db.digest.get('2026-11-02')).content.health, null);
 
   // A second call the same week does nothing.
   const again = await (await get('/api/cron/digest')).json();

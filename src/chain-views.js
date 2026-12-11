@@ -130,11 +130,11 @@ chain score = weakest step score × ${HOP_TRIM}^(steps − 1)</pre>
       <pre class="answer">import { TrustChains, fingerprint, chainHeader } from 'agentparrot-trust';
 const tc = new TrustChains({ apiKey: process.env.AGENTPARROT_KEY });
 
-const plan = await tc.planChain([{ agent: 'coder', job: 'write-code' }, { agent: 'mcp:io.github.acme/reviewer' }]);
+const plan = await tc.planChain([{ agent: 'microsoft-learn-mcp', job: 'find-docs' }, { agent: 'mcp:io.github.acme/reviewer' }]);
 if (plan.chain.verdict !== 'pass') console.log(plan.chain.summary);
 
 const chain = await tc.openChain({ job: 'Ship a fix' });
-await tc.recordStep(chain.id, { step: 1, agent: 'coder', input: await fingerprint(task), output: await fingerprint(code) });
+await tc.recordStep(chain.id, { step: 1, agent: 'microsoft-learn-mcp', input: await fingerprint(task), output: await fingerprint(code) });
 headers['Polly-Chain'] = chainHeader(chain.id, 1); // pass it to the next agent
 const receipt = await tc.receipt(chain.id, { close: true });
 console.log(receipt.chain.summary, await tc.verify(receipt));</pre>

@@ -48,5 +48,8 @@ test('the 33 agents article no longer says every agent in the directory was test
   const a = ARTICLES.find((x) => x.slug === 'we-tested-33-agents');
   assert.match(a.body, /Every tested agent has been through the same test/);
   assert.doesNotMatch(a.body, /Every agent in the directory/);
-  assert.ok(agentById('coder'));
+  // The old OpenServ agents left the site on 11 Dec 2026: the article still names them, without links.
+  assert.equal(agentById('coder'), null);
+  assert.match(a.body, /Coder/);
+  assert.doesNotMatch(a.body, /href="\/agents\/coder"/);
 });

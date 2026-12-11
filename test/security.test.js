@@ -50,9 +50,8 @@ test('pages show the security section, card warnings and the grade history chart
   assert.match(page, /Uses HTTPS/);
   assert.match(await get('/listed'), /tag-mid">Moves money/);
 
-  const coder = await get('/agents/coder');
-  assert.match(coder, /Grade history/);
-  assert.match(coder, /2 tests since 5 November 2026\. Up 7 points since the first test\./);
-  assert.match(coder, /Reached through the OpenServ marketplace/);
-  assert.match(await get('/agents/research-agent'), /Tested once so far/);
+  const cf = await get('/agents/cheap-first');
+  assert.match(cf, /Grade history/);
+  assert.match(cf, /6 tests since 16 November 2026\. Up 2 points since the first test\./);
+  assert.match(await get('/agents/deepwiki-mcp'), /Tested once so far/);
 });

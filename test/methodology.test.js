@@ -62,8 +62,8 @@ test('/methodology explains the grade, links up and is in the sitemap', async (t
     'polly@example.com', '"@type":"Article"']) assert.ok(page.text.includes(words), words);
   assert.match((await req('/sitemap-pages.xml')).text, /<loc>http:\/\/localhost\/methodology<\/loc>/);
   assert.match((await req('/')).text, /href="\/methodology"/);
-  const agent = await req('/agents/coder');
-  assert.match(agent.text, /<div class="rr-k">Tested<\/div><div class="rr-v">19 November 2026<\/div>/);
+  const agent = await req('/agents/serv-baseline');
+  assert.match(agent.text, /<div class="rr-k">Tested<\/div><div class="rr-v">4 November 2026<\/div>/);
   assert.match(agent.text, /older, shorter Polly Test \(3 tasks\)/);
   assert.match(agent.text, /href="\/methodology"/);
   assert.match((await req('/articles/why-trust-a-polly-grade')).text, /href="\/methodology"/);
@@ -71,12 +71,12 @@ test('/methodology explains the grade, links up and is in the sitemap', async (t
 
 test('a grade the grader held at B says why on the agent page', async (t) => {
   const { agentById } = await import('../src/agents.js');
-  const agent = agentById('coder');
+  const agent = agentById('cheap-first');
   const saved = { grade: agent.grade, aWithheld: agent.aWithheld };
   Object.assign(agent, { grade: 'B', aWithheld: ['it took the short test (3 tasks); an A needs the full 10'] });
   t.after(() => Object.assign(agent, saved));
   const req = await start(t);
-  const page = await req('/agents/coder');
+  const page = await req('/agents/cheap-first');
   assert.match(page.text, /<b>Held at B\.<\/b> Its Squawk Score of 100 is high enough for an A, but it took the short test \(3 tasks\); an A needs the full 10\./);
   assert.match((await req('/methodology')).text, /held at B/);
 });
@@ -113,8 +113,8 @@ test('nicknames show beside the rating on agent pages and the Pecking Order, nev
   const { nickname } = await import('../src/rating-report.js');
   const { agentById } = await import('../src/agents.js');
   const req = await start(t);
-  const nick = nickname(agentById('coder'));
-  assert.ok((await req('/agents/coder')).text.includes(`“${nick}”`));
+  const nick = nickname(agentById('deepwiki-mcp'));
+  assert.ok((await req('/agents/deepwiki-mcp')).text.includes(`“${nick}”`));
   assert.ok((await req('/agents')).text.includes(`<span class="nick hide-sm">${nick}</span>`));
   assert.match((await req('/methodology')).text, /Prime Nut/);
   assert.ok(!(await req('/api/grades.json')).text.includes(nick));

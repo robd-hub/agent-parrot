@@ -23,7 +23,7 @@ async function start(overrides = {}) {
       { title: 'New coding assistant ships', link: 'https://news.example/2', source: 'News', summary: 'Code.', date: new Date(Date.now() - 864e5) },
     ],
     writeStories: async () => ({ stories: [
-      { pick: 1, headline: 'Agent books 400 meetings with itself', body: 'Para one.\n\nPara two.', agent: 'general-assistant' },
+      { pick: 1, headline: 'Agent books 400 meetings with itself', body: 'Para one.\n\nPara two.', agent: 'svelte-mcp' },
       { pick: 2, headline: 'Coding assistant refactors the office plant', body: 'It was fine.', agent: 'not-a-real-agent' },
     ] }),
     sendEmail: async (m) => sent.push(m),
@@ -52,7 +52,7 @@ async function start(overrides = {}) {
 test('public pages load', async (t) => {
   const s = await start();
   t.after(s.close);
-  for (const p of ['/', '/agents', '/agents/coder', '/agents?view=cards', '/agents?category=writing', '/news', '/game', '/articles',
+  for (const p of ['/', '/agents', '/agents/deepwiki-mcp', '/agents?view=cards', '/agents?category=writing', '/news', '/game', '/articles',
     '/articles/how-the-polly-test-works', '/articles/why-trust-a-polly-grade', '/get-polly-tested', '/signin', '/signup', '/privacy', '/squawk', '/sitemap.xml', '/robots.txt']) {
     assert.equal((await s.req(p)).status, 200, p);
   }
@@ -110,11 +110,14 @@ test('the home page leads with every agent in a ranked table, filterable by cate
   assert.match(home.text, /class="agent-table"/);
   assert.match(home.text, /Real agents doing real work, graded by two independent judges\./);
   assert.match(home.text, /the independent judges on Reppo score it too/);
-  const one = peckingOrder().find((a) => a.category === 'writing');
+  const one = peckingOrder().find((a) => a.category === 'assistants');
+  const assistants = await req('/?category=assistants');
+  assert.ok(assistants.text.includes(`href="/agents/${one.id}"`));
+  // No tested agent is in Writing now, so its table lists none of the ranked agents.
   const writing = await req('/?category=writing');
-  assert.ok(writing.text.includes(`href="/agents/${one.id}"`));
+  assert.equal(writing.status, 200);
   const notWriting = allAgents().find((a) => a.category !== 'writing' && a.honesty !== 'failed' && !peckingOrder().slice(0, 3).some((x) => x.id === a.id));
-  assert.ok(!writing.text.includes(`href="/agents/${notWriting.id}"`));
+  assert.ok(!writing.text.includes(`<td><a href="/agents/${notWriting.id}"`));
   assert.ok(home.text.includes('href="https://cheapfirst.designimp.com/?ref=parrot"'), 'From the makers links Cheap First');
   assert.ok((await req('/agents/cheap-first')).text.includes('Visit the agent'));
   const odd = await req('/?category=%3Cscript%3E');
@@ -238,11 +241,11 @@ test('the game page cannot be broken out of by answer text', async (t) => {
 test('satire only keeps known agents for the Polly box', async () => {
   const stories = await writeStories({
     candidates: [{ title: 'a', link: 'https://x/1', source: 'S' }, { title: 'b', link: 'https://x/2', source: 'S' }],
-    agents: [{ id: 'coder', name: 'Coder', description: 'codes' }],
-    write: async () => ({ stories: [{ pick: 1, headline: 'H1', body: 'B1', agent: 'coder' }, { pick: 2, headline: 'H2', body: 'B2', agent: 'made-up' }, { pick: 2, headline: 'dup', body: 'x', agent: '' }] }),
+    agents: [{ id: 'deepwiki-mcp', name: 'Coder', description: 'codes' }],
+    write: async () => ({ stories: [{ pick: 1, headline: 'H1', body: 'B1', agent: 'deepwiki-mcp' }, { pick: 2, headline: 'H2', body: 'B2', agent: 'made-up' }, { pick: 2, headline: 'dup', body: 'x', agent: '' }] }),
   });
   assert.equal(stories.length, 2);
-  assert.equal(stories[0].agent_id, 'coder');
+  assert.equal(stories[0].agent_id, 'deepwiki-mcp');
   assert.equal(stories[1].agent_id, null);
 });
 
@@ -256,7 +259,7 @@ test('the daily run starts paused, then writes stories with a Polly box once res
   assert.equal(JSON.parse((await s.req('/api/cron/hallucination')).text).created, 0);
   const news = (await s.req('/news')).text;
   assert.match(news, /Agent books 400 meetings with itself/);
-  assert.match(news, /class="polly-box"[\s\S]*General Assistant/);
+  assert.match(news, /class="polly-box"[\s\S]*Svelte MCP/);
   const [story] = await s.db.stories.latest();
   await s.req(`/admin/news/${story.id}/hide`, { method: 'POST', headers: admin });
   assert.doesNotMatch((await s.req('/news')).text, /400 meetings/);
@@ -320,13 +323,13 @@ test('sign in with GitHub, join, keep a streak, invite, then remove yourself', a
 test('signing in from an agent page brings you back to it, after joining if you are new', async (t) => {
   const s = await start();
   t.after(s.close);
-  await s.req('/signin?next=%2Fclaim%3Fref%3Dcoder');
+  await s.req('/signin?next=%2Fclaim%3Fref%3Ddeepwiki-mcp');
   const go = await s.req('/auth/github');
   const state = new URL(go.location).searchParams.get('state');
   assert.equal((await s.req(`/auth/github/callback?code=abc&state=${state}`)).location, '/join');
   const me = await s.req('/me');
   assert.equal(me.location, '/join');
-  assert.equal((await s.req('/join', { method: 'POST', form: { consent: 'yes' } })).location, '/claim?ref=coder');
+  assert.equal((await s.req('/join', { method: 'POST', form: { consent: 'yes' } })).location, '/claim?ref=deepwiki-mcp');
   // Used once: the next sign-in goes to the perch as usual.
   const again = await s.req('/auth/google');
   const gState = new URL(again.location).searchParams.get('state');
@@ -432,8 +435,8 @@ test('layout: footer columns, the Pecking Order call to action and every tested 
   assert.equal((home.text.match(/class="pecking-mini"/g) || []).length, 2);
   const pecking = await s.req('/agents');
   assert.match(pecking.text, /class="card cta-card list-cta"[\s\S]*href="\/get-polly-tested"[\s\S]*href="\/peek"/);
-  const pick = (await s.req('/compare?a=coder')).text;
-  for (const a of allAgents().filter((x) => x.id !== 'coder')) assert.match(pick, new RegExp(`compare\\?a=coder&amp;b=${a.id}"`), a.id);
+  const pick = (await s.req('/compare?a=deepwiki-mcp')).text;
+  for (const a of allAgents().filter((x) => x.id !== 'deepwiki-mcp')) assert.match(pick, new RegExp(`compare\\?a=deepwiki-mcp&amp;b=${a.id}"`), a.id);
   for (const g of new Set(allAgents().map((a) => a.grade))) assert.match(pick, new RegExp(`Grade ${g} `), g);
 });
 
@@ -460,11 +463,11 @@ test('members get a browser-readable marker and are never served a cacheable pag
   const go = await s.req('/auth/github');
   const back = await s.req(`/auth/github/callback?code=abc&state=${new URL(go.location).searchParams.get('state')}`);
   assert.ok(back.headers.getSetCookie().some((c) => /^ap_m=1;/.test(c) && !/HttpOnly/i.test(c)), 'marker set on sign-in');
-  for (const p of ['/', '/listed', '/compare', '/digest', '/agents/coder', '/api/grades.json']) {
+  for (const p of ['/', '/listed', '/compare', '/digest', '/agents/deepwiki-mcp', '/api/grades.json']) {
     const r = await s.req(p);
     assert.equal(r.headers.get('cache-control'), 'private, no-store', p);
   }
-  assert.match((await s.req('/agents/coder')).text, /data-signed-in="1"/);
+  assert.match((await s.req('/agents/deepwiki-mcp')).text, /data-signed-in="1"/);
   const bye = await s.req('/logout', { method: 'POST' });
   assert.ok(bye.headers.getSetCookie().some((c) => /^ap_m=;/.test(c)), 'marker cleared on sign-out');
 });
@@ -496,7 +499,7 @@ test('Agent Parrot leads: /about explains the grader and Cheap First, and every 
 test('a link from an Agent Report Card report never dead-ends before the next grade sync', async (t) => {
   const s = await start();
   t.after(s.close);
-  assert.equal((await s.req('/agents/coder?from=arc')).status, 200);
+  assert.equal((await s.req('/agents/deepwiki-mcp?from=arc')).status, 200);
   const r = await s.req('/agents/brand-new-agent?from=arc');
   assert.equal(r.status, 302);
   assert.equal(r.location, 'https://grader.example/agents/brand-new-agent/');
@@ -522,27 +525,27 @@ test('crawlers are kept off /compare: every pair of agents is its own page', asy
   const s = await start();
   t.after(s.close);
   assert.match((await s.req('/robots.txt')).text, /^Disallow: \/compare$/m);
-  const pick = await s.req('/compare?a=coder');
+  const pick = await s.req('/compare?a=deepwiki-mcp');
   assert.equal(pick.headers.get('x-robots-tag'), 'noindex, nofollow');
   assert.doesNotMatch(pick.text, /<a (?![^>]*rel="nofollow")[^>]*href="\/compare\?/);
-  assert.match((await s.req('/agents/coder')).text, /rel="nofollow" href="\/compare\?a=coder"/);
+  assert.match((await s.req('/agents/deepwiki-mcp')).text, /rel="nofollow" href="\/compare\?a=deepwiki-mcp"/);
 });
 
 test('compare pages need a browser that runs JavaScript, so scripts cannot walk the pairs', async (t) => {
   const s = await start();
   t.after(s.close);
   const plain = { cookie: '', 'user-agent': 'Mozilla/5.0 (Macintosh) Safari/605' };
-  const gate = await s.req('/compare?a=coder&b=writer', { headers: plain });
+  const gate = await s.req('/compare?a=deepwiki-mcp&b=writer', { headers: plain });
   assert.equal(gate.status, 200);
   assert.match(gate.headers.get('cache-control'), /no-store/);
   assert.match(gate.text, /ap_js=1/);
   assert.doesNotMatch(gate.text, /Squawk Score/);
   // The bare picker reads no database and stays open; so does a person's own assistant.
   assert.match((await s.req('/compare', { headers: plain })).text, /Squawk Score/);
-  assert.match((await s.req('/compare?a=coder&b=writer', { headers: { cookie: '', 'user-agent': 'Mozilla/5.0 (compatible; Claude-User/1.0)' } })).text, /Squawk Score/);
+  assert.match((await s.req('/compare?a=deepwiki-mcp&b=writer', { headers: { cookie: '', 'user-agent': 'Mozilla/5.0 (compatible; Claude-User/1.0)' } })).text, /Squawk Score/);
   // Every page sets the cookie, and with it the real comparison loads.
   assert.match((await s.req('/')).text, /document\.cookie='ap_js=1;/);
-  assert.match((await s.req('/compare?a=coder&b=writer', { headers: { cookie: 'ap_js=1' } })).text, /Squawk Score/);
+  assert.match((await s.req('/compare?a=deepwiki-mcp&b=writer', { headers: { cookie: 'ap_js=1' } })).text, /Squawk Score/);
 });
 
 test('crawlers that ignore robots.txt get a 403 on disallowed pages, before any database work', async (t) => {
@@ -550,17 +553,17 @@ test('crawlers that ignore robots.txt get a 403 on disallowed pages, before any 
   t.after(s.close);
   const meta = { 'user-agent': 'meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)' };
   const claude = { 'user-agent': 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)' };
-  const blocked = await s.req('/compare?a=coder&b=writer', { headers: meta });
+  const blocked = await s.req('/compare?a=deepwiki-mcp&b=writer', { headers: meta });
   assert.equal(blocked.status, 403);
   assert.match(blocked.headers.get('cache-control'), /s-maxage=86400/);
-  assert.equal((await s.req('/compare?a=coder', { headers: claude })).status, 403);
+  assert.equal((await s.req('/compare?a=deepwiki-mcp', { headers: claude })).status, 403);
   assert.equal((await s.req('/admin', { headers: claude })).status, 403);
   // Pages crawlers are welcome on stay open, and so is Polly Check.
-  for (const p of ['/', '/agents', '/agents/coder', '/listed', '/robots.txt', '/sitemap.xml']) assert.equal((await s.req(p, { headers: claude })).status, 200, p);
+  for (const p of ['/', '/agents', '/agents/deepwiki-mcp', '/listed', '/robots.txt', '/sitemap.xml']) assert.equal((await s.req(p, { headers: claude })).status, 200, p);
   assert.notEqual((await s.req('/api/check', { headers: claude })).status, 403);
   // A person's own assistant and an ordinary browser still get /compare.
-  assert.equal((await s.req('/compare?a=coder', { headers: { 'user-agent': 'Mozilla/5.0 (compatible; Claude-User/1.0)' } })).status, 200);
-  assert.equal((await s.req('/compare?a=coder', { headers: { 'user-agent': 'Mozilla/5.0 (Macintosh) Safari/605' } })).status, 200);
+  assert.equal((await s.req('/compare?a=deepwiki-mcp', { headers: { 'user-agent': 'Mozilla/5.0 (compatible; Claude-User/1.0)' } })).status, 200);
+  assert.equal((await s.req('/compare?a=deepwiki-mcp', { headers: { 'user-agent': 'Mozilla/5.0 (Macintosh) Safari/605' } })).status, 200);
   const robots = (await s.req('/robots.txt')).text;
   assert.match(robots, /^Disallow: \/compare$/m);
   assert.match(robots, /^Allow: \/api\/check$/m);
@@ -579,10 +582,10 @@ test('the Pecking Order and the tested agents directory are one page: ranked lis
   assert.match(ranked, /<h1>The Pecking Order<\/h1>/);
   assert.match(ranked, /<table class="pecking pecking-rich">/);
   assert.match(ranked, /href="\/agents\?view=cards"/);
-  const cards = (await s.req('/agents?view=cards&category=writing')).text;
+  const cards = (await s.req('/agents?view=cards&category=assistants')).text;
   assert.doesNotMatch(cards, /<table class="pecking/);
   assert.match(cards, /class="agent-card"/);
-  assert.match(cards, /href="\/agents\?category=research&amp;view=cards"/);
+  assert.match(cards, /href="\/agents\?category=[a-z-]+&amp;view=cards"/);
   for (const [from, to] of [['/pecking-order', '/agents'], ['/pecking-order?category=writing', '/agents?category=writing']]) {
     const r = await s.req(from);
     assert.equal(r.status, 301, from);

@@ -340,6 +340,20 @@ const SCHEMA = `
   -- Free Polly Peeks (src/lite-checks.js). The grader runs them (POST <GRADER_URL>/api/lite/); we keep the result here,
   -- private to the member who ran it (member_id empty for Rob's own runs from /admin/lite). Never part of grades, the
   -- Pecking Order, the digest or maker reputation. agent_key is the cleaned-up address, for the once-a-month rule.
+  -- Notes from Peeks Polly ran itself in batches (grader scripts/peek-batch.ts sends them to POST /api/peek-batch).
+  -- Private: only a verified owner of the server sees their own. One row per server per day.
+  CREATE TABLE IF NOT EXISTS peek_notes (
+    source_id   TEXT NOT NULL,
+    peeked_on   DATE NOT NULL,
+    endpoint    TEXT,
+    band        TEXT NOT NULL,
+    average     REAL,
+    reason      TEXT,
+    notes       JSONB NOT NULL DEFAULT '{}'::jsonb,
+    received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (source_id, peeked_on)
+  );
+
   CREATE TABLE IF NOT EXISTS lite_checks (
     id          TEXT PRIMARY KEY,
     member_id   TEXT REFERENCES members (id) ON DELETE SET NULL,
@@ -1196,6 +1210,20 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       sharedFor: (agentRef) => one(`SELECT id, agent_ref, agent_name, summary, delivered_at, created_at FROM cost_checks
                                     WHERE agent_ref = $1 AND share_ok AND status = 'delivered' AND summary IS NOT NULL
                                     ORDER BY coalesce(delivered_at, created_at) DESC LIMIT 1`, [agentRef]),
+    },
+
+    // Notes from batch Peeks (src/peek-notes.js). Never shown in public.
+    peekNotes: {
+      async save(rows) {
+        for (const r of rows) {
+          await q(`INSERT INTO peek_notes (source_id, peeked_on, endpoint, band, average, reason, notes) VALUES ($1, $2, $3, $4, $5, $6, $7)
+                   ON CONFLICT (source_id, peeked_on) DO UPDATE SET endpoint = $3, band = $4, average = $5, reason = $6, notes = $7, received_at = now()`,
+          [r.sourceId, r.date, r.endpoint, r.band, r.average, r.reason, JSON.stringify(r.notes)]);
+        }
+        return rows.length;
+      },
+      latest: (sourceId) => one('SELECT * FROM peek_notes WHERE source_id = $1 ORDER BY peeked_on DESC LIMIT 1', [sourceId]),
+      count: async () => Number((await one('SELECT count(*)::int AS n FROM peek_notes'))?.n ?? 0),
     },
 
     // Free Polly Peeks (see src/lite-checks.js).

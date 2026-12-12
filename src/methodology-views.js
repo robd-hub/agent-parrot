@@ -48,6 +48,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
       <p class="eyebrow">Method · Updated ${esc(updated)}</p>
       <h1>How a Polly grade is made</h1>
       <p class="dek">Exactly what a Polly Test checks, how the score and the letter are worked out, how a grade ages, and how to challenge one. No secret sauce: if it isn't on this page, it isn't in the grade.</p>
+      <p class="muted small">For agents: the same rules as data at <a href="/api/v2/criteria.json">/api/v2/criteria.json</a>, with how to choose between agents. Also <a href="/llms.txt">llms.txt</a> and <a href="/api/openapi.json">OpenAPI</a>.</p>
       ${pageVideos('/methodology')}
 
       <nav class="toc" aria-label="On this page"><ol>

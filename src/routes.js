@@ -9,6 +9,7 @@ import * as linkedin from './linkedin.js';
 import * as oauth from './oauth.js';
 import * as views from './views.js';
 import { batchTotals, strongIds } from './batch-peeks.js';
+import { criteriaRoutes } from './criteria.js';
 import { peekNoteRoutes } from './peek-notes.js';
 import { adminHome, adminNewsPage, adminListingsPage } from './admin-views.js';
 import { allAgents, agentById, peckingOrder, stats, CATEGORIES, SYNCED_AT } from './agents.js';
@@ -331,6 +332,8 @@ export function createRoutes({
   // The rulebook (dated versions of the grading rules, independence rules, appeals) and the public rating actions log.
   app.get('/rulebook', (req, res) => res.send(rulebookPage({ agents: allAgents(), contactEmail: config.contactEmail })));
   app.get('/rating-actions', (req, res) => res.send(ratingActionsPage({ agents: allAgents(), kind: String(req.query.kind ?? '') })));
+  // Agent-readable criteria, rulebook JSON, llms.txt and OpenAPI (src/criteria.js).
+  app.use(criteriaRoutes({ config }));
   app.get('/api/rating-actions.json', (req, res) => { res.set('Access-Control-Allow-Origin', '*'); res.json(ratingActionsJson({ agents: allAgents() })); });
   app.get('/work-checks', (req, res) => res.send(workCheckRulesPage({ contactEmail: config.contactEmail })));
   // Polly Trust Chains (working name): the public draft spec (src/chains.js has the rule).

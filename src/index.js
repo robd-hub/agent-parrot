@@ -45,6 +45,8 @@ const config = {
   liteSecret: env.LITE_SECRET,
   // Batch Peek notes (src/peek-notes.js): the same value as the grader's GitHub secret PEEK_BATCH_SECRET. Off without it.
   peekBatchSecret: env.PEEK_BATCH_SECRET,
+  // Owner notices (src/notices.js): goes in every notice email's footer (the law needs one); drafts can't be approved without it.
+  noticePostalAddress: env.NOTICE_POSTAL_ADDRESS,
   // The neutral-checker pilot (src/work-checks.js): the same value as PAIR_SECRET on the grader. Off without it.
   pairSecret: env.PAIR_SECRET,
   // The paid work-check service (src/work-check-api.js): a private key used ONLY to sign verdicts (a new wallet that

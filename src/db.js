@@ -340,6 +340,35 @@ const SCHEMA = `
   -- Free Polly Peeks (src/lite-checks.js). The grader runs them (POST <GRADER_URL>/api/lite/); we keep the result here,
   -- private to the member who ran it (member_id empty for Rob's own runs from /admin/lite). Never part of grades, the
   -- Pecking Order, the digest or maker reputation. agent_key is the cleaned-up address, for the once-a-month rule.
+  -- Owner notices (src/notices.js): company contact addresses found on makers' own websites for Peeked Strong servers,
+  -- the messages Rob approved, and everyone who asked us to stop. Nothing is sent from the site.
+  CREATE TABLE IF NOT EXISTS notice_contacts (
+    source_id   TEXT PRIMARY KEY,
+    domain      TEXT NOT NULL,
+    email       TEXT,
+    x_handle    TEXT,
+    found_on    TEXT,
+    found_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE TABLE IF NOT EXISTS notices (
+    id          BIGSERIAL PRIMARY KEY,
+    source_id   TEXT NOT NULL,
+    domain      TEXT NOT NULL,
+    email       TEXT,
+    kind        TEXT NOT NULL DEFAULT 'first',
+    status      TEXT NOT NULL,
+    subject     TEXT,
+    body        TEXT,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    exported_at TIMESTAMPTZ
+  );
+  CREATE INDEX IF NOT EXISTS notices_source ON notices (source_id);
+  CREATE TABLE IF NOT EXISTS notice_suppress (
+    key         TEXT PRIMARY KEY,
+    level       TEXT NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+
   -- Notes from Peeks Polly ran itself in batches (grader scripts/peek-batch.ts sends them to POST /api/peek-batch).
   -- Private: only a verified owner of the server sees their own. One row per server per day.
   CREATE TABLE IF NOT EXISTS peek_notes (
@@ -1210,6 +1239,33 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       sharedFor: (agentRef) => one(`SELECT id, agent_ref, agent_name, summary, delivered_at, created_at FROM cost_checks
                                     WHERE agent_ref = $1 AND share_ok AND status = 'delivered' AND summary IS NOT NULL
                                     ORDER BY coalesce(delivered_at, created_at) DESC LIMIT 1`, [agentRef]),
+    },
+
+    // Owner notices (src/notices.js). The site only drafts and exports; Rob sends.
+    notices: {
+      async saveContacts(rows) {
+        for (const r of rows) {
+          await q(`INSERT INTO notice_contacts (source_id, domain, email, x_handle, found_on) VALUES ($1, $2, $3, $4, $5)
+                   ON CONFLICT (source_id) DO UPDATE SET domain = $2, email = $3, x_handle = $4, found_on = $5, found_at = now()`,
+          [r.sourceId, r.domain, r.email, r.xHandle, r.foundOn]);
+        }
+        return rows.length;
+      },
+      contactsFor: (ids) => q('SELECT * FROM notice_contacts WHERE source_id = ANY($1)', [ids]),
+      names: (ids) => q("SELECT source_id, name FROM listed_agents WHERE source = 'mcp' AND source_id = ANY($1)", [ids]),
+      // Every notice row for these servers (any status), newest first.
+      forSources: (ids) => q('SELECT * FROM notices WHERE source_id = ANY($1) ORDER BY created_at DESC', [ids]),
+      add: (n) => one(`INSERT INTO notices (source_id, domain, email, kind, status, subject, body) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+        [n.sourceId, n.domain, n.email, n.kind, n.status, n.subject, n.body]),
+      approvedToExport: (kind) => q("SELECT * FROM notices WHERE status = 'approved' AND kind = $1 AND exported_at IS NULL ORDER BY created_at", [kind]),
+      markExported: (ids) => q("UPDATE notices SET status = 'sent', exported_at = now() WHERE id = ANY($1::bigint[])", [ids]),
+      // First notices exported at least `days` ago with no follow-up yet.
+      followupsDue: (days) => q(`SELECT n.* FROM notices n WHERE n.kind = 'first' AND n.status = 'sent' AND n.exported_at < now() - ($1 || ' days')::interval
+                                 AND NOT EXISTS (SELECT 1 FROM notices f WHERE f.source_id = n.source_id AND f.kind = 'followup')`, [String(days)]),
+      sentSince: async (sinceIso) => Number((await one("SELECT count(*)::int AS n FROM notices WHERE status IN ('approved', 'sent') AND created_at >= $1", [sinceIso]))?.n ?? 0),
+      suppress: (key, level) => q(`INSERT INTO notice_suppress (key, level) VALUES ($1, $2)
+                                   ON CONFLICT (key) DO UPDATE SET level = CASE WHEN notice_suppress.level = 'nopeek' THEN 'nopeek' ELSE $2 END`, [key, level]),
+      suppressed: () => q('SELECT * FROM notice_suppress ORDER BY created_at DESC'),
     },
 
     // Notes from batch Peeks (src/peek-notes.js). Never shown in public.

@@ -8,7 +8,7 @@ import { readSession, writeSession, renewSession, clearSession, parseCookies, ME
 import * as linkedin from './linkedin.js';
 import * as oauth from './oauth.js';
 import * as views from './views.js';
-import { batchTotals, strongIds } from './batch-peeks.js';
+import { batchPeek, batchTotals, strongIds } from './batch-peeks.js';
 import { criteriaRoutes } from './criteria.js';
 import { peekNoteRoutes } from './peek-notes.js';
 import { adminHome, adminNewsPage, adminListingsPage } from './admin-views.js';
@@ -55,6 +55,7 @@ import { sendToGrader } from './test-requests.js';
 import { cronGuard } from './cron-auth.js';
 import { serverTiming } from './timing.js';
 import { allVideos, videosPage } from './videos.js';
+import { noticeRoutes } from './notices.js';
 
 // A complete app around the routes, used by tests.
 // Content security policy for every page. Inline scripts and styles stay allowed because the pages use small inline
@@ -126,6 +127,8 @@ export function createRoutes({
   app.use('/api/work-check', express.json({ limit: '64kb' }));
   // A chain plan lists up to 20 steps, so the chain API takes a bigger JSON body than the site's forms.
   app.use('/api/chains', express.json({ limit: '32kb' }));
+  // The contact finder sends up to 200 contacts at once.
+  app.use('/api/notice-contacts', express.json({ limit: '256kb' }));
   app.use(express.json({ limit: '2kb' }));
   app.use((req, res, next) => {
     req.session = readSession(req, config.sessionSecret);
@@ -507,6 +510,7 @@ export function createRoutes({
     res.set('WWW-Authenticate', 'Basic realm="Agent Parrot admin"').status(401).send('Admin password required.');
   };
 
+  app.use(noticeRoutes({ db, config, adminOnly, now, peekedOn: (id) => batchPeek({ source: 'mcp', source_id: id }, now()) }));
   app.use(squawkRoutes({ db, config, adminOnly, sendEmail, now }));
   app.use(directoryRoutes({ db, config, adminOnly, fetchFn, lookup, sendEmail, now }));
   app.use(feedRoutes({ config, db, fetchFn, now }));

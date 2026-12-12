@@ -133,6 +133,16 @@ if (surveillance) {
   console.log(`Copied the surveillance log to ${path.join(path.dirname(out), 'surveillance.json')}`);
 }
 
+// Polly Mystery Shopper (grader src/lib/mysteryBuy.ts): the jobs Polly bought from paid agents, for /delivered.
+// publicShops keeps only what may be shown: never a NEAR delivery, never a job that wasn't paid for.
+const shopFile = path.join(dir, 'mystery-shop', 'purchases.json');
+if (fs.existsSync(shopFile)) {
+  const { publicShops } = await import('../src/mystery-shop.js');
+  const record = publicShops(JSON.parse(fs.readFileSync(shopFile, 'utf8')));
+  fs.writeFileSync(path.join(path.dirname(out), 'mystery-shop.json'), JSON.stringify(record, null, 2) + '\n');
+  console.log(`Wrote ${record.shops.length} mystery shop(s) to ${path.join(path.dirname(out), 'mystery-shop.json')}`);
+}
+
 // Spot the Hallucination uses the grader test's planted mistakes: the same question answered twice, once with
 // a mistake slipped in on purpose and once correctly. Copied into data/game-rounds.json.
 const plantsFile = path.join(dir, 'calibration', 'plants.json');

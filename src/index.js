@@ -43,6 +43,8 @@ const config = {
   // Free Polly Peeks (src/lite-checks.js): the shared secret for the grader's private POST /api/lite/ (the same value
   // as LITE_SECRET on the grader). Without it Polly Peeks are off. LITE_MONTHLY_USD is the monthly AI spend stop (default 15).
   liteSecret: env.LITE_SECRET,
+  // Batch Peek notes (src/peek-notes.js): the same value as the grader's GitHub secret PEEK_BATCH_SECRET. Off without it.
+  peekBatchSecret: env.PEEK_BATCH_SECRET,
   // The neutral-checker pilot (src/work-checks.js): the same value as PAIR_SECRET on the grader. Off without it.
   pairSecret: env.PAIR_SECRET,
   // The paid work-check service (src/work-check-api.js): a private key used ONLY to sign verdicts (a new wallet that

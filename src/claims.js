@@ -21,6 +21,7 @@ import { agentById, allAgents } from './agents.js';
 import { SOURCES } from './directories.js';
 import { testedDetails, factsFor } from './makers.js';
 import { listedPath, listedRef, mainRow } from './directory-views.js';
+import { ownerPeekNoteBlock } from './peek-notes.js';
 import { parseRef } from './compare.js';
 import { publicUrl, checkAgent } from './health.js';
 import { pageNotFound } from './views.js';
@@ -363,9 +364,12 @@ export function claimRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = d
     const mine = Boolean(m && claim?.member_id === m.id);
     // The owner decides whether Peeks of their agent show a "Peeked by Polly" badge (src/peek-badges.js).
     const peeks = mine ? ownerPeeksBlock({ rows: await db.liteChecks.forRefs([agent.ref, agent.row ? listedRef(agent.row) : null].filter(Boolean)), ownerId: m.id, ref: agent.name }) : '';
+    // Polly's own batch Peek of this server, whatever the band: private notes for the verified owner (src/peek-notes.js).
+    const batchNote = mine && agent.row?.source === 'mcp' ? await db.peekNotes.latest(agent.row.source_id) : null;
+    const notes = ownerPeekNoteBlock({ note: batchNote, ref: agent.ref });
     res.set('Cache-Control', 'private, no-store');
     res.send(claimPage({
-      peeks,
+      peeks: notes + peeks,
       agent, claim, member: m, joined: Boolean(m?.consent_at),
       mine,
       byGithub: ownsByGithub(m, agent.targets),

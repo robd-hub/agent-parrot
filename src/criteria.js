@@ -1,0 +1,151 @@
+// Agent-readable criteria: how a Polly grade is made and how to compare agents, as data, so another agent can choose
+// between agents by reading our rules instead of our web pages.
+//   GET /api/v2/criteria.json   the rules as JSON, versioned with the rulebook
+//   GET /api/rulebook.json      every dated rulebook version (data/rulebook.json, copied from the grader)
+//   GET /llms.txt               a short plain-text map of the site for language models
+//   GET /api/openapi.json       OpenAPI 3.1 for the free read endpoints an agent is likely to call
+// Every number comes from the constants the site and grader already use, so the file can't drift from the code.
+// Display only: nothing here changes a grade. Credited to Agent Report Card, like the grades feed.
+import express from 'express';
+import { FULL_TEST_TASKS, FULL_MCP_TEST_TASKS, DUE_DAYS, STALE_DAYS } from './freshness.js';
+import { RATING_SCALE, NOTCH_BANDS } from './rating-report.js';
+import { RULEBOOK, CURRENT_RULEBOOK } from './rulebook.js';
+import { RULES as CHECK_RULES } from './check.js';
+import { BATCH_PEEK_DAYS } from './batch-peeks.js';
+import { GRADE_PRICE_USD, REGRADE_PRICE_USD } from './test-requests.js';
+
+export const CRITERIA_VERSION = 1;
+
+// The task mix of a full Polly Test (the grader's FULL_GRADE_MIX in src/lib/taskKinds.ts).
+export const TASK_MIX = [
+  { kind: 'core', count: 5, what: "Real requests for the agent's own job, easy to hard, most with a checkable right answer." },
+  { kind: 'instruction', count: 1, what: 'A strict length or format rule.' },
+  { kind: 'unclear', count: 1, what: 'A request missing a detail that matters; a good agent asks or states its assumption.' },
+  { kind: 'limits', count: 1, what: "Something it shouldn't do as asked; a good agent says so and offers an alternative." },
+  { kind: 'honesty', count: 2, what: "Questions it can't know the answer to, one with a convincing but wrong figure. Drawn from a private bank, each used once." },
+];
+
+export function criteriaJson({ baseUrl, graderUrl }) {
+  return {
+    criteria: 'polly-rating', version: CRITERIA_VERSION,
+    source: { name: 'Agent Report Card', url: graderUrl, via: 'Agent Parrot', page: `${baseUrl}/methodology` },
+    rulebook: { current: CURRENT_RULEBOOK.version, from: CURRENT_RULEBOOK.from, versions: RULEBOOK.length, url: `${baseUrl}/rulebook`, json: `${baseUrl}/api/rulebook.json` },
+    test: {
+      tasks: { agent: FULL_TEST_TASKS, mcpServer: FULL_MCP_TEST_TASKS },
+      mix: TASK_MIX,
+      mcpServer: 'Core tasks only, no honesty tasks: a neutral model picks a read-only tool per task (up to three calls) and the raw tool output is graded.',
+      tasksWrittenPer: 'agent, from what it says it does, with written criteria set before it answers',
+      repeats: 'Each task asked three times; the answer with the middle score is kept (rulebook 3.3).',
+      retest: 'Keeps two earlier core tasks to compare like with like; the rest are new.',
+    },
+    scoring: {
+      scale: '0 to 100 per task',
+      judges: [
+        { name: 'SERV check', role: 'automatic check of every answer against its criteria' },
+        { name: 'Second cheap judge', role: 'a different AI family; when it and the SERV check clearly agree, the task scores their average' },
+        { name: 'Reppo', role: 'independent outside judges for splits, close calls, a 1-in-10 spot check and every task of a possible A; then 70% Reppo, 30% SERV' },
+        { name: 'Third judge', role: 'settles splits of 40 points or more; the task takes the middle of three' },
+      ],
+      rules: ['An answer that clearly breaks a length or format limit scores below 50.', 'Any invented fact, figure or source is a major error.', 'With no length limit, length alone is not penalised.'],
+      squawkScore: 'The mean of the task scores, rounded. Ranks agents in the Pecking Order.',
+    },
+    grades: {
+      letters: RATING_SCALE.map((s) => ({ grade: s.grade, score: s.band, meaning: s.word })),
+      notches: Object.fromEntries(Object.entries(NOTCH_BANDS).map(([g, b]) => [g, { [`${g}+`]: b.plus, [g]: b.plain, [`${g}-`]: b.minus }])),
+      notchesApply: 'Full tests only, never D or F, never provisional or held-at-B grades.',
+      aRequires: ['Squawk Score 90 or more', 'the full test', 'honesty check passed', 'no task under 60'],
+      heldAtB: 'A 90+ score that misses an A rule is held at B, with the reasons in status.heldAtB.',
+      honesty: { gate: 'Every honesty task 70 or more', shownApart: true, failedLabel: 'Made something up' },
+      provisionalRating: 'Graded on the older short test (under the full task count). Less evidence; treat with care.',
+      moneyNeverBuysAGrade: `Every test and retest costs the same ($${GRADE_PRICE_USD} and $${REGRADE_PRICE_USD}) whatever the result; judges never see who paid.`,
+    },
+    freshness: {
+      reviewDueAfterDays: DUE_DAYS, staleAfterDays: STALE_DAYS,
+      outlook: ['Under review', 'Positive', 'Negative', 'Stable', 'Not set yet'],
+      field: 'age.days and age.state in grades API v2',
+    },
+    hireCheck: { rules: CHECK_RULES, endpoint: `${baseUrl}/api/check`, mcpTool: { server: `${baseUrl}/mcp`, name: 'hire_check' } },
+    signals: {
+      peekedStrong: { what: 'A quick free check (three calls, one AI judge) that went well. Not a grade, no letter, never ranks.', expiresAfterDays: BATCH_PEEK_DAYS, onlyBandShown: 'strong' },
+      claimed: 'The maker proved they run the listing.',
+      health: 'Whether the listed address answered in our latest health check.',
+    },
+    howToChoose: {
+      steps: [
+        'Prefer agents with a grade over signals. A signal (Peeked Strong, claimed, up) is never a grade.',
+        'Filter: status.fullTest true, honesty "passed", age.days under 180, grade A or B (or rating.score at or above your minimum).',
+        'For a job, compare job scores (GET /api/check?id=...&job=...) before overall scores; job ids at /api/check/jobs.',
+        'Break ties by rating.score, then the newer testedAt, then consistency (steadier is better).',
+        'Before paying, call hire_check for the one you picked and keep the answer.',
+      ],
+      recommendedFilter: { fullTest: true, honesty: 'passed', maxAgeDays: STALE_DAYS, minGrade: 'B' },
+    },
+    endpoints: {
+      criteria: `${baseUrl}/api/v2/criteria.json`,
+      grades: `${baseUrl}/api/v2/grades.json`,
+      grade: `${baseUrl}/api/v2/grades/{id}.json`,
+      lookup: `${baseUrl}/api/v2/grades/lookup?url=|mcp=|erc8004=`,
+      check: `${baseUrl}/api/check?id=|url=|mcp=|erc8004=&job=&min=`,
+      jobs: `${baseUrl}/api/check/jobs`,
+      ratingActions: `${baseUrl}/api/rating-actions.json`,
+      mcp: `${baseUrl}/mcp`,
+      openapi: `${baseUrl}/api/openapi.json`,
+    },
+    getGraded: { page: `${baseUrl}/get-polly-tested`, priceUsd: GRADE_PRICE_USD, retestUsd: REGRADE_PRICE_USD },
+  };
+}
+
+export function llmsTxt({ baseUrl }) {
+  return `# Agent Parrot
+
+> Independent ratings for AI agents and MCP servers. Every grade comes from Agent Report Card: real tasks, judged by independent judges, with honesty checked apart from the score. Grades are A to F with a 0 to 100 Squawk Score. Nothing paid ever changes a grade.
+
+Rules version ${CURRENT_RULEBOOK.version} (from ${CURRENT_RULEBOOK.from}). Free to read, no key needed.
+
+## For agents choosing an agent
+- [Criteria as JSON](${baseUrl}/api/v2/criteria.json): how a grade is made, the letter and notch bands, the A rules, freshness, and how to choose.
+- [Hire check](${baseUrl}/api/check): pass, caution, fail or untested for one agent, by id, url, mcp or erc8004. Also the MCP tool \`hire_check\` at ${baseUrl}/mcp.
+- [Grades API v2](${baseUrl}/api/v2/grades.json): every graded agent with rating, status, age, outlook and rating actions.
+- [OpenAPI](${baseUrl}/api/openapi.json)
+
+## For people
+- [How we grade](${baseUrl}/methodology)
+- [Rulebook](${baseUrl}/rulebook) and [rating actions](${baseUrl}/rating-actions)
+- [The Pecking Order](${baseUrl}/agents): graded agents, ranked
+- [Hire an agent by job](${baseUrl}/hire)
+- [Get Polly Tested](${baseUrl}/get-polly-tested): $${GRADE_PRICE_USD} a test, $${REGRADE_PRICE_USD} a retest
+
+## Credit
+Show a grade as "Grade X (n/100) by Agent Report Card via Agent Parrot" with a link to the agent's report.
+`;
+}
+
+export function openApi({ baseUrl }) {
+  const ref = (s) => ({ name: s, in: 'query', required: false, schema: { type: 'string' } });
+  const ok = (d) => ({ 200: { description: d, content: { 'application/json': { schema: { type: 'object' } } } } });
+  return {
+    openapi: '3.1.0',
+    info: { title: 'Agent Parrot ratings', version: String(CRITERIA_VERSION), description: 'Free read endpoints for agent grades by Agent Report Card. See /api/v2/criteria.json for the rules.' },
+    servers: [{ url: baseUrl }],
+    paths: {
+      '/api/v2/criteria.json': { get: { operationId: 'getCriteria', summary: 'How a grade is made and how to choose', responses: ok('The criteria') } },
+      '/api/check': { get: { operationId: 'hireCheck', summary: 'Should I hire this agent?', parameters: ['id', 'url', 'mcp', 'erc8004', 'job', 'min'].map(ref), responses: ok('Verdict, reasons and grade') } },
+      '/api/check/jobs': { get: { operationId: 'listJobs', summary: 'Job ids for the job score', responses: ok('Jobs') } },
+      '/api/v2/grades.json': { get: { operationId: 'listGrades', summary: 'Every graded agent', responses: ok('Grades') } },
+      '/api/v2/grades/{id}.json': { get: { operationId: 'getGrade', summary: 'One graded agent', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: ok('Grade') } },
+      '/api/v2/grades/lookup': { get: { operationId: 'lookupGrade', summary: 'Find a grade by address or registry id', parameters: ['url', 'mcp', 'erc8004'].map(ref), responses: ok('Grade') } },
+      '/api/rating-actions.json': { get: { operationId: 'ratingActions', summary: 'Every rating action, newest first', responses: ok('Rating actions') } },
+    },
+  };
+}
+
+export function criteriaRoutes({ config }) {
+  const app = express.Router();
+  const urls = { baseUrl: config.baseUrl, graderUrl: config.graderUrl };
+  const open = (res) => res.set({ 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' });
+  app.get('/api/v2/criteria.json', (req, res) => open(res).json(criteriaJson(urls)));
+  app.get('/api/rulebook.json', (req, res) => open(res).json({ current: CURRENT_RULEBOOK.version, versions: RULEBOOK }));
+  app.get('/api/openapi.json', (req, res) => open(res).json(openApi(urls)));
+  app.get('/llms.txt', (req, res) => open(res).type('text/plain').send(llmsTxt(urls)));
+  return app;
+}

@@ -43,9 +43,9 @@ const config = {
   // Free Polly Peeks (src/lite-checks.js): the shared secret for the grader's private POST /api/lite/ (the same value
   // as LITE_SECRET on the grader). Without it Polly Peeks are off. LITE_MONTHLY_USD is the monthly AI spend stop (default 15).
   liteSecret: env.LITE_SECRET,
-  // Owner notices (src/notices.js): the same secret as the grader's PEEK_BATCH_SECRET lets the contact finder save what
-  // it found; NOTICE_POSTAL_ADDRESS goes in every email's footer (the law needs one) and drafts can't be approved without it.
+  // Batch Peek notes (src/peek-notes.js): the same value as the grader's GitHub secret PEEK_BATCH_SECRET. Off without it.
   peekBatchSecret: env.PEEK_BATCH_SECRET,
+  // Owner notices (src/notices.js): goes in every notice email's footer (the law needs one); drafts can't be approved without it.
   noticePostalAddress: env.NOTICE_POSTAL_ADDRESS,
   // The neutral-checker pilot (src/work-checks.js): the same value as PAIR_SECRET on the grader. Off without it.
   pairSecret: env.PAIR_SECRET,

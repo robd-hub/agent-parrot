@@ -3,7 +3,7 @@
 import { layout, esc, dateLabel, gradeProof, SAMPLE_REPORT, testReassurance, badgeExample, sampleReportCard, pageOgImage } from './views.js';
 import { pageVideos } from './videos.js';
 
-const BAND = {
+export const BAND = {
   strong: { label: 'Strong', meaning: 'Likely an A or B on a Full Polly Test', cls: 'good', grades: 'A or B' },
   mixed: { label: 'Mixed', meaning: 'Likely a C or D on a Full Polly Test', cls: 'warn', grades: 'C or D' },
   weak: { label: 'Weak', meaning: 'Likely an F on a Full Polly Test, or something broke', cls: 'bad', grades: 'F' },
@@ -16,7 +16,7 @@ const withGrade = (text, grades) => {
   const g = esc(grades);
   return safe.replace(new RegExp(`\\b${g}\\b`), `<mark class="likely-grade">${g}</mark>`);
 };
-const MARK = { pass: '✓', warn: '!', fail: '✗', skip: '–' };
+export const MARK = { pass: '✓', warn: '!', fail: '✗', skip: '–' };
 export const LITE_NOTE = 'A Polly Peek uses 3 tasks and one AI judge. A Full Polly Test uses 10 tasks and two independent judges, and is the only thing that gives a grade and a place in the rankings.';
 
 // The Peek's id rides along so /request can fill the form from it (only for the member who ran it). The ref or

@@ -9,6 +9,8 @@ import * as linkedin from './linkedin.js';
 import * as oauth from './oauth.js';
 import * as views from './views.js';
 import { batchPeek, batchTotals, strongIds } from './batch-peeks.js';
+import { criteriaRoutes } from './criteria.js';
+import { peekNoteRoutes } from './peek-notes.js';
 import { adminHome, adminNewsPage, adminListingsPage } from './admin-views.js';
 import { allAgents, agentById, peckingOrder, stats, CATEGORIES, SYNCED_AT } from './agents.js';
 import { ARTICLES, articleBySlug } from './articles.js';
@@ -116,6 +118,8 @@ export function createRoutes({
     const out = await pay.webhook(Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '', req.get('stripe-signature'));
     res.status(out.status).json(out.body);
   });
+  // Batch Peek notes from the grader (src/peek-notes.js): a bigger JSON body, so before the site's own body parsers.
+  app.use(peekNoteRoutes({ db, config }));
   // A Cost Check order carries up to 100 of the builder's questions, so that one form may be bigger.
   app.use('/cost-check/order', express.urlencoded({ extended: false, limit: '300kb' }));
   app.use(express.urlencoded({ extended: false, limit: '10kb' }));
@@ -331,6 +335,8 @@ export function createRoutes({
   // The rulebook (dated versions of the grading rules, independence rules, appeals) and the public rating actions log.
   app.get('/rulebook', (req, res) => res.send(rulebookPage({ agents: allAgents(), contactEmail: config.contactEmail })));
   app.get('/rating-actions', (req, res) => res.send(ratingActionsPage({ agents: allAgents(), kind: String(req.query.kind ?? '') })));
+  // Agent-readable criteria, rulebook JSON, llms.txt and OpenAPI (src/criteria.js).
+  app.use(criteriaRoutes({ config }));
   app.get('/api/rating-actions.json', (req, res) => { res.set('Access-Control-Allow-Origin', '*'); res.json(ratingActionsJson({ agents: allAgents() })); });
   app.get('/work-checks', (req, res) => res.send(workCheckRulesPage({ contactEmail: config.contactEmail })));
   // Polly Trust Chains (working name): the public draft spec (src/chains.js has the rule).
@@ -636,7 +642,7 @@ export function createRoutes({
   });
 
   app.get('/sitemap-pages.xml', async (req, res) => {
-    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/rulebook', '/rating-actions', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/squawk', '/digest', '/about', '/privacy', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/rulebook', '/rating-actions', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
     // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.

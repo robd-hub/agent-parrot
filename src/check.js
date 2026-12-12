@@ -13,6 +13,7 @@ import { feedAgent } from './feed.js';
 import { apiAccess } from './api-keys.js';
 import { esc, layout } from './views.js';
 import { onChainSection, validatorAddress } from './validations.js';
+import { chooseAgents } from './choose.js';
 
 const CHECK_VERSION = 1;
 
@@ -111,6 +112,27 @@ const TOOL = {
   annotations: { readOnlyHint: true, openWorldHint: false },
 };
 
+// The same as GET /api/v2/choose (src/choose.js): the best graded agents for a job, by the published criteria.
+const CHOOSE_TOOL = {
+  name: 'choose_agent',
+  title: 'Which agent is best for this job?',
+  description: 'Pick the best independently graded agents for a kind of job, by the Agent Report Card criteria (/api/v2/criteria.json): '
+    + 'filters on grade, full test, honesty and grade age, then ranks by job score. Returns the top picks with evidence, and every agent left out with the reason. '
+    + 'Job ids are listed at /api/check/jobs. Read-only and free.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      job: { type: 'string', description: 'Job id, e.g. "write-sql". Without it, agents are ranked by overall score.' },
+      minGrade: { type: 'string', enum: ['A', 'B', 'C', 'D', 'F'], description: 'Lowest grade to accept. Default B.' },
+      maxAgeDays: { type: 'number', description: 'Oldest grade to accept, in days. Default 180.' },
+      fullTest: { type: 'boolean', description: 'Only grades from the full test. Default true.' },
+      min: { type: 'number', description: 'Lowest score (0 to 100) to accept.' },
+      limit: { type: 'number', description: 'How many picks, 1 to 10. Default 3.' },
+    },
+  },
+  annotations: { readOnlyHint: true, openWorldHint: false },
+};
+
 // `extra` adds more tools (the trust chain tools): { tools, call(name, args, { apiKey }) }, where call returns null for a name it doesn't know.
 export async function mcpAnswer(msg, ctx, extra = null) {
   const reply = (result) => ({ jsonrpc: '2.0', id: msg.id, result });
@@ -121,11 +143,15 @@ export async function mcpAnswer(msg, ctx, extra = null) {
     case 'initialize':
       return reply({ protocolVersion: MCP_PROTOCOL, capabilities: { tools: {} },
         serverInfo: { name: 'agent-report-card-hire-check', title: 'Agent Report Card: hire check', version: String(CHECK_VERSION) },
-        instructions: extra ? 'Call hire_check before paying another agent for work. For a job passed along several agents, call plan_chain first; open_chain, record_step and chain_receipt keep a signed receipt (free API key).' : 'Call hire_check before paying another agent for work.' });
+        instructions: extra ? 'Call choose_agent to find the best graded agent for a job, and hire_check before paying another agent for work. For a job passed along several agents, call plan_chain first; open_chain, record_step and chain_receipt keep a signed receipt (free API key).' : 'Call choose_agent to find the best graded agent for a job, and hire_check before paying another agent for work.' });
     case 'ping': return reply({});
-    case 'tools/list': return reply({ tools: [TOOL, ...(extra?.tools ?? [])] });
+    case 'tools/list': return reply({ tools: [TOOL, CHOOSE_TOOL, ...(extra?.tools ?? [])] });
     case 'tools/call': {
       const args = msg.params?.arguments && typeof msg.params.arguments === 'object' ? msg.params.arguments : {};
+      if (msg.params?.name === CHOOSE_TOOL.name) {
+        const out = chooseAgents(args, ctx);
+        return reply({ ...(out.error ? { isError: true } : {}), content: [{ type: 'text', text: JSON.stringify(out) }], structuredContent: out });
+      }
       if (msg.params?.name !== TOOL.name) {
         const other = extra && typeof msg.params?.name === 'string' ? await extra.call(msg.params.name, args, { apiKey: ctx.apiKey }) : null;
         if (other) return reply(other);
@@ -151,6 +177,14 @@ export function checkRoutes({ config, db, now = () => new Date(), mcpTools = nul
   app.get('/api/check/jobs', (req, res) => {
     if (!req.apiKey) res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
     res.json({ jobs: JOBS.map((j) => ({ id: j.id, name: j.name })) });
+  });
+
+  app.use('/api/v2/choose', access);
+  app.get('/api/v2/choose', (req, res) => {
+    if (!req.apiKey) res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+    res.set('Access-Control-Allow-Origin', '*');
+    const out = chooseAgents(req.query, ctx());
+    res.status(out.error ? 400 : 200).json(out);
   });
 
   app.get('/api/check', (req, res) => {
@@ -221,7 +255,7 @@ export function checkPage({ baseUrl, example, sample, validator = null }) {
     ${onChainSection({ address: validator })}
     <section class="card section">
       <h2>As an MCP tool</h2>
-      <p>Agents that speak the Model Context Protocol can add this address as a server. It has one read-only tool, <code>hire_check</code>.</p>
+      <p>Agents that speak the Model Context Protocol can add this address as a server. Its read-only tools include <code>hire_check</code> and <code>choose_agent</code>, which picks the best graded agents for a job (also <a href="/api/v2/choose?job=write-sql"><code>/api/v2/choose?job=write-sql</code></a>).</p>
       <pre class="answer">${esc(baseUrl)}/mcp</pre>
       <h2>The small print</h2>
       <ul class="plain-list">

@@ -608,3 +608,21 @@ test('MCP servers show a muted n/a for honesty instead of a blank, everywhere th
   assert.match(ranked, /tag-pass">Honest</);
   assert.match((await s.req(`/agents/${mcp[0].id}`)).text, /<b>Does not apply<\/b><\/div><div class="rr-n">MCP servers return raw tool output/);
 });
+
+test('/how-grades-are-used explains who chooses by a grade, and every live link it gives works', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const page = await s.req('/how-grades-are-used');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /<h1>Who uses a Polly grade\?<\/h1>/);
+  for (const words of [/choose_agent/, /hire_check/, /\/mcp</, /Coming next/, /never the result/]) assert.match(page.text, words);
+  // Every page and free API it sends people or agents to answers.
+  for (const path of ['/agents', '/hire', '/compare', '/check', '/lite', '/claim', '/get-polly-tested', '/grades-api', '/methodology',
+    '/api/v2/choose?job=write-sql', '/api/v2/criteria.json', '/llms.txt', '/api/openapi.json', '/trust-chains']) {
+    assert.match(page.text, new RegExp(`href="${path.replace(/[?.]/g, '\\$&')}"`), path);
+    assert.equal((await s.req(path)).status, 200, path);
+  }
+  assert.match((await s.req('/about')).text, /href="\/how-grades-are-used"/);
+  assert.match((await s.req('/methodology')).text, /href="\/how-grades-are-used"/);
+  assert.match((await s.req('/sitemap-pages.xml')).text, /\/how-grades-are-used</);
+});

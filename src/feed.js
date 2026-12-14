@@ -9,6 +9,7 @@ import { judgeCheckFigures } from './judge-check.js';
 import { allAgents, agentById, SYNCED_AT } from './agents.js';
 import { testedAgentFor, ownListings } from './directories.js';
 import { gradesApiPage } from './grades-api-views.js';
+import { peekRecord } from './peek-feed.js';
 import { apiAccess, historyHandler, PLANS, KEYS_PER_MEMBER } from './api-keys.js';
 
 const FEED_VERSION = 1;
@@ -170,7 +171,9 @@ export function feedRoutes({ config, db, fetchFn = fetch, now = () => new Date()
     if (!mcp && !erc && !url) return res.status(400).json({ error: 'Give mcp, erc8004 or url.' });
     const row = mcp ? { source: 'mcp', source_id: mcp, url } : erc ? { source: 'erc8004', source_id: erc, url } : { source: '', source_id: '', url };
     const agent = testedAgentFor(row);
-    res.json(agent ? { version: FEED_V2, graded: true, source: source().name, agent: v2(agent) } : { version: FEED_V2, graded: false, test: `${config.baseUrl}/get-polly-tested` });
+    const peek = !agent && mcp ? peekRecord(mcp, urls, now()) : null;
+    res.json(agent ? { version: FEED_V2, graded: true, source: source().name, agent: v2(agent) }
+      : { version: FEED_V2, graded: false, test: `${config.baseUrl}/get-polly-tested`, ...(peek ? { peek } : {}) });
   });
   app.get('/api/v2/grades/:id.json', (req, res) => {
     cache(req, res);

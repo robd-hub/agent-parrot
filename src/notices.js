@@ -51,8 +51,11 @@ export function noticeText({ kind = 'first', name, sourceId, peekedOn, baseUrl, 
       body: `Hi, a short follow-up in case my last note got buried. ${name} shows as Peeked Strong on Agent Parrot. Claiming it is free and shows you exactly what we called and what came back: ${claim}${footer}` };
   }
   return { subject: `${name} passed a quick check on Agent Parrot`,
-    body: `Hi, we run independent checks on servers in the Official MCP Registry. On ${peekedOn} ${name} (${sourceId}) answered our test calls well, so it now shows as Peeked Strong on agentparrot.app. It is a quick check, not a grade, and it expires after 60 days.\n\nIf you run it, you can claim the listing for free to see what we called and what came back, get a badge, and get told if it goes down: ${claim}${footer}` };
+    body: `Hi, we run independent checks on servers in the Official MCP Registry. On ${peekedOn} ${name} (${sourceId}) answered our test calls well, so it now shows as Peeked Strong on agentparrot.app. It is a quick check, not a grade, and it expires after 60 days.\n\nIf you run it, you can claim the listing for free to see what we called and what came back, get a badge, and get told if it goes down: ${claim}\n\nWant to show it? This badge works in a README with no sign-in, and turns grey when the check is out of date:\n${badgeMd(baseUrl, sourceId)}${footer}` };
 }
+
+// The README badge for a Peeked Strong server (src/peek-feed.js), as Markdown.
+export const badgeMd = (baseUrl, sourceId) => `[![Peeked Strong by Polly, Agent Parrot](${baseUrl}/peeked-strong.svg?mcp=${encodeURIComponent(sourceId)})](${baseUrl}/listed/mcp/${String(sourceId).split('/').map(encodeURIComponent).join('/')}?from=badge)`;
 
 const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 export const toCsv = (rows) => ['email,server,domain,subject,body', ...rows.map((r) => [r.email, r.source_id, r.domain, r.subject, r.body].map(csvCell).join(','))].join('\n') + '\n';

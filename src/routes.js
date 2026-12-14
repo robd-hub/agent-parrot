@@ -2,6 +2,7 @@ import { compareRoutes } from './compare.js';
 import { DISALLOWED, ALLOWED, keepCrawlersOut, compareNeedsBrowser } from './crawlers.js';
 import { shareCardRoutes } from './share-cards.js';
 import express from 'express';
+import { lookupRoutes, weeklyLookups } from './lookups.js';
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { readSession, writeSession, renewSession, clearSession, parseCookies, MEMBER_MARK, setMemberMark } from './session.js';
@@ -215,7 +216,7 @@ export function createRoutes({
   app.get('/', async (req, res) => {
     const member = await memberOf(req);
     const inviter = !member && req.track.ref ? await db.invites.byCode(req.track.ref) : null;
-    const [memberCount, counts, stories, peekOpen] = await Promise.all([db.count(), db.listed.counts().catch(() => []), db.stories.latest(), peekIsOpen(db, config).catch(() => false)]);
+    const [memberCount, counts, stories, peekOpen, lookups] = await Promise.all([db.count(), db.listed.counts().catch(() => []), db.stories.latest(), peekIsOpen(db, config).catch(() => false), weeklyLookups(db, now()).catch(() => null)]);
     if (inviter) res.set('Cache-Control', 'private, no-store');
     else cacheIfSignedOut(req, res);
     res.send(views.homePage({
@@ -223,7 +224,7 @@ export function createRoutes({
       listedCount: counts.reduce((n, c) => n + Number(c.untested || 0), 0), peeked: { peeked: batchTotals.peeked, strong: strongIds(now()).length },
       rows: peckingOrder(pickCategory(req.query.category)), category: pickCategory(req.query.category),
       honestyFails: allAgents().filter((a) => a.honesty === 'failed'), makers: agentById('cheap-first'), stories,
-      articles: ARTICLES.slice(0, 3), gameNo: gameNumber(today()), providers: signInOptions(), emailLogin: Boolean(sendEmail), inviter, peekOpen,
+      articles: ARTICLES.slice(0, 3), gameNo: gameNumber(today()), providers: signInOptions(), emailLogin: Boolean(sendEmail), inviter, peekOpen, lookups,
       error: req.query.error === 'cancelled' ? 'Sign-in was cancelled. You can try again.' : null,
     }));
   });
@@ -521,6 +522,7 @@ export function createRoutes({
     res.set('WWW-Authenticate', 'Basic realm="Agent Parrot admin"').status(401).send('Admin password required.');
   };
 
+  app.use(lookupRoutes({ db, adminOnly, now }));
   app.use(noticeRoutes({ db, config, adminOnly, now, peekedOn: (id) => batchPeek({ source: 'mcp', source_id: id }, now()) }));
   app.use(squawkRoutes({ db, config, adminOnly, sendEmail, now }));
   app.use(directoryRoutes({ db, config, adminOnly, fetchFn, lookup, sendEmail, now }));

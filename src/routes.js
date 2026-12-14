@@ -54,6 +54,7 @@ import { jobRoutes, jobIndex } from './jobs.js';
 import { liteCheckRoutes, myLiteBlock, peekIsOpen, peekFitsTested } from './lite-checks.js';
 import { peekBadgeRoutes, peekedSection } from './peek-badges.js';
 import { watchRoutes } from './watch.js';
+import { peekFeedRoutes } from './peek-feed.js';
 import { costCheckRoutes, costCheckedSection, myCostChecksBlock } from './cost-checks.js';
 import { checkout as makeCheckout } from './checkout.js';
 import { sendToGrader } from './test-requests.js';
@@ -544,6 +545,7 @@ export function createRoutes({
   app.use(liteCheckRoutes({ db, config, adminOnly, fetchFn, now }));
   app.use(peekBadgeRoutes({ db, now }));
   app.use(watchRoutes({ db, now }));
+  app.use(peekFeedRoutes({ config, now }));
   app.use(jobRoutes({ db, config }));
   app.use(costCheckRoutes({ db, config, adminOnly, sendEmail, now, checkout: pay }));
   // Hourly: paid Polly Tests the grader couldn't take yet (src/checkout.js).

@@ -259,6 +259,15 @@ curl "${esc(baseUrl)}/api/v2/grades/lookup?mcp=io.github.robd-hub/cheap-first"</
       <p class="muted small">We wait up to 8 seconds for an answer and don't follow redirects. "Send a test" on your key's page posts a <code>grades.test</code> event.</p>
     </section>
 
+    <section class="card section" id="peeks">
+      <h2>Peeked Strong: a free feed for MCP directories</h2>
+      <p>Graded agents are few. Polly also runs free quick checks, called Peeks, on servers in the Official MCP Registry. A Peek is three real calls and one AI judge. <b>Strong</b> means the server answered them well. It is not a grade, so it has no letter or score. Only Strong is published; no mark means nothing either way. Each mark goes out of date 60 days after the Peek.</p>
+      <pre class="answer"><code>curl -s "${esc(baseUrl)}/api/v2/peeks.json"
+curl -s "${esc(baseUrl)}/api/v2/peeks/lookup?mcp=io.github.example/server"</code></pre>
+      <p>Each server comes with <code>peekedOn</code>, <code>expiresOn</code>, its <code>listing</code> page, a <code>badge</code> picture and a ready-made <code>readme</code> line. <code>/api/v2/grades/lookup?mcp=</code> also returns a <code>peek</code> block for servers that are not graded yet. Free, no key, open to any website.</p>
+      <p>Show it as "Peeked Strong by Polly", credit <b>Agent Parrot</b>, link to the listing, and drop it after <code>expiresOn</code>. The badge, <code>/peeked-strong.svg?mcp=&lt;name&gt;</code>, works for any server and turns grey on its own once out of date.</p>
+    </section>
+
     <section class="card section" id="badge">
       <h2>The badge</h2>
       <p>The Polly Tested badge is for an agent's own builder to show on their site or README. It needs the agent to be claimed, so only its builder can switch it on, and it always shows the latest grade.</p>

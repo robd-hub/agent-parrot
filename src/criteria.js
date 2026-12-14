@@ -88,6 +88,8 @@ export function criteriaJson({ baseUrl, graderUrl }) {
       check: `${baseUrl}/api/check?id=|url=|mcp=|erc8004=&job=&min=`,
       jobs: `${baseUrl}/api/check/jobs`,
       ratingActions: `${baseUrl}/api/rating-actions.json`,
+      peeks: `${baseUrl}/api/v2/peeks.json`,
+      peekLookup: `${baseUrl}/api/v2/peeks/lookup?mcp=`,
       mcp: `${baseUrl}/mcp`,
       openapi: `${baseUrl}/api/openapi.json`,
     },

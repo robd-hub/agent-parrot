@@ -13,6 +13,8 @@
 import { readFileSync } from 'node:fs';
 import { esc } from './views.js';
 import { PEEK_BADGE_DAYS } from './peek-badge-views.js';
+import { tailorBlock } from './claim-views.js';
+import { siteUrl } from './views.js';
 
 export const BATCH_PEEK_DAYS = PEEK_BADGE_DAYS;
 const DATA = JSON.parse(readFileSync(new URL('../data/batch-peeks.json', import.meta.url), 'utf8'));
@@ -40,8 +42,15 @@ export const peekedStrongTag = (date) => (date
   ? `<a class="tag tag-peek" href="/methodology#batch-peeks" title="Answered Polly's quick check well on ${esc(day(date))}. A quick check of three calls, not a grade.">Peeked Strong</a>`
   : '');
 
-// The line on a listed agent's own page.
-export const peekedStrongNote = (date) => (date
+// The line on a listed agent's own page. With the registry name, it also offers the badge for a README or website
+// (src/peek-feed.js): anyone may show it, because the mark is already public here.
+export const peekedStrongNote = (date, mcp = null) => (date
   ? `<p class="peeked-strong"><span class="tag tag-peek">Peeked Strong</span> Polly ran a quick check on ${esc(day(date))} and it did well.
-      That was three calls, not a full test, so it isn't a grade. <a href="/methodology#batch-peeks">What a Peek checks</a></p>`
+      That was three calls, not a full test, so it isn't a grade. <a href="/methodology#batch-peeks">What a Peek checks</a></p>
+    ${mcp ? `<details class="peeked-strong-badge"><summary>Built this? Show it on your README</summary>
+      ${tailorBlock({ path: '/peeked-strong.svg', key: 'mcp', value: mcp, link: siteUrl(`/listed/mcp/${String(mcp).split('/').map(encodeURIComponent).join('/')}?from=badge`),
+        alt: 'Peeked Strong by Polly, Agent Parrot', idp: 'peeked-strong-badge', title: 'Peeked Strong badge',
+        intro: `Free, no sign-in needed. It shows the Peek date and turns grey after ${BATCH_PEEK_DAYS} days. It is a quick check, not a grade, so it never shows a letter or a score.`,
+        note: '<a href="/claim">Claim the listing</a> to see what Polly called and what came back, or get a full grade with a <a href="/get-polly-tested">Polly Test</a> ($10).' })}
+    </details>` : ''}`
   : '');

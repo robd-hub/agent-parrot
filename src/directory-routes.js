@@ -102,7 +102,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     res.send(listedAgentPage({ r, rep: maker?.rep, more, reviews, report, claim: claimTag(claimed), makerRating: makerRating[r.maker_key],
       costCheck: await costCheckedSection(db, listedRef(r)),
       workRecord: await workRecordSection(db, [listedRef(r), r.url, r.endpoint], now()),
-      peeked: `${peekedStrongNote(batchPeek(r, now()))}${await peekedSection(db, listedRef(r), now())}`, quickChecked: Boolean(batchPeek(r, now())),
+      peeked: `${peekedStrongNote(batchPeek(r, now()), r.source_id)}${await peekedSection(db, listedRef(r), now())}`, quickChecked: Boolean(batchPeek(r, now())),
       // A Polly Peek needs a public https address to try, so listings without one don't get the button.
       peek: /^https:\/\//i.test(r.endpoint || r.url || '') && (await peekIsOpen(db, config)) }));
   });

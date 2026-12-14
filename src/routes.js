@@ -17,6 +17,8 @@ import { ARTICLES, articleBySlug } from './articles.js';
 import { methodologyPage } from './methodology-views.js';
 import { gradesUsedPage } from './grades-use-views.js';
 import { rulebookPage, ratingActionsPage, ratingActionsJson } from './rulebook-views.js';
+import { deliveredPage } from './mystery-shop-views.js';
+import { loadShops } from './mystery-shop.js';
 import { workCheckRulesPage } from './work-check-views.js';
 import { trustChainsPage } from './chain-views.js';
 import { chainRoutes } from './chain-routes.js';
@@ -335,6 +337,7 @@ export function createRoutes({
   app.get('/methodology', (req, res) => res.send(methodologyPage({ agents: allAgents(), contactEmail: config.contactEmail })));
   // The rulebook (dated versions of the grading rules, independence rules, appeals) and the public rating actions log.
   app.get('/rulebook', (req, res) => res.send(rulebookPage({ agents: allAgents(), contactEmail: config.contactEmail })));
+  app.get('/delivered', (req, res) => res.send(deliveredPage({ shops: loadShops(), contactEmail: config.contactEmail })));
   app.get('/rating-actions', (req, res) => res.send(ratingActionsPage({ agents: allAgents(), kind: String(req.query.kind ?? '') })));
   // Agent-readable criteria, rulebook JSON, llms.txt and OpenAPI (src/criteria.js).
   app.use(criteriaRoutes({ config }));
@@ -645,7 +648,7 @@ export function createRoutes({
   });
 
   app.get('/sitemap-pages.xml', async (req, res) => {
-    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/how-grades-are-used', '/rulebook', '/rating-actions', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/how-grades-are-used', '/rulebook', '/rating-actions', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
     // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.

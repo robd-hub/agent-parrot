@@ -383,6 +383,21 @@ const SCHEMA = `
     PRIMARY KEY (source_id, peeked_on)
   );
 
+  -- Polly's watch log (src/watch.js): when a watched agent (Polly Tested, claimed, or Peeked Strong) was first seen down
+  -- by our health check, and when it came back. Public. Nothing is ever edited or removed.
+  CREATE TABLE IF NOT EXISTS watch_events (
+    id         BIGSERIAL PRIMARY KEY,
+    ref        TEXT NOT NULL,
+    source     TEXT NOT NULL,
+    source_id  TEXT NOT NULL,
+    name       TEXT NOT NULL,
+    kind       TEXT NOT NULL,
+    note       TEXT,
+    at         TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS watch_events_at ON watch_events (at DESC);
+  CREATE INDEX IF NOT EXISTS watch_events_ref ON watch_events (ref, at DESC);
+
   CREATE TABLE IF NOT EXISTS lite_checks (
     id          TEXT PRIMARY KEY,
     member_id   TEXT REFERENCES members (id) ON DELETE SET NULL,
@@ -886,10 +901,13 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       // Agents due a health check: Polly Tested and claimed agents first (there are tens of thousands of others),
       // then never checked, then the longest ago. Each is checked at most once a day.
       // was_up is the last result, so a run can tell when an agent goes down or comes back.
-      dueForCheck: (limit) => q(`SELECT source, source_id, name, tested_id, endpoint, details, x402, up AS was_up FROM listed_agents l
+      // `watched` (MCP Registry names Peeked Strong, src/batch-peeks.js) go first too, for Polly's watch log.
+      dueForCheck: (limit, watched = []) => q(`SELECT source, source_id, name, tested_id, endpoint, details, x402, up AS was_up,
+          EXISTS (SELECT 1 FROM claims c WHERE c.agent_ref = l.source || ':' || l.source_id) AS claimed FROM listed_agents l
         WHERE endpoint IS NOT NULL AND (checked_at IS NULL OR checked_at < now() - interval '20 hours')
-        ORDER BY (tested_id IS NOT NULL OR EXISTS (SELECT 1 FROM claims c WHERE c.agent_ref = l.source || ':' || l.source_id)) DESC,
-          checked_at NULLS FIRST LIMIT $1`, [limit]),
+        ORDER BY (tested_id IS NOT NULL OR EXISTS (SELECT 1 FROM claims c WHERE c.agent_ref = l.source || ':' || l.source_id)
+          OR (source = 'mcp' AND source_id = ANY($2::text[]))) DESC,
+          checked_at NULLS FIRST LIMIT $1`, [limit, watched]),
       async saveHealth(results) {
         for (let i = 0; i < results.length; i += 500) {
           const part = results.slice(i, i + 500);
@@ -1269,6 +1287,18 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
     },
 
     // Notes from batch Peeks (src/peek-notes.js). Never shown in public.
+    watch: {
+      // Down and back events from one health run (only watched agents; src/watch.js decides which).
+      async record(events) {
+        for (const e of events) {
+          await q('INSERT INTO watch_events (ref, source, source_id, name, kind, note) VALUES ($1, $2, $3, $4, $5, $6)',
+            [e.ref, e.source, e.source_id, e.name, e.kind, e.note ?? null]);
+        }
+        return events.length;
+      },
+      recent: (days = 90, limit = 500) => q(`SELECT ref, source, source_id, name, kind, note, at FROM watch_events
+        WHERE at > now() - make_interval(days => $1::int) ORDER BY at DESC, id DESC LIMIT $2`, [days, limit]),
+    },
     peekNotes: {
       async save(rows) {
         for (const r of rows) {

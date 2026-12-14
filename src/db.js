@@ -398,6 +398,16 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS watch_events_at ON watch_events (at DESC);
   CREATE INDEX IF NOT EXISTS watch_events_ref ON watch_events (ref, at DESC);
 
+  -- Agent lookups (src/lookups.js): calls to /api/check, /api/v2/choose and the MCP tools at /mcp, counted per UTC day,
+  -- kind (check, choose, mcp:<tool>) and caller (agent, browser, bot). Counts only: no address, key or query is kept.
+  CREATE TABLE IF NOT EXISTS lookups (
+    day    TEXT NOT NULL,
+    kind   TEXT NOT NULL,
+    caller TEXT NOT NULL,
+    calls  INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, kind, caller)
+  );
+
   CREATE TABLE IF NOT EXISTS lite_checks (
     id          TEXT PRIMARY KEY,
     member_id   TEXT REFERENCES members (id) ON DELETE SET NULL,
@@ -1298,6 +1308,13 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       },
       recent: (days = 90, limit = 500) => q(`SELECT ref, source, source_id, name, kind, note, at FROM watch_events
         WHERE at > now() - make_interval(days => $1::int) ORDER BY at DESC, id DESC LIMIT $2`, [days, limit]),
+    },
+    lookups: {
+      add: (day, kind, caller) => q(`INSERT INTO lookups (day, kind, caller, calls) VALUES ($1, $2, $3, 1)
+        ON CONFLICT (day, kind, caller) DO UPDATE SET calls = lookups.calls + 1`, [day, kind, caller]),
+      // Every row from `fromDay` (YYYY-MM-DD) on, newest day first.
+      since: (fromDay) => q('SELECT day, kind, caller, calls FROM lookups WHERE day >= $1 ORDER BY day DESC, kind, caller', [fromDay]),
+      total: async (fromDay, caller = 'agent') => Number((await one('SELECT coalesce(sum(calls), 0)::int AS n FROM lookups WHERE day >= $1 AND caller = $2', [fromDay, caller]))?.n ?? 0),
     },
     peekNotes: {
       async save(rows) {

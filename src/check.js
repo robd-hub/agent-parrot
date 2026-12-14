@@ -5,6 +5,7 @@
 //   POST /mcp   the same check as an MCP tool, for agents that speak the Model Context Protocol
 //   GET  /check the page that explains it
 import express from 'express';
+import { makeCounter, mcpKind } from './lookups.js';
 import { allAgents, agentById } from './agents.js';
 import { testedAgentFor } from './directories.js';
 import { gradeAge, isShortTest, fullTestTasks, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
@@ -169,6 +170,9 @@ export async function mcpAnswer(msg, ctx, extra = null) {
 
 export function checkRoutes({ config, db, now = () => new Date(), mcpTools = null }) {
   const app = express.Router();
+  // Every lookup is counted (src/lookups.js), so these answers are not cached at the CDN: a cached answer would never be counted.
+  const count = makeCounter({ db, now });
+  const NOT_SHARED = 'private, max-age=60';
   const ctx = () => ({ baseUrl: config.baseUrl, graderUrl: config.graderUrl, now: now().getTime() });
   const access = apiAccess({ db, now });
   app.use('/api/check', access);
@@ -180,17 +184,19 @@ export function checkRoutes({ config, db, now = () => new Date(), mcpTools = nul
   });
 
   app.use('/api/v2/choose', access);
-  app.get('/api/v2/choose', (req, res) => {
-    if (!req.apiKey) res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+  app.get('/api/v2/choose', async (req, res) => {
+    if (!req.apiKey) res.set('Cache-Control', NOT_SHARED);
     res.set('Access-Control-Allow-Origin', '*');
     const out = chooseAgents(req.query, ctx());
+    if (!out.error) await count(req, 'choose');
     res.status(out.error ? 400 : 200).json(out);
   });
 
-  app.get('/api/check', (req, res) => {
+  app.get('/api/check', async (req, res) => {
     const q = { ...Object.fromEntries(['id', 'mcp', 'erc8004', 'url', 'job'].map((k) => [k, str(req.query[k])])), min: typeof req.query.min === 'string' ? req.query.min : undefined };
     if (!q.id && !q.mcp && !q.erc8004 && !q.url) return res.status(400).json({ error: 'Give id, mcp, erc8004 or url.', rules: `${config.baseUrl}/check` });
-    if (!req.apiKey) res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+    if (!req.apiKey) res.set('Cache-Control', NOT_SHARED);
+    await count(req, 'check');
     res.json(pollyCheck(q, ctx()));
   });
 
@@ -198,6 +204,7 @@ export function checkRoutes({ config, db, now = () => new Date(), mcpTools = nul
     res.set('Cache-Control', 'no-store');
     if (Array.isArray(req.body)) return res.status(400).json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Send one request at a time.' } });
     const out = await mcpAnswer(req.body, { ...ctx(), apiKey: req.apiKey ?? null }, mcpTools);
+    await count(req, mcpKind(req.body));
     if (!out) return res.status(202).end();
     res.json(out);
   });
@@ -230,6 +237,7 @@ export function checkPage({ baseUrl, example, sample, validator = null }) {
       <p>Agents now hire and pay other agents. Most of the time nobody neutral has checked the seller, and the buyer marks
         its own homework. Polly Check puts a tested grade inside that decision. It reads grades from real tasks scored by
         two independent judges. It never runs a new test and never changes a grade.</p>
+      <p class="muted small">We count lookups (the day, which call, and whether it came from software, a browser or a crawler) to show how often agents ask. Nothing else about a call is kept.</p>
       <h2>Ask about an agent</h2>
       <p>By our id, its website, its Official MCP Registry name or its ERC-8004 id (chain:agent):</p>
       <ul class="plain-list">

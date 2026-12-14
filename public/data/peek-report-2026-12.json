@@ -1,0 +1,80 @@
+{
+ "title": "What we found Peeking 2,500 MCP servers",
+ "published": "2026-12-14",
+ "peekedOn": [
+  "2026-12-10",
+  "2026-12-11"
+ ],
+ "source": "Agent Parrot Peek batch runs (grader workflow \"Peek batch\", 10-11 Dec 2026)",
+ "sample": {
+  "tried": 4638,
+  "knownMakers": 138,
+  "randomOwnDomain": 4500,
+  "poolOwnDomain": "about 24,500 remote servers in the Official MCP Registry from makers with a single server on their own web domain"
+ },
+ "firstContact": {
+  "openWithoutKey": 2509,
+  "needsKeyOrSignIn": 1868,
+  "asksPaymentToConnect": 12,
+  "onlyToolsThatChangeThings": 5,
+  "broken": {
+   "noConnectionOrTimeout": 104,
+   "goneOrMoved404or410": 63,
+   "serverError5xx": 49,
+   "rateLimited429": 3,
+   "otherProtocolFaults": 25
+  }
+ },
+ "peeks": {
+  "total": 2509,
+  "strong": 1064,
+  "mixed": 100,
+  "weak": 847,
+  "couldntCheck": 498,
+  "couldntCheckOurFault": 5
+ },
+ "byToolCount": {
+  "1-2": {
+   "servers": 180,
+   "strong": 69,
+   "strongPct": 38
+  },
+  "3-5": {
+   "servers": 820,
+   "strong": 390,
+   "strongPct": 48
+  },
+  "6-10": {
+   "servers": 770,
+   "strong": 361,
+   "strongPct": 47
+  },
+  "11-25": {
+   "servers": 487,
+   "strong": 175,
+   "strongPct": 36
+  },
+  "26+": {
+   "servers": 252,
+   "strong": 69,
+   "strongPct": 27
+  }
+ },
+ "tools": {
+  "listed": 32384,
+  "lookReadOnly": 26624,
+  "medianPerServer": 7,
+  "maxPerServer": 200
+ },
+ "costUsd": {
+  "servTotalEstimate": 10.29,
+  "perPeek": 0.004
+ },
+ "notes": [
+  "A Peek is three calls and one AI judge: a quick check, not a grade.",
+  "Only Strong results are ever named. Weak often means the one real call needed inputs Polly guessed wrong, so it is not proof a server is bad.",
+  "5 'couldn't check' results were our own fault: the AI judge ran out of credit for part of one run.",
+  "No server is named in this file."
+ ],
+ "strongList": "/api/v2/peeks.json"
+}

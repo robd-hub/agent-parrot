@@ -6,6 +6,7 @@
 // redirects are not followed. Bodies are capped, and nothing an agent sends back is ever run.
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
+import { batchPeek, strongIds } from './batch-peeks.js';
 
 const TIMEOUT_MS = 10000;
 const MAX_BODY = 256 * 1024;
@@ -210,8 +211,9 @@ export async function checkHealth({ db, fetchFn = fetch, lookup = dnsLookup, bud
   let checked = 0;
   let up = 0;
   const changes = []; // agents that went down or came back since their last check, for the owners' emails
+  const events = []; // the same changes for watched agents, for the public watch log
   while (Date.now() - started < budgetMs) {
-    const due = await db.listed.dueForCheck(batch);
+    const due = await db.listed.dueForCheck(batch, strongIds());
     if (!due.length) break;
     const results = [];
     let i = 0;
@@ -227,8 +229,14 @@ export async function checkHealth({ db, fetchFn = fetch, lookup = dnsLookup, bud
       const row = due.find((d) => d.source === r.source && d.source_id === r.source_id);
       if (row && row.was_up != null && Boolean(row.was_up) !== Boolean(r.up)) {
         changes.push({ ref: row.tested_id || `${row.source}:${row.source_id}`, name: row.name, up: Boolean(r.up), note: r.note ?? null });
+        // Polly's watch log (src/watch.js) keeps the agents people rely on: Polly Tested, claimed, or Peeked Strong.
+        if (row.tested_id || row.claimed || batchPeek(row)) {
+          events.push({ ref: row.tested_id || `${row.source}:${row.source_id}`, source: row.source, source_id: row.source_id, name: row.name,
+            kind: r.up ? 'back' : 'down', note: r.up ? null : (r.note ?? null) });
+        }
       }
     }
+    if (events.length && db.watch) await db.watch.record(events.splice(0));
     checked += results.length;
     up += results.filter((r) => r.up).length;
     if (due.length < batch) break;

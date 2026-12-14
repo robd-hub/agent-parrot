@@ -52,6 +52,7 @@ import { testRequestRoutes, myRequestsBlock } from './test-requests.js';
 import { jobRoutes, jobIndex } from './jobs.js';
 import { liteCheckRoutes, myLiteBlock, peekIsOpen, peekFitsTested } from './lite-checks.js';
 import { peekBadgeRoutes, peekedSection } from './peek-badges.js';
+import { watchRoutes } from './watch.js';
 import { costCheckRoutes, costCheckedSection, myCostChecksBlock } from './cost-checks.js';
 import { checkout as makeCheckout } from './checkout.js';
 import { sendToGrader } from './test-requests.js';
@@ -536,6 +537,7 @@ export function createRoutes({
   app.use(testRequestRoutes({ db, config, adminOnly, fetchFn, now, checkout: pay }));
   app.use(liteCheckRoutes({ db, config, adminOnly, fetchFn, now }));
   app.use(peekBadgeRoutes({ db, now }));
+  app.use(watchRoutes({ db, now }));
   app.use(jobRoutes({ db, config }));
   app.use(costCheckRoutes({ db, config, adminOnly, sendEmail, now, checkout: pay }));
   // Hourly: paid Polly Tests the grader couldn't take yet (src/checkout.js).
@@ -648,7 +650,7 @@ export function createRoutes({
   });
 
   app.get('/sitemap-pages.xml', async (req, res) => {
-    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/how-grades-are-used', '/rulebook', '/rating-actions', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/how-grades-are-used', '/rulebook', '/rating-actions', '/watch', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
     // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.

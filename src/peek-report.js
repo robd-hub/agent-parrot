@@ -1,4 +1,4 @@
-// "What we found Peeking 2,500 MCP servers" (14 Dec 2026): the data report from the Peek batch runs of 10-11 Dec 2026.
+// "What we found calling 4,638 MCP servers" (14 Dec 2026): the data report from the Peek batch runs of 10-11 Dec 2026.
 // Every figure comes from public/data/peek-report-2026-12.json, which is also served for download at
 // /data/peek-report-2026-12.json, so the article and the data can never disagree. It names no server: only totals,
 // and a link to the Peeked Strong list (the only band ever named, src/batch-peeks.js).
@@ -12,8 +12,10 @@ export const brokenTotal = Object.values(R.firstContact.broken).reduce((a, b) =>
 const row = (label, x, of) => `<tr><td>${label}</td><td class="num">${n(x)}</td><td class="num">${pct(x, of)}</td></tr>`;
 
 export const PEEK_REPORT_ARTICLE = {
-  slug: 'what-we-found-peeking-2500-mcp-servers',
-  title: 'What we found Peeking 2,500 MCP servers',
+  slug: 'what-we-found-calling-4638-mcp-servers',
+  // The first address, live for a few minutes on 14 Dec 2026; it redirects here.
+  oldSlugs: ['what-we-found-peeking-2500-mcp-servers'],
+  title: 'What we found calling 4,638 MCP servers',
   dek: `We tried ${n(R.sample.tried)} servers from the Official MCP Registry. ${pct(R.firstContact.needsKeyOrSignIn, R.sample.tried)} wanted a key before saying hello, about 1 in 20 was broken, and ${n(R.peeks.strong)} answered a real question well.`,
   date: R.published,
   tag: 'Data report',

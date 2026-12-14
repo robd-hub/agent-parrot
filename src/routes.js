@@ -330,7 +330,11 @@ export function createRoutes({
   app.get('/articles', (req, res) => res.send(views.articlesPage({ articles: ARTICLES })));
   app.get('/articles/:slug', (req, res) => {
     const article = articleBySlug(req.params.slug);
-    if (!article) return res.status(404).send(views.pageNotFound());
+    if (!article) {
+      const moved = ARTICLES.find((a) => a.oldSlugs?.includes(req.params.slug));
+      if (moved) return res.redirect(301, `/articles/${moved.slug}`);
+      return res.status(404).send(views.pageNotFound());
+    }
     res.send(views.articlePage({ article, more: ARTICLES.filter((x) => x !== article).slice(0, 3), contactEmail: config.contactEmail }));
   });
 

@@ -125,6 +125,14 @@ test('claimed agents are checked before the tens of thousands of others', async 
   assert.equal(first.source_id, 'com.c/agent');
 });
 
+test('Peeked Strong servers are checked first too, for the watch log', async () => {
+  const db = await connect();
+  const entry = (name, url) => ({ server: { name, title: name.split('/')[1], description: 'x', version: '1', remotes: [{ type: 'streamable-http', url }] }, _meta: { [META]: { status: 'active', isLatest: true } } });
+  await db.listed.save(prepare(['a', 'b', 'c'].map((n) => fromMcp(entry(`com.${n}/agent`, `https://${n}.example/mcp`)))));
+  const [first] = await db.listed.dueForCheck(1, ['com.b/agent']);
+  assert.equal(first.source_id, 'com.b/agent');
+});
+
 test('a health run reports agents that went down or came back, for the owners\' emails', async () => {
   // A stand-in database: three agents whose last result was up, down and never checked.
   const due = [
@@ -133,8 +141,11 @@ test('a health run reports agents that went down or came back, for the owners\' 
     { source: 'mcp', source_id: 'com.new/one', name: 'New', endpoint: 'https://gone.example/mcp', was_up: null },
   ];
   let calls = 0;
-  const db = { listed: { dueForCheck: async () => (calls++ ? [] : due), saveHealth: async () => {} } };
+  const recorded = [];
+  const db = { listed: { dueForCheck: async () => (calls++ ? [] : due), saveHealth: async () => {} }, watch: { record: async (e) => recorded.push(...e) } };
   const { changes } = await checkHealth({ db, fetchFn: fakeAgents(), lookup: publicLookup });
   assert.deepEqual(changes.map((c) => [c.ref, c.up]), [['mcp:com.good/weather', false], ['thing', true]], 'a tested agent is known by its own id');
   assert.equal(changes[0].name, 'Weather');
+  // The public watch log keeps only watched agents (here the tested one); an unclaimed, unpeeked listing is left out.
+  assert.deepEqual(recorded.map((e) => [e.ref, e.kind]), [['thing', 'back']]);
 });

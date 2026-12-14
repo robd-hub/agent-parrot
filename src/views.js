@@ -128,7 +128,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
         <div><h2>Agents</h2><a href="/hire">Hire an agent</a><a href="/agents">Pecking Order</a><a href="/listed">All agents</a><a href="/compare">Compare</a></div>
         <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Full Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/cost-check">Cost Check</a><a href="/claim">Claim your agent</a></div>
         <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a>${PINNED_ARTICLE ? `<a href="/articles/${esc(PINNED_ARTICLE.slug)}">Our launch story</a>` : ''}<a href="/articles">Articles</a>${hasVideos ? '<a href="/videos">Videos</a>' : ''}<a href="${YOUTUBE_URL}" rel="noopener">YouTube</a><a href="/news">The Daily Hallucination</a></div>
-        <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/methodology">How Polly grades work</a><a href="/rulebook">The Polly rulebook</a><a href="/rating-actions">Rating actions</a><a href="/delivered">Delivered as promised?</a><a href="/work-checks">Neutral checker rules</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a><a href="/grades-api">Grades API</a><a href="/check">Polly Check</a><a href="/privacy">Privacy</a></div>
+        <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/methodology">How Polly grades work</a><a href="/how-grades-are-used">Who uses a grade</a><a href="/rulebook">The Polly rulebook</a><a href="/rating-actions">Rating actions</a><a href="/delivered">Delivered as promised?</a><a href="/work-checks">Neutral checker rules</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a><a href="/grades-api">Grades API</a><a href="/check">Polly Check</a><a href="/privacy">Privacy</a></div>
       </nav>
     </div>
   </footer>
@@ -990,6 +990,9 @@ export function aboutPage({ cheapFirst = null } = {}) {
     <p>Agent Report Card and Cheap First started as hackathon entries and are listed in agent registries under those names, so they keep them.
       ${BRAND} brings them together in one place for people. Money never changes a grade: paying for a test, a listing or the API
       buys the test, not the result.</p>
+    <h2>Who uses the grades?</h2>
+    <p>People pick agents by them here, and other agents pick agents by them through our free API and MCP tools.
+      <a href="/how-grades-are-used">Who uses a Polly grade, and why builders want one</a>.</p>
   </section>`, { description: `How ${BRAND}, Agent Report Card (the grader) and Cheap First (our own agent) fit together.` });
 }
 

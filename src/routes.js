@@ -15,6 +15,7 @@ import { adminHome, adminNewsPage, adminListingsPage } from './admin-views.js';
 import { allAgents, agentById, peckingOrder, stats, CATEGORIES, SYNCED_AT } from './agents.js';
 import { ARTICLES, articleBySlug } from './articles.js';
 import { methodologyPage } from './methodology-views.js';
+import { gradesUsedPage } from './grades-use-views.js';
 import { rulebookPage, ratingActionsPage, ratingActionsJson } from './rulebook-views.js';
 import { deliveredPage } from './mystery-shop-views.js';
 import { loadShops } from './mystery-shop.js';
@@ -347,6 +348,8 @@ export function createRoutes({
     res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
     res.send(trustChainsPage({ baseUrl: config.baseUrl, live: { check: true, receipts: await receiptsOpen(db), mcp: true } }));
   });
+  // Who chooses by a grade (people and other agents) and why builders want one (src/grades-use-views.js).
+  app.get('/how-grades-are-used', (req, res) => res.send(gradesUsedPage({ baseUrl: config.baseUrl, testedCount: allAgents().length })));
   app.get('/about', (req, res) => res.send(views.aboutPage({ cheapFirst: agentById('cheap-first') })));
   app.get('/videos', (req, res) => res.send(videosPage()));
   app.get('/privacy', (req, res) => res.send(views.privacyPage({ contactEmail: config.contactEmail })));
@@ -645,7 +648,7 @@ export function createRoutes({
   });
 
   app.get('/sitemap-pages.xml', async (req, res) => {
-    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/rulebook', '/rating-actions', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/how-grades-are-used', '/rulebook', '/rating-actions', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
     // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.

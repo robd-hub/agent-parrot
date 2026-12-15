@@ -52,6 +52,6 @@ test('pages show the security section, card warnings and the grade history chart
 
   const cf = await get('/agents/cheap-first');
   assert.match(cf, /Grade history/);
-  assert.match(cf, /7 tests since 16 November 2026\./);
+  assert.match(cf, /8 tests since 16 November 2026\./);
   assert.match(await get('/agents/deepwiki-mcp'), /Tested once: <b>\d+ \([A-F][+-]?\)<\/b>/);
 });

@@ -22,7 +22,7 @@ export const OG_IMAGE = '/og.png?v=3';
 // Share images for single pages (public/og/<name>.png in the flat Polly style; the newer ones are drawn by
 // scripts/make-og-images.mjs). Tested agents and articles get generated cards instead (src/share-cards.js).
 // Bump OG_PAGE_VERSION whenever one changes, so X and others fetch the new picture.
-export const OG_PAGE_VERSION = 1;
+export const OG_PAGE_VERSION = 2;
 export const pageOgImage = (name) => `/og/${name}.png?v=${OG_PAGE_VERSION}`;
 export const TAGLINE = 'Every grade here comes from a Polly Test.';
 export const SLOGAN = 'Polly wants a grade';

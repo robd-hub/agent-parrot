@@ -50,7 +50,7 @@ const day = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', 
 
 // The small card tag on /listed.
 export const peekedStrongTag = (date) => (date
-  ? `<a class="tag tag-peek" href="/methodology#batch-peeks" title="Answered Polly's quick check well on ${esc(day(date))}. A quick check of three calls, not a grade.">Peeked Strong</a>`
+  ? `<a class="tag tag-peek" href="/methodology#batch-peeks" title="Did well on Polly's quick check of three real calls on ${esc(day(date))}. A quick check, not a full grade.">Peeked Strong</a>`
   : '');
 
 // The line on a listed agent's own page. With the registry name, it also offers the badge for a README or website

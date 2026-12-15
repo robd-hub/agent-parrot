@@ -48,18 +48,40 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     // Older and Newer links carry a cursor (keyset paging, see db.listed.search), so every page is reachable and
     // costs the same to read. A bare ?page= (older links) still works by offset, but only up to OLD_PAGE_LIMIT,
     // so nobody can make the database walk past tens of thousands of rows; past it the page doesn't exist.
+    // Default sort is "Best first": agents Peeked Strong (src/batch-peeks.js) come first, those that answered their
+    // last health check ahead of the rest, then everyone else newest first. ?sort=new is plain newest first.
+    const sort = req.query.sort === 'new' ? 'new' : 'best';
     const after = readCursor(req.query.after);
     const before = after ? null : readCursor(req.query.before);
-    const cursor = after || before;
     const asked = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const strong = source === 'erc8004' ? [] : strongIds(now());
+    // The Peeked Strong set is small (about a thousand), so its pages are read by offset and never need a cursor.
+    const bestFirst = sort === 'best' && strong.length > 0;
+    const cursor = bestFirst && peeked ? null : after || before;
     if (!cursor && asked > OLD_PAGE_LIMIT) return res.status(404).send(pageNotFound());
     const page = cursor ? Math.max(2, asked) : asked;
     // Without a search or the live filter, the total is already in the per-source counts, so it isn't counted again.
     const plain = !query && !live && !peeked;
-    const [{ rows: found, total: matches, more }, counts] = await Promise.all([
-      db.listed.search({ query, source, live, ids: peeked ? strongIds(now()) : null, limit: PER_PAGE, offset: (page - 1) * PER_PAGE, after, before, total: !plain }),
-      db.listed.counts(),
-    ]);
+    const [counts, first] = await Promise.all([db.listed.counts(),
+      bestFirst ? db.listed.search({ query, source, live, ids: strong, order: 'best', limit: PER_PAGE, offset: cursor ? 0 : (page - 1) * PER_PAGE }) : null]);
+    let found; let matches; let more; let strongTotal = 0;
+    if (bestFirst && peeked) ({ rows: found, total: matches, more } = first);
+    else if (bestFirst) {
+      // The Peeked Strong agents fill the first pages; the page they end on is topped up with the newest of the
+      // rest (`fill` of them), and the pages after that read the rest from there.
+      strongTotal = first.total ?? 0;
+      const strongPages = Math.ceil(strongTotal / PER_PAGE);
+      const fill = strongPages * PER_PAGE - strongTotal;
+      const onStrong = !cursor && page <= strongPages;
+      const rest = await db.listed.search({ query, source, live, exclude: strong, total: !plain, after, before,
+        limit: !onStrong ? PER_PAGE : page === strongPages ? fill : 0,
+        offset: onStrong ? 0 : (page - strongPages - 1) * PER_PAGE + fill });
+      found = onStrong ? [...first.rows, ...rest.rows] : rest.rows;
+      more = onStrong && page < strongPages ? true : rest.more;
+      matches = rest.total == null ? null : strongTotal + rest.total;
+    } else {
+      ({ rows: found, total: matches, more } = await db.listed.search({ query, source, live, ids: peeked ? strong : null, limit: PER_PAGE, offset: (page - 1) * PER_PAGE, after, before, total: !plain }));
+    }
     // A page with nothing on it (a cursor past the end, or an old page number past the last page) isn't a page.
     if (!found.length && page > 1) return res.status(404).send(pageNotFound());
     // Claimed listings show their owner's description (src/claims.js).
@@ -77,9 +99,9 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     // Search results are near-copies of /listed: kept out of search engines, but their links are still followed.
     if (query) res.set('X-Robots-Tag', 'noindex, follow');
     // Reading forwards, `more` means an older page exists; reading back (before), it means a newer one does.
-    const hasOlder = before ? true : more;
-    const hasNewer = before ? more : page > 1;
-    res.send(listedPage({ rows, total, query, source, live, peeked, peekedCount: strongIds(now()).length, now: now(), page, hasNewer, hasOlder, counts, makerCounts, ratings, reports, makerRatings: makerRatingsByKey }));
+    const hasOlder = cursor && before ? true : more;
+    const hasNewer = page > 1;
+    res.send(listedPage({ rows, total, query, source, live, peeked, sort, strongTotal: bestFirst && !peeked ? strongTotal : 0, peekedCount: source === 'erc8004' ? 0 : strong.length, now: now(), page, hasNewer, hasOlder, counts, makerCounts, ratings, reports, makerRatings: makerRatingsByKey }));
   });
 
   // One listed agent. MCP names have a slash in them, so the id can be several path segments.

@@ -87,7 +87,7 @@ test('the form is prefilled from a listing, MCP servers included', async () => {
     assert.match(own.text, /value="https:\/\/cheap-first\.vercel\.app\/api\/ask"/);
     assert.match(own.text, /<b>retest<\/b> \(\$10\)/);
     const listed = await s.req('/listed');
-    assert.match(listed.text, /href="\/request\?ref=mcp%3Acom.acme%2Fweather">Test this agent/);
+    assert.match(listed.text, /href="\/request\?ref=mcp%3Acom.acme%2Fweather">Is this yours\? Get it graded/);
   } finally {
     s.close();
   }

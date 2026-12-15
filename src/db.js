@@ -867,7 +867,10 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       // shown, both from listedCursor in src/directory-views.js), so a deep page costs the same as page 2: no OFFSET
       // walking past thousands of rows. Offset paging is kept only for old ?page= links. `more` says whether
       // another page exists in the direction read.
-      async search({ query = '', source = '', live = false, ids = null, limit = 50, offset = 0, after = null, before = null, total: wantTotal = true } = {}) {
+      // `exclude` leaves out these MCP Registry names (the Peeked Strong ones, already shown first by the default
+      // "Best first" sort on /listed). `order: 'best'` puts agents that answered their last health check first;
+      // it pages by offset only and is meant for the small Peeked Strong set.
+      async search({ query = '', source = '', live = false, ids = null, exclude = null, order: sort = 'new', limit = 50, offset = 0, after = null, before = null, total: wantTotal = true } = {}) {
         const where = ['tested_id IS NULL'];
         if (live) where.push('up IS TRUE');
         const params = [];
@@ -875,6 +878,10 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
         if (ids) {
           params.push(ids);
           where.push(`source = 'mcp' AND source_id = ANY($${params.length}::text[])`);
+        }
+        if (exclude?.length) {
+          params.push(exclude);
+          where.push(`NOT (source = 'mcp' AND source_id = ANY($${params.length}::text[]))`);
         }
         if (source) {
           params.push(source);
@@ -896,7 +903,8 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
             ? `${LISTED_SORT} <= ${k}::timestamptz AND (${LISTED_SORT} < ${k}::timestamptz OR (lower(name), source, source_id) > (${n}, ${sr}, ${id}))`
             : `${LISTED_SORT} >= ${k}::timestamptz AND (${LISTED_SORT} > ${k}::timestamptz OR (lower(name), source, source_id) < (${n}, ${sr}, ${id}))`);
         }
-        const order = before ? `${LISTED_SORT} ASC, lower(name) DESC, source DESC, source_id DESC` : `${LISTED_SORT} DESC, lower(name), source, source_id`;
+        const best = sort === 'best' && !cursor;
+        const order = best ? `(up IS TRUE) DESC, ${LISTED_SORT} DESC, lower(name), source, source_id` : before ? `${LISTED_SORT} ASC, lower(name) DESC, source DESC, source_id DESC` : `${LISTED_SORT} DESC, lower(name), source, source_id`;
         const [found, total] = await Promise.all([
           q(`SELECT *, ${LISTED_SORT}::text AS sort_k, lower(name) AS sort_n FROM listed_agents WHERE ${keyWhere.join(' AND ')} ORDER BY ${order}
             LIMIT ${Number(limit) + 1}${cursor ? '' : ` OFFSET ${Number(offset)}`}`, keyParams),

@@ -103,8 +103,8 @@ test('health runs save results, show on the pages, and each agent is checked onc
   assert.match(await get('/listed/erc8004/8453:5'), /1 skills|Swap tokens/);
 
   const list = await get('/listed');
-  assert.match(list, /tag-pass[^>]*>Up/);
-  assert.match(list, /tag-fail[^>]*>Down/);
+  assert.match(list, /class="agent-facts">Up ·/);
+  assert.match(list, /class="agent-facts">Down ·/);
   assert.match(list, /2 tools/);
   const live = await get('/listed?live=1');
   assert.match(live, /weather/);

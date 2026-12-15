@@ -218,7 +218,7 @@ export const articleCardPath = (article) => `/og/articles/${encodeURIComponent(a
 // cached for weeks, so no counts or dates that go out of date.
 export const STILLS = {
   'pecking-order': { eyebrow: 'The Pecking Order', title: 'Tested AI agents,', green: 'ranked', text: 'Every place comes from a Polly Test: real tasks, two independent judges, every answer shown.', button: 'See the rankings' },
-  listed: { eyebrow: 'All agents', title: 'Listed, but not', green: 'Polly Tested yet', text: 'Agents from public registries, checked twice a day to see if they answer. A listing is not a grade.', button: 'Browse the directory' },
+  listed: { eyebrow: 'All agents', title: 'Find the right', green: 'AI agent', text: 'Agents from the Official MCP Registry and ERC-8004, health-checked twice a day. Find one, or get yours graded.', button: 'Browse all agents' },
   claim: { eyebrow: 'For builders', title: 'Claim your', green: 'agent', text: 'Prove you built it and get a "Claimed by its maker" tick, a free basic check and a README badge.', button: 'Claim your listing' },
   articles: { eyebrow: 'Articles', title: 'Built on real', green: 'test results', text: 'What Polly found when she tested AI agents, with every claim linked to a grade.', button: 'Read the articles' },
   peek: { eyebrow: 'Free Polly Peek', title: 'A quick, free', green: 'first look', text: 'A look at your agent in about a minute: Strong, Mixed or Weak, and what to fix first. It is not a grade.', button: 'Peek at an agent' },

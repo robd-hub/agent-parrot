@@ -224,8 +224,8 @@ test('/listed pages run by cursor to the true end: every listing once, no Older 
   await s.db.listed.save(prepare(Array.from({ length: 130 }, (_, i) => fromMcp(mcp(`com.example/agent-${i}`, { title: `Agent ${i}` }, { updatedAt: stamp(i) })))));
   const seen = [];
   const pageRows = (text) => [...text.matchAll(/href="\/listed\/mcp\/com\.example\/agent-(\d+)"/g)].map((m) => Number(m[1]));
-  const older = (text) => text.match(/href="([^"]+)">Older</)?.[1].replaceAll('&amp;', '&');
-  const newer = (text) => text.match(/href="([^"]+)">Newer</)?.[1].replaceAll('&amp;', '&');
+  const older = (text) => text.match(/href="([^"]+)">Next</)?.[1].replaceAll('&amp;', '&');
+  const newer = (text) => text.match(/href="([^"]+)">Previous</)?.[1].replaceAll('&amp;', '&');
   let path = '/listed';
   const pages = [];
   for (let n = 0; path && n < 10; n += 1) {

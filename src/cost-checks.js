@@ -182,7 +182,8 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
   };
 
   app.get('/cost-check/order', async (req, res) => {
-    res.set('Cache-Control', 'private, no-store');
+    // An order form, one copy per agent linked to it: kept out of search engines (the /cost-check page is the one to find).
+    res.set({ 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, follow' });
     const m = await member(req);
     const ref = clean(req.query.ref, 300);
     const from = ref ? await claimable(db, ref).catch(() => null) : null;

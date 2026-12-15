@@ -7,6 +7,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { esc, layout, BRAND, SLOGAN, paras, dateLabel, messagePage, pageOgImage } from './views.js';
 import { peckingOrder } from './agents.js';
 import { ARTICLES } from './articles.js';
+import { headline, weekLabel } from './digest.js';
 
 const SEND_BUDGET_MS = 8000; // stay inside the hosting time limit; press Send again to carry on
 const SEND_BATCH = 200;
@@ -94,7 +95,26 @@ export function squawkEmail({ issue, to, name, unsubscribe, webUrl }) {
 
 // ----- Pages -----
 
-function archivePage({ issues, member }) {
+// Until the first email goes out, the latest weekly Top movers digest stands in as issue #1, so the page has something to read.
+export function digestIssue(row) {
+  if (!row?.content) return '<p>The first issue is on its way.</p>';
+  const d = row.content;
+  const c = d.counts ?? {};
+  const facts = [];
+  if (c.gains) facts.push(`${Number(c.gains)} climbed`);
+  if (c.drops) facts.push(`${Number(c.drops)} dropped`);
+  if (c.fresh) facts.push(`${Number(c.fresh)} tested for the first time`);
+  const top = (d.top ?? []).slice(0, 3);
+  return `<div class="squawk-issue">
+      <p class="eyebrow">Issue #1 · Top movers, week of ${esc(weekLabel(row.week))}</p>
+      <h2><a href="/digest/${esc(row.week)}">${esc(headline(d))}</a></h2>
+      ${facts.length ? `<p>${esc(facts.join(', '))}.</p>` : ''}
+      ${top.length ? `<p class="muted">Top of the Pecking Order: ${top.map((a) => `<a href="/agents/${esc(a.id)}">${esc(a.name)}</a>${a.own ? ' (our own agent)' : ''} (${Number(a.score)})`).join(', ')}.</p>` : ''}
+      <p><a class="btn small" href="/digest/${esc(row.week)}">Read issue #1</a></p>
+    </div>`;
+}
+
+function archivePage({ issues, member, digest }) {
   const list = issues.map((i) => `<li><a href="/squawk/${Number(i.id)}">${esc(i.subject)}</a> <span class="muted small">${esc(dateLabel(i.sent_at))}</span></li>`).join('');
   return layout('The Squawk', `
     <section class="card">
@@ -102,7 +122,7 @@ function archivePage({ issues, member }) {
       <h1>The Squawk</h1>
       <p class="muted">The week's best Hallucinations, the Pecking Order and new grades, once a week. Every issue is kept here.
         ${member?.consent_at ? 'Switch it on from <a href="/me">your perch</a>.' : '<a href="/signup">Join</a> (free) to get it in your inbox.'}</p>
-      ${list ? `<ul class="issue-list">${list}</ul>` : '<p>The first issue is on its way.</p>'}
+      ${list ? `<ul class="issue-list">${list}</ul>` : digestIssue(digest)}
     </section>`, { description: 'The Squawk, the weekly Agent Parrot email: the best satire, new grades and the Pecking Order.', ogImage: pageOgImage('squawk') });
 }
 
@@ -164,7 +184,11 @@ export function squawkRoutes({ db, config, adminOnly, sendEmail = null, now = ()
   const issueUrl = (issue) => `${config.baseUrl}/squawk/${issue.id}`;
   const memberOf = async (req) => (req.session.uid && (await db.get(req.session.uid))) || null;
 
-  app.get('/squawk', async (req, res) => res.send(archivePage({ issues: await db.squawk.sent(), member: await memberOf(req) })));
+  app.get('/squawk', async (req, res) => {
+    const issues = await db.squawk.sent();
+    const latest = issues.length ? null : (await db.digest.weeks())[0];
+    res.send(archivePage({ issues, member: await memberOf(req), digest: latest ? await db.digest.get(latest) : null }));
+  });
 
   app.get('/squawk/unsubscribe', (req, res) => {
     const { m, t } = req.query;

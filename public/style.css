@@ -450,6 +450,9 @@ th.num { font-family: var(--body); font-weight: 700; }
 .admin-story.is-hidden { opacity: .55; }
 .email-preview { border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; color: #0e1a14; padding: 8px; margin: 12px 0; overflow-x: auto; }
 .issue-list li { margin-bottom: 6px; }
+.squawk-issue { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
+.squawk-issue h2 { margin: 0 0 8px; }
+.squawk-issue h2 a { color: inherit; }
 
 /* ----- Footer ----- */
 .footer { border-top: 1px solid var(--line); background: var(--surface); }

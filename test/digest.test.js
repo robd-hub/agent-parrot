@@ -116,6 +116,13 @@ test('the weekly run keeps last week, fills in earlier weeks, and shows on the s
   assert.equal(later.health.newlyDownCount, 0);
   assert.equal(later.health.comparedWithLastWeek, true);
 
+  // Until a Squawk email is sent, /squawk shows the newest digest as issue #1.
+  const newest = (await db.digest.weeks())[0];
+  const squawk = await (await get('/squawk')).text();
+  assert.match(squawk, /Issue #1/);
+  assert.match(squawk, new RegExp(`href="/digest/${newest}"`));
+  assert.doesNotMatch(squawk, /The first issue is on its way/);
+
   const archive = await (await get('/digest')).text();
   assert.match(archive, /Top movers/);
   assert.match(archive, /Past weeks/);

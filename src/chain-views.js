@@ -35,7 +35,7 @@ export function trustChainsPage({ baseUrl, live = {} }) {
     signature: { alg: 'Ed25519', key: `${baseUrl}/api/chains/key`, value: '…' },
   };
   return layout('Polly Trust Chains: a trust score for chains of agents', `
-    <article class="card prose article methodology">
+    <article class="card prose article methodology with-toc">
       <p class="eyebrow">Draft spec · Early · Updated ${esc(updated)}</p>
       <h1>Polly Trust Chains</h1>
       <p class="dek">When agents hand a job along a chain, the whole job is only as good as its weakest agent. Polly Trust Chains gives the

@@ -433,7 +433,14 @@ test('layout: footer columns, the Pecking Order call to action and every tested 
   t.after(s.close);
   const home = await s.req('/');
   const footer = /<footer[\s\S]*<\/footer>/.exec(home.text)[0];
-  for (const h of ['Agents', 'Get tested', 'Read', 'About']) assert.match(footer, new RegExp(`<h2>${h}</h2>`), h);
+  for (const h of ['Agents', 'Get tested', 'Read', 'About', 'Labs and developers']) assert.match(footer, new RegExp(`<h2>${h}</h2>`), h);
+  // Reading pages sit in the middle, and the long ones keep their contents list in view on wide screens (Rob, 15 Dec 2026).
+  const css = (await s.req('/style.css')).text;
+  assert.match(css, /\.prose \{ max-width: 760px; margin-inline: auto; \}/);
+  for (const path of ['/methodology', '/rulebook', '/trust-chains']) assert.match((await s.req(path)).text, /class="card prose article methodology with-toc"/, path);
+  const nav = /<nav aria-label="Main">([\s\S]*?)<\/nav>/.exec(home.text)[1];
+  assert.equal((nav.match(/<a /g) ?? []).length, 8, 'seven links and the builders pill');
+  assert.match(nav, /class="nav-builders"[^>]*>For builders</);
   assert.doesNotMatch(home.text, /Nobody yet\./);
   assert.match(home.text, /Built by us<\/span>/);
   const pecking = await s.req('/agents');

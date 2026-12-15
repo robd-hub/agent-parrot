@@ -433,7 +433,7 @@ th.num { font-family: var(--body); font-weight: 700; }
 .game-finish .squares { font-size: 2rem; letter-spacing: 4px; margin: 0; }
 
 /* ----- Articles ----- */
-.prose { max-width: 760px; }
+.prose { max-width: 760px; margin-inline: auto; } /* reading pages sit in the middle, not pushed left */
 .prose h2 { margin-top: 1.5em; font-size: 1.35rem; }
 .prose ul { padding-left: 1.2em; }
 .prose li { margin-bottom: .5em; }
@@ -456,11 +456,12 @@ th.num { font-family: var(--body); font-weight: 700; }
 .footer-inner { max-width: 1160px; margin: 0 auto; padding: 28px 16px; color: var(--muted); font-size: .9rem; }
 .footer-inner div { display: flex; align-items: center; gap: 10px; color: var(--ink); margin-bottom: 10px; }
 .footer-note { margin: 0 0 20px; max-width: 46rem; }
-.footer-inner .footer-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; border-top: 1px solid var(--line); padding-top: 20px; }
+.footer-inner .footer-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; border-top: 1px solid var(--line); padding-top: 20px; }
 .footer-cols div { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0; }
 .footer-cols h2 { font: 800 .75rem var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 2px; }
 .footer-cols a { color: var(--ink); text-decoration: none; }
 .footer-cols a:hover { color: var(--green-ink); text-decoration: underline; }
+@media (max-width: 960px) { .footer-inner .footer-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .footer-inner .footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ----- Home: CoinGecko-style ranked table ----- */
@@ -1069,3 +1070,19 @@ a.tag-peek:hover { background: color-mix(in srgb, var(--green) 10%, transparent)
 .rr-scale-box[open] > summary { margin-bottom: 12px; }
 .rr-cell .bad { color: var(--red); }
 .details-ask { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); }
+
+/* Header: one outlined pill for builders (site review, 15 Dec 2026). */
+.topbar nav a.nav-builders { border: 1.5px solid var(--green); color: var(--green-ink); margin-left: 6px; }
+.topbar nav a.nav-builders:hover, .topbar nav a.nav-builders[aria-current="page"] { background: var(--green-fill); color: #fff; }
+
+/* Long reading pages: on wide screens the "On this page" list sits in its own column and stays in view.
+   The article keeps its 760px text column; the padding reserves room so the list never covers text. */
+@media (min-width: 1100px) {
+  .prose.with-toc { max-width: 1040px; padding-right: 300px; }
+  .prose.with-toc .toc { float: right; width: 236px; margin: 0 -276px 1em 0; position: sticky; top: 88px; max-height: calc(100vh - 110px); overflow-y: auto; font-size: .9rem; }
+  .prose.with-toc .toc ol { columns: 1; }
+  /* Polly's picture sits in the right column beside the title; the video above the contents list uses the full width. */
+  .prose.with-toc > .art-float { margin-right: -276px; margin-left: 40px; }
+  .prose.with-toc > :not(.art-float, .eyebrow, h1, .dek, p):has(~ .toc) { margin-right: -276px; }
+  .prose.with-toc .toc::before { content: 'On this page'; display: block; font: 800 .72rem var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+}

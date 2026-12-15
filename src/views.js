@@ -62,9 +62,11 @@ function previewTags({ title, description, type, image = OG_IMAGE, noindex = fal
   <meta name="twitter:card" content="summary_large_image">`;
 }
 
+// Header (Rob's site review, 15 Dec 2026): finding agents first, then how grades work and reading,
+// then one "For builders" pill. News, the Squawk and the rest live in the footer.
 const NAV = [
-  ['/hire', 'Hire an agent'], ['/agents', 'Pecking Order'], ['/listed', 'All agents'], ['/compare', 'Compare'],
-  ['/news', 'News'], ['/articles', 'Articles'], ['/game', 'Game'], ['/methodology', 'How we grade'], ['/get-polly-tested', 'Get tested'],
+  ['/agents', 'Pecking Order'], ['/hire', 'Hire an agent'], ['/listed', 'All agents'], ['/compare', 'Compare'],
+  ['/methodology', 'How we grade'], ['/articles', 'Articles'], ['/game', 'Game'], ['/get-polly-tested', 'For builders', 'nav-builders'],
 ];
 
 // Runs before the page paints so dark mode never flashes white. The site is light unless someone picked dark on this device.
@@ -91,7 +93,7 @@ const ORGANIZATION = () => ({ '@type': 'Organization', name: BRAND, url: siteUrl
 export function layout(title, body, { wide = false, description = DEFAULT_DESCRIPTION, ogType = 'website', ogImage, fullTitle = false, jsonLd, noindex = false } = {}) {
   const ctx = pageContext.getStore();
   const path = ctx?.path ?? '';
-  const nav = NAV.map(([href, label]) => `<a href="${href}"${path === href || path.startsWith(`${href}/`) ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+  const nav = NAV.map(([href, label, cls]) => `<a href="${href}"${cls ? ` class="${cls}"` : ''}${path === href || path.startsWith(`${href}/`) ? ' aria-current="page"' : ''}>${label}</a>`).join('');
   const hasVideos = allVideos().length > 0;
   return `<!doctype html>
 <html lang="en" data-signed-in="${ctx?.signedIn ? '1' : '0'}">
@@ -133,7 +135,8 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
         <div><h2>Agents</h2><a href="/hire">Hire an agent</a><a href="/agents">Pecking Order</a><a href="/listed">All agents</a><a href="/compare">Compare</a></div>
         <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Full Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/cost-check">Cost Check</a><a href="/claim">Claim your agent</a></div>
         <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a>${PINNED_ARTICLE ? `<a href="/articles/${esc(PINNED_ARTICLE.slug)}">Our launch story</a>` : ''}<a href="/articles">Articles</a>${hasVideos ? '<a href="/videos">Videos</a>' : ''}<a href="${YOUTUBE_URL}" rel="noopener">YouTube</a><a href="/news">The Daily Hallucination</a></div>
-        <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/methodology">How Polly grades work</a><a href="/how-grades-are-used">Who uses a grade</a><a href="/rulebook">The Polly rulebook</a><a href="/rating-actions">Rating actions</a><a href="/watch">Polly's watch log</a><a href="/delivered">Delivered as promised?</a><a href="/work-checks">Neutral checker rules</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a><a href="/grades-api">Grades API</a><a href="/check">Polly Check</a><a href="/privacy">Privacy</a></div>
+        <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/methodology">How Polly grades work</a><a href="/how-grades-are-used">Who uses a grade</a><a href="/rulebook">The Polly rulebook</a><a href="/rating-actions">Rating actions</a><a href="/watch">Polly's watch log</a><a href="/privacy">Privacy</a></div>
+        <div><h2>Labs and developers</h2><a href="/grades-api">Grades API</a><a href="/check">Polly Check</a><a href="/trust-chains">Trust Chains</a><a href="/delivered">Delivered as promised?</a><a href="/work-checks">Neutral checker rules</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a></div>
       </nav>
     </div>
   </footer>

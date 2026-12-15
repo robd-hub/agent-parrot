@@ -21,7 +21,7 @@ export function rulebookPage({ agents, contactEmail }) {
       </section>`).join('');
   const contact = contactEmail ? `email <a href="mailto:${esc(contactEmail)}">${esc(contactEmail)}</a> or ` : '';
   return layout('The Polly rulebook', `
-    <article class="card prose article methodology">
+    <article class="card prose article methodology with-toc">
       <p class="eyebrow">Rulebook · Version ${esc(CURRENT_RULEBOOK.version)}, in force from ${esc(dateLabel(CURRENT_RULEBOOK.from))}</p>
       <h1>The Polly rulebook</h1>
       <p class="dek">Every change to how a Polly grade is made, with the date it took effect, plus the rules that keep grades independent and how to appeal one. A grade is made under the rulebook version in force on its test date, and every rating action names its version.</p>

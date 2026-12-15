@@ -15,6 +15,13 @@ import { criteriaRoutes } from './criteria.js';
 import { peekNoteRoutes } from './peek-notes.js';
 import { adminHome, adminNewsPage, adminListingsPage } from './admin-views.js';
 import { allAgents, agentById, peckingOrder, stats, CATEGORIES, SYNCED_AT } from './agents.js';
+import { PEEK_REPORT } from './peek-report.js';
+
+// The agent most recently graded for the first time, for the home page's "Newest grade" card. Our own agents are left
+// out so the card never doubles as an advert for them.
+const newestGraded = () => allAgents().filter((a) => !a.ownAgent)
+  .map((a) => ({ a, first: Date.parse(a.history?.[0]?.date ?? a.gradedAt) || 0 }))
+  .sort((x, y) => y.first - x.first || y.a.score - x.a.score).map((x) => x.a).slice(0, 1);
 import { ARTICLES, articleBySlug } from './articles.js';
 import { methodologyPage } from './methodology-views.js';
 import { gradesUsedPage } from './grades-use-views.js';
@@ -225,8 +232,8 @@ export function createRoutes({
     if (inviter) res.set('Cache-Control', 'private, no-store');
     else cacheIfSignedOut(req, res);
     res.send(views.homePage({
-      member, memberCount, stats: { ...stats(), top: peckingOrder().slice(0, 5) },
-      listedCount: counts.reduce((n, c) => n + Number(c.untested || 0), 0), peeked: { peeked: batchTotals.peeked, strong: strongIds(now()).length },
+      member, memberCount, stats: { ...stats(), newest: newestGraded() },
+      listedCount: counts.reduce((n, c) => n + Number(c.untested || 0), 0), peeked: { peeked: batchTotals.peeked, strong: strongIds(now()).length, called: PEEK_REPORT.sample.tried, reportStrong: PEEK_REPORT.peeks.strong },
       rows: peckingOrder(pickCategory(req.query.category)), category: pickCategory(req.query.category),
       honestyFails: allAgents().filter((a) => a.honesty === 'failed'), makers: agentById('cheap-first'), stories,
       articles: ARTICLES.slice(0, 3), gameNo: gameNumber(today()), providers: signInOptions(), emailLogin: Boolean(sendEmail), inviter, peekOpen, lookups,

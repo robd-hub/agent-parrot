@@ -60,8 +60,8 @@ export function requestPage({ form = {}, agentRef = '', draftId = '', from = nul
       ${draftId ? `<input type="hidden" name="draftId" value="${esc(draftId)}">` : ''}
       <p class="eyebrow">Step 1 of 2 · Your agent</p>
       ${field({ name: 'agent', label: 'Where can Polly find it?', required: true, max: 500, value: form.agent, bad: bad('agent'),
-        placeholder: 'https://platform.openserv.ai/agents/123 or https://your-agent.example/mcp',
-        help: 'Its OpenServ marketplace link, a remote MCP server, a public https address that answers a POST with <code>{"prompt": "..."}</code>, or an OpenAI-style <code>/chat/completions</code> address. It must work without a key. If an MCP server\'s address doesn\'t have <code>/mcp</code> in it, put <code>mcp:</code> in front.' })}
+        placeholder: 'https://your-agent.example/mcp',
+        help: 'A remote MCP server, a public https address that answers a POST with <code>{"prompt": "..."}</code>, or an OpenAI-style <code>/chat/completions</code> address. It must work without a key. If an MCP server\'s address doesn\'t have <code>/mcp</code> in it, put <code>mcp:</code> in front.' })}
       <div id="rq-model-wrap"${openAi || bad('model') ? '' : ' hidden'}>${field({ name: 'model', label: 'Model name (OpenAI-style addresses only)', max: 100, value: form.model, bad: bad('model'), placeholder: 'my-agent-v1' })}</div>
       ${field({ name: 'whatItDoes', label: 'What does it do?', required: true, textarea: true, max: 2000, minLength: 10, value: form.whatItDoes, bad: bad('whatItDoes'),
         placeholder: 'A sentence or two on the jobs it\'s built for, so Polly can pick fair test tasks.' })}

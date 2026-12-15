@@ -82,7 +82,7 @@ export function checkForm(f, { needPayment = true } = {}) {
     try {
       u = new URL(link);
     } catch {}
-    if (!u || u.protocol !== 'https:') return { field: 'agent', error: 'Use your agent\'s OpenServ marketplace link, or a public https address.' };
+    if (!u || u.protocol !== 'https:') return { field: 'agent', error: 'Use a public https address for your agent.' };
     if (/\/chat\/completions\/?$/.test(u.pathname) && !f.model) return { field: 'model', error: 'OpenAI-style addresses also need the model name.' };
   }
   if (f.whatItDoes.length < 10) return { field: 'whatItDoes', error: 'Tell us in a sentence what your agent does, so Polly can pick fair test tasks.' };

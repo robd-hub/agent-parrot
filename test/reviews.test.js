@@ -78,7 +78,7 @@ test('members review an agent once, can change and delete it, and see it on page
   assert.match(page.text, /Member reviews/);
   assert.match(page.text, /Sign in to review/);
   assert.match(page.text, /No member reviews yet/);
-  assert.match(page.text, /kept apart from the Polly Tested grade/);
+  assert.match(page.text, /kept apart from the Polly grade above/);
   assert.match(page.cache, /public/);
 
   // Not signed in, or not joined: sent to sign in or join.

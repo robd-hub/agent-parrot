@@ -107,7 +107,7 @@ test('Polly Peeks stay closed to members until Rob opens them, and admin runs wo
     assert.match(result, /Mixed/);
     assert.match(result, /Missed the VAT line/);
     assert.match(result, /What next\?/);
-    assert.match(result, /quick look, not a grade/);
+    assert.match(result, /quick look that only you can see\..*Full Polly Test gives a public grade/s);
     assert.match(result, /href="\/request\?agent=[^"]+">Get a Full Polly Test \(\$10\)</);
     assert.match(result, /href="\/cost-check">Cost Check \(\$19\)</);
     assert.ok(!result.includes('<b>x</b>'), 'grader text is escaped');
@@ -188,7 +188,7 @@ test('a visitor can run a Polly Peek without signing in and sees the result free
     await app.client().req('/admin/lite/settings', { method: 'POST', form: { open: '1' }, headers: admin });
     const guest = app.client();
     let r = await guest.req('/lite');
-    assert.match(r.text, /No account needed\. Your result shows right here/);
+    assert.match(r.text, /No account needed: your result shows right here/);
     assert.doesNotMatch(r.text, /<button type="submit" disabled/);
     r = await guest.req('/lite', { method: 'POST', form: GOOD });
     assert.equal(r.status, 303);
@@ -443,7 +443,7 @@ test('after a Peek, the next steps are a Polly Test and a Cost Check for that ag
   const listed = nextSteps({ agent_ref: 'mcp:com.acme/search', agent: 'mcp:https://a.example/mcp' });
   assert.match(listed, /href="\/request\?ref=mcp%3Acom\.acme%2Fsearch">Get a Full Polly Test \(\$10\)/);
   assert.match(listed, /href="\/cost-check\?ref=mcp%3Acom\.acme%2Fsearch">Cost Check/);
-  assert.match(listed, /never changes a grade, a Squawk Score/);
+  assert.match(listed, /Full Polly Test gives a public grade, a Squawk Score/);
   assert.match(nextSteps({ agent_ref: 'cheap-first', agent: 'https://cheap-first.vercel.app/api/ask' }), /Request a retest \(\$10\)/);
   // The offer under the band follows the band, and isn't shown when the Peek couldn't check.
   const offerFor = (band, ref = 'mcp:com.acme/search') => fullTestOffer({ id: 'abc123', agent_ref: ref, agent: 'x', result: { band } });

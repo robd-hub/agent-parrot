@@ -101,8 +101,8 @@ export function reviewsBlock(s, { tested = false } = {}) {
   return `<section class="card section reviews" id="reviews">
     <h2>Member reviews</h2>
     <p class="muted small">${tested
-      ? 'What signed-in members think. Reviews are opinions and are kept apart from the Polly Tested grade above: they never change the grade, the Pecking Order or the maker\'s reputation score.'
-      : 'What signed-in members think. This agent has no Polly grade yet, and reviews are opinions, not a test: they never change a grade or the maker\'s reputation score.'}</p>
+      ? 'What signed-in members think, kept apart from the Polly grade above.'
+      : 'What signed-in members think of it.'}</p>
     ${msg ? `<p class="${cls}">${esc(msg)}</p>` : ''}
     <div class="review-summary">${s.summary.count
       ? `<span class="review-avg">${esc(fmt(s.summary.avg))}</span>${stars(s.summary.avg, { size: 'lg' })}<span class="muted">${esc(plural(s.summary.count, 'review', 'reviews'))}</span>`

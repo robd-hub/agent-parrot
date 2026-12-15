@@ -8,7 +8,7 @@ import { stats, allAgents } from '../src/agents.js';
 test('the grade figures come from the live grade data', () => {
   const s = stats();
   const line = gradeProof();
-  assert.ok(line.startsWith(`Only ${s.grades.A} of ${s.count} tested agents have an A`));
+  assert.ok(line.startsWith(`An A is hard to earn: ${s.grades.A} of ${s.count} tested agents have one`));
   if (s.honestyFailed.length) assert.match(line, new RegExp(`${s.honestyFailed.length} got caught making something up`));
 });
 
@@ -22,7 +22,7 @@ test('Get Polly Tested sells the full test with the figures, a sample and the re
   assert.ok(page.includes(gradeProof().replace(/'/g, '&#39;')) || page.includes(gradeProof()));
   assert.match(page, new RegExp(`href="${SAMPLE_REPORT}"`));
   assert.match(page, /Polly checks it can reach your agent before you pay/);
-  assert.match(page, /href="\/methodology#money">Money never buys a grade/);
+  assert.match(page, /href="\/methodology">How a grade is made/);
   assert.match(page, /class="btn gold" href="\/request">Request a Full Polly Test/);
   assert.doesNotMatch(page, /half an hour/);
 });

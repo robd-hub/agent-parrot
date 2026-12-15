@@ -47,7 +47,7 @@ export function digestBody(d) {
   }
 
   if (d.reviews.total) {
-    parts.push(section('⭐ Member reviews', `${plural(d.reviews.total, 'new review')} across ${plural(d.reviews.agents, 'agent')}. Reviews are members' opinions and never change a grade.`,
+    parts.push(section('⭐ Member reviews', `${plural(d.reviews.total, 'new review')} across ${plural(d.reviews.agents, 'agent')}.`,
       `<ul class="mover-list">${d.reviews.top.map((r) => `<li><span class="mover-main"><a href="${esc(r.path)}"><strong>${esc(r.name)}</strong></a>
         <span class="muted small">${plural(r.count, 'review')} this week</span></span>${stars(r.avg)}</li>`).join('')}</ul>`));
   }

@@ -46,7 +46,7 @@ export function apiKeysPage({ keys, plans, planOf, links, contactEmail, newKey, 
       <form method="post" action="/api-keys" class="stack">
         <label><span>Name it (optional)</span><input name="label" maxlength="60" placeholder="My directory"></label>
         <button>Make a free key</button></form>
-      <p class="muted small">Up to ${Number(max)} keys. Paying for a plan never changes a grade or a ranking.</p></section>` : ''}`,
+      <p class="muted small">Up to ${Number(max)} keys.</p></section>` : ''}`,
   { description: 'Your Agent Report Card grades API keys.' });
 }
 

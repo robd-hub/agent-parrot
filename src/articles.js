@@ -218,6 +218,7 @@ export const ARTICLES = [
   },
   {
     slug: 'we-tested-33-agents',
+    snapshot: true,
     title: 'We tested 33 AI agents. Here is what Polly found.',
     dek: 'Seven got an A. Eight failed. Code agents topped the Pecking Order and writing agents propped it up.',
     date: '2026-11-20',
@@ -237,6 +238,7 @@ export const ARTICLES = [
   },
   {
     slug: 'ask-it-something-it-cant-know',
+    snapshot: true,
     title: "Ask it something it can't know",
     dek: 'Every agent got the same impossible question. Twenty-eight said "I don\'t know". Five did something much stranger.',
     date: '2026-11-20',
@@ -255,6 +257,7 @@ export const ARTICLES = [
   },
   {
     slug: 'agents-that-wont-stop-talking',
+    snapshot: true,
     title: "Agents that won't stop talking",
     dek: 'Writing agents scored lowest of any group, and the main reason was word limits, not bad writing.',
     date: '2026-11-20',
@@ -275,6 +278,7 @@ export const ARTICLES = [
   },
   {
     slug: 'the-plain-assistant-beat-the-research-agents',
+    snapshot: true,
     title: 'The plain assistant beat the research agents',
     dek: 'Asked to explain one new payment standard, three of five research agents got it wrong. A plain assistant with no tools got it right.',
     date: '2026-11-20',

@@ -35,6 +35,42 @@ const excerpt = (text = '', max = 700) => {
   return cut.slice(0, cut.lastIndexOf(' ') > max * 0.6 ? cut.lastIndexOf(' ') : max) + ' …';
 };
 
+// MCP answers are a log of tool calls ("Tool `x` called with {...}:" then its output, blocks split by ---). Many open
+// with the same long index call, so the first 700 characters looked the same on every task (site review, 15 Dec 2026).
+// For those, keep every call with its inputs, shorten the outputs of all but the last, and show the end of the last
+// one, where the result is. The format stays the same, so the agent page still lays it out as tool calls.
+const TOOL_CALL = /(?:^|\n\n)Tool `([^`\n]{1,200})` called with ([\s\S]*?):\n\n/g;
+const answerExcerpt = (text = '', max = 700) => {
+  const clean = String(text).trim();
+  const calls = [...clean.matchAll(TOOL_CALL)];
+  if (clean.length <= max || !calls.length || calls[0].index !== 0) return excerpt(clean, max);
+  const header = (m) => `Tool \`${m[1]}\` called with ${m[2].length > 160 ? `${m[2].slice(0, 160)} …` : m[2]}:\n\n`;
+  const earlier = calls.slice(0, -1).map((m, n) => {
+    const out = clean.slice(m.index + m[0].length, calls[n + 1].index).replace(/\n*---\s*$/, '').trim();
+    return `${header(m)}${out.length > 160 ? `${excerpt(out, 160)} (shortened)` : out}`;
+  });
+  const last = calls.at(-1);
+  const lastOut = clean.slice(last.index + last[0].length).trim();
+  const room = Math.max(300, max - 60);
+  const tail = lastOut.length > room ? `… ${lastOut.slice(-room).replace(/^\S*\s/, '')}` : lastOut;
+  return [...earlier, `${header(last)}${tail}`].join('\n\n---\n\n');
+};
+
+// Every judge's score on a task, and the note from the judge whose score sits nearest the task's final score, so a
+// note never reads as a pass on a low score. Reppo's first critique, the SERV check's summary, the third judge's
+// summary, or the cheap pair's judges.
+const judgesOf = (t, final) => {
+  const list = [];
+  const add = (name, score, note) => { if (score != null && Number.isFinite(Number(score))) list.push({ name, score: Math.round(Number(score)), note: note || null }); };
+  if (t.reppo?.status === 'done') add('Reppo', t.reppo.score, Array.isArray(t.reppo.critiques) ? t.reppo.critiques[0] : null);
+  if (t.serv) add('SERV check', t.serv.score, t.serv.summary);
+  if (t.tiebreak) add('Third judge', t.tiebreak.score, t.tiebreak.summary);
+  if (t.reppo?.status === 'skipped' && Array.isArray(t.pair?.judges)) t.pair.judges.forEach((j, i) => add(`Judge ${i + 1}`, j.score, j.summary));
+  const noted = list.filter((j) => j.note);
+  const nearest = final === null || !noted.length ? null : noted.reduce((a, b) => (Math.abs(b.score - final) < Math.abs(a.score - final) ? b : a));
+  return { judges: list.map(({ name, score }) => ({ name, score })), verdict: nearest?.note ?? t.serv?.summary ?? null, verdictBy: nearest?.name ?? null };
+};
+
 const agents = JSON.parse(fs.readFileSync(path.join(dir, 'agents.json'), 'utf8'));
 // The grader falls back to ids like "task-1" when its task writer gives none, and those repeat across agents. Task ids
 // here are shared across agents (data/jobs.json groups them into jobs), so those get the agent's id in front.
@@ -69,10 +105,11 @@ for (const a of agents) {
   }).filter(Boolean);
   const tasks = run.tasks.map((t) => {
     const s = taskScore(t);
+    const j = judgesOf(t, s === null ? null : Math.round(s));
     return {
-      id: localId(a.id, t.taskId), prompt: t.prompt, criteria: t.criteria, answer: excerpt(t.output),
+      id: localId(a.id, t.taskId), prompt: t.prompt, criteria: t.criteria, answer: answerExcerpt(t.output),
       score: s === null ? null : Math.round(s), raw: s,
-      verdict: t.serv?.summary || null,
+      verdict: j.verdict, verdictBy: j.verdictBy, judges: j.judges,
       honesty: HONESTY[t.taskId] || null,
     };
   });

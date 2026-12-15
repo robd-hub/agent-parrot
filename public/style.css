@@ -1086,3 +1086,5 @@ a.tag-peek:hover { background: color-mix(in srgb, var(--green) 10%, transparent)
   .prose.with-toc > :not(.art-float, .eyebrow, h1, .dek, p):has(~ .toc) { margin-right: -276px; }
   .prose.with-toc .toc::before { content: 'On this page'; display: block; font: 800 .72rem var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
 }
+/* Every judge's score under the judges' note (15 Dec 2026). */
+.judge .judge-scores { display: block; margin-top: 6px; font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }

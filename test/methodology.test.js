@@ -77,7 +77,7 @@ test('a grade the grader held at B says why on the agent page', async (t) => {
   t.after(() => Object.assign(agent, saved));
   const req = await start(t);
   const page = await req('/agents/cheap-first');
-  assert.match(page.text, /<b>Held at B\.<\/b> Its Squawk Score of 100 is high enough for an A, but it took the short test \(3 tasks\); an A needs the full 10\./);
+  assert.match(page.text, new RegExp(`<b>Held at B\\.</b> Its Squawk Score of ${agent.score} is high enough for an A, but it took the short test \\(3 tasks\\); an A needs the full 10\\.`));
   assert.match((await req('/methodology')).text, /held at B/);
 });
 

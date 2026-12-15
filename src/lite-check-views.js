@@ -17,7 +17,6 @@ const withGrade = (text, grades) => {
   return safe.replace(new RegExp(`\\b${g}\\b`), `<mark class="likely-grade">${g}</mark>`);
 };
 export const MARK = { pass: '✓', warn: '!', fail: '✗', skip: '–' };
-export const LITE_NOTE = 'A Polly Peek uses 3 tasks and one AI judge. A Full Polly Test uses 10 tasks and two independent judges, and is the only thing that gives a grade and a place in the rankings.';
 
 // The Peek's id rides along so /request can fill the form from it (only for the member who ran it). The ref or
 // address stays in the link too, so it still works without that, as for Rob's own runs from /admin/lite.
@@ -71,10 +70,10 @@ export function fullTestOffer(row) {
 // After a Peek: the two paid next steps. The Peek is a quick look, not a grade, and this says so.
 export function nextSteps(row) {
   return `<section class="card section" id="peek-next"><h2>What next?</h2>
-      <p>This Polly Peek is a quick look, not a grade. It never changes a grade, a Squawk Score or a place in the rankings, and nobody else sees it.</p>
+      <p>This Polly Peek is a quick look that only you can see.</p>
       <div class="next-steps peek-next-steps">
         <div class="next-full"><h3>Get a real grade</h3>
-          <p>A Full Polly Test is the only way to get a grade, a Squawk Score and a place in the Pecking Order. ${esc(gradeProof())}</p>
+          <p>A Full Polly Test gives a public grade, a Squawk Score and a place in the Pecking Order. ${esc(gradeProof())}</p>
           <ul class="tick-list">
             <li>Up to 10 tasks and two independent judges, not 3 and one</li>
             <li>The honesty check, with a question it can't know (not for MCP servers)</li>
@@ -84,8 +83,7 @@ export function nextSteps(row) {
         <div><h3>See what you could save</h3>
           <p>Paying for an expensive model? A Cost Check runs your own questions on a cheaper one and shows the savings, with the quality and speed beside them.</p>
           <a class="btn gold" href="${esc(costCheckLink(row))}">Cost Check ($19)</a></div>
-      </div>
-      <p class="muted small">${esc(LITE_NOTE)}</p></section>`;
+      </div></section>`;
 }
 
 function field({ name, label, help = '', value = '', bad, textarea = false, required = false, max, rows = 3, placeholder = '' }) {
@@ -120,7 +118,7 @@ export function litePage({ open, member, form = {}, agentRef = '', from = null, 
   const head = `<section class="page-head with-art"><div>
       <p class="eyebrow">For builders · free</p>
       <h1>Free Polly Peek</h1>
-      <p class="lead">A quick look at your agent in about a minute: a band (Strong, Mixed or Weak), the checks Polly ran and what to fix first. It's free, and it isn't a grade.</p>
+      <p class="lead">See how your agent does on 3 real tasks in about a minute: a band (Strong, Mixed or Weak) and what to fix first. Free and private.</p>
     </div><img src="/polly/peek.jpg" class="page-art" width="180" height="180" alt="">
     </section>`;
   // The form comes first and the video sits underneath it (Rob, 11 Dec 2026), so the page opens on what to do.
@@ -133,7 +131,7 @@ export function litePage({ open, member, form = {}, agentRef = '', from = null, 
   }
   const signIn = member
     ? ''
-    : '<p class="notice">No account needed. Your result shows right here when Polly has finished, free, and only the browser you ran it from can see it. Sign in free if you want to keep it in your account. Already a member? <a href="/signin?next=/lite">Sign in</a> first.</p>';
+    : '<p class="notice">No account needed: your result shows right here. Sign in to keep it in your account. Already a member? <a href="/signin?next=/lite">Sign in</a> first.</p>';
   return layout('Free Polly Peek', `${head}
     ${from ? `<p class="notice">Checking <a href="${esc(from.path)}"><b>${esc(from.name)}</b></a>.</p>` : ''}
     ${signIn}
@@ -142,7 +140,7 @@ export function litePage({ open, member, form = {}, agentRef = '', from = null, 
       <input type="hidden" name="agentRef" value="${esc(agentRef)}">
       ${formFields(form, badField)}
       <button type="submit">Run a free Polly Peek</button>
-      <p class="muted small">One Polly Peek per agent every ${Number(limits.perAgentDays)} days, and ${Number(limits.perMemberMonth)} per member a month. Your band and findings are only shown to you. ${esc(LITE_NOTE)}</p>
+      <p class="muted small">One Polly Peek per agent every ${Number(limits.perAgentDays)} days, and ${Number(limits.perMemberMonth)} per member a month. Want a public grade? <a href="/request">Get a Full Polly Test</a>.</p>
     </form>
     ${myLiteBlock(mine)}
     ${video}`, PEEK_PREVIEW);

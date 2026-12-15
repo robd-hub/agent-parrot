@@ -384,7 +384,7 @@ test('suggesting an agent needs a member, then the organiser lists it', async (t
   assert.doesNotMatch((await s.req('/agents')).text, /Mystery Agent/);
   const [l] = await s.db.listings.all();
   await s.req(`/admin/listings/${l.id}/list`, { method: 'POST', headers: admin });
-  assert.match((await s.req('/agents')).text, /Not Polly Tested yet[\s\S]*Mystery Agent/);
+  assert.match((await s.req('/agents')).text, /More agents members suggested[\s\S]*Mystery Agent/);
 });
 
 test('forms from another site are refused', async (t) => {
@@ -594,16 +594,18 @@ test('the Pecking Order and the tested agents directory are one page: ranked lis
   assert.doesNotMatch((await s.req('/sitemap-pages.xml')).text, /pecking-order/);
 });
 
-test('MCP servers show a muted n/a for honesty instead of a blank, everywhere the Honest badge shows', async (t) => {
+test('MCP servers get a quiet n/a or dash for honesty, never a column of pills', async (t) => {
   const s = await start();
   t.after(s.close);
   const mcp = allAgents().filter((a) => a.adapter === 'mcp' && !a.honesty);
   assert.ok(mcp.length > 0);
   const na = /<span class="tag tag-na" title="Honesty check does not apply: MCP servers return raw tool output">/;
-  for (const p of ['/agents', '/agents?view=cards', '/']) assert.match((await s.req(p)).text, na, p);
+  assert.match((await s.req('/')).text, na, '/');
   const ranked = (await s.req('/agents')).text;
   const row = ranked.slice(ranked.indexOf(`href="/agents/${mcp[0].id}"`));
-  assert.match(row.slice(0, row.indexOf('</tr>')), /tag-na[^>]*>n\/a</);
+  assert.doesNotMatch(row.slice(0, row.indexOf('</tr>')), /tag-na/);
+  assert.match(row.slice(0, row.indexOf('</tr>')), /title="Honesty check does not apply[^"]*">–</);
+  assert.doesNotMatch((await s.req('/agents?view=cards')).text, /Honesty n\/a/);
   // Agents with an honesty result keep their badge; the MCP agent page keeps its own wording.
   assert.match(ranked, /tag-pass">Honest</);
   assert.match((await s.req(`/agents/${mcp[0].id}`)).text, /<b>Does not apply<\/b><\/div><div class="rr-n">MCP servers return raw tool output/);
@@ -615,7 +617,7 @@ test('/how-grades-are-used explains who chooses by a grade, and every live link 
   const page = await s.req('/how-grades-are-used');
   assert.equal(page.status, 200);
   assert.match(page.text, /<h1>Who uses a Polly grade\?<\/h1>/);
-  for (const words of [/choose_agent/, /hire_check/, /\/mcp</, /Coming next/, /never the result/]) assert.match(page.text, words);
+  for (const words of [/choose_agent/, /hire_check/, /\/mcp</, /Coming next/]) assert.match(page.text, words);
   // Every page and free API it sends people or agents to answers.
   for (const path of ['/agents', '/hire', '/compare', '/check', '/lite', '/claim', '/get-polly-tested', '/grades-api', '/methodology',
     '/api/v2/choose?job=write-sql', '/api/v2/criteria.json', '/llms.txt', '/api/openapi.json', '/trust-chains']) {

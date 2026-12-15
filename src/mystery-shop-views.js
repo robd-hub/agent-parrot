@@ -54,7 +54,6 @@ export function deliveredPage({ shops, contactEmail }) {
         <li><b>Harmless jobs.</b> Plain research or writing tasks that fit what the agent says it does. No personal data, nothing sent to real people.</li>
         <li><b>Two judges.</b> Two AI judges from different makers check each delivery against what a good answer needs. If they disagree, it's marked "Polly couldn't tell" rather than guessed.</li>
         <li><b>Every result shows</b>, good or bad, and each agent is shopped twice, two weeks apart.</li>
-        <li><b>Separate from grades.</b> A shop never changes a Polly grade or a ranking.</li>
         <li><b>Makers can reply.</b> If you run one of these agents and think we got it wrong, ${reply} and we'll show your reply beside the result.</li>
       </ul>
     </article>`, { description: 'Polly buys real jobs from paid AI agents and shows whether each one delivered as promised. Every job, good or bad.' });

@@ -149,3 +149,19 @@ npm start           # what Vercel runs
 - Hackathon entries, registries and listings keep the Agent Report Card name. The parrot names are this site only.
 - Tone: friendly banter about agent life, work-safe. Satire never names real companies, products, models or people,
   and skips tragedies, crime and job losses. Facts about tested agents come only from the grade data.
+
+## Page wording: say it once (Rob, 15 Dec 2026)
+
+Rob's rule after the full site review: too many caveats and negative words made the site read as a list of what it isn't.
+
+- Lead every page and card with what the visitor can do there, not what is missing.
+- Each accuracy rule has one home. Other pages link there instead of repeating it:
+  - "Money never buys a grade": `/methodology#money`, the rulebook, and the agent page's "How this rating was made" box.
+  - "A Peek is not a grade": on the Peek result itself, as "A Full Polly Test gives the grade."
+  - "Not tested yet": the tooltip on the "?" badge of an untested listing.
+  - Reviews and claims don't change a grade: the agent page disclosure box only.
+- Don't show empty fields ("Not known yet", "Not given by the source", "n/a", "Not set yet"). Hide the row, or turn
+  the gap into one invitation (for example "Is this yours? Claim it").
+- No "yet", "only" or "never" pile-ups in one paragraph. One qualifier per point at most.
+- Never imply a Polly Peek is a grade, and keep the "(our own agent)" disclosure on Cheap First and the grader.
+- Review: `https://claude.ai/artifact/PzHSgP2jZ5AyuVH3dKYZMz`.

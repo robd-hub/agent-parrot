@@ -209,7 +209,7 @@ curl "${esc(baseUrl)}/api/v2/grades/lookup?mcp=io.github.robd-hub/cheap-first"</
         <li><b>Link to the report card</b> (<code>report</code>), so your users can check the working.</li>
         <li><b>Keep untested agents neutral.</b> "Not graded yet" is not a bad mark: nobody has asked for a test.</li>
       </ul>
-      <p class="muted small">How grades are made, and what a grade doesn't tell you, is on the <a href="/methodology">methodology page</a>. Paying for a test or an API plan never changes a grade or a ranking (<a href="/methodology#money">why</a>).</p>
+      <p class="muted small">How grades are made, and what a grade doesn't tell you, is on the <a href="/methodology">methodology page</a>.</p>
     </section>
 
     <section class="card section" id="credit">
@@ -236,7 +236,7 @@ curl "${esc(baseUrl)}/api/v2/grades/lookup?mcp=io.github.robd-hub/cheap-first"</
 
     <section class="card section" id="plans">
       <h2>Plans</h2>
-      <p>The feed stays free with no key. A key gives you a known daily limit, and the paid plans add every past grade and a webhook when grades change. Paying never changes a grade or a ranking.</p>
+      <p>The feed stays free with no key. A key gives you a known daily limit, and the paid plans add every past grade and a webhook when grades change.</p>
       <div class="table-scroll"><table><thead><tr><th>Plan</th><th>Price</th><th>Calls</th><th>Grade history</th><th>Webhooks</th><th>Commercial use</th></tr></thead><tbody>
         ${Object.values(plans).map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.price)}</td><td>${p.perDay ? `${Number(p.perDay).toLocaleString('en-US')} a day` : `${Number(p.perHour)} an hour`}</td>
           <td>${p.history ? 'Yes' : ''}</td><td>${p.webhooks ? 'Yes' : ''}</td><td>${p.commercial ? 'Yes' : p.price === 'Free' ? 'With credit' : 'Small teams'}</td></tr>`).join('')}

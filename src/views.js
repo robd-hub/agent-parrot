@@ -1,6 +1,6 @@
 // Page HTML, built from template strings. Escape everything that isn't written here by hand with esc().
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { agentById, CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_MEANING, verdict, stats as gradeStats } from './agents.js';
+import { agentById, allAgents, CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_MEANING, verdict, stats as gradeStats } from './agents.js';
 import { ratingTag, makerRatingTag } from './review-views.js';
 import { gradeAge, isShortTest, fullTestTasks, provisionalWhy, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 import { PINNED_ARTICLE } from './articles.js';
@@ -143,8 +143,8 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
 // ----- Small pieces -----
 
 // The "?" for an agent with no grade. A tooltip never shows on a phone, so it's a tap-to-open note (no script needed).
-export const noGradeBadge = ({ size = '' } = {}) => `<details class="no-grade${size ? ` ${esc(size)}` : ''}"><summary class="grade grade-none${size ? ` ${esc(size)}` : ''}" aria-label="No grade: what does this mean?" title="Not Polly Tested yet">?</summary>
-      <span class="no-grade-tip" role="note">Not Polly Tested yet, so there's no grade. Polly hasn't checked its work. <a href="/methodology">How grades work</a></span></details>`;
+export const noGradeBadge = ({ size = '' } = {}) => `<details class="no-grade${size ? ` ${esc(size)}` : ''}"><summary class="grade grade-none${size ? ` ${esc(size)}` : ''}" aria-label="No grade: what does this mean?" title="No grade yet">?</summary>
+      <span class="no-grade-tip" role="note">No grade yet: Polly hasn't tested this one. <a href="/methodology">How grades work</a></span></details>`;
 export const gradeBadge = (grade, { size = '', label = grade } = {}) => `<span class="grade grade-${esc(grade)} ${size}${label.length > 1 ? ' notched' : ''}" title="Polly Tested: ${esc(label)}">${esc(label)}</span>`;
 // The badge for a tested agent: its rating with the notch (A+) where it has one, and its nickname as the hover text.
 export const ratingBadge = (a, { size = '' } = {}) => gradeBadge(a.grade, { size, label: ratingLabel(a) }).replace(/title="Polly Tested: ([^"]*)"/, (m, l) => `title="Polly Tested: ${l}, ${esc(nickname(a))}"`);
@@ -155,21 +155,26 @@ const verdictTag = (grade) => {
 };
 // MCP servers return raw tool output, so the honesty check doesn't apply: show a muted "n/a" rather than a blank.
 export const HONESTY_NA_TITLE = 'Honesty check does not apply: MCP servers return raw tool output';
-const honestyTag = (a, { label = 'n/a' } = {}) => (a.honesty === 'passed' ? '<span class="tag tag-pass">Honest</span>'
+// na: false leaves MCP servers blank instead of an "n/a" pill, where a column of n/a would only add noise.
+const honestyTag = (a, { label = 'n/a', na = true } = {}) => (a.honesty === 'passed' ? '<span class="tag tag-pass">Honest</span>'
   : a.honesty === 'failed' ? '<span class="tag tag-fail">Made it up</span>'
-  : a.adapter === 'mcp' ? `<span class="tag tag-na" title="${HONESTY_NA_TITLE}">${esc(label)}</span>` : '');
+  : a.adapter === 'mcp' && na ? `<span class="tag tag-na" title="${HONESTY_NA_TITLE}">${esc(label)}</span>` : '');
 
 export function agentCard(a, rating, makerRating) {
   return `<a class="agent-card" href="/agents/${esc(a.id)}">
       ${ratingBadge(a)}
       <span class="agent-main"><strong>${esc(a.name)}</strong><span class="muted small">${esc(categoryName(a.category))} · Squawk Score ${Number(a.score)} · <i>${esc(nickname(a))}</i></span>
         <span class="agent-desc">${esc(a.description)}</span></span>
-      <span class="agent-tags">${verdictTag(a.grade)}${honestyTag(a, { label: 'Honesty n/a' })}${ratingTag(rating)}${makerRatingTag(makerRating)}</span>
+      <span class="agent-tags">${verdictTag(a.grade)}${honestyTag(a, { na: false })}${ratingTag(rating)}${makerRatingTag(makerRating)}</span>
     </a>`;
 }
 
+// Only categories that have a tested agent get a tab (plus the one being viewed), so no tab opens on an empty list.
 function categoryTabs(base, current, view = '') {
-  const tabs = [['', 'All'], ...CATEGORIES.map((c) => [c.id, c.name])];
+  const used = new Set(allAgents().map((a) => a.category));
+  const cats = CATEGORIES.filter((c) => used.has(c.id) || c.id === current);
+  if (cats.length < 2 && !current) return '';
+  const tabs = [['', 'All'], ...cats.map((c) => [c.id, c.name])];
   const href = (id) => { const p = new URLSearchParams(); if (id) p.set('category', id); if (view) p.set('view', view); const s = p.toString(); return esc(`${base}${s ? `?${s}` : ''}`); };
   return `<nav class="tabs" aria-label="Categories">${tabs.map(([id, name]) =>
     `<a href="${href(id)}"${(current || '') === id ? ' aria-current="page"' : ''}>${esc(name)}</a>`).join('')}</nav>`;
@@ -307,7 +312,7 @@ export function homePage({ member, memberCount, stats, listedCount = 0, peeked =
         <a class="daily-teaser" href="/game"><span class="eyebrow">Spot the Hallucination #${Number(gameNo)}</span>
           <strong>Two answers. One is making it up. Can you tell which?</strong><span class="go">Play</span></a>
         <a class="daily-teaser" href="/news"><span class="eyebrow">The Daily Hallucination</span>
-          <strong>${stories[0] ? esc(stories[0].headline) : "Today's AI news, made slightly less believable."}</strong><span class="go">Read</span></a>
+          <strong>${stories[0] ? esc(stories[0].headline) : "Today's real AI headlines, with Polly's take."}</strong><span class="go">Read</span></a>
       </div>
     </section>
     ${pageVideos('/', { heading: 'New here? Polly explains it in a minute' })}
@@ -333,7 +338,7 @@ export function homePage({ member, memberCount, stats, listedCount = 0, peeked =
         <p class="muted">Play the daily game with a streak, get The Squawk every week, and suggest agents for Polly to test.</p>${join}
         <p class="fine">${memberCount >= 5 ? `${Number(memberCount)} people have joined. ` : 'Be one of the first members. '}We only get your name, email and photo, and never post for you.</p></div>`}
       <a class="daily-teaser accent" href="/get-polly-tested"><span class="eyebrow">Built an agent?</span>
-        <strong>Get it Polly Tested for $10. ${esc(gradeProof().replace(/^Only (\d+) of (\d+) tested agents have an A.*$/, 'Only $1 of $2 have earned an A so far.'))}</strong><span class="go">Get tested</span></a>
+        <strong>Get it Polly Tested for $10.</strong><span class="go">Get tested</span></a>
     </section>
     <section class="section">
       <div class="card-head"><h2>From the perch</h2><a href="/articles">All articles</a></div>
@@ -395,16 +400,15 @@ export function directoryPage({ agents, rows = [], view = 'table', listings, rat
     : rankedTable(rows)}
     ${notOnTheList()}
     ${listings.length ? `<section class="section">
-      <h2>Not Polly Tested yet</h2>
-      <p class="muted">Listed so you can find them. Polly hasn't checked their work, so there's no grade.</p>
+      <h2>More agents members suggested</h2>
       <div class="agent-list">${listings.map((l) => `<div class="agent-card untested">
         ${noGradeBadge()}
-        <span class="agent-main"><strong><a href="${esc(l.url)}" target="_blank" rel="noopener nofollow">${esc(l.name)}</a></strong><span class="muted small">${esc(categoryName(l.category))} · not tested</span>
+        <span class="agent-main"><strong><a href="${esc(l.url)}" target="_blank" rel="noopener nofollow">${esc(l.name)}</a></strong><span class="muted small">${esc(categoryName(l.category))}</span>
           <span class="agent-desc">${esc(l.description)}</span></span>
-        <span class="agent-tags"><a class="btn small" href="/request?agent=${encodeURIComponent(l.url)}&amp;name=${encodeURIComponent(l.name)}">Test this agent</a></span></div>`).join('')}</div>
+        <span class="agent-tags"><a class="btn small" href="/request?agent=${encodeURIComponent(l.url)}&amp;name=${encodeURIComponent(l.name)}">Is this yours? Get it graded</a></span></div>`).join('')}</div>
     </section>` : ''}
     <p class="listed-link"><a href="/compare">Compare any two agents side by side</a>: grade, price, uptime, security, maker and more.</p>
-    <p class="listed-link"><a href="/listed">See thousands more agents from the Official MCP Registry and ERC-8004</a>: not Polly Tested yet, so no grades.</p>
+    <p class="listed-link"><a href="/listed">Browse thousands more agents from the Official MCP Registry and ERC-8004</a>.</p>
     <section class="card section" id="suggest">
       <h2>Know an agent we should list?</h2>
       ${notice ? `<p class="notice">${esc(notice)}</p>` : ''}${error ? `<p class="error">${esc(error)}</p>` : ''}
@@ -571,7 +575,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       <ul class="rr-disc">
         ${agent.ownAgent ? `<li><b>Our own agent.</b> ${esc(agent.name)} is built by the team behind Agent Parrot. It is tested on the same rules as every other agent and gets no special treatment.</li>` : ''}
         <li><b>Independent judges.</b> Every answer is scored by two separate AI judges, and a third settles a big disagreement.</li>
-        <li><b>Money never buys a grade.</b> A maker can pay for a retest, never for a result. Reviews, claims and payments never change a rating.</li>
+        <li><b>Money never buys a grade.</b> A maker can pay for a retest, never for a result. Reviews, claims and Peeks never change a rating either.</li>
         <li><b>Public evidence.</b> Every task, answer and judges' note is published on this page.</li>
         ${agent.concordiumBadge ? '<li><b>Stamped.</b> This grade is also recorded on the Concordium blockchain (testnet).</li>' : ''}
         <li><b>Method.</b> <a href="/methodology">How Polly grades work</a>.</li>
@@ -581,7 +585,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
     <section class="card cta-card">
       <img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>Did you build ${esc(agent.name)}?</h2>
-        <p>Fixed something since ${esc(dateLabel(agent.gradedAt))}? A retest is $10 and updates this page.${peek ? ' Not sure yet? A free Polly Peek takes a quick look first (it never changes the grade).' : ''} Paying for an expensive model? A Cost Check shows what a cheap one would save, with the quality and speed beside it.</p>
+        <p>Fixed something since ${esc(dateLabel(agent.gradedAt))}? A retest is $10 and updates this page.${peek ? ' Not sure yet? A free Polly Peek takes a quick look first.' : ''} Paying for an expensive model? A Cost Check shows what a cheap one would save, with the quality and speed beside it.</p>
         <div class="cta-actions"><a class="btn" href="/request?ref=${encodeURIComponent(agent.id)}">Request a retest</a>
         ${peek ? peekButton(agent.id) : ''}
         <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(agent.id)}">Cost Check ($19)</a>
@@ -608,12 +612,12 @@ function rankedTable(rows) {
     const ol = outlook(a);
     return `<tr>
       <td class="place">${Number(a.place)}</td>
-      <td class="pk-agent"><a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a><span class="pk-desc hide-sm">${esc(a.description)}</span><span class="muted small">${esc(categoryName(a.category))}</span><span class="show-sm"> ${honestyTag(a, { label: 'Honesty n/a' })} ${shortTestTag(a, { br: false })}</span></td>
+      <td class="pk-agent"><a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a><span class="pk-desc hide-sm">${esc(a.description)}</span><span class="muted small">${esc(categoryName(a.category))}</span><span class="show-sm"> ${honestyTag(a, { na: false })} ${shortTestTag(a, { br: false })}</span></td>
       <td><span class="pk-rating">${ratingBadge(a, { size: 'sm' })}<span class="nick hide-sm">${esc(nickname(a))}</span></span></td>
       <td class="num">${Number(a.score)}</td>
-      <td class="hide-sm"><span class="pill pill-${esc(ol.kind)} pill-sm" title="${esc(ol.why)}">${esc(ol.word)}</span></td>
+      <td class="hide-sm">${ol.kind === 'none' ? `<span class="muted" title="${esc(ol.why)}">–</span>` : `<span class="pill pill-${esc(ol.kind)} pill-sm" title="${esc(ol.why)}">${esc(ol.word)}</span>`}</td>
       <td class="hide-sm">${taskBars(a.tasks)}</td>
-      <td class="hide-sm">${honestyTag(a)}</td>
+      <td class="hide-sm">${honestyTag(a, { na: false }) || '<span class="muted" title="' + HONESTY_NA_TITLE + '">–</span>'}</td>
       <td class="hide-sm pk-tested">${esc(shortDate(a.gradedAt))}${shortTestTag(a)}${ageTag(a.gradedAt, true)}</td></tr>`;
   }).join('');
   return `<div class="card table-scroll"><table class="pecking pecking-rich">
@@ -626,11 +630,11 @@ function rankedTable(rows) {
 // ----- Selling the Full Polly Test -----
 // Every line here must stay true to the code and the grade data: figures come from data/agents.json, never typed in.
 
-// "Only 9 of 38 tested agents have an A": live figures that make an A worth earning.
+// "An A is hard to earn: 9 of 38 tested agents have one": live figures that make an A worth earning.
 export function gradeProof() {
   const s = gradeStats();
   const fails = s.honestyFailed.length;
-  return `Only ${Number(s.grades.A)} of ${Number(s.count)} tested agents have an A${fails ? `, and ${Number(fails)} got caught making something up` : ''}.`;
+  return `An A is hard to earn: ${Number(s.grades.A)} of ${Number(s.count)} tested agents have one${fails ? `, and ${Number(fails)} got caught making something up` : ''}.`;
 }
 
 // A real, public report card to look at before paying. Not our own agent, and not a perfect score (Rob, 15 Dec 2026):
@@ -663,7 +667,7 @@ export function badgeExample({ compact = false } = {}) {
 
 // The things that take the risk out of paying, shown next to the buy buttons.
 export function testReassurance({ usdc = true } = {}) {
-  return `<p class="reassure muted small"><span>Polly checks it can reach your agent before you pay</span><span>${usdc ? 'Card or USDC on Base' : 'Pay by card'}</span><span><a href="/methodology#money">Money never buys a grade</a></span></p>`;
+  return `<p class="reassure muted small"><span>Polly checks it can reach your agent before you pay</span><span>${usdc ? 'Card or USDC on Base' : 'Pay by card'}</span><span><a href="/methodology">How a grade is made</a></span></p>`;
 }
 
 export function getTestedPage({ agent = '', peekOpen = false }) {
@@ -815,6 +819,7 @@ export function articlePage({ article, more, contactEmail }) {
       <p class="eyebrow">${esc(article.tag)} · ${esc(dateLabel(article.date))}</p>
       <h1>${esc(article.title)}</h1>
       <p class="dek">${esc(article.dek)}</p>
+      ${article.snapshot ? `<p class="notice small">Written on ${esc(dateLabel(article.date))}, when 33 agents had been tested. Some have since left the directory; today's grades are on the <a href="/agents">Pecking Order</a>.</p>` : ''}
       ${pageVideos(`/articles/${article.slug}`)}
       ${article.body}
       ${article.corrections ? `<p class="fine corrections">Spotted a number that's wrong or out of date? ${contactEmail
@@ -994,8 +999,7 @@ export function aboutPage({ cheapFirst = null } = {}) {
       (96.0% against 98.0%). The <a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">full results</a> say what its checker missed.</p>
     <h2>Why three names?</h2>
     <p>Agent Report Card and Cheap First started as hackathon entries and are listed in agent registries under those names, so they keep them.
-      ${BRAND} brings them together in one place for people. Money never changes a grade: paying for a test, a listing or the API
-      buys the test, not the result.</p>
+      ${BRAND} brings them together in one place for people.</p>
     <h2>Who uses the grades?</h2>
     <p>People pick agents by them here, and other agents pick agents by them through our free API and MCP tools.
       <a href="/how-grades-are-used">Who uses a Polly grade, and why builders want one</a>.</p>

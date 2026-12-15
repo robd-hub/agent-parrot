@@ -94,7 +94,7 @@ export function costCheckPage({ from = null, price }) {
         <li>They are deleted 30 days after your order, or sooner if you ask.</li>
         <li>The summary card on your agent's page leaves out every question and answer, and appears only if you tick that it may.</li>
       </ul>
-      <p class="muted small">${esc(HONEST)} ${esc(NO_GRADE)} Money never changes a result: a "Stay on your model" verdict is only shown if you choose.</p>
+      <p class="muted small">${esc(HONEST)} A "Stay on your model" verdict is only shown if you choose.</p>
     </section>`, { description: 'Cost Check: we run up to 100 of your own questions on your model and cheap first, and show the cost, the quality and the speed side by side. $19, private, back within a day.' });
 }
 

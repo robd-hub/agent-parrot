@@ -247,7 +247,7 @@ test('GET /claim with no listing is a public landing page, and search leads into
   assert.match(page.text, /<meta property="og:url" content="http:\/\/localhost\/claim">/);
   assert.match(page.text, /<h1>Claim your agent<\/h1>/);
   assert.match(page.text, /Claimed by its maker/);
-  assert.match(page.text, /Editing the description and logo/);
+  assert.match(page.text, /you can set its description, website and logo yourself/);
   assert.match(page.text, /A badge/);
   assert.match(page.text, /href="\/peek"/);
   assert.match(page.text, /Polly Peek/);

@@ -7,7 +7,7 @@ import { listedAgentPage, deadLinkReason } from '../src/directory-views.js';
 test('the "?" for an ungraded agent opens on tap (no tooltip needed) and explains itself', () => {
   const b = noGradeBadge();
   assert.match(b, /^<details class="no-grade"><summary class="grade grade-none"/);
-  assert.match(b, /Not Polly Tested yet, so there's no grade/);
+  assert.match(b, /No grade yet: Polly hasn't tested this one/);
   assert.match(noGradeBadge({ size: 'xl' }), /class="grade grade-none xl"/);
 });
 

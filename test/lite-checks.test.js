@@ -348,16 +348,18 @@ test('/peek goes to the Polly Peek page', async () => {
   }
 });
 
-test('the home page advertises a free Polly Peek at the top only while Peeks are open', async () => {
+test('the home page offers builders a free Polly Peek only while Peeks are open', async () => {
+  // The home page leads with choosing an agent (Rob, 15 Dec 2026), so the Peek offer sits in the builder band.
   const app = await start();
   try {
-    assert.doesNotMatch((await app.client().req('/')).text, /class="peek-banner"/);
+    const peekBtn = /class="builder-band"[\s\S]*?<a class="btn gold" href="\/lite">Free Polly Peek<\/a>/;
+    assert.doesNotMatch((await app.client().req('/')).text, peekBtn);
     await app.client().req('/admin/lite/settings', { method: 'POST', form: { open: '1' }, headers: admin });
     const home = (await app.client().req('/')).text;
-    assert.match(home, /<a class="peek-banner" href="\/lite">[\s\S]*Get a free Polly Peek/);
-    assert.ok(home.indexOf('class="peek-banner"') < home.indexOf('class="market-head"'), 'banner sits above the headline');
+    assert.match(home, peekBtn);
+    assert.ok(home.indexOf('class="builder-band"') > home.indexOf('class="market-head"'), 'builders come after the chooser headline');
     await app.client().req('/admin/lite/settings', { method: 'POST', form: { open: '1', paused: '1' }, headers: admin });
-    assert.doesNotMatch((await app.client().req('/')).text, /class="peek-banner"/, 'hidden while paused');
+    assert.doesNotMatch((await app.client().req('/')).text, peekBtn, 'hidden while paused');
   } finally {
     app.close();
   }

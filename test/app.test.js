@@ -611,7 +611,8 @@ test('MCP servers get a quiet n/a or dash for honesty, never a column of pills',
   assert.doesNotMatch((await s.req('/agents?view=cards')).text, /Honesty n\/a/);
   // Agents with an honesty result keep their badge; the MCP agent page keeps its own wording.
   assert.match(ranked, /tag-pass">Honest</);
-  assert.match((await s.req(`/agents/${mcp[0].id}`)).text, /<b>Does not apply<\/b><\/div><div class="rr-n">MCP servers return raw tool output/);
+  // The MCP agent page leaves out an honesty cell that says nothing (Rob, 15 Dec 2026).
+  assert.doesNotMatch((await s.req(`/agents/${mcp[0].id}`)).text, /<b>Does not apply<\/b>/);
 });
 
 test('/how-grades-are-used explains who chooses by a grade, and every live link it gives works', async (t) => {

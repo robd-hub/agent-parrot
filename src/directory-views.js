@@ -139,33 +139,42 @@ export function reputationBlock(rep, { compact = false, path } = {}) {
     <p class="muted small">Up to 70 points come from the grades of this maker's Polly Tested agents and up to 30 from trust signals. Makers with nothing tested can reach 30 at most.</p></div>`;
 }
 
-// Key details for a tested agent (from src/makers.js testedDetails).
-export function testedDetailsBlock(d, { gradedAt, rep, rows = [], report = null, makerRating = null } = {}) {
+// Key details for a tested agent (from src/makers.js testedDetails). Only rows with a fact show (Rob, 15 Dec 2026:
+// a list of "Not known yet" reads as a list of what's missing); the gaps become one invitation to the maker.
+export function testedDetailsBlock(d, { gradedAt, rep, rows = [], report = null, makerRating = null, agentId = '', endpoint = '' } = {}) {
   const checked = mainRow(rows);
   const openserv = Boolean(d.connection?.startsWith('OpenServ'));
   const licence = licenceInfo({ row: checked ?? rows.find((r) => r.details?.repo), facts: d.facts, openserv });
   const privacy = privacyInfo({ row: checked, facts: d.facts, openserv, x402: d.x402 });
+  const missing = [];
+  const fact = (label, value, ask) => { if (value) return row(label, value); if (ask) missing.push(ask); return ''; };
+  const connect = d.connection ? esc(d.connection) : endpoint ? `MCP server at <code>${esc(endpoint)}</code>` : '';
+  const pricing = [esc(d.pricing ?? ''), checked ? priceText(checked) : ''].filter(Boolean).join('<br>') || (d.x402 ? 'Pay per call over x402' : '');
+  const openness = [licence.known ? row('Licence', licenceHtml(licence)) : '', privacy.policy ? row('Data privacy', privacyHtml(privacy)) : ''];
+  const list = [
+    fact('Made by', d.maker ? makerLink(d.maker.name, d.makerKey, d.maker.url) : '', 'the maker'),
+    fact('Links', linkList(d.links), 'links'),
+    fact('First listed', d.firstListed ? `${day(d.firstListed)}${d.firstListedWhere ? ` <span class="muted small">(${esc(d.firstListedWhere)})</span>` : ''}` : ''),
+    row('Polly Tested', day(gradedAt)),
+    fact('Runs on', esc(d.platform ?? '')),
+    fact('How to connect', connect),
+    fact('AI model', esc(d.model ?? ''), 'the AI model'),
+    d.version ? row('Version', esc(d.version)) : '',
+    d.chains?.length ? row('Chains', tags(d.chains)) : '',
+    fact('Pricing', pricing, 'pricing'),
+    ...(checked ? [...healthRows(checked), ...activityRows(checked)] : []),
+    ...openness,
+  ];
+  const ask = missing.length && agentId
+    ? `<p class="details-ask">Is this yours? <a href="/claim?ref=${encodeURIComponent(agentId)}">Claim it</a> to add ${esc(missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing.at(-1)}` : missing[0])}.</p>` : '';
   return `<section class="card section"><h2>Key details</h2>
-    ${detailsList([
-      row('Made by', d.maker ? makerLink(d.maker.name, d.makerKey, d.maker.url) : '', d.makerNote || 'Not known yet'),
-      row('Links', linkList(d.links), 'No public links yet'),
-      row('First listed', d.firstListed ? `${day(d.firstListed)}${d.firstListedWhere ? ` <span class="muted small">(${esc(d.firstListedWhere)})</span>` : ''}` : '', 'Not known: no source gives a launch date'),
-      row('Polly Tested', day(gradedAt)),
-      row('Runs on', esc(d.platform ?? '')),
-      row('How to connect', esc(d.connection ?? '')),
-      row('AI model', esc(d.model ?? ''), 'Not published by the maker or the marketplace'),
-      d.version ? row('Version', esc(d.version)) : '',
-      row('Chains', tags(d.chains), 'None'),
-      row('Pricing', [esc(d.pricing ?? ''), checked ? priceText(checked) : ''].filter(Boolean).join('<br>') || (d.x402 ? 'Pay per call over x402' : ''), 'Not published'),
-      ...(checked ? [...healthRows(checked), ...activityRows(checked)] : [row('Health check', '', d.connection?.startsWith('OpenServ') ? 'Reached through OpenServ, so not checked directly' : 'Not listed with a public address yet')]),
-      ...opennessRows(licence, privacy),
-    ])}
+    ${detailsList(list)}
+    ${ask}
     ${d.note ? `<p class="muted small">${esc(d.note)}</p>` : ''}
     ${rep ? reputationBlock(rep, { compact: true, path: makerPath(d.makerKey) }) + makerRatingLine(makerRating, makerPath(d.makerKey)) : ''}
   </section>
   ${checked ? securityBlock(checked, { report }) + toolsBlock(checked)
-    : `<section class="card section" id="security"><h2>Security</h2>${report?.flags.length ? `<ul class="flags">${report.flags.map(flagItem).join('')}</ul>` : ''}
-      <p class="muted">${d.connection?.startsWith('OpenServ') ? 'Reached through the OpenServ marketplace, which handles access and payment, so there is no public address of its own to check.' : 'No public address listed yet, so nothing to check.'}</p>${reportBox(report)}</section>`}`;
+    : `<section class="card section" id="security"><h2>Security</h2>${report?.flags.length ? `<ul class="flags">${report.flags.map(flagItem).join('')}</ul>` : ''}${reportBox(report)}</section>`}`;
 }
 
 const PER_PAGE = 50;

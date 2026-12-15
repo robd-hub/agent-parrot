@@ -77,7 +77,7 @@ test('members review an agent once, can change and delete it, and see it on page
   let page = await visitor.req('/agents/deepwiki-mcp');
   assert.match(page.text, /Member reviews/);
   assert.match(page.text, /Sign in to review/);
-  assert.match(page.text, /No member reviews yet/);
+  assert.match(page.text, /Be the first to review it/);
   assert.match(page.text, /kept apart from the Polly grade above/);
   assert.match(page.cache, /public/);
 

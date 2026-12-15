@@ -1061,3 +1061,11 @@ a.tag-peek:hover { background: color-mix(in srgb, var(--green) 10%, transparent)
 .btn.ghost-light:hover { border-color: #fff; }
 .tag-own { background: var(--surface-2); color: var(--muted); font-weight: 600; text-decoration: none; margin-left: 6px; vertical-align: middle; }
 .agent-cell .tag-own { justify-self: start; margin: 2px 0; width: max-content; }
+
+/* Agent pages (15 Dec 2026): connect box for MCP servers, folded grade scale, one invitation under key details. */
+.connect-box { display: grid; gap: 6px; max-width: 640px; margin: 4px 0 14px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.connect-box input { font: 500 .9rem var(--mono, ui-monospace, monospace); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--ink); }
+.rr-scale-box > summary { cursor: pointer; color: var(--green-ink); list-style: revert; }
+.rr-scale-box[open] > summary { margin-bottom: 12px; }
+.rr-cell .bad { color: var(--red); }
+.details-ask { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); }

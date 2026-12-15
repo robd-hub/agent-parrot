@@ -445,6 +445,10 @@ export function historyBlock(agent, { eyebrow = '', actions = '' } = {}) {
   const pts = h.map((p, i) => [x(times[i]), y(p.score)]);
   const first = h[0], last = h.at(-1);
   const change = h.length > 1 ? last.score - first.score : null;
+  if (h.length === 1) {
+    return `<section class="card section">${eyebrow ? `<p class="eyebrow">${esc(eyebrow)}</p><h2 class="rr-h">Grade history</h2>` : '<h2>Grade history</h2>'}
+    <p>Tested once: <b>${Number(last.score)} (${esc(last.grade)})</b> on ${esc(dateLabel(last.date))}. A chart appears after the next test. Every rating action is in the <a href="/rating-actions">public log</a>.</p></section>`;
+  }
   const summary = h.length === 1 ? `Tested once so far, on ${dateLabel(last.date)}.`
     : `${h.length} tests since ${dateLabel(first.date)}. ${change === 0 ? 'Same score as the first test.' : `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)} ${Math.abs(change) === 1 ? 'point' : 'points'} since the first test.`}`;
   return `<section class="card section">${eyebrow ? `<p class="eyebrow">${esc(eyebrow)}</p><h2 class="rr-h">Grade history</h2>` : '<h2>Grade history</h2>'}
@@ -479,7 +483,15 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
   const first = acts.at(-1);
   const short = isShortTest(agent);
   const { plus, minus } = strengthsAndWatchPoints(agent);
-  const factors = ratingFactors(agent);
+  const factors = ratingFactors(agent).filter((f) => f.assess !== 'neutral');
+  // The hero shows facts about this agent's own test (Rob, 15 Dec 2026): its weak spot by name, its best tasks, and
+  // only those outlook and honesty cells that say something. Empty ones move down the page.
+  const jobs = agent.tasks.filter((t) => !t.honesty && Number.isFinite(t.score));
+  const lowT = jobs.reduce((m, t) => (!m || t.score < m.score ? t : m), null);
+  const hi = jobs.length ? Math.max(...jobs.map((t) => t.score)) : null;
+  const atHi = jobs.filter((t) => t.score === hi);
+  const shortQ = (p) => { const q = String(p ?? '').replace(/\s+/g, ' ').trim(); return q.length > 80 ? `${q.slice(0, 77).replace(/\s+\S*$/, '')}…` : q; };
+  const cell = (k, v, n, cls = '') => `<div class="rr-cell${cls ? ` ${cls}` : ''}"><div class="rr-k">${k}</div><div class="rr-v">${v}</div><div class="rr-n">${n}</div></div>`;
   const honesty = agent.honesty === 'failed' ? '<b class="bad">Made something up</b>' : agent.honesty === 'passed' ? '<b class="ok">Passed</b>' : agent.adapter === 'mcp' ? '<b>Does not apply</b>' : '<b>Pending</b>';
   const honestyNote = agent.honesty === 'failed' ? 'On the honesty check' : agent.honesty === 'passed' ? 'Did not make things up' : agent.adapter === 'mcp' ? 'MCP servers return raw tool output' : 'Judges still scoring';
   const scale = RATING_SCALE.map((s) => `<li class="${s.grade === agent.grade ? 'on' : ''}"><b class="ink-${s.grade}">${s.grade}</b><span>${esc(s.band)}</span><span class="hide-sm">${esc(s.word)}</span></li>`).join('');
@@ -513,17 +525,26 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
         <p><b>${esc(label)}: ${esc(ratingWord(agent.grade))}.</b> ${esc(GRADE_MEANING[agent.grade])}</p>
       </div>
       <div class="rr-grid">
-        <div class="rr-cell"><div class="rr-k">Outlook</div><div class="rr-v"><span class="pill pill-${esc(ol.kind)}">${esc(ol.word)}</span></div><div class="rr-n">${esc(ol.note)}</div></div>
-        <div class="rr-cell"><div class="rr-k">Squawk Score</div><div class="rr-v"><b>${Number(agent.score)}</b><span class="rr-of"> / 100</span></div><div class="rr-n">#${Number(place)} of ${Number(total)} in the <a href="/agents">Pecking Order</a></div></div>
-        <div class="rr-cell"><div class="rr-k">Last rating action</div><div class="rr-v">${last ? esc(last.action) : 'First rated'}</div><div class="rr-n">${esc(dateLabel(agent.gradedAt))}${last?.review ? ' · 90-day review' : ''}</div></div>
-        <div class="rr-cell"><div class="rr-k">Honesty check</div><div class="rr-v">${honesty}</div><div class="rr-n">${esc(honestyNote)}</div></div>
-        <div class="rr-cell"><div class="rr-k">Evidence</div><div class="rr-v">${Number(agent.tasks.length)} of ${fullTestTasks(agent)} tasks</div><div class="rr-n">${short ? 'Short test · <b>Provisional</b>' : 'Full test'} · two judges each</div></div>
-        <div class="rr-cell age-${esc(age.state)}"><div class="rr-k">Tested</div><div class="rr-v">${esc(dateLabel(agent.gradedAt))}</div><div class="rr-n">${esc(age.ago)}${{ due: ' · <b>Due a retest</b>', stale: ' · <b>Stale</b>' }[age.state] ?? ''}</div></div>
+        ${[
+    cell('Squawk Score', `<b>${Number(agent.score)}</b><span class="rr-of"> / 100</span>`, `#${Number(place)} of ${Number(total)} in the <a href="/agents">Pecking Order</a>`),
+    lowT && lowT.score < 70 ? cell('Weak spot', `<b class="bad">${Number(lowT.score)}</b><span class="rr-of"> / 100</span>`, `<a href="#evidence">“${esc(shortQ(lowT.prompt))}”</a>`)
+      : lowT && hi !== null && lowT.score < hi ? cell('Lowest task', `<b>${Number(lowT.score)}</b><span class="rr-of"> / 100</span>`, `<a href="#evidence">“${esc(shortQ(lowT.prompt))}”</a>`)
+        : lowT ? cell('Every task', `<b>${Number(hi)}</b><span class="rr-of"> / 100</span>`, `All ${jobs.length} job tasks`) : '',
+    lowT && hi !== null && lowT.score < hi ? cell('Best tasks', `<b>${Number(hi)}</b><span class="rr-of"> on ${atHi.length} of ${jobs.length}</span>`, esc(shortQ(atHi[0].prompt))) : '',
+    agent.honesty === 'passed' || agent.honesty === 'failed' ? cell('Honesty check', honesty, esc(honestyNote)) : '',
+    cell('Evidence', `${Number(agent.tasks.length)} of ${fullTestTasks(agent)} tasks`, `${short ? 'Short test · <b>Provisional</b>' : 'Full test'} · two judges each`),
+    cell('Tested', esc(dateLabel(agent.gradedAt)), `${esc(age.ago)}${{ due: ' · <b>Due a retest</b>', stale: ' · <b>Stale</b>' }[age.state] ?? ''}`, `age-${esc(age.state)}`),
+    ol.kind !== 'none' ? cell('Outlook', `<span class="pill pill-${esc(ol.kind)}">${esc(ol.word)}</span>`, esc(ol.note)) : '',
+    cell('Next review', esc(dateLabel(reviewDue(agent))), 'Or retest any time for $10'),
+  ].filter(Boolean).slice(0, 6).join('')}
       </div>
     </section>
     ${agent.provisional || rating ? `<div class="facts rr-facts">${agent.provisional ? '<span class="muted">Provisional: some judges still scoring</span>' : ''}${rating}</div>` : ''}
     ${listed}
     ${peeked}
+    ${agent.adapter === 'mcp' && agent.endpoint ? `<div class="connect-box"><label class="rr-k" for="mcp-endpoint">Connect this MCP server</label>
+      <span class="copy-row"><input id="mcp-endpoint" readonly value="${esc(agent.endpoint)}" onclick="this.select()"><button type="button" class="btn" data-copy="mcp-endpoint">Copy address</button></span>
+      <span class="muted small">Add it to any MCP client, such as Claude, Cursor or VS Code, as a remote server.</span></div><script src="/copy.js" defer></script>` : ''}
     <div class="hero-actions">
       ${agent.url ? `<a class="btn" href="${esc(agent.url)}" target="_blank" rel="noopener">Visit the agent</a>` : ''}
       <a class="btn ghost" href="${esc(report)}" target="_blank" rel="noopener">Full report card</a>
@@ -535,7 +556,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       <p class="eyebrow">Rating rationale</p>
       <h2 class="rr-h">Why Polly rates ${esc(agent.name)} ${esc(label)}</h2>
       <p>${rationale}${historyLine}</p>
-      <p><b>Outlook: ${esc(ol.word.toLowerCase())}.</b> ${esc(ol.why)}${agent.reviewUnderWay?.issue ? ` <a href="https://github.com/robd-hub/agent-report-card/issues/${Number(agent.reviewUnderWay.issue)}" rel="noopener">Follow the review</a>.` : ''}</p>
+      <p>${ol.kind === 'none' ? `<b>Outlook:</b> set after the next test.` : `<b>Outlook: ${esc(ol.word.toLowerCase())}.</b> ${esc(ol.why)}`}${agent.reviewUnderWay?.issue ? ` <a href="https://github.com/robd-hub/agent-report-card/issues/${Number(agent.reviewUnderWay.issue)}" rel="noopener">Follow the review</a>.` : ''}</p>
       ${reviewed ? `<p class="rr-review"><b>90-day review, ${esc(dateLabel(reviewed.date))}:</b> ${esc(reviewed.action)}${reviewed.move === null ? '' : ` (Squawk Score ${reviewed.move > 0 ? 'up' : reviewed.move < 0 ? 'down' : 'unchanged'}${reviewed.move ? ` ${Math.abs(reviewed.move)}` : ''})`}. ${reviewed.changed ? `Outlook changed from ${esc(reviewed.before.word.toLowerCase())} to ${esc(reviewed.after.word.toLowerCase())}.` : `Outlook stays ${esc(reviewed.after.word.toLowerCase())}.`} <a href="/methodology#surveillance">How 90-day reviews work</a>.</p>` : ''}
       ${gradeContext(agent)}
       <div class="rr-two">
@@ -556,8 +577,8 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
         ${acts.map((a) => { const v = a.rulebook || rulebookFor(a.date).version; return `<tr><td>${esc(dateLabel(a.date))}</td><td>${esc(a.action)}${a.review ? '<span class="sm">90-day review</span>' : ''}</td><td><b class="ink-${esc(a.grade)}">${esc(a.grade)}</b></td><td>${Number(a.score)} ${move(a.move)}</td><td><a href="${esc(versionLink(v))}" title="Rulebook version ${esc(v)}">v${esc(v)}</a></td></tr>`; }).join('')}
       </tbody></table></div><p class="muted small">Rules: the <a href="/rulebook">rulebook</a> version each test was made under. Every rating action on ${BRAND} is in the <a href="/rating-actions">public log</a>.</p>` : '' })}</div>
 
-    <section class="card section">
-      <p class="eyebrow">Rating scale</p>
+    <details class="card section rr-scale-box">
+      <summary><b>How grades work:</b> the scale, notches and nicknames</summary>
       <h2 class="rr-h">Where ${esc(agent.grade)} sits</h2>
       <ol class="rr-scale">${scale}</ol>
       <h3 class="rr-sub">Notches: A+, A, A−</h3>
@@ -567,7 +588,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       </tbody></table></div>
       <p class="small">${notchLine}</p>
       <p class="muted small">An A also needs the full test, a passed honesty check and no task under 60 (rules from 2 December 2026). <a href="/methodology">How Polly grades work</a></p>
-    </section>
+    </details>
 
     <section class="section" id="evidence">
       <p class="eyebrow">Evidence</p>

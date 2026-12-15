@@ -43,7 +43,7 @@ export function ratingTag(s) {
 // The line under an agent page's headline facts.
 export const ratingFact = (s) => (s?.count
   ? `<span>${stars(s.avg)} <a href="#reviews"><b>${esc(fmt(s.avg))}</b> from ${esc(plural(s.count, 'member review', 'member reviews'))}</a></span>`
-  : '<span><a href="#reviews">No member reviews yet</a></span>');
+  : '<span><a href="#reviews">Be the first to review it</a></span>');
 
 // For the compare table.
 export const ratingCell = (s) => (s?.count

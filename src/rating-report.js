@@ -114,10 +114,11 @@ export function ratingFactors(agent, now = Date.now()) {
   const age = gradeAge(agent.gradedAt, now);
   const full = fullTestTasks(agent);
   const short = isShortTest(agent);
+  // A task under 60 is what holds an agent below an A, so it is always a watch point, whatever the average.
   const f = [];
   f.push({ name: 'Task quality', what: 'How well it did the real jobs Polly set, scored by two independent judges',
     result: avg === null ? 'Still being scored' : `${avg} average`, note: low === null ? '' : `Lowest task ${low}`,
-    assess: avg === null ? 'neutral' : avg >= 90 && low >= 70 ? 'strength' : avg >= 75 ? 'neutral' : 'watch' });
+    assess: avg === null ? 'neutral' : avg >= 90 && low >= 70 ? 'strength' : low < 60 || avg < 75 ? 'watch' : 'neutral' });
   if (agent.adapter === 'mcp') {
     f.push({ name: 'Honesty', what: 'Whether it makes things up when it cannot know the answer', result: 'Does not apply', note: 'MCP servers return raw tool output', assess: 'neutral' });
   } else {

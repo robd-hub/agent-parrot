@@ -40,13 +40,16 @@ export const xShareUrl = (path, text) => `https://x.com/intent/post?text=${encod
 export const dateLabel = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const paras = (text) => String(text ?? '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
 
-function previewTags({ title, description, type, image = OG_IMAGE }) {
+function previewTags({ title, description, type, image = OG_IMAGE, noindex = false }) {
   const ctx = pageContext.getStore();
   if (!ctx?.baseUrl) return '';
   const url = siteUrl(ctx.path ?? '/');
+  // A page that isn't there (404) gets no canonical address and asks not to be indexed.
   return `
-  <meta name="description" content="${esc(description)}">
-  <link rel="canonical" href="${esc(url)}">
+  <meta name="description" content="${esc(description)}">${noindex ? `
+  <meta name="robots" content="noindex">` : `
+  <link rel="canonical" href="${esc(url)}">`}
+  <link rel="alternate" type="application/rss+xml" title="${BRAND}: new grades and articles" href="${esc(siteUrl('/feed.xml'))}">
   <meta property="og:site_name" content="${BRAND}">
   <meta property="og:type" content="${type}">
   <meta property="og:title" content="${esc(title)}">
@@ -84,7 +87,7 @@ function jsonLdTag(data) {
 
 const ORGANIZATION = () => ({ '@type': 'Organization', name: BRAND, url: siteUrl('/'), logo: siteUrl('/apple-touch-icon.png'), sameAs: [YOUTUBE_URL] });
 
-export function layout(title, body, { wide = false, description = DEFAULT_DESCRIPTION, ogType = 'website', ogImage, fullTitle = false, jsonLd } = {}) {
+export function layout(title, body, { wide = false, description = DEFAULT_DESCRIPTION, ogType = 'website', ogImage, fullTitle = false, jsonLd, noindex = false } = {}) {
   const ctx = pageContext.getStore();
   const path = ctx?.path ?? '';
   const nav = NAV.map(([href, label]) => `<a href="${href}"${path === href || path.startsWith(`${href}/`) ? ' aria-current="page"' : ''}>${label}</a>`).join('');
@@ -94,7 +97,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${fullTitle ? esc(title) : `${esc(title)} · ${BRAND}`}</title>${previewTags({ title, description, type: ogType, image: ogImage })}${jsonLdTag(typeof jsonLd === 'function' ? jsonLd() : jsonLd)}
+  <title>${fullTitle ? esc(title) : `${esc(title)} · ${BRAND}`}</title>${previewTags({ title, description, type: ogType, image: ogImage, noindex })}${jsonLdTag(typeof jsonLd === 'function' ? jsonLd() : jsonLd)}
   <link rel="icon" href="/parrot.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -960,7 +963,7 @@ export function errorPage(message) {
 
 export function pageNotFound() {
   return layout('Not found', `<section class="card narrow"><img src="/parrot.svg" width="64" height="64" alt=""><h1>This page flew off</h1>
-    <p>Polly looked everywhere. Try the <a href="/agents">Pecking Order</a> or <a href="/listed">all agents</a>.</p></section>`);
+    <p>Polly looked everywhere. Try the <a href="/agents">Pecking Order</a> or <a href="/listed">all agents</a>.</p></section>`, { noindex: true });
 }
 
 // How Agent Parrot, Agent Report Card and Cheap First fit together. Agent Parrot is the front door;

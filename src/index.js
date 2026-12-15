@@ -14,6 +14,8 @@ const config = {
   baseUrl: (env.BASE_URL || vercelUrl || `http://localhost:${port}`).replace(/\/$/, ''),
   adminPassword: env.ADMIN_PASSWORD,
   sessionSecret: env.SESSION_SECRET,
+  // IndexNow key (src/seo.js). Optional: without it a key is derived from SESSION_SECRET.
+  indexNowKey: env.INDEXNOW_KEY,
   contactEmail: env.CONTACT_EMAIL,
   // Sign-in options. Each button only shows when its keys are set.
   linkedin: { clientId: env.LINKEDIN_CLIENT_ID, clientSecret: env.LINKEDIN_CLIENT_SECRET },

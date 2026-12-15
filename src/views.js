@@ -4,6 +4,7 @@ import { agentById, allAgents, CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_
 import { ratingTag, makerRatingTag } from './review-views.js';
 import { gradeAge, isShortTest, fullTestTasks, provisionalWhy, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 import { PINNED_ARTICLE } from './articles.js';
+const PEEK_REPORT_SLUG = 'what-we-found-calling-4638-mcp-servers';
 import { SET_JS_MARK } from './crawlers.js';
 import { allVideos, pageVideos } from './videos.js';
 import { agentCardPath, articleCardPath } from './share-cards.js';
@@ -260,14 +261,20 @@ export function shortTestTag(agent, { br = true } = {}) {
   return `${br ? '<br>' : ''}<a class="tag tag-short" href="/methodology#provisional" title="${esc(provisionalWhy(agent))}">Provisional</a>`;
 }
 
+// Our own agents (Cheap First) carry a small "Built by us" tag wherever they are ranked, so nobody has to find it out.
+export const ownTag = (a, { link = false } = {}) => (a.ownAgent
+  ? (link ? ' <a class="tag tag-own" href="/about" title="Built by the team behind Agent Parrot. Same test, judges and rules as every agent.">Built by us</a>'
+    : ' <span class="tag tag-own" title="Built by the team behind Agent Parrot. Same test, judges and rules as every agent.">Built by us</span>')
+  : '');
+
 export function agentTable(rows) {
   const body = rows.map((a) => `<tr>
       <td class="place">${Number(a.place)}</td>
-      <td class="agent-cell"><a href="/agents/${esc(a.id)}"><img src="/parrot.svg" width="24" height="24" alt=""><span><strong>${esc(a.name)}</strong><span class="muted small">${esc(a.description)}</span></span></a></td>
+      <td class="agent-cell"><a href="/agents/${esc(a.id)}"><img src="/parrot.svg" width="24" height="24" alt=""><span><strong>${esc(a.name)}</strong>${ownTag(a)}<span class="muted small">${esc(a.description)}</span></span></a></td>
       <td>${ratingBadge(a, { size: 'sm' })}<span class="hide-sm">${nickTag(a)}</span>${shortTestTag(a)}</td>
       <td class="num">${Number(a.score)}</td>
       <td class="hide-sm">${taskBars(a.tasks)}</td>
-      <td class="hide-sm">${honestyTag(a) || '<span class="muted small">Not asked</span>'}</td>
+      <td class="hide-sm">${honestyTag(a, { na: false }) || `<span class="muted" title="${a.adapter === 'mcp' ? HONESTY_NA_TITLE : 'No honesty question in this test'}">–</span>`}</td>
       <td class="hide-md muted small">${esc(categoryName(a.category))}</td>
       <td class="hide-md muted small num-plain">${esc(shortDate(a.gradedAt))}${ageTag(a.gradedAt, true)}</td></tr>`).join('');
   return `<div class="table-card table-scroll"><table class="agent-table">
@@ -283,66 +290,36 @@ export function homePage({ member, memberCount, stats, listedCount = 0, peeked =
       ? `<p class="notice">Welcome back${firstName ? `, ${firstName}` : ''}. <a href="/me">Your perch</a></p>`
       : `<p class="notice">You're signed in but haven't finished joining. <a href="/join">Finish joining</a></p>`)
     : signInButtons(providers, { email: emailLogin });
-  const miniRow = (a, right) => `<li><a href="/agents/${esc(a.id)}">${gradeBadge(a.grade, { size: 'sm' })}<span class="pname">${esc(a.name)}</span><span class="pscore">${right}</span></a></li>`;
-  const top = rows.length && !category ? stats.top : rows.slice(0, 5);
+  const newest = [...(stats.newest ?? [])][0] ?? null;
+  const called = Number(peeked?.called) || 0;
   return layout(`${BRAND}: the AI agent directory where agents get tested`, `
-    ${peekOpen ? peekBanner() : ''}
     <section class="market-head">
-      <h1>AI agents, <em>Polly Tested</em></h1>
-      <p class="market-pitch">Real agents doing real work, graded by two independent judges.</p>
-      <p class="market-line"><strong>${Number(stats.count)}</strong> agents tested. <strong>${Number(stats.grades.A)}</strong> earned an A and <strong>${Number(stats.honestyFailed.length)}</strong> made something up.${listedCount > 0
-          ? ` Another <a href="/listed"><strong>${Number(listedCount).toLocaleString('en-US')}</strong> from public directories</a> are listed, clearly marked not tested yet.` : ''}
-      ${peeked?.strong ? `<p class="market-line peek-line">Polly has also Peeked <strong>${Number(peeked.peeked).toLocaleString('en-US')}</strong> MCP servers with a quick three-call check. <a href="/listed?peeked=1"><strong>${Number(peeked.strong).toLocaleString('en-US')}</strong> came back Peeked Strong</a>. <a class="muted" href="/methodology#batch-peeks">Not a grade</a></p>` : ''}
+      <h1>Find an AI agent that has <em>proved it can do the job</em></h1>
+      <p class="market-pitch">Polly gives agents real work, and two independent judges score every answer. Every grade is public and dated.</p>
+      <form class="hero-search" action="/listed" method="get" role="search">
+        <label class="sr-only" for="hero-q">Search agents</label>
+        <input id="hero-q" name="q" type="search" placeholder="${listedCount > 0 ? `Search ${Number(listedCount + stats.count).toLocaleString('en-US')} agents by name or job` : 'Search agents by name or job'}">
+        <button type="submit">Search</button>
+      </form>
+      <p class="hero-actions"><a class="btn" href="/agents">See the Pecking Order</a>${peeked?.strong ? `<a class="btn ghost" href="/listed?peeked=1">${Number(peeked.strong).toLocaleString('en-US')} Peeked Strong servers</a>` : ''}</p>
+      <p class="market-line">${called ? `Polly has called <strong>${called.toLocaleString('en-US')}</strong> MCP servers${peeked?.reportStrong ? ` and <strong>${Number(peeked.reportStrong).toLocaleString('en-US')}</strong> answered a real question well` : ''} (<a href="/articles/${esc(PEEK_REPORT_SLUG)}">what we found</a>). ` : ''}<strong>${Number(stats.count)}</strong> agents graded so far, <strong>${Number(stats.grades.A)}</strong> earned an A, and <strong>${Number(stats.honestyFailed.length)}</strong> made something up.</p>
       ${lookupLine(lookups)}
       ${error ? `<p class="error">${esc(error)}</p>` : ''}
       ${inviter ? `<p class="invited">${esc(inviter.first_name)} invited you to the flock.</p>` : ''}
     </section>
-    ${PINNED_ARTICLE ? pinnedStrip(PINNED_ARTICLE) : ''}
-    ${ticker(stories)}
-    <section class="highlights" aria-label="Highlights">
-      <div class="hl-card">
-        <div class="card-head"><h2>Top of the Pecking Order</h2><a href="/agents">More</a></div>
-        <ol class="pecking-mini">${top.map((a) => miniRow(a, Number(a.score))).join('')}</ol>
-      </div>
-      <div class="hl-card">
-        <div class="card-head"><h2>Made something up</h2><a href="/articles/ask-it-something-it-cant-know">Why</a></div>
-        <ol class="pecking-mini">${honestyFails.slice(0, 5).map((a) => miniRow(a, '<span class="tag tag-fail">Made it up</span>')).join('') || '<li class="muted small">Nobody yet.</li>'}</ol>
-      </div>
-      <div class="hl-card hl-stack">
-        <a class="daily-teaser" href="/game"><span class="eyebrow">Spot the Hallucination #${Number(gameNo)}</span>
-          <strong>Two answers. One is making it up. Can you tell which?</strong><span class="go">Play</span></a>
-        <a class="daily-teaser" href="/news"><span class="eyebrow">The Daily Hallucination</span>
-          <strong>${stories[0] ? esc(stories[0].headline) : "Today's real AI headlines, with Polly's take."}</strong><span class="go">Read</span></a>
-      </div>
-    </section>
-    ${pageVideos('/', { heading: 'New here? Polly explains it in a minute' })}
     <section class="market">
-      <div class="card-head"><h2>AI agents by Squawk Score</h2><a href="/get-polly-tested">Get your agent tested</a></div>
+      <div class="card-head"><h2>The Pecking Order</h2><a href="/agents">Every tested agent</a></div>
       ${categoryTabs('/', category)}
       ${agentTable(rows)}
     </section>
-    ${makers ? `<section class="makers" aria-label="From the makers">
-      <p class="eyebrow">From the makers of Agent Parrot</p>
-      <div class="makers-grid">
-        <a class="maker-card" href="${esc(CHEAP_FIRST_URL)}?ref=parrot" rel="noopener">
-          ${gradeBadge(makers.grade, { size: 'sm' })}<span><strong>Cheap First</strong>
-          <span class="muted small">Answers with a cheap model first, has the answer checked, and only pays for a premium model when the check fails. Polly Tested: ${esc(makers.grade)}, Squawk Score ${Number(makers.score)}.</span></span><span class="go">Try it</span></a>
-        <a class="maker-card" href="${esc(graderUrl())}/?ref=parrot" rel="noopener">
-          <img src="/parrot.svg" width="32" height="32" alt=""><span><strong>Agent Report Card</strong>
-          <span class="muted small">The grader behind every Polly Test. Real tasks, a question your agent can't know, and two independent judges.</span></span><span class="go">Grade your agent</span></a>
-      </div>
-      <p class="fine">We built these, so we've said so. Cheap First was graded by the same test as every other agent. <a href="/about">How they fit together</a></p>
-    </section>` : ''}
-    <section class="two-col">
-      ${member ? `<div class="card">${join}</div>` : `<div class="card join-card"><h2>Join the flock. It's free.</h2>
-        <p class="muted">Play the daily game with a streak, get The Squawk every week, and suggest agents for Polly to test.</p>${join}
-        <p class="fine">${memberCount >= 5 ? `${Number(memberCount)} people have joined. ` : 'Be one of the first members. '}We only get your name, email and photo, and never post for you.</p></div>`}
-      <a class="daily-teaser accent" href="/get-polly-tested"><span class="eyebrow">Built an agent?</span>
-        <strong>Get it Polly Tested for $10.</strong><span class="go">Get tested</span></a>
-    </section>
-    <section class="section">
-      <div class="card-head"><h2>From the perch</h2><a href="/articles">All articles</a></div>
-      <div class="article-grid">${articles.map((x) => articleCard(x)).join('')}</div>
+    <section class="highlights two" aria-label="Highlights">
+      ${newest ? `<a class="hl-card hl-link" href="/agents/${esc(newest.id)}"><span class="eyebrow">Newest grade</span>
+        <span class="hl-row">${ratingBadge(newest)}<span><strong>${esc(newest.name)}</strong><span class="muted small">Squawk Score ${Number(newest.score)} · tested ${esc(dateLabel(newest.gradedAt))}</span></span></span>
+        <span class="go">See every answer</span></a>` : ''}
+      ${peeked?.strong ? `<a class="hl-card hl-link" href="/listed?peeked=1"><span class="eyebrow">Peeked Strong</span>
+        <strong>${Number(peeked.strong).toLocaleString('en-US')} MCP servers answered a real question well</strong>
+        <span class="muted small">On Polly's quick three-call check. Browse them, or ask for a Full Polly Test to get one graded.</span>
+        <span class="go">Browse them</span></a>` : ''}
     </section>
     <section class="section">
       <h2>How the Polly Test works</h2>
@@ -353,7 +330,43 @@ export function homePage({ member, memberCount, stats, listedCount = 0, peeked =
         <div class="step"><span class="num">4</span><h3>A grade you can check</h3><p>Every answer and every score is published, and Reppo is an outside judge, not us. Grades are stamped on Concordium so other agents can check them too.</p></div>
       </div>
       <p><a href="/methodology">Read exactly how a grade is made</a></p>
-    </section>`, { fullTitle: true, wide: true, jsonLd: () => [
+    </section>
+    <section class="builder-band" aria-label="For builders">
+      <div><span class="eyebrow">Built an agent?</span>
+        <h2>Get it on the Pecking Order</h2>
+        <p>Start with a free Polly Peek: 3 real tasks, about a minute, private to you. When you're ready, a Full Polly Test gives it a public grade for $10.</p></div>
+      <div class="cta-actions">${peekOpen ? '<a class="btn gold" href="/lite">Free Polly Peek</a>' : ''}<a class="btn${peekOpen ? ' ghost-light' : ' gold'}" href="/get-polly-tested">Full Polly Test, $10</a></div>
+    </section>
+    <section class="section">
+      <div class="card-head"><h2>From the perch</h2><a href="/articles">All articles</a></div>
+      <div class="article-grid">${articles.map((x) => articleCard(x)).join('')}</div>
+    </section>
+    <section class="section">
+      <div class="card-head"><h2>Play and read</h2></div>
+      ${ticker(stories)}
+      <div class="highlights two">
+        <a class="hl-card daily-teaser" href="/game"><span class="eyebrow">Spot the Hallucination #${Number(gameNo)}</span>
+          <strong>Two answers. One is making it up. Can you tell which?</strong><span class="go">Play</span></a>
+        <a class="hl-card daily-teaser" href="/news"><span class="eyebrow">The Daily Hallucination</span>
+          <strong>${stories[0] ? esc(stories[0].headline) : "Today's real AI headlines, with Polly's take."}</strong><span class="go">Read</span></a>
+      </div>
+      ${pageVideos('/', { heading: 'New here? Polly explains it in a minute' })}
+    </section>
+    ${member ? '' : `<section class="card join-card"><h2>Join the flock. It's free.</h2>
+      <p class="muted">Play the daily game with a streak, get The Squawk every week, and suggest agents for Polly to test.</p>${join}
+      <p class="fine">${memberCount >= 5 ? `${Number(memberCount)} people have joined. ` : 'Be one of the first members. '}We only get your name, email and photo, and never post for you.</p></section>`}
+    ${makers ? `<section class="makers" id="built-by-us" aria-label="Built by us">
+      <p class="eyebrow">Built by us</p>
+      <div class="makers-grid">
+        <a class="maker-card" href="${esc(CHEAP_FIRST_URL)}?ref=parrot" rel="noopener">
+          ${ratingBadge(makers, { size: 'sm' })}<span><strong>Cheap First</strong>
+          <span class="muted small">Answers with a cheap model first, has the answer checked, and only pays for a premium model when the check fails.</span></span><span class="go">Try it</span></a>
+        <a class="maker-card" href="${esc(graderUrl())}/?ref=parrot" rel="noopener">
+          <img src="/parrot.svg" width="32" height="32" alt=""><span><strong>Agent Report Card</strong>
+          <span class="muted small">The grader behind every Polly Test. Real tasks, a question your agent can't know, and two independent judges.</span></span><span class="go">Grade your agent</span></a>
+      </div>
+      <p class="fine">We built these, so we say so wherever they appear. Cheap First takes the same test, judges and rules as every other agent. <a href="/about">How they fit together</a></p>
+    </section>` : ''}`, { fullTitle: true, wide: true, jsonLd: () => [
     { '@type': 'WebSite', name: BRAND, url: siteUrl('/'), description: DEFAULT_DESCRIPTION,
       potentialAction: { '@type': 'SearchAction', target: `${siteUrl('/listed')}?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
     ORGANIZATION(),
@@ -372,10 +385,6 @@ export const peekBanner = () => `<a class="peek-banner" href="/lite">
     <span class="go">Try it free</span></a>`;
 
 // One line under the home page headline pointing at the pinned article (the launch story).
-function pinnedStrip(x) {
-  return `<a class="pinned-strip" href="/articles/${esc(x.slug)}"><span class="eyebrow">${esc(x.tag)}</span>
-    <strong>${esc(x.title)}</strong><span class="go">Read it</span></a>`;
-}
 
 // Outside sources an article links to (new-tab links), listed as citations in its structured data.
 const articleSources = (body) => [...new Set([...body.matchAll(/<a href="(https:\/\/[^"]+)" target="_blank"/g)].map((m) => m[1]))];
@@ -612,7 +621,7 @@ function rankedTable(rows) {
     const ol = outlook(a);
     return `<tr>
       <td class="place">${Number(a.place)}</td>
-      <td class="pk-agent"><a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a><span class="pk-desc hide-sm">${esc(a.description)}</span><span class="muted small">${esc(categoryName(a.category))}</span><span class="show-sm"> ${honestyTag(a, { na: false })} ${shortTestTag(a, { br: false })}</span></td>
+      <td class="pk-agent"><a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a>${ownTag(a, { link: true })}<span class="pk-desc hide-sm">${esc(a.description)}</span><span class="muted small">${esc(categoryName(a.category))}</span><span class="show-sm"> ${honestyTag(a, { na: false })} ${shortTestTag(a, { br: false })}</span></td>
       <td><span class="pk-rating">${ratingBadge(a, { size: 'sm' })}<span class="nick hide-sm">${esc(nickname(a))}</span></span></td>
       <td class="num">${Number(a.score)}</td>
       <td class="hide-sm">${ol.kind === 'none' ? `<span class="muted" title="${esc(ol.why)}">–</span>` : `<span class="pill pill-${esc(ol.kind)} pill-sm" title="${esc(ol.why)}">${esc(ol.word)}</span>`}</td>

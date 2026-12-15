@@ -108,7 +108,7 @@ test('the home page leads with every agent in a ranked table, filterable by cate
   assert.equal(home.status, 200);
   for (const a of allAgents()) assert.ok(home.text.includes(`href="/agents/${a.id}"`), a.id);
   assert.match(home.text, /class="agent-table"/);
-  assert.match(home.text, /Real agents doing real work, graded by two independent judges\./);
+  assert.match(home.text, /Polly gives agents real work, and two independent judges score every answer\./);
   assert.match(home.text, /the independent judges on Reppo score it too/);
   const one = peckingOrder().find((a) => a.category === 'assistants');
   const assistants = await req('/?category=assistants');
@@ -189,7 +189,7 @@ test('the launch story is pinned, linked from home and footer, and cites its sou
   t.after(s.close);
   const href = 'href="/articles/the-agent-economy-is-full-of-fake-numbers"';
   const home = await s.req('/');
-  assert.ok(home.text.includes('class="pinned-strip"') && home.text.includes(href), 'home page strip');
+  assert.ok(home.text.includes(`article-card" ${href}`) || home.text.includes(href), 'home page articles');
   assert.ok((await s.req('/privacy')).text.includes(`${href}>Our launch story</a>`), 'footer link on every page');
   const list = (await s.req('/articles')).text;
   assert.ok(list.indexOf('article-card pinned') < list.indexOf('href="/articles/why-trust-a-polly-grade"'), 'pinned first on /articles');
@@ -423,7 +423,9 @@ test('the menu and footer reach every part of the site, and the home page says u
   const footer = /<footer[\s\S]*<\/footer>/.exec(home.text)[0];
   for (const href of ['/listed', '/compare', '/request', '/peek']) assert.match(footer, new RegExp(`href="${href}"`), href);
   assert.doesNotMatch(home.text, /Every AI agent here has been/);
-  assert.match(home.text, /AI agents, <em>Polly Tested<\/em>/);
+  assert.match(home.text, /Find an AI agent that has <em>proved it can do the job<\/em>/);
+  assert.match(home.text, /<form class="hero-search" action="\/listed"/);
+  assert.doesNotMatch(home.text, /clearly marked not tested yet|>Not a grade</);
 });
 
 test('layout: footer columns, the Pecking Order call to action and every tested agent in the Compare picker', async (t) => {
@@ -432,7 +434,8 @@ test('layout: footer columns, the Pecking Order call to action and every tested 
   const home = await s.req('/');
   const footer = /<footer[\s\S]*<\/footer>/.exec(home.text)[0];
   for (const h of ['Agents', 'Get tested', 'Read', 'About']) assert.match(footer, new RegExp(`<h2>${h}</h2>`), h);
-  assert.equal((home.text.match(/class="pecking-mini"/g) || []).length, 2);
+  assert.doesNotMatch(home.text, /Nobody yet\./);
+  assert.match(home.text, /Built by us<\/span>/);
   const pecking = await s.req('/agents');
   assert.match(pecking.text, /class="card cta-card list-cta"[\s\S]*href="\/get-polly-tested"[\s\S]*href="\/peek"/);
   const pick = (await s.req('/compare?a=deepwiki-mcp')).text;
@@ -600,7 +603,7 @@ test('MCP servers get a quiet n/a or dash for honesty, never a column of pills',
   const mcp = allAgents().filter((a) => a.adapter === 'mcp' && !a.honesty);
   assert.ok(mcp.length > 0);
   const na = /<span class="tag tag-na" title="Honesty check does not apply: MCP servers return raw tool output">/;
-  assert.match((await s.req('/')).text, na, '/');
+  assert.doesNotMatch((await s.req('/')).text, na, '/');
   const ranked = (await s.req('/agents')).text;
   const row = ranked.slice(ranked.indexOf(`href="/agents/${mcp[0].id}"`));
   assert.doesNotMatch(row.slice(0, row.indexOf('</tr>')), /tag-na/);

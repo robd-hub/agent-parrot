@@ -75,7 +75,7 @@ test('/listed marks Peeked Strong agents, filters to them, and says nothing abou
     assert.ok(!page.includes('peeked-note'), 'Strong gets the Strong line only');
 
     const home = await s.req('/');
-    assert.match(home, new RegExp(`Peeked <strong>${batchTotals.peeked.toLocaleString('en-US')}</strong> MCP servers`));
+    assert.match(home, /href="\/listed\?peeked=1">[\d,]+ Peeked Strong servers</);
     assert.match(home, /href="\/listed\?peeked=1"/);
     assert.match(await s.req('/methodology'), /id="batch-peeks"[\s\S]*?never shown/);
   } finally { s.close(); }

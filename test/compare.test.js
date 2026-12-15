@@ -91,6 +91,6 @@ test('agent pages link to compare and show licence and privacy', async (t) => {
   const listed = await s.req('/listed/mcp/com.acme/weather');
   assert.match(listed.text, /href="\/compare\?a=mcp%3Acom.acme%2Fweather"/);
   assert.match(listed.text, /No public code listed/);
-  assert.match((await s.req('/listed')).text, /Compare two agents side by side/);
+  assert.match((await s.req("/listed")).text, /href="\/compare">compare two side by side/);
   assert.match((await s.req('/agents')).text, /href="\/compare"/);
 });

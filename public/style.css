@@ -288,7 +288,23 @@ a.agent-card:hover { border-color: var(--green); box-shadow: var(--shadow); }
 .agent-tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .agent-tags .btn { margin-left: 4px; }
 /* Agents from other directories (/listed) and the "Also listed on" badges */
-.listed-search { display: flex; gap: 8px; margin: 14px 0 8px; }
+.listed-search { display: flex; gap: 8px; margin: 14px 0 12px; }
+.listed-filters { align-items: center; margin-bottom: 6px; }
+.listed-filters .count { font-weight: 500; opacity: .7; margin-left: 2px; }
+.listed-filters .filter-gap { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+.listed-filters a.toggle { border-style: dashed; }
+.listed-filters a.toggle.on { border-style: solid; border-color: var(--green-ink); color: var(--green-ink); background: color-mix(in srgb, var(--green) 10%, var(--surface)); }
+.listed-sort { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: space-between; color: var(--muted); margin: 0 0 12px; }
+.listed-sort .sort-switch { margin-left: auto; }
+.listed-sort b { color: var(--ink); }
+.agent-avatar { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; align-self: flex-start;
+  background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); font: 700 .95rem/1 var(--head); letter-spacing: .02em; object-fit: cover; }
+.agent-title { font: 700 1.05rem/1.3 var(--head); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.agent-title:hover { color: var(--green-ink); text-decoration: underline; }
+.agent-facts { color: var(--muted); font-size: .8rem; margin-top: 2px; }
+.listed-card .agent-tags { flex-direction: column; align-items: flex-end; gap: 8px; }
+.owner-link { color: var(--muted); white-space: nowrap; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.owner-link:hover { color: var(--green-ink); }
 .listed-search input { flex: 1; }
 .listed-link { margin: 18px 0; padding: 14px 16px; border: 1.5px dashed var(--line); border-radius: var(--radius); }
 .listed-on { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
@@ -313,7 +329,8 @@ a.agent-card:hover { border-color: var(--green); box-shadow: var(--shadow); }
 .rep-lines b { display: inline-block; min-width: 2.2em; text-align: right; }
 .pager { display: flex; gap: 12px; align-items: center; justify-content: center; margin: 20px 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@media (max-width: 640px) { .agent-card.untested { flex-wrap: wrap; } .agent-card.untested .agent-tags { justify-content: flex-start; width: 100%; } }
+@media (max-width: 640px) { .agent-card.untested { flex-wrap: wrap; } .agent-card.untested .agent-tags { justify-content: flex-start; width: 100%; }
+  .listed-filters .filter-gap { display: none; } .listed-card .agent-main { flex-basis: calc(100% - 60px); } .listed-card .agent-tags { flex-direction: row; flex-wrap: wrap; align-items: center; padding-left: 0; } .listed-card .owner-link { margin-left: auto; } }
 @media (max-width: 600px) { .agent-card { flex-wrap: wrap; } .agent-main { flex-basis: calc(100% - 70px); } .agent-tags { width: 100%; justify-content: flex-start; padding-left: 68px; } }
 
 /* ----- Agent page ----- */

@@ -51,13 +51,18 @@ test('/listed marks Peeked Strong agents, filters to them, and says nothing abou
     const all = await s.req('/listed');
     assert.match(all, /Strong One[\s\S]*?Peeked Strong/);
     assert.equal((all.match(/class="tag tag-peek"/g) ?? []).length, 1, 'one mark, on the Strong one only');
-    assert.match(all, /isn't a grade, and no mark means nothing/);
+    assert.match(all, /title="Did well on Polly's quick check of three real calls on [^"]*A quick check, not a full grade\."/, 'explained once, on the badge');
+    assert.ok(all.indexOf('Strong One') < all.indexOf('Data Api') && all.indexOf('Strong One') < all.indexOf('Never Peeked'), 'best first: Peeked Strong leads');
+    assert.match(all, /<b>Best first<\/b> · <a href="\/listed\?sort=new">Newest<\/a>/);
+    assert.doesNotMatch(all, /grade-none|Test this agent/, 'calm cards: no "?" badge, owner link instead');
+    assert.ok(!/no mark means nothing|not Polly Tested yet|hasn't fully tested/.test(all), 'old wording gone from /listed');
     assert.ok(!/Weak|Mixed/.test(all), 'other bands are never shown');
 
     const only = await s.req('/listed?peeked=1');
     assert.match(only, /Strong One/);
     assert.ok(!only.includes('Data Api') && !only.includes('Never Peeked'));
-    assert.match(only, /1 agent Peeked Strong/);
+    assert.match(only, /<span>1 agent<\/span>/);
+    assert.match(only, /class="toggle on"[^>]*>✓ Peeked Strong/);
     assert.match(only, /name="peeked" value="1"/, 'a search keeps the filter');
 
     const page = await s.req(`/listed/mcp/${STRONG}`);
@@ -82,4 +87,33 @@ test('Peeked Strong marks leave once they are out of date', async () => {
     assert.ok(!(await s.req('/listed')).includes('tag-peek'));
     assert.ok(!(await s.req('/')).includes('peek-line'));
   } finally { s.close(); }
+});
+
+test('/listed best first: Peeked Strong leads page 1, which is topped up with the newest, and Next/Previous show every agent once', async () => {
+  const db = await connect();
+  await db.listed.save([entry(STRONG, 'Strong One'), ...Array.from({ length: 60 }, (_, i) => entry(`com.example/agent-${i}`, `Agent ${i}`))]);
+  const app = createApp({ db, config, getHeadlines: async () => [], writeStories: null, sendEmail: null, now: () => SOON });
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const req = async (path) => (await fetch(base + path, { redirect: 'manual' })).text();
+  try {
+    const names = (html) => [...html.matchAll(/class="agent-title" href="[^"]+">([^<]+)</g)].map((m) => m[1]);
+    const next = (html) => html.match(/href="([^"]+)">Next</)?.[1].replaceAll('&amp;', '&');
+    const prev = (html) => html.match(/href="([^"]+)">Previous</)?.[1].replaceAll('&amp;', '&');
+    const one = await req('/listed');
+    assert.equal(names(one)[0], 'Strong One');
+    assert.equal(names(one).length, 50);
+    assert.match(one, /Page 1 of 2/);
+    const two = await req(next(one));
+    assert.match(two, /Page 2 of 2/);
+    const seen = [...names(one), ...names(two)];
+    assert.equal(seen.length, 61);
+    assert.equal(new Set(seen).size, 61, 'no agent shows twice');
+    assert.equal(next(two), undefined);
+    assert.equal(prev(two), '/listed');
+    // Newest first is still there as a sort option.
+    assert.notEqual(names(await req('/listed?sort=new'))[0], 'Strong One');
+  } finally {
+    server.close();
+  }
 });

@@ -23,10 +23,24 @@ export function outageLength(ms) {
   return `${d} day${d === 1 ? '' : 's'}`;
 }
 
+// Before 15 Dec 2026 a busy answer (HTTP 429) was logged as "down". The agent did answer, so those were never outages.
+export const busyAnswer = (r) => r.kind === 'down' && /^Answered 429\b/.test(r.note ?? '');
+
+// A listing with no title is named by the last part of its registry id (often just "site" or "server").
+// Show the whole id then, so the row says which agent it is.
+export function watchName(o) {
+  const last = String(o.sourceId ?? '').split('/').pop();
+  return o.ref.includes(':') && o.sourceId && o.name === last && o.sourceId !== last ? o.sourceId : o.name;
+}
+
 // Pair each "down" with the next "back" for the same agent. Rows come newest first.
 export function outages(rows) {
   const byRef = new Map();
+  const busy = new Set(); // refs whose last "down" was a busy answer, so their next "back" closes nothing
   for (const r of [...rows].sort((a, b) => new Date(a.at) - new Date(b.at))) {
+    if (busyAnswer(r)) { busy.add(r.ref); continue; }
+    if (r.kind === 'back' && busy.delete(r.ref)) continue;
+    if (r.kind === 'down') busy.delete(r.ref);
     const list = byRef.get(r.ref) ?? [];
     if (r.kind === 'down') list.push({ ref: r.ref, source: r.source, sourceId: r.source_id, name: r.name, note: r.note, downAt: new Date(r.at).toISOString(), backAt: null });
     else if (r.kind === 'back' && list.length && !list[list.length - 1].backAt) list[list.length - 1].backAt = new Date(r.at).toISOString();
@@ -48,7 +62,7 @@ export function watchPage({ outs, downs, kind = '' }) {
     .map(([k, label]) => `<a href="/watch${k ? `?kind=${k}` : ''}" class="chip${kind === k ? ' on' : ''}">${esc(label)}</a>`).join(' ');
   const outTable = outs.length ? `<div class="table-scroll"><table class="rr-table">
       <thead><tr><th>First seen down</th><th>Agent</th><th>Back after</th><th class="hide-sm">What our check saw</th></tr></thead>
-      <tbody>${outs.map((o) => `<tr><td class="nowrap">${esc(when(o.downAt))}</td><td><a href="${esc(agentLink(o))}">${esc(o.name)}</a></td>
+      <tbody>${outs.map((o) => `<tr><td class="nowrap">${esc(when(o.downAt))}</td><td><a href="${esc(agentLink(o))}">${esc(watchName(o))}</a></td>
         <td class="nowrap">${o.backAt ? esc(o.length) : '<b>Still down</b>'}</td><td class="hide-sm small">${esc(o.note ?? '')}</td></tr>`).join('')}</tbody>
     </table></div>` : `<p class="muted">No outages in the last ${WATCH_DAYS} days.</p>`;
   const downTable = downs.length ? `<div class="table-scroll"><table class="rr-table">
@@ -63,7 +77,8 @@ export function watchPage({ outs, downs, kind = '' }) {
       <p class="dek">What Polly caught, in the open: agents people rely on that stopped answering, and grades that went down on a retest. Nothing is removed from this log.</p>
       <p class="chips">${chips}</p>
       ${show('outages') ? `<h2 id="outages">Outages</h2>
-      <p>Polly checks every Polly Tested, claimed and Peeked Strong agent about once a day. When one that answered before stops answering, it goes here with the time our check first saw it, and how long it was out once it answers again. Our check runs daily, so the real outage may have started earlier. Last ${WATCH_DAYS} days.</p>
+      <p>Polly checks every Polly Tested, claimed and Peeked Strong agent about once a day. When one that answered before stops answering, it goes here with the time our check first saw it, and how long it was out once it answers again. Our check runs daily, so the real outage may have started earlier. A busy answer (HTTP 429, "slow down") counts as up, because the agent answered. Last ${WATCH_DAYS} days.</p>
+      <p class="muted small">Corrected 15 December 2026: checks that got a busy answer were logged as outages before that date. They have been taken out.</p>
       ${outTable}` : ''}
       ${show('downgrades') ? `<h2 id="downgrades">Downgrades</h2>
       <p>Every grade that went down on a retest. The full record, with upgrades and first ratings, is in <a href="/rating-actions">rating actions</a>.</p>
@@ -89,7 +104,7 @@ export function watchRoutes({ db, now = () => new Date() }) {
     res.json({
       about: `Outages of watched agents (Polly Tested, claimed or Peeked Strong) first seen by our daily health check in the last ${WATCH_DAYS} days, and every grade downgrade. firstSeenDown is our check's time, not when it broke.`,
       updatedAt: now().toISOString(),
-      outages: outs.map((o) => ({ ref: o.ref, name: o.name, firstSeenDown: o.downAt, backAt: o.backAt, stillDown: !o.backAt, note: o.note })),
+      outages: outs.map((o) => ({ ref: o.ref, name: watchName(o), firstSeenDown: o.downAt, backAt: o.backAt, stillDown: !o.backAt, note: o.note })),
       downgrades: downs.map((a) => ({ date: a.date, agentId: a.agentId, grade: a.grade, score: a.score, move: a.move, rulebook: a.rulebook, ownAgent: a.ownAgent })),
     });
   });

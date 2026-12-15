@@ -28,6 +28,7 @@ function fakeAgents(calls = []) {
       return new Response(null, { status: 202 });
     }
     if (u.host === 'locked.example') return new Response('{"error":"unauthorised"}', { status: 401 });
+    if (u.host === 'busy.example') return new Response('slow down', { status: 429 });
     if (u.host === 'gone.example') return new Response('not found', { status: 404 });
     if (u.host === 'slow.example') throw new DOMException('timed out', 'TimeoutError');
     if (u.host === 'a2a.example' && u.pathname === '/.well-known/agent-card.json') return json({ name: 'Swapper', version: '1.0', skills: [{ id: 'swap', name: 'Swap tokens' }] });
@@ -62,6 +63,8 @@ test('locked, missing, slow and A2A agents each get the right verdict', async ()
   const opts = { fetchFn: fakeAgents(), lookup: publicLookup };
   const locked = await checkAgent({ source: 'mcp', endpoint: 'https://locked.example/mcp' }, opts);
   assert.deepEqual([locked.up, locked.note], [true, 'Answered, but needs a key']);
+  const busy = await checkAgent({ source: 'mcp', endpoint: 'https://busy.example/mcp' }, opts);
+  assert.deepEqual([busy.up, busy.note], [true, 'Answered, but busy (asked us to slow down)'], 'a 429 is an answer, not an outage');
   const gone = await checkAgent({ source: 'mcp', endpoint: 'https://gone.example/mcp' }, opts);
   assert.equal(gone.up, false);
   assert.match(gone.note, /404/);

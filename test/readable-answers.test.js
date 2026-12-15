@@ -53,3 +53,18 @@ test('the 33 agents article no longer says every agent in the directory was test
   assert.match(a.body, /Coder/);
   assert.doesNotMatch(a.body, /href="\/agents\/coder"/);
 });
+
+test('a judges note comes from the judge nearest the final score, with every judge\'s score beside it', () => {
+  const agent = allAgents().find((a) => a.id === 'svelte-mcp');
+  const low = agent.tasks.find((t) => t.score === 20);
+  assert.ok(low, 'Svelte MCP has its task scored 20');
+  assert.equal(low.verdictBy, 'Reppo');
+  assert.doesNotMatch(low.verdict, /correctly identifies/, 'the passing SERV note no longer sits on a 20');
+  assert.ok(low.judges.length >= 2);
+  const html = agentPage({ agent, place: 1, total: 1 });
+  assert.match(html, /<b>Judges' note \(Reppo\):<\/b>/);
+  assert.match(html, /<span class="judge-scores">Reppo 20 · SERV check 92 · Third judge 0<\/span>/);
+  // Answers keep every tool call, so a task that went on to fetch the docs no longer looks like one that stopped at the index.
+  assert.match(low.answer, /get-documentation/);
+  assert.ok(new Set(agent.tasks.map((t) => t.answer)).size > 3);
+});

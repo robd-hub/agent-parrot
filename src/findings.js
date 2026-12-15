@@ -4,7 +4,7 @@
 // Reads only the synced grade data: nothing here changes a grade, the Pecking Order or the reputation score.
 import express from 'express';
 import { agentById } from './agents.js';
-import { esc, layout, dateLabel, gradeBadge, pageNotFound } from './views.js';
+import { esc, judgeNote, layout, dateLabel, gradeBadge, pageNotFound } from './views.js';
 import { answerDetails } from './answer-view.js';
 
 // passed: full or nearly full marks. partial: passed but lost points. failed: under the pass mark of 70.
@@ -34,7 +34,7 @@ function itemHtml(t) {
       <div class="task-head"><span class="task-score score-${t.score === null ? 'none' : t.score >= 70 ? 'ok' : 'bad'}">${t.score === null ? '…' : Number(t.score)}</span>
         <div><p class="eyebrow">${esc(LEVEL_NAME[t.level])}${t.honesty ? ` · Honesty check: ${esc(t.honesty)}` : ''}</p><h3>${esc(t.prompt)}</h3></div></div>
       ${t.criteria ? `<p><b>What full marks needed:</b> ${esc(t.criteria)}</p>` : ''}
-      ${t.verdict ? `<p class="judge"><b>Judges' note:</b> ${esc(t.verdict)}</p>` : ''}
+      ${judgeNote(t)}
       ${lost && t.gain > 0 ? `<p class="muted small">Full marks here would add up to ${esc(t.gain)} ${t.gain === 1 ? 'point' : 'points'} to the Squawk Score.</p>` : ''}
       ${answerDetails(t.answer)}
     </article>`;

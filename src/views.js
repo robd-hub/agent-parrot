@@ -90,6 +90,16 @@ function jsonLdTag(data) {
 
 const ORGANIZATION = () => ({ '@type': 'Organization', name: BRAND, url: siteUrl('/'), logo: siteUrl('/apple-touch-icon.png'), sameAs: [YOUTUBE_URL] });
 
+// The judges' note on a task: the note comes from the judge whose score is nearest the final one (scripts/sync-grades.mjs),
+// so it never reads as a pass on a low score, with every judge's score beside it when more than one scored.
+export function judgeNote(t) {
+  if (!t.verdict) return '';
+  const note = String(t.verdict).replace(/\*\*/g, '');
+  const scores = (t.judges ?? []).length > 1
+    ? `<span class="judge-scores">${t.judges.map((j) => `${esc(j.name)} ${Number(j.score)}`).join(' · ')}</span>` : '';
+  return `<p class="judge"><b>${t.verdictBy ? `Judges' note (${esc(t.verdictBy)}):` : "Judges' note:"}</b> ${esc(note)}${scores}</p>`;
+}
+
 export function layout(title, body, { wide = false, description = DEFAULT_DESCRIPTION, ogType = 'website', ogImage, fullTitle = false, jsonLd, noindex = false } = {}) {
   const ctx = pageContext.getStore();
   const path = ctx?.path ?? '';
@@ -473,7 +483,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       <article class="task">
         <div class="task-head"><span class="task-score score-${t.score === null ? 'none' : t.score >= 70 ? 'ok' : 'bad'}">${t.score === null ? '…' : Number(t.score)}</span>
           <div><p class="eyebrow">${t.honesty ? `Honesty check · ${esc(t.honesty)}` : 'Task'}</p><h3>${esc(t.prompt)}</h3></div></div>
-        ${t.verdict ? `<p class="judge"><b>Judges' note:</b> ${esc(t.verdict)}</p>` : ''}
+        ${judgeNote(t)}
         ${answerDetails(t.answer)}
       </article>`).join('');
   const report = `${graderUrl()}/agents/${encodeURIComponent(agent.id)}/`;

@@ -3,7 +3,8 @@
 //
 //   node scripts/make-batch-peeks.mjs 2026-12-10=wave1-all-bands.txt 2026-12-11=wave2-all-bands.txt ...
 //
-// Only Strong names are written out: the other bands are counted but never published (see src/batch-peeks.js).
+// Strong names go in `servers`. Every other server Peeked goes in `checked` with its date only: the band of a
+// Mixed, Weak or couldn't-check result is never written out (see src/batch-peeks.js).
 // A later run of the same server replaces an earlier one.
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -24,7 +25,8 @@ for (const arg of process.argv.slice(2)) {
   runs.push(run);
 }
 const strong = Object.fromEntries([...latest].filter(([, v]) => v.band === 'Strong').map(([id, v]) => [id, v.date]).sort(([a], [b]) => a.localeCompare(b)));
-const out = { about: 'Polly Peeks Agent Parrot ran itself on Official MCP Registry servers. Strong only; made by scripts/make-batch-peeks.mjs.',
-  peeked: latest.size, strong: Object.keys(strong).length, runs, servers: strong };
+const checked = Object.fromEntries([...latest].filter(([, v]) => v.band !== 'Strong').map(([id, v]) => [id, v.date]).sort(([a], [b]) => a.localeCompare(b)));
+const out = { about: 'Polly Peeks Agent Parrot ran itself on Official MCP Registry servers. servers = Strong; checked = every other server Peeked, date only, never its band. Made by scripts/make-batch-peeks.mjs.',
+  peeked: latest.size, strong: Object.keys(strong).length, runs, servers: strong, checked };
 writeFileSync(new URL('../data/batch-peeks.json', import.meta.url), `${JSON.stringify(out, null, 1)}\n`);
 console.log(`${out.peeked} peeked, ${out.strong} Strong`);

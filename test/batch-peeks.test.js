@@ -4,14 +4,14 @@ import { readFileSync } from 'node:fs';
 import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
 import { fromMcp } from '../src/directories.js';
-import { batchPeek, strongIds, batchTotals, BATCH_PEEK_DAYS } from '../src/batch-peeks.js';
+import { batchPeek, batchChecked, strongIds, batchTotals, BATCH_PEEK_DAYS } from '../src/batch-peeks.js';
 
 const config = { baseUrl: 'http://localhost', sessionSecret: 's', adminPassword: 'pw', graderUrl: 'https://grader.example', linkedin: {}, google: {}, github: {} };
 const DATA = JSON.parse(readFileSync(new URL('../data/batch-peeks.json', import.meta.url), 'utf8'));
 const [STRONG, DATE] = Object.entries(DATA.servers)[0];
 const SOON = new Date(Date.parse(`${DATE}T00:00:00Z`) + 4 * 864e5);
 const LATER = new Date(Date.parse(`${DATE}T00:00:00Z`) + (BATCH_PEEK_DAYS + 1) * 864e5);
-// A server Polly Peeked as Weak in the first batch (the file must not name it).
+// A server Polly Peeked as Weak in the first batch (the file keeps its date only, never its band).
 const WEAK = 'com.aave/mcp';
 
 const entry = (name, title) => ({ ...fromMcp({
@@ -29,10 +29,16 @@ async function start(now) {
   return { req, close: () => server.close() };
 }
 
-test('the batch Peek file holds Strong names only, with totals', () => {
+test('the batch Peek file names Strong only; every other server Peeked has its date only', () => {
   assert.ok(batchTotals.peeked >= batchTotals.strong && batchTotals.strong > 0);
   assert.equal(Object.keys(DATA.servers).length, DATA.strong);
-  assert.equal(DATA.servers[WEAK], undefined, 'a Weak result is never written out');
+  assert.equal(DATA.servers[WEAK], undefined, 'a Weak result is never written out as Strong');
+  assert.equal(Object.keys(DATA.checked).length + DATA.strong, DATA.peeked);
+  assert.ok(Object.values(DATA.checked).every((d) => /^\d{4}-\d\d-\d\d$/.test(d)), 'dates only, no bands');
+  assert.ok(!/Weak|Mixed|couldn/i.test(JSON.stringify(DATA.checked)));
+  assert.equal(batchChecked({ source: 'mcp', source_id: WEAK }, SOON), DATA.checked[WEAK]);
+  assert.equal(batchChecked({ source: 'mcp', source_id: STRONG }, SOON), null, 'Strong has its own line');
+  assert.equal(batchChecked({ source: 'mcp', source_id: WEAK }, LATER), null);
   assert.equal(batchPeek({ source: 'mcp', source_id: STRONG }, SOON), DATE);
   assert.equal(batchPeek({ source: 'erc8004', source_id: STRONG }, SOON), null, 'MCP Registry names only');
   assert.equal(batchPeek({ source: 'mcp', source_id: STRONG }, LATER), null, 'the mark goes out of date');
@@ -56,7 +62,12 @@ test('/listed marks Peeked Strong agents, filters to them, and says nothing abou
 
     const page = await s.req(`/listed/mcp/${STRONG}`);
     assert.match(page, /class="peeked-strong"[\s\S]*?isn't a grade/);
-    assert.ok(!(await s.req(`/listed/mcp/${WEAK}`)).includes('peeked-strong'));
+    const weak = await s.req(`/listed/mcp/${WEAK}`);
+    assert.ok(!weak.includes('peeked-strong'));
+    assert.match(weak, /class="peeked-note[\s\S]*?Polly Peeked this server on[\s\S]*?not a grade[\s\S]*?kept for its maker/);
+    assert.ok(!/Weak|Mixed/.test(weak), 'the band is never named');
+    assert.ok(!(await s.req('/listed/mcp/com.example/never-peeked')).includes('peeked-note'));
+    assert.ok(!page.includes('peeked-note'), 'Strong gets the Strong line only');
 
     const home = await s.req('/');
     assert.match(home, new RegExp(`Peeked <strong>${batchTotals.peeked.toLocaleString('en-US')}</strong> MCP servers`));

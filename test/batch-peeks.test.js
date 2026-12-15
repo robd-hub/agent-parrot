@@ -61,10 +61,10 @@ test('/listed marks Peeked Strong agents, filters to them, and says nothing abou
     assert.match(only, /name="peeked" value="1"/, 'a search keeps the filter');
 
     const page = await s.req(`/listed/mcp/${STRONG}`);
-    assert.match(page, /class="peeked-strong"[\s\S]*?isn't a grade/);
+    assert.match(page, /class="peeked-strong peek-row"[\s\S]*?isn't a grade/);
     const weak = await s.req(`/listed/mcp/${WEAK}`);
     assert.ok(!weak.includes('peeked-strong'));
-    assert.match(weak, /class="peeked-note[\s\S]*?Polly Peeked this server on[\s\S]*?not a grade[\s\S]*?kept for its maker/);
+    assert.match(weak, /peeked-note[\s\S]*?quick check of three calls on[\s\S]*?isn't a grade[\s\S]*?kept for its maker/);
     assert.ok(!/Weak|Mixed/.test(weak), 'the band is never named');
     assert.ok(!(await s.req('/listed/mcp/com.example/never-peeked')).includes('peeked-note'));
     assert.ok(!page.includes('peeked-note'), 'Strong gets the Strong line only');

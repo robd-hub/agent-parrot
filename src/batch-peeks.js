@@ -56,8 +56,8 @@ export const peekedStrongTag = (date) => (date
 // The line on a listed agent's own page. With the registry name, it also offers the badge for a README or website
 // (src/peek-feed.js): anyone may show it, because the mark is already public here.
 export const peekedStrongNote = (date, mcp = null) => (date
-  ? `<p class="peeked-strong"><span class="tag tag-peek">Peeked Strong</span> Polly ran a quick check on ${esc(day(date))} and it did well.
-      That was three calls, not a full test, so it isn't a grade. <a href="/methodology#batch-peeks">What a Peek checks</a></p>
+  ? `<p class="peeked-strong peek-row"><span class="tag tag-peek">Peeked Strong</span> <span>Polly ran a quick check on ${esc(day(date))} and it did well.
+      That was three calls, not a full test, so it isn't a grade. <a href="/methodology#batch-peeks">What a Peek checks</a></span></p>
     ${mcp ? `<details class="peeked-strong-badge"><summary>Built this? Show it on your README</summary>
       ${tailorBlock({ path: '/peeked-strong.svg', key: 'mcp', value: mcp, link: siteUrl(`/listed/mcp/${String(mcp).split('/').map(encodeURIComponent).join('/')}?from=badge`),
         alt: 'Peeked Strong by Polly, Agent Parrot', idp: 'peeked-strong-badge', title: 'Peeked Strong badge',
@@ -69,8 +69,7 @@ export const peekedStrongNote = (date, mcp = null) => (date
 // The neutral line on the page of a server Polly Peeked that didn't come back Strong: the date and what a Peek is,
 // never the band. Only Strong results are named in public.
 export const peekedNote = (date) => (date
-  ? `<p class="peeked-note muted small">Polly Peeked this server on ${esc(day(date))}: a quick check of three calls, not a grade.
-      Only Strong results are shown in public, so this one is kept for its maker.
-      Built it? <a href="/lite">Run a free Polly Peek</a> to see what Polly finds, or get a full grade with a <a href="/get-polly-tested">Polly Test</a>.
-      <a href="/methodology#batch-peeks">What a Peek checks</a></p>`
+  ? `<p class="peeked-note peek-row"><span class="tag tag-short">Peeked</span> <span>Polly ran a quick check of three calls on ${esc(day(date))}.
+      It isn't a grade, and only Strong results are shown in public, so this one is kept for its maker.
+      Built it? <a href="/lite">Run a free Polly Peek</a> or get a <a href="/get-polly-tested">Polly Test</a>. <a href="/methodology#batch-peeks">What a Peek checks</a></span></p>`
   : '');

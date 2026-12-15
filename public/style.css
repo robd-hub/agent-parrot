@@ -1000,6 +1000,15 @@ mark.likely-grade { background: color-mix(in srgb, var(--yellow) 45%, transparen
 a.tag-peek:hover { background: color-mix(in srgb, var(--green) 10%, transparent); }
 .peeked-strong { margin: 8px 0; font-size: .92rem; }
 .peeked-strong .tag-peek { margin-right: 6px; }
+/* Listed agent page: everything about Polly's view of it in one quiet panel under the buttons. */
+.listed-status { display: grid; gap: 12px; margin-top: 18px; padding: 16px 18px; background: var(--surface-2); border-radius: var(--radius-sm); font-size: .92rem; max-width: 46rem; }
+.listed-status > * { margin: 0; }
+.listed-status .meaning { font-size: .92rem; }
+.listed-status .peek-row { display: flex; align-items: baseline; gap: 10px; margin: 0; }
+.listed-status .peek-row > .tag { flex: none; margin: 0; }
+@media (max-width: 600px) { .listed-status .peek-row { display: block; } .listed-status .peek-row > .tag { margin: 0 6px 4px 0; } }
+.peeked-strong-badge > summary { cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--green-ink); }
+.listed-status .facts span { background: var(--surface); }
 .peek-filter a:first-child { font-weight: 700; }
 .peek-line { margin-top: 4px; font-size: .95rem; }
 #batch-peeks { scroll-margin-top: 80px; }

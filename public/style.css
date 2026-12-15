@@ -299,6 +299,8 @@ a.agent-card:hover { border-color: var(--green); box-shadow: var(--shadow); }
 .listed-sort b { color: var(--ink); }
 .agent-avatar { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; align-self: flex-start;
   background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); font: 700 .95rem/1 var(--head); letter-spacing: .02em; object-fit: cover; }
+.agent-avatar.xl { width: 120px; height: 120px; border-radius: 28px; font-size: 2.9rem; align-self: flex-start; }
+@media (max-width: 640px) { .agent-avatar.xl { width: 84px; height: 84px; border-radius: 20px; font-size: 2rem; } }
 .agent-title { font: 700 1.05rem/1.3 var(--head); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 .agent-title:hover { color: var(--green-ink); text-decoration: underline; }
 .agent-facts { color: var(--muted); font-size: .8rem; margin-top: 2px; }

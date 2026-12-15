@@ -382,7 +382,7 @@ test('the owner edits their listing; nobody else can', async (t) => {
   assert.match(page.text, /Forecasts for &lt;sailors&gt;/);
   assert.match(page.text, /Description and links from its maker/);
   assert.match(page.text, /href="https:\/\/ada\.example\/"/);
-  assert.match(page.text, /class="agent-logo" src="https:\/\/ada\.example\/logo\.png"/);
+  assert.match(page.text, /class="agent-avatar xl" src="https:\/\/ada\.example\/logo\.png"/);
   page = await visitor.req('/listed?q=weather');
   assert.match(page.text, /Forecasts for &lt;sailors&gt;/);
 

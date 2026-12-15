@@ -144,7 +144,8 @@ for (const a of agents) {
     tasks,
   });
 }
-list.sort((x, y) => y.score - x.score || x.name.localeCompare(y.name));
+// Same order as byPlace in src/agents.js: score, then the earlier test, then name.
+list.sort((x, y) => y.score - x.score || Date.parse(x.gradedAt) - Date.parse(y.gradedAt) || x.name.localeCompare(y.name));
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, JSON.stringify({ syncedAt: new Date().toISOString(), agents: list }, null, 1) + '\n');
 console.log(`Wrote ${list.length} graded agents to ${out}`);

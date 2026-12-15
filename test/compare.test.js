@@ -86,8 +86,9 @@ test('agent pages link to compare and show licence and privacy', async (t) => {
   await s.db.listed.save(prepare([fromMcp(mcp('com.acme/weather', { title: 'Weather' }))]));
   const tested = await s.req('/agents/cheap-first');
   assert.match(tested.text, /href="\/compare\?a=cheap-first"/);
-  assert.match(tested.text, /Licence/);
-  assert.match(tested.text, /Privacy policy not known/);
+  // Key details list known facts only; unknown licence and privacy rows are left out (Rob, 15 Dec 2026).
+  assert.match(tested.text, /<h2>Key details<\/h2>/);
+  assert.doesNotMatch(tested.text, /Privacy policy not known/);
   const listed = await s.req('/listed/mcp/com.acme/weather');
   assert.match(listed.text, /href="\/compare\?a=mcp%3Acom.acme%2Fweather"/);
   assert.match(listed.text, /No public code listed/);

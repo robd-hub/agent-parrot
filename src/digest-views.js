@@ -51,7 +51,7 @@ export function digestBody(d) {
       `<ul class="mover-list">${d.reviews.top.map((r) => `<li><span class="mover-main"><a href="${esc(r.path)}"><strong>${esc(r.name)}</strong></a>
         <span class="muted small">${plural(r.count, 'review')} this week</span></span>${stars(r.avg)}</li>`).join('')}</ul>`));
   }
-  if (d.newListed) parts.push(section('🗂️ New in the directories', '', `<p>${plural(d.newListed, 'agent')} first appeared in the public directories we follow. <a href="/listed">See what's listed</a>, not Polly Tested yet.</p>`));
+  if (d.newListed) parts.push(section('🗂️ New in the directories', '', `<p>${plural(d.newListed, 'agent')} first appeared in the public directories we follow. <a href="/listed">See what's listed</a>.</p>`));
   if (d.top.length) {
     parts.push(section('🏆 Top of the Pecking Order', 'Where things stood at the end of the week.',
       `<ol class="digest-top">${d.top.map((a) => `<li>${agentLink(a)} ${gradeBadge(a.grade, { size: 'sm' })} <span class="num">${Number(a.score)}</span></li>`).join('')}</ol>`));

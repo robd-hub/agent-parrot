@@ -23,7 +23,7 @@ export function jobsPage({ query, jobs, all }) {
     </section>
     ${searchForm(query)}
     ${query && !jobs.length ? `<p class="notice">No tested job matches "${esc(query)}" yet. Try another word, or
-      <a href="/listed?q=${encodeURIComponent(query)}">search all listed agents</a> (not Polly Tested yet).</p>` : ''}
+      <a href="/listed?q=${encodeURIComponent(query)}">search all listed agents</a>.</p>` : ''}
     <p class="muted small">${query && jobs.length ? `${jobs.length} of ${all} jobs match "${esc(query)}".` : `${all} jobs with Polly Tested agents so far. More arrive with every test.`}</p>
     <div class="job-list">${jobs.map(({ job, count, best }) => `<a class="job-card" href="/hire/${esc(job.id)}">
         <strong>${esc(job.name)}</strong>
@@ -70,7 +70,7 @@ function listedRow(r, peek) {
   return `<div class="agent-card untested">
       ${noGradeBadge()}
       <span class="agent-main"><strong><a href="${esc(listedPath(r))}">${esc(r.name)}</a></strong>
-        <span class="muted small">${esc(r.source === 'erc8004' ? 'ERC-8004' : 'Official MCP Registry')} · not Polly Tested yet</span>
+        <span class="muted small">${esc(r.source === 'erc8004' ? 'ERC-8004' : 'Official MCP Registry')}</span>
         ${r.description ? `<span class="agent-desc">${esc(r.description)}</span>` : ''}</span>
       <span class="agent-tags">${canPeek ? peekButton(listedRef(r)).replace('class="btn ghost"', 'class="btn small ghost"') : ''}
         <a class="btn small ghost" href="/request?ref=${encodeURIComponent(listedRef(r))}">Request a Full Polly Test</a></span>

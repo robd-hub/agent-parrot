@@ -335,11 +335,11 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
     isMcp ? { name: 'Registry entry (raw data)', url: `https://registry.modelcontextprotocol.io/v0/servers?search=${encodeURIComponent(r.source_id)}` } : null,
     !isMcp && d.owner && EXPLORERS[r.source_id.split(':')[0]] ? { name: 'Owner on the block explorer', url: r.maker_url } : null,
   ];
-  return layout(`${r.name}: not Polly Tested yet`, `
+  return layout(r.name, `
     <section class="agent-hero">
       ${noGradeBadge({ size: 'xl' })}
       <div>
-        <p class="eyebrow">${esc(SOURCES[r.source]?.name ?? r.source)}${r.chain ? ` · ${esc(r.chain)}` : ''} · not Polly Tested yet</p>
+        <p class="eyebrow">${esc(SOURCES[r.source]?.name ?? r.source)}${r.chain ? ` · ${esc(r.chain)}` : ''}</p>
         ${healthTag(r)} ${claim}
         <h1>${r.owner_logo ? `<img class="agent-logo" src="${esc(r.owner_logo)}" alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer"> ` : ''}${esc(r.name)}</h1>
         ${r.description ? `<p class="lead">${esc(r.description)}</p>` : '<p class="lead muted">No description given.</p>'}
@@ -391,7 +391,7 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
         <div class="cta-actions"><a class="btn" href="/request?ref=${encodeURIComponent(listedRef(r))}">Request a Full Polly Test</a>
         ${peek ? peekButton(listedRef(r)) : ''}
         <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(listedRef(r))}">Cost Check ($19)</a></div></div>
-    </section>`, { description: `${r.name}${r.maker_name ? ` by ${r.maker_name}` : ''}: ${r.description || 'an AI agent'} Listed on ${SOURCES[r.source]?.name ?? r.source}, not Polly Tested yet.`, ogImage: pageOgImage('listed') });
+    </section>`, { description: `${r.name}${r.maker_name ? ` by ${r.maker_name}` : ''}: ${r.description || 'an AI agent'} Listed on ${SOURCES[r.source]?.name ?? r.source}.`, ogImage: pageOgImage('listed') });
 }
 
 // A maker's page: their reputation, their tested agents and everything else they have listed.

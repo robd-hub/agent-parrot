@@ -29,7 +29,7 @@ const better = (x, y, { lower = false } = {}) => (x == null || y == null || x ==
 
 const cells = {
   grade(p) {
-    if (p.kind !== 'tested') return `${noGradeBadge()} ${muted('Not Polly Tested yet, so no grade')}`;
+    if (p.kind !== 'tested') return `${noGradeBadge()} ${muted('No grade yet.')} <a class="small" href="/request?ref=${encodeURIComponent(p.ref)}">Get it graded</a>`;
     const a = p.agent;
     return `${gradeBadge(a.grade)}&nbsp; <b>${Number(a.score)}</b> Squawk Score<br>${small(`#${p.place} of ${p.total} in the Pecking Order · ${categoryName(a.category)}`)}
       <br><span class="small">${esc(GRADE_MEANING[a.grade])}</span>`;
@@ -118,7 +118,7 @@ const ROWS = [
 
 function head(p, other) {
   return `<div class="cmp-head">
-    <p class="eyebrow">${p.kind === 'tested' ? 'Polly Tested' : 'Not Polly Tested yet'}</p>
+    <p class="eyebrow">${p.kind === 'tested' ? 'Polly Tested' : 'Listed agent'}</p>
     <h2><a href="${esc(p.path)}">${esc(p.name)}</a></h2>
     ${p.description ? `<p class="small muted cmp-desc">${esc(p.description)}</p>` : ''}
     <a class="small" rel="nofollow" href="${esc(compareUrl(other.ref))}" aria-label="${esc(`Swap ${p.name} for another agent`)}">Change</a>

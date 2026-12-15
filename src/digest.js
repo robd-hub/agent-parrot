@@ -180,7 +180,7 @@ export function linkedinText(d, { url }) {
     const t = d.reviews.top[0];
     lines.push(`⭐ ${plural(d.reviews.total, 'new member review')}${t ? `. Most reviewed: ${t.name} (${t.avg.toFixed(1)} stars from ${plural(t.count, 'review')})` : ''}.`, '');
   }
-  if (d.newListed) lines.push(`🗂️ ${plural(d.newListed, 'new agent')} turned up in the public directories we follow. Not Polly Tested yet.`, '');
+  if (d.newListed) lines.push(`🗂️ ${plural(d.newListed, 'new agent')} turned up in the public directories we follow.`, '');
   if (d.top.length) lines.push(`🏆 Top of the Pecking Order: ${d.top.map((a) => `${a.name} (${a.score})`).join(', ')}.`, '');
   lines.push('Every grade comes from real tasks marked by two independent judges. No vibes, just test results.');
   lines.push(`Full digest: ${url}`);

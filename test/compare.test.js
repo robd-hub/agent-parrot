@@ -69,7 +69,8 @@ test('compare page: pick two agents, see them side by side', async (t) => {
   for (const label of ['Polly grade', 'Grade history', 'Price per call', 'Health and uptime', 'Security flags', 'Activity', 'Licence', 'Data privacy', 'Maker and reputation', 'Where it is listed']) {
     assert.match(both.text, new RegExp(label), label);
   }
-  assert.match(both.text, /Not Polly Tested yet, so no grade/);
+  assert.match(both.text, /No grade yet\.<\/span> <a class="small" href="\/request\?ref=/);
+  assert.doesNotMatch(both.text, /eyebrow">Not Polly Tested yet/);
   assert.match(both.text, /\$0\.01 USDC/);
   assert.match(both.text, /100% uptime/);
   assert.match(both.text, /Open source: MIT licence/);

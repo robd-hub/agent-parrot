@@ -153,6 +153,9 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 - The site opens light for everyone. Rob wants it that way: don't make dark mode follow the device setting.
 - Grades come from the agent-report-card repo via `npm run sync-grades`. Never edit `data/agents.json` by hand;
   grades must match Agent Report Card exactly. New grades only show after a sync.
+- Ties in the Pecking Order (home, `/agents`, the digest) go to the agent that reached the score first (earlier test),
+  then by name (`byPlace` in `src/agents.js`; `sync-grades` writes the same order). Our own agents retest most often, so
+  this keeps them from landing on top of a tie just for being newest (Rob, 15 Dec 2026).
 - Paid tests ($10, retests too since 11 Dec 2026; keep REGRADE_PRICE_USD equal to the grader's) are requested at `/request`, which posts to the grader's `POST <GRADER_URL>/api/request/`.
   The grader checks the USDC payment on Base, opens a GitHub issue on robd-hub/agent-report-card and grades it.
   Since 2 Dec 2026 it is details first: the details are checked by the grader and saved before payment, then the buyer

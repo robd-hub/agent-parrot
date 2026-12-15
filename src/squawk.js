@@ -95,6 +95,12 @@ export function squawkEmail({ issue, to, name, unsubscribe, webUrl }) {
 
 // ----- Pages -----
 
+// The last day of a digest's week, when its scores were taken ("13 December 2026").
+const asOf = (row) => {
+  const end = Date.parse(row.content?.to ?? '') || Date.parse(`${row.week}T00:00:00Z`) + 7 * 86400000;
+  return new Date(end - 1).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+};
+
 // Until the first email goes out, the latest weekly Top movers digest stands in as issue #1, so the page has something to read.
 export function digestIssue(row) {
   if (!row?.content) return '<p>The first issue is on its way.</p>';
@@ -109,7 +115,8 @@ export function digestIssue(row) {
       <p class="eyebrow">Issue #1 · Top movers, week of ${esc(weekLabel(row.week))}</p>
       <h2><a href="/digest/${esc(row.week)}">${esc(headline(d))}</a></h2>
       ${facts.length ? `<p>${esc(facts.join(', '))}.</p>` : ''}
-      ${top.length ? `<p class="muted">Top of the Pecking Order: ${top.map((a) => `<a href="/agents/${esc(a.id)}">${esc(a.name)}</a>${a.own ? ' (our own agent)' : ''} (${Number(a.score)})`).join(', ')}.</p>` : ''}
+      ${top.length ? `<p class="muted">Top of the Pecking Order as of ${esc(asOf(row))}: ${top.map((a) => `<a href="/agents/${esc(a.id)}">${esc(a.name)}</a>${a.own ? ' (our own agent)' : ''} (${Number(a.score)})`).join(', ')}.
+        <a href="/agents">Today's Pecking Order</a></p>` : ''}
       <p><a class="btn small" href="/digest/${esc(row.week)}">Read issue #1</a></p>
     </div>`;
 }

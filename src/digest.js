@@ -6,7 +6,7 @@
 // A cron builds last week's digest every Monday and keeps it, so /digest has an archive that doesn't shift later.
 // It never posts anywhere: the organiser copies the ready-made LinkedIn text from /admin/digest and posts it by hand.
 import express from 'express';
-import { allAgents } from './agents.js';
+import { allAgents, byPlace } from './agents.js';
 import { resolveAgent } from './reviews.js';
 import { listedPath, listedRef } from './directory-views.js';
 import { digestPage, digestArchivePage, adminDigestPage } from './digest-views.js';
@@ -45,7 +45,7 @@ export function gradeMoves(agents, week) {
       .sort((x, y) => Date.parse(x.date) - Date.parse(y.date));
     if (!runs.length) continue;
     const last = runs.at(-1);
-    standings.push({ id: a.id, name: a.name, own: Boolean(a.ownAgent), score: last.score, grade: last.grade });
+    standings.push({ id: a.id, name: a.name, own: Boolean(a.ownAgent), score: last.score, grade: last.grade, date: last.date });
     const inWeek = runs.filter((h) => Date.parse(h.date) >= start);
     if (!inWeek.length) continue;
     const before = runs.filter((h) => Date.parse(h.date) < start).at(-1);
@@ -59,7 +59,7 @@ export function gradeMoves(agents, week) {
   gains.sort((x, y) => y.change - x.change || y.score - x.score);
   drops.sort((x, y) => x.change - y.change || x.score - y.score);
   fresh.sort((x, y) => y.score - x.score);
-  standings.sort((x, y) => y.score - x.score);
+  standings.sort(byPlace);
   return { gains, drops, steady, fresh, top: standings.slice(0, 3) };
 }
 

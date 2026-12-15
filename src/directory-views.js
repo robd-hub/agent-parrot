@@ -1,6 +1,6 @@
 // Pages for agents pulled in from other directories (src/directories.js).
 import { readFileSync } from 'node:fs';
-import { esc, layout, dateLabel, gradeBadge, noGradeBadge, peekButton, pageOgImage } from './views.js';
+import { esc, layout, dateLabel, gradeBadge, peekButton, pageOgImage } from './views.js';
 import { ratingTag, ratingFact, reviewsBlock, makerReviewsBlock, makerRatingLine, makerRatingTag } from './review-views.js';
 import { SOURCES, EXPLORERS } from './directories.js';
 import { MAKER_KINDS, makerPath } from './makers.js';
@@ -186,9 +186,14 @@ export function initials(name = '') {
   if (!words.length) return '?';
   return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
 }
-const avatar = (r) => (r.owner_logo
-  ? `<img class="agent-avatar" src="${esc(r.owner_logo)}" alt="" width="44" height="44" loading="lazy" referrerpolicy="no-referrer">`
-  : `<span class="agent-avatar" aria-hidden="true">${esc(initials(r.name))}</span>`);
+// The same picture, large (size 'xl'), heads the listed agent's own page.
+const avatar = (r, size = '') => {
+  const cls = `agent-avatar${size ? ` ${size}` : ''}`;
+  const px = size === 'xl' ? 120 : 44;
+  return r.owner_logo
+    ? `<img class="${cls}" src="${esc(r.owner_logo)}" alt="" width="${px}" height="${px}" loading="lazy" referrerpolicy="no-referrer">`
+    : `<span class="${cls}" aria-hidden="true">${esc(initials(r.name))}</span>`;
+};
 
 // Plain facts in quiet grey text: whether it answered its last check, tools, price, which registry.
 function cardFacts(r) {
@@ -346,11 +351,11 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
   ];
   return layout(r.name, `
     <section class="agent-hero">
-      ${noGradeBadge({ size: 'xl' })}
+      ${avatar(r, 'xl')}
       <div>
         <p class="eyebrow">${esc(SOURCES[r.source]?.name ?? r.source)}${r.chain ? ` · ${esc(r.chain)}` : ''}</p>
         ${healthTag(r)} ${claim}
-        <h1>${r.owner_logo ? `<img class="agent-logo" src="${esc(r.owner_logo)}" alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer"> ` : ''}${esc(r.name)}</h1>
+        <h1>${esc(r.name)}</h1>
         ${r.description ? `<p class="lead">${esc(r.description)}</p>` : '<p class="lead muted">No description given.</p>'}
         ${r.owner_edited ? '<p class="muted small">Description and links from its maker.</p>' : ''}
         <div class="hero-actions">
@@ -359,8 +364,8 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
           <a class="btn ghost" rel="nofollow" href="${esc(compareHref(listedRef(r)))}">Compare</a>
         </div>
         <div class="listed-status">
-          <p class="meaning"><b>No grade yet.</b> ${quickChecked ? '' : "Polly hasn't checked this agent's work. "}The details below are what ${r.owner_edited ? 'its maker and its directory say' : 'its directory says'}.</p>
           ${peeked}
+          <p class="meaning">${quickChecked ? '' : "Polly hasn't checked this agent's work. "}The details below are what ${r.owner_edited ? 'its maker and its directory say' : 'its directory says'}.</p>
           ${reviews ? `<div class="facts">${ratingFact(reviews.summary)}</div>` : ''}
         </div>
       </div>

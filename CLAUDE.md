@@ -30,7 +30,7 @@ Postgres via `pg` on Vercel (Neon), PGlite locally and in tests (`./.data/pg`). 
 ```bash
 npm install         # once
 npm run dev         # http://localhost:3000, reloads on save, reads .env if present
-npm test            # node --test, every file in test/ (347 tests, all passing; CI runs them on every PR)
+npm test            # node --test, every file in test/ (355 tests, all passing; CI runs them on every PR)
 npm run sync-grades # copy grades from ../agent-report-card/data into data/ (both repos side by side)
 npm start           # what Vercel runs
 ```
@@ -65,7 +65,7 @@ npm start           # what Vercel runs
 | `gradeProof`, `SAMPLE_REPORT`, `testReassurance`, `badgeExample` in `src/views.js` | Shared selling lines for the Full Polly Test (Get Polly Tested, Peek result, `/request`, home): live A and honesty figures from the grade data, a real report card to look at, the before-you-pay promises, and an example of the badge (`/badge-example.svg?style=dark|light`, the real badge of `SAMPLE_BADGE_AGENT` in `src/claims.js`, no claim needed because it is labelled as an example). Keep every line true to the code |
 | `src/admin-views.js` | Admin pages |
 | `src/db.js` | Tables and every query |
-| `src/agents.js` | Loads `data/agents.json`: directory, Pecking Order, stats. `CHEAP_FIRST_URL` and `OLD_LINKS` (older addresses still recognised) |
+| `src/agents.js` | Loads `data/agents.json`: directory, Pecking Order (`byPlace`: score, then earlier test, then name), stats. `CHEAP_FIRST_URL` and `OLD_LINKS` (older addresses still recognised) |
 | `src/hallucination.js` | Daily satire and the "Polly Tested" fact box |
 | `src/game.js` | Spot the Hallucination rounds |
 | `src/articles.js` | Articles (hand-written HTML) |
@@ -158,7 +158,7 @@ Rob's rule after the full site review: too many caveats and negative words made 
 - Each accuracy rule has one home. Other pages link there instead of repeating it:
   - "Money never buys a grade": `/methodology#money`, the rulebook, and the agent page's "How this rating was made" box.
   - "A Peek is not a grade": on the Peek result itself, as "A Full Polly Test gives the grade."
-  - "Not tested yet": the tooltip on the "?" badge of an untested listing.
+  - "Not tested yet": the tooltip on the "?" badge where an untested agent sits beside graded ones (`/compare`). Listing cards and listed agent pages show the initials tile instead.
   - Reviews and claims don't change a grade: the agent page disclosure box only.
 - Don't show empty fields ("Not known yet", "Not given by the source", "n/a", "Not set yet"). Hide the row, or turn
   the gap into one invitation (for example "Is this yours? Claim it").

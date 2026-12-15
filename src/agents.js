@@ -34,7 +34,13 @@ export const MAKER_LINKS = { 'cheap-first': CHEAP_FIRST_URL };
 // Older web addresses for those agents that still answer, so a request using one is still recognised.
 export const OLD_LINKS = { 'cheap-first': ['https://cheap-first.vercel.app/'] };
 
-const AGENTS = DATA.agents.map((a, i) => {
+// Order of the Pecking Order. Best score first. A tie goes to the agent that reached its score first (earlier test),
+// then by name. Our own agents retest most often, so a tie never puts them on top just for having the newest test.
+export const byPlace = (x, y) => Number(y.score) - Number(x.score)
+  || (Date.parse(x.gradedAt ?? x.date) || 0) - (Date.parse(y.gradedAt ?? y.date) || 0)
+  || String(x.name).localeCompare(String(y.name));
+
+const AGENTS = [...DATA.agents].sort(byPlace).map((a, i) => {
   const scored = a.tasks.filter((t) => t.score !== null);
   const worst = scored.reduce((w, t) => (!w || t.score < w.score ? t : w), null);
   const best = scored.reduce((b, t) => (!b || t.score > b.score ? t : b), null);
@@ -45,7 +51,7 @@ export const allAgents = () => AGENTS;
 export const agentById = (id) => AGENTS.find((a) => a.id === id) ?? null;
 
 // The Pecking Order: every tested agent, best first, optionally in one category.
-// Ties share a place, so two agents on 100 are both number 1.
+// Ties share a place, so two agents on 100 are both number 1; within a tie, the earlier test is listed first (byPlace).
 export function peckingOrder(category) {
   const list = category ? AGENTS.filter((a) => a.category === category) : AGENTS;
   let place = 0;

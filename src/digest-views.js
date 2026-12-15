@@ -19,6 +19,9 @@ function healthList(list) {
       <span class="muted small">${a.tested ? 'Polly Tested · ' : ''}${a.uptime === null ? '' : `answered ${Number(a.uptime)}% of checks so far`}</span></span></li>`).join('')}</ul>`;
 }
 
+// The last day of a digest's week, for "as of" lines.
+const weekEnd = (d) => dateLabel(new Date((Date.parse(d.to ?? '') || Date.parse(`${d.week}T00:00:00Z`) + 7 * 86400000) - 1).toISOString());
+
 function section(title, intro, inner) {
   return `<section class="card section digest-section"><h2>${title}</h2>${intro ? `<p class="muted">${intro}</p>` : ''}${inner}</section>`;
 }
@@ -53,7 +56,7 @@ export function digestBody(d) {
   }
   if (d.newListed) parts.push(section('🗂️ New in the directories', '', `<p>${plural(d.newListed, 'agent')} first appeared in the public directories we follow. <a href="/listed">See what's listed</a>.</p>`));
   if (d.top.length) {
-    parts.push(section('🏆 Top of the Pecking Order', 'Where things stood at the end of the week.',
+    parts.push(section('🏆 Top of the Pecking Order', `Where things stood on ${esc(weekEnd(d))}, the end of the week. <a href="/agents">Today's Pecking Order</a>`,
       `<ol class="digest-top">${d.top.map((a) => `<li>${agentLink(a)} ${gradeBadge(a.grade, { size: 'sm' })} <span class="num">${Number(a.score)}</span></li>`).join('')}</ol>`));
   }
   return parts.join('');

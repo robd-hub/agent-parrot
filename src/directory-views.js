@@ -317,13 +317,15 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
         <h1>${r.owner_logo ? `<img class="agent-logo" src="${esc(r.owner_logo)}" alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer"> ` : ''}${esc(r.name)}</h1>
         ${r.description ? `<p class="lead">${esc(r.description)}</p>` : '<p class="lead muted">No description given.</p>'}
         ${r.owner_edited ? '<p class="muted small">Description and links from its maker.</p>' : ''}
-        <p class="meaning">${quickChecked ? "Polly has only given this agent a quick check, not a full test" : "Polly hasn't checked this agent's work"}, so it has no grade. The details below are what ${r.owner_edited ? 'its maker and its directory say' : 'its directory says'}.</p>
-        ${reviews ? `<div class="facts">${ratingFact(reviews.summary)}</div>` : ''}
-        ${peeked}
         <div class="hero-actions">
           ${r.url && !deadLinkReason(r, r.url) ? `<a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener nofollow">Visit the agent</a>` : ''}
           <a class="btn ghost" href="/request?ref=${encodeURIComponent(listedRef(r))}">Test this agent</a>
           <a class="btn ghost" rel="nofollow" href="${esc(compareHref(listedRef(r)))}">Compare</a>
+        </div>
+        <div class="listed-status">
+          <p class="meaning"><b>No grade yet.</b> ${quickChecked ? '' : "Polly hasn't checked this agent's work. "}The details below are what ${r.owner_edited ? 'its maker and its directory say' : 'its directory says'}.</p>
+          ${peeked}
+          ${reviews ? `<div class="facts">${ratingFact(reviews.summary)}</div>` : ''}
         </div>
       </div>
     </section>

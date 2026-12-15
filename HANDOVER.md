@@ -70,6 +70,7 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 ## Open
 
+- SEO (15 Dec 2026): audit and plan https://claude.ai/artifact/KRqUTm214Me1mEF8Y61hXE. Branch `claude/seo-fixes` (`src/seo.js`): clean-address redirects, noindex on `/listed?q=` and 404s, `/feed.xml`, IndexNow after the daily directory sync. Google Search Console and Bing Webmaster Tools are Rob's own steps (Domain property via a TXT record in Vercel DNS, then Bing's "Import from Google Search Console"). Signed-out pages were already CDN-cached; members' pages stay private.
 - 90-day reviews / surveillance (11 Dec 2026, site #136 and grader #117 merged; branch `claude/surveillance-paid` makes retests paid). Retests are paid ($5, Rob 11 Dec 2026); the grader only re-rates for free within a Reppo budget it is given (none by default), and stays OFF and dry run until the grader's repo variable `SURVEILLANCE` is 1. Site side is display only: `src/surveillance.js` (log copied by sync-grades to `data/surveillance.json`), `reviewUnderWay` on an agent puts its outlook Under review, a test stamped `trigger: surveillance` shows as a "90-day review" rating action, and `reviewOutcome` shows how the outlook moved. `/methodology#surveillance`.
 - Rulebook and rating actions log: merged and live 11 Dec 2026 (site #129, grader #103). Hidden tasks (grader #104)
   switched on 11 Dec 2026, rulebook 3.2.

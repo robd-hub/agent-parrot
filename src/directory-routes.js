@@ -23,6 +23,7 @@ import { listedRef } from './directory-views.js';
 import { claimInfo, sendClaimAlerts, withOwnerEdits, claimUpkeep } from './claims.js';
 import { claimTag } from './claim-views.js';
 import { cronGuard } from './cron-auth.js';
+import { indexNowOn, changedUrls, submitIndexNow } from './seo.js';
 
 // A maker's reputation, worked out from what we hold about them (see src/makers.js). `known` holds listings already
 // read for a tested agent ({ id: rows }), so they aren't asked for twice.
@@ -73,6 +74,8 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
       makerRatings(db, makers),
     ]);
     res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
+    // Search results are near-copies of /listed: kept out of search engines, but their links are still followed.
+    if (query) res.set('X-Robots-Tag', 'noindex, follow');
     // Reading forwards, `more` means an older page exists; reading back (before), it means a newer one does.
     const hasOlder = before ? true : more;
     const hasNewer = before ? more : page > 1;
@@ -158,7 +161,13 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     // Cost Check questions are deleted 30 days after the order (src/cost-checks.js). Pages also do this when opened.
     await db.costChecks.wipeBefore(new Date(Date.now() - COST_CHECK_LIMITS.keepDays * 864e5).toISOString()).catch((err) => console.error('Cost Check wipe failed:', err));
     for (const r of report) if (r.error) console.error(`Directory sync (${r.source}):`, r.error);
-    res.json({ report, claims });
+    // Tell Bing and the other IndexNow engines which pages changed in the last day (src/seo.js). Live site only.
+    const indexNow = indexNowOn(config)
+      ? await changedUrls({ db, baseUrl: config.baseUrl, since: new Date(now().getTime() - 26 * 36e5) })
+        .then((urls) => submitIndexNow({ config, urls, fetchFn }))
+        .catch((err) => (console.error('IndexNow failed:', err), null))
+      : null;
+    res.json({ report, claims, indexNow });
   });
 
   return app;

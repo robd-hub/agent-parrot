@@ -2,6 +2,7 @@ import { compareRoutes } from './compare.js';
 import { ALLOWED, keepCrawlersOut, compareNeedsBrowser, robotsDisallowLines } from './crawlers.js';
 import { shareCardRoutes } from './share-cards.js';
 import express from 'express';
+import { cleanUrls, seoRoutes } from './seo.js';
 import { lookupRoutes, weeklyLookups } from './lookups.js';
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -112,6 +113,9 @@ export function createRoutes({
   // Compare pages need a browser that runs JavaScript, so scripts can't walk the pairs (src/crawlers.js).
   app.use(compareNeedsBrowser);
   app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
+  // One address per page, an RSS feed and the IndexNow key file (src/seo.js).
+  app.use(cleanUrls);
+  seoRoutes(app, { config });
   // Share cards for tested agents and articles (src/share-cards.js). Before the session code on purpose: a card is the
   // same for everyone, sets no cookie and reads no database, so the CDN can keep it.
   shareCardRoutes(app, { baseUrl: config.baseUrl });

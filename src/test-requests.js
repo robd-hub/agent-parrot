@@ -221,6 +221,8 @@ export function testRequestRoutes({ db, config, adminOnly, fetchFn = fetch, now 
   };
 
   app.get('/request', async (req, res) => {
+    // Prefilled copies (?ref=, ?peek=, ?edit= ...) are one per agent: only the plain /request page is for search engines.
+    if (Object.keys(req.query).length) res.set('X-Robots-Tag', 'noindex, follow');
     const draft = req.query.edit ? await unpaid(req.query.edit) : null;
     if (draft) {
       const form = formOfRow(draft);

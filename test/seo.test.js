@@ -83,3 +83,12 @@ test('IndexNow: key file served, off locally, sends changed pages on the live si
   assert.equal(sent.body.key, 'abc123');
   assert.equal(sent.body.keyLocation, 'https://agentparrot.app/abc123.txt');
 });
+
+test('order and prefilled request forms are kept out of search engines; the plain pages are not', async (t) => {
+  const { get } = await start(t);
+  assert.equal((await get('/cost-check/order?ref=mcp:io.github.someone/x&bundle=1')).headers.get('x-robots-tag'), 'noindex, follow');
+  assert.equal((await get('/cost-check/order')).headers.get('x-robots-tag'), 'noindex, follow');
+  assert.equal((await get('/request?ref=deepwiki-mcp')).headers.get('x-robots-tag'), 'noindex, follow');
+  assert.equal((await get('/request')).headers.get('x-robots-tag'), null);
+  assert.equal((await get('/cost-check')).headers.get('x-robots-tag'), null);
+});

@@ -3,9 +3,11 @@
 // made by scripts/make-batch-peeks.mjs, so showing them costs no database reads.
 //
 // Honesty rules (Rob, 11 Dec 2026):
-// - Only Strong is shown. A Peek is one quick check of three calls, and servers that need real inputs (data APIs,
+// - Only Strong is named. A Peek is one quick check of three calls, and servers that need real inputs (data APIs,
 //   for example) can come out Mixed or Weak without anything being wrong, so those bands are never published:
-//   the file doesn't even hold their names. No mark means nothing, good or bad.
+//   the file doesn't even hold them. Since 15 Dec 2026 (Rob: put all 2,509 on the site) every other server Peeked
+//   is in `checked` with its date only, and its listed page says when Polly Peeked it and that the result is
+//   kept for the maker (peekedNote). No card tag, no filter, nothing about how it went.
 // - It is labelled as a quick check, never a grade: no letter, no Squawk Score, no place in the Pecking Order, and
 //   it links to /methodology#batch-peeks. It never touches grades, rankings, the digest or reputation.
 // - It goes out of date like a shared Peek badge: after BATCH_PEEK_DAYS the mark leaves the listing.
@@ -19,6 +21,7 @@ import { siteUrl } from './views.js';
 export const BATCH_PEEK_DAYS = PEEK_BADGE_DAYS;
 const DATA = JSON.parse(readFileSync(new URL('../data/batch-peeks.json', import.meta.url), 'utf8'));
 const SERVERS = new Map(Object.entries(DATA.servers ?? {}));
+const CHECKED = new Map(Object.entries(DATA.checked ?? {}));
 
 // How many servers Polly has Peeked in batches, and how many came back Strong (all time, for the home page).
 export const batchTotals = { peeked: Number(DATA.peeked) || 0, strong: Number(DATA.strong) || 0 };
@@ -29,6 +32,14 @@ const current = (date, now) => Boolean(date) && Date.parse(`${date}T00:00:00Z`) 
 export function batchPeek(r, now = new Date()) {
   if (r?.source !== 'mcp') return null;
   const date = SERVERS.get(r.source_id);
+  return current(date, now) ? date : null;
+}
+
+// The date a listed agent was Peeked in a batch without coming back Strong, while current; otherwise null.
+// Says nothing about the band.
+export function batchChecked(r, now = new Date()) {
+  if (r?.source !== 'mcp' || SERVERS.has(r.source_id)) return null;
+  const date = CHECKED.get(r.source_id);
   return current(date, now) ? date : null;
 }
 
@@ -45,12 +56,20 @@ export const peekedStrongTag = (date) => (date
 // The line on a listed agent's own page. With the registry name, it also offers the badge for a README or website
 // (src/peek-feed.js): anyone may show it, because the mark is already public here.
 export const peekedStrongNote = (date, mcp = null) => (date
-  ? `<p class="peeked-strong"><span class="tag tag-peek">Peeked Strong</span> Polly ran a quick check on ${esc(day(date))} and it did well.
-      That was three calls, not a full test, so it isn't a grade. <a href="/methodology#batch-peeks">What a Peek checks</a></p>
+  ? `<p class="peeked-strong peek-row"><span class="tag tag-peek">Peeked Strong</span> <span>Polly ran a quick check on ${esc(day(date))} and it did well.
+      That was three calls, not a full test, so it isn't a grade. <a href="/methodology#batch-peeks">What a Peek checks</a></span></p>
     ${mcp ? `<details class="peeked-strong-badge"><summary>Built this? Show it on your README</summary>
       ${tailorBlock({ path: '/peeked-strong.svg', key: 'mcp', value: mcp, link: siteUrl(`/listed/mcp/${String(mcp).split('/').map(encodeURIComponent).join('/')}?from=badge`),
         alt: 'Peeked Strong by Polly, Agent Parrot', idp: 'peeked-strong-badge', title: 'Peeked Strong badge',
         intro: `Free, no sign-in needed. It shows the Peek date and turns grey after ${BATCH_PEEK_DAYS} days. It is a quick check, not a grade, so it never shows a letter or a score.`,
         note: '<a href="/claim">Claim the listing</a> to see what Polly called and what came back, or get a full grade with a <a href="/get-polly-tested">Polly Test</a> ($10).' })}
     </details>` : ''}`
+  : '');
+
+// The neutral line on the page of a server Polly Peeked that didn't come back Strong: the date and what a Peek is,
+// never the band. Only Strong results are named in public.
+export const peekedNote = (date) => (date
+  ? `<p class="peeked-note peek-row"><span class="tag tag-short">Peeked</span> <span>Polly ran a quick check of three calls on ${esc(day(date))}.
+      It isn't a grade, and only Strong results are shown in public, so this one is kept for its maker.
+      Built it? <a href="/lite">Run a free Polly Peek</a> or get a <a href="/get-polly-tested">Polly Test</a>. <a href="/methodology#batch-peeks">What a Peek checks</a></span></p>`
   : '');

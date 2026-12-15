@@ -1,5 +1,5 @@
 import { compareRoutes } from './compare.js';
-import { DISALLOWED, ALLOWED, keepCrawlersOut, compareNeedsBrowser } from './crawlers.js';
+import { ALLOWED, keepCrawlersOut, compareNeedsBrowser, robotsDisallowLines } from './crawlers.js';
 import { shareCardRoutes } from './share-cards.js';
 import express from 'express';
 import { cleanUrls, seoRoutes } from './seo.js';
@@ -634,7 +634,7 @@ export function createRoutes({
 
   app.get('/robots.txt', (req, res) => {
     res.type('text/plain').send(['User-agent: *',
-      ...DISALLOWED.map((p) => `Disallow: ${p}`),
+      ...robotsDisallowLines(),
       // The public landing page /claim is in the sitemap. Each listing's own claim form is a separate address, so those stay out.
       'Disallow: /claim?',
       // Polly Check and the grades feed are made for other agents, and well-behaved ones read this file before they call anything.

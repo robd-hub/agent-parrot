@@ -633,8 +633,9 @@ export function gradeProof() {
   return `Only ${Number(s.grades.A)} of ${Number(s.count)} tested agents have an A${fails ? `, and ${Number(fails)} got caught making something up` : ''}.`;
 }
 
-// A real, public report card to look at before paying. Cheap First is ours, and graded like everyone else.
-export const SAMPLE_REPORT = '/agents/cheap-first';
+// A real, public report card to look at before paying. Not our own agent, and not a perfect score (Rob, 15 Dec 2026):
+// Cloudflare Docs got a B on a full test, so the report shows where points were lost and that a good grade is hard.
+export const SAMPLE_REPORT = '/agents/cloudflare-docs-mcp';
 
 // The sample report card as something you can't miss: a small clickable preview with its real grade and Squawk Score
 // (from the grade data, so it never says more than the real page), and a clear "See a full report card" line.

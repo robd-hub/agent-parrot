@@ -85,8 +85,10 @@ export function rpcResult(text, id) {
 }
 
 const header = (res, name) => (typeof res.headers?.get === 'function' ? res.headers.get(name) : null);
+// A 429 ("too many requests") is the agent answering and asking us to slow down, so it counts as up, not an outage.
 const verdict = (status) => (status === 401 || status === 403 ? 'Answered, but needs a key'
-  : status === 402 ? 'Answered, and asks for payment' : null);
+  : status === 402 ? 'Answered, and asks for payment'
+  : status === 429 ? 'Answered, but busy (asked us to slow down)' : null);
 
 // The price an x402 agent asks for, read from its "402 Payment Required" answer. We never pay: we only read the
 // offer. Version 1 puts it in the body; version 2 in a base64 PAYMENT-REQUIRED header. Amounts are in the token's

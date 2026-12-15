@@ -505,7 +505,7 @@ export function claimRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = d
 }
 
 // The tested agent whose real badge is shown as the example (the same one as SAMPLE_REPORT in views.js).
-export const SAMPLE_BADGE_AGENT = 'cheap-first';
+export const SAMPLE_BADGE_AGENT = 'cloudflare-docs-mcp';
 
 const FRESH_DAYS = 8;
 const GRADE_COLOURS = { A: 'green', B: 'green', C: 'yellow', D: 'red', F: 'red' };

@@ -43,7 +43,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
   const grader = graderUrl();
   const updated = new Date(METHODOLOGY_UPDATED).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   return layout('How a Polly grade is made', `
-    <article class="card prose article methodology">
+    <article class="card prose article methodology with-toc">
       <img src="/polly/detective.jpg" class="page-art art-float" width="160" height="160" alt="">
       <p class="eyebrow">Method · Updated ${esc(updated)}</p>
       <h1>How a Polly grade is made</h1>

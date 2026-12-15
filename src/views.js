@@ -143,8 +143,8 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
 // ----- Small pieces -----
 
 // The "?" for an agent with no grade. A tooltip never shows on a phone, so it's a tap-to-open note (no script needed).
-export const noGradeBadge = ({ size = '' } = {}) => `<details class="no-grade${size ? ` ${esc(size)}` : ''}"><summary class="grade grade-none${size ? ` ${esc(size)}` : ''}" aria-label="No grade: what does this mean?" title="Not Polly Tested yet">?</summary>
-      <span class="no-grade-tip" role="note">Not Polly Tested yet, so there's no grade. Polly hasn't checked its work. <a href="/methodology">How grades work</a></span></details>`;
+export const noGradeBadge = ({ size = '' } = {}) => `<details class="no-grade${size ? ` ${esc(size)}` : ''}"><summary class="grade grade-none${size ? ` ${esc(size)}` : ''}" aria-label="No grade: what does this mean?" title="No grade yet">?</summary>
+      <span class="no-grade-tip" role="note">No grade yet: Polly hasn't tested this one. <a href="/methodology">How grades work</a></span></details>`;
 export const gradeBadge = (grade, { size = '', label = grade } = {}) => `<span class="grade grade-${esc(grade)} ${size}${label.length > 1 ? ' notched' : ''}" title="Polly Tested: ${esc(label)}">${esc(label)}</span>`;
 // The badge for a tested agent: its rating with the notch (A+) where it has one, and its nickname as the hover text.
 export const ratingBadge = (a, { size = '' } = {}) => gradeBadge(a.grade, { size, label: ratingLabel(a) }).replace(/title="Polly Tested: ([^"]*)"/, (m, l) => `title="Polly Tested: ${l}, ${esc(nickname(a))}"`);
@@ -400,13 +400,12 @@ export function directoryPage({ agents, rows = [], view = 'table', listings, rat
     : rankedTable(rows)}
     ${notOnTheList()}
     ${listings.length ? `<section class="section">
-      <h2>Not Polly Tested yet</h2>
-      <p class="muted">Listed so you can find them. Polly hasn't checked their work, so there's no grade.</p>
+      <h2>More agents members suggested</h2>
       <div class="agent-list">${listings.map((l) => `<div class="agent-card untested">
         ${noGradeBadge()}
-        <span class="agent-main"><strong><a href="${esc(l.url)}" target="_blank" rel="noopener nofollow">${esc(l.name)}</a></strong><span class="muted small">${esc(categoryName(l.category))} · not tested</span>
+        <span class="agent-main"><strong><a href="${esc(l.url)}" target="_blank" rel="noopener nofollow">${esc(l.name)}</a></strong><span class="muted small">${esc(categoryName(l.category))}</span>
           <span class="agent-desc">${esc(l.description)}</span></span>
-        <span class="agent-tags"><a class="btn small" href="/request?agent=${encodeURIComponent(l.url)}&amp;name=${encodeURIComponent(l.name)}">Test this agent</a></span></div>`).join('')}</div>
+        <span class="agent-tags"><a class="btn small" href="/request?agent=${encodeURIComponent(l.url)}&amp;name=${encodeURIComponent(l.name)}">Is this yours? Get it graded</a></span></div>`).join('')}</div>
     </section>` : ''}
     <p class="listed-link"><a href="/compare">Compare any two agents side by side</a>: grade, price, uptime, security, maker and more.</p>
     <p class="listed-link"><a href="/listed">Browse thousands more agents from the Official MCP Registry and ERC-8004</a>.</p>

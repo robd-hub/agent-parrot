@@ -291,7 +291,7 @@ export async function listingsForClaim(db, query) {
   const { rows, total } = await db.listed.search({ query, limit: LANDING_LISTED });
   const listed = rows.map((r) => ({
     ref: listedRef(r), name: r.name, grade: null, path: listedPath(r), description: r.description,
-    note: `${SOURCES[r.source]?.name ?? 'Listed'}${r.maker_name ? ` · by ${r.maker_name}` : ''} · not Polly Tested yet`,
+    note: `${SOURCES[r.source]?.name ?? 'Listed'}${r.maker_name ? ` · by ${r.maker_name}` : ''}`,
   }));
   return { hits: [...tested, ...listed], listedTotal: total, moreListed: total > rows.length };
 }

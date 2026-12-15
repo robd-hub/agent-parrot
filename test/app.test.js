@@ -384,7 +384,7 @@ test('suggesting an agent needs a member, then the organiser lists it', async (t
   assert.doesNotMatch((await s.req('/agents')).text, /Mystery Agent/);
   const [l] = await s.db.listings.all();
   await s.req(`/admin/listings/${l.id}/list`, { method: 'POST', headers: admin });
-  assert.match((await s.req('/agents')).text, /Not Polly Tested yet[\s\S]*Mystery Agent/);
+  assert.match((await s.req('/agents')).text, /More agents members suggested[\s\S]*Mystery Agent/);
 });
 
 test('forms from another site are refused', async (t) => {

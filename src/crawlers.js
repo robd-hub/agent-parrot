@@ -7,6 +7,13 @@
 
 export const DISALLOWED = ['/admin', '/auth', '/api', '/join', '/me', '/signin', '/signup', '/logout', '/remove', '/lite/',
   '/api-keys', '/compare', '/trust-chains/check', '/r/'];
+// robots.txt rules are prefixes, so a plain "Disallow: /me" would also block /methodology (Search Console showed
+// /methodology "Blocked by robots.txt" on 15 Dec 2026). These entries are written as the page itself and what is
+// under it: "/me$", "/me?" and "/me/".
+export const ROBOTS_EXACT = ['/me'];
+export const robotsDisallowLines = () => DISALLOWED.flatMap((p) => (ROBOTS_EXACT.includes(p)
+  ? [`Disallow: ${p}$`, `Disallow: ${p}?`, `Disallow: ${p}/`]
+  : [`Disallow: ${p}`]));
 // Allowed although under a disallowed prefix: Polly Check and the grades feed are made for other agents and directories
 // (a directory's sync job often calls itself a bot). Keyless grade calls read no database.
 export const ALLOWED = ['/api/check', '/api/grades', '/api/grades.json', '/api/v2/grades', '/api/v2/grades.json', '/api/rating-actions.json',

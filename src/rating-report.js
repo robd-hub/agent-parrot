@@ -3,6 +3,7 @@
 // data/agents.json and is display only: nothing here changes a grade, a Squawk Score or a place in the Pecking Order.
 // The rules are explained to readers on /methodology, so keep the two in step.
 import { gradeAge, isShortTest, fullTestTasks, DUE_DAYS } from './freshness.js';
+import { sizeBand, tokensText, secondsText, FAST_MS, SLOW_MS } from './answer-size.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -143,6 +144,18 @@ export function ratingFactors(agent, now = Date.now()) {
   f.push({ name: 'Freshness', what: 'How recent the evidence is', result: age.ago,
     note: age.state === 'fresh' ? `Retest due after ${DUE_DAYS} days` : age.state === 'due' ? 'Due a retest' : 'Stale',
     assess: age.state === 'fresh' ? 'strength' : 'watch' });
+  // Value signals (src/answer-size.js): shown beside the rating, never part of it.
+  if (agent.answerSize?.tokens) {
+    const band = sizeBand(agent.answerSize.tokens);
+    f.push({ name: 'Answer size', what: 'How much text a typical answer hands back. The agent or person calling it reads, and pays for, every token',
+      result: tokensText(agent.answerSize.tokens).replace(/^about/, 'About'), note: `${band.charAt(0).toUpperCase() + band.slice(1)}: the middle of ${Number(agent.answerSize.tasks)} answers`,
+      assess: band === 'light' ? 'strength' : band === 'heavy' ? 'watch' : 'neutral' });
+  }
+  if (Number.isFinite(agent.answerMs)) {
+    f.push({ name: 'Response time', what: 'How long a typical answer took during the test',
+      result: secondsText(agent.answerMs).replace(/^./, (c) => c.toUpperCase()), note: 'The middle of its timed tasks',
+      assess: agent.answerMs <= FAST_MS ? 'strength' : agent.answerMs >= SLOW_MS ? 'watch' : 'neutral' });
+  }
   f.push({ name: 'Transparency', what: 'Whether the maker says which AI model it runs on',
     result: agent.model ? 'Published' : 'Not published', note: agent.model ? String(agent.model) : 'The maker has not said',
     assess: agent.model ? 'strength' : 'neutral' });

@@ -6,6 +6,7 @@ import { makerPath } from './makers.js';
 import { securityFlags } from './security.js';
 import { flagItem } from './agent-report-views.js';
 import { licenceInfo, privacyInfo } from './openness.js';
+import { sizeBand, tokensText, secondsText } from './answer-size.js';
 import { priceText, priceMissing, ago, licenceHtml, privacyHtml, reputationBlock } from './directory-views.js';
 
 const muted = (t) => `<span class="muted">${esc(t)}</span>`;
@@ -53,6 +54,13 @@ const cells = {
     const live = r ? priceText(r) : '';
     if (p.kind === 'tested') return [esc(p.details.pricing ?? ''), live].filter(Boolean).join('<br>') || (p.details.x402 ? 'Pay per call over x402' : muted('Not published'));
     return live || muted(priceMissing(r));
+  },
+  // Value signals from the test (src/answer-size.js): how much text a typical answer hands back, and how long it took.
+  size(p) {
+    if (p.kind !== 'tested' || !p.agent.answerSize?.tokens) return muted('Measured in a Polly Test');
+    const a = p.agent;
+    return `${esc(tokensText(a.answerSize.tokens).replace(/^about/, 'About'))} ${small(`(${sizeBand(a.answerSize.tokens)})`)} a typical answer
+      ${Number.isFinite(a.answerMs) ? `<br>${esc(secondsText(a.answerMs))} to answer in the test` : ''}`;
   },
   health(p) {
     const r = p.row;
@@ -104,6 +112,7 @@ const ROWS = [
   ['honesty', 'Honesty check'],
   ['history', 'Grade history'],
   ['price', 'Price per call', (a, b) => better(usdOf(a.row), usdOf(b.row), { lower: true })],
+  ['size', 'Answer size', (a, b) => better(a.agent?.answerSize?.tokens, b.agent?.answerSize?.tokens, { lower: true })],
   ['health', 'Health and uptime', (a, b) => better(uptimeOf(a.row), uptimeOf(b.row))],
   ['security', 'Security flags'],
   ['tools', 'What it can do'],

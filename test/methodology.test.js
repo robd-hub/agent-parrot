@@ -175,3 +175,13 @@ test('the judge check line: a plan before the first run, the figures after', asy
   assert.match(line, /missed 2 \(2%\)/);
   assert.match(line, /wrongly failed 1 of 50 clean answers/);
 });
+
+test('methodology explains couldn\'t check and the review of low grades on account-based agents (rulebook 3.5)', async (t) => {
+  const get = await start(t);
+  const { status, text } = await get('/methodology');
+  assert.equal(status, 200);
+  assert.match(text, /id="couldnt-check"/);
+  assert.match(text, /<b>couldn't check<\/b>: no grade is given/);
+  assert.match(text, /scores under 65, its failing answers are pre-read and then checked by a person/);
+  assert.match(text, /href="\/rulebook#v3-5"/);
+});

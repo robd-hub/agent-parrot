@@ -5,6 +5,7 @@
 // middle of three scores when a third judge settled a split task.
 import fs from 'node:fs';
 import path from 'node:path';
+import { answerSizeOf, answerMsOf } from '../src/answer-size.js';
 
 const dir = path.resolve(process.argv[2] || '../agent-report-card/data');
 const out = path.resolve(process.argv[3] || 'data/agents.json');
@@ -134,6 +135,11 @@ for (const a of agents) {
     ...(run.aWithheld?.length ? { aWithheld: run.aWithheld } : {}),
     // Repeat runs (grader src/lib/repeats.ts): how steady the answers were when each task was asked several times.
     ...(run.consistency ? { consistency: run.consistency } : {}),
+    // Value signals beside the grade (src/answer-size.js): how much text a typical answer hands back (worked out from
+    // the full saved answers, before they are shortened for the site), and how long a typical answer took when the
+    // grader timed it (its answerMs, runs from 16 Dec 2026 on). Display only, never part of the score.
+    ...(answerSizeOf(run.tasks.map((t) => t.output)) ? { answerSize: answerSizeOf(run.tasks.map((t) => t.output)) } : {}),
+    ...(answerMsOf(run.tasks) !== null ? { answerMs: answerMsOf(run.tasks) } : {}),
     // The rulebook version and judge models the grader stamped on the latest run (grader PR #103; older runs have
     // neither, and go by date). Shown in grades API v2.
     ...(run.rulebook ? { rulebook: run.rulebook } : {}),

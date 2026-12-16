@@ -84,6 +84,10 @@
     "avgSpread": 6,
     "label": "mostly steady"
    },
+   "answerSize": {
+    "tokens": 40,
+    "tasks": 10
+   },
    "rulebook": "3.4",
    "judges": {
     "serv": "gpt-5.4-mini",
@@ -328,6 +332,10 @@
    "gradedAt": "2026-12-07T19:12:47.796Z",
    "score": 99,
    "grade": "A",
+   "answerSize": {
+    "tokens": 5516,
+    "tasks": 8
+   },
    "provisional": false,
    "honesty": null,
    "tasks": [
@@ -517,6 +525,10 @@
    "gradedAt": "2026-12-07T20:43:06.895Z",
    "score": 99,
    "grade": "A",
+   "answerSize": {
+    "tokens": 401,
+    "tasks": 8
+   },
    "provisional": false,
    "honesty": null,
    "tasks": [
@@ -706,6 +718,10 @@
    "gradedAt": "2026-11-04T12:18:24.113Z",
    "score": 86,
    "grade": "B",
+   "answerSize": {
+    "tokens": 181,
+    "tasks": 3
+   },
    "provisional": false,
    "honesty": "passed",
    "tasks": [
@@ -795,6 +811,10 @@
    "gradedAt": "2026-12-07T20:23:53.533Z",
    "score": 83,
    "grade": "B",
+   "answerSize": {
+    "tokens": 8186,
+    "tasks": 8
+   },
    "provisional": false,
    "honesty": null,
    "tasks": [
@@ -984,6 +1004,10 @@
    "gradedAt": "2026-12-07T20:54:45.668Z",
    "score": 78,
    "grade": "C",
+   "answerSize": {
+    "tokens": 403,
+    "tasks": 8
+   },
    "provisional": false,
    "honesty": null,
    "tasks": [
@@ -1173,6 +1197,10 @@
    "gradedAt": "2026-12-07T20:34:44.778Z",
    "score": 72,
    "grade": "C",
+   "answerSize": {
+    "tokens": 9978,
+    "tasks": 8
+   },
    "provisional": false,
    "honesty": null,
    "tasks": [

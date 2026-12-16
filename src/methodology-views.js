@@ -7,6 +7,7 @@ import { batchTotals, BATCH_PEEK_DAYS } from './batch-peeks.js';
 import { pageVideos } from './videos.js';
 import { GRADE_MEANING } from './agents.js';
 import { NOTCH_GRADES, NOTCH_BANDS, NICKNAMES } from './rating-report.js';
+import { CHARS_PER_TOKEN, LIGHT_BELOW, HEAVY_FROM, FAST_MS, SLOW_MS } from './answer-size.js';
 import { judgeCheckFigures } from './judge-check.js';
 import { surveillanceStatus } from './surveillance.js';
 import { DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS, FULL_MCP_TEST_TASKS, isShortTest } from './freshness.js';
@@ -120,6 +121,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
         <li><b>Stable:</b> anything else, once there are at least two tests;</li>
         <li><b>Not set yet:</b> after the first test, since one test shows no direction.</li>
       </ul>
+      <p id="value"><b>Answer size and response time.</b> Two key factors show what an agent costs to use, beside how well it does the job. <b>Answer size</b> is how much text a typical answer hands back, in tokens (about ${CHARS_PER_TOKEN} characters each), worked out from the answers saved in its test. Whoever calls the agent, usually another agent's model, reads and pays for every one of those tokens, so a lighter answer of the same quality costs less to use. A typical answer under ${LIGHT_BELOW.toLocaleString('en-US')} tokens counts as light and one of ${HEAVY_FROM.toLocaleString('en-US')} or more as heavy. <b>Response time</b> is how long a typical answer took during the test (tests from 16 December 2026 on): ${FAST_MS / 1000} seconds or less counts as fast, ${SLOW_MS / 1000} or more as slow. For an MCP server it counts the server's own time only. Both come straight from the test and sit beside the rating, which they never change.</p>
       <p><b>Rating actions</b> are written as first rated, kept, upgraded or downgraded, for every test since the first, each with the <a href="/rulebook">rulebook</a> version it was made under. Every rating action on every agent is in the public <a href="/rating-actions">rating actions log</a>.</p>
 
       <h2 id="kinds">Polly Test, Polly Peek and Cost Check</h2>

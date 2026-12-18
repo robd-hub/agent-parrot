@@ -60,7 +60,7 @@ export function gradeMoves(agents, week) {
   drops.sort((x, y) => x.change - y.change || x.score - y.score);
   fresh.sort((x, y) => y.score - x.score);
   standings.sort(byPlace);
-  return { gains, drops, steady, fresh, top: standings.slice(0, 3) };
+  return { gains, drops, steady, fresh, top: standings.filter((s) => !s.own).slice(0, 3) };
 }
 
 // ----- Building a week -----

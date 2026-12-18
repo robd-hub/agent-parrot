@@ -14,7 +14,7 @@ import { batchPeek, batchTotals, strongIds } from './batch-peeks.js';
 import { criteriaRoutes } from './criteria.js';
 import { peekNoteRoutes } from './peek-notes.js';
 import { adminHome, adminNewsPage, adminListingsPage } from './admin-views.js';
-import { allAgents, agentById, peckingOrder, stats, CATEGORIES, SYNCED_AT } from './agents.js';
+import { allAgents, agentById, peckingOrder, rankedCount, stats, CATEGORIES, SYNCED_AT } from './agents.js';
 import { PEEK_REPORT } from './peek-report.js';
 
 // The agent most recently graded for the first time, for the home page's "Newest grade" card. Our own agents are left
@@ -296,7 +296,7 @@ export function createRoutes({
     const details = testedDetailsBlock(d, { gradedAt: agent.gradedAt, rows, rep: maker?.rep, report, makerRating, agentId: agent.id, endpoint: agent.adapter === 'mcp' ? agent.endpoint : '' });
     // Signed-in members see their own review form, so their copy of the page is never cached for others.
     res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=600, stale-while-revalidate=3600');
-    res.send(views.agentPage({ agent, place: order.find((a) => a.id === agent.id).place, total: order.length, listed, details,
+    res.send(views.agentPage({ agent, place: order.find((a) => a.id === agent.id).place, total: rankedCount(order), listed, details,
       rating: ratingFact(reviews.summary), reviews: reviewsBlock(reviews, { tested: true }), claim: claimTag(claim), costCheck, peeked, workRecord,
       peek: peekOpen && peekFitsTested(agent, now()) }));
   });

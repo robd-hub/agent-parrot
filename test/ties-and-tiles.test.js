@@ -17,7 +17,7 @@ test('a tie on score goes to the earlier test, then the name, never to whoever r
 });
 
 test('the Pecking Order lists tied agents by earlier test and they share the place', () => {
-  const order = peckingOrder();
+  const order = peckingOrder().filter((a) => a.place !== null); // our own agents follow, unranked
   for (let i = 1; i < order.length; i++) {
     const [a, b] = [order[i - 1], order[i]];
     assert.ok(a.score >= b.score);
@@ -28,13 +28,13 @@ test('the Pecking Order lists tied agents by earlier test and they share the pla
   }
 });
 
-test('the digest standings use the same tie-break', () => {
+test('the digest top 3 leaves our own agents out', () => {
   const run = (date) => [{ date, score: 99, grade: 'A' }];
   const { top } = gradeMoves([
     { id: 'own', name: 'Own', ownAgent: true, history: run('2026-12-09T00:00:00Z') },
     { id: 'other', name: 'Other', history: run('2026-12-01T00:00:00Z') },
   ], '2026-12-07');
-  assert.deepEqual(top.map((a) => a.id), ['other', 'own']);
+  assert.deepEqual(top.map((a) => a.id), ['other']);
 });
 
 test('Squawk issue #1 dates its Pecking Order and links to today\'s', () => {

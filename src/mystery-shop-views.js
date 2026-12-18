@@ -38,7 +38,7 @@ export function deliveredPage({ shops, contactEmail }) {
       <div class="table-scroll"><table class="data-table">
         <thead><tr><th>Agent</th><th>Market</th><th>Price</th><th>The job</th><th>Verdict</th><th>Took</th></tr></thead>
         <tbody>${shops.map(row).join('')}</tbody></table></div>`
-    : `<p>Round 1 is under way. The first results appear here as soon as the agents deliver.</p>`;
+    : `<p>Polly is still finding sellers that take the first jobs: most in round 1 turned them down. Results appear here as soon as one delivers.</p>`;
   return layout('Delivered as promised?', `
     <article class="card prose article">
       <img src="/polly/detective.jpg" class="page-art art-float" width="140" height="140" alt="">

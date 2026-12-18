@@ -23,6 +23,7 @@ async function start(extra = {}) {
   const sessions = new Map();
   const emails = [];
   let graderDown = false;
+  let stripeDown = false;
   let n = 0;
   const fetchFn = async (url, init = {}) => {
     url = String(url);
@@ -34,6 +35,7 @@ async function start(extra = {}) {
       return Response.json({ status: 'opened', request: ISSUE, priceUsd: 2.5 }, { status: 201 });
     }
     if (url === 'https://api.stripe.com/v1/checkout/sessions' && init.method === 'POST') {
+      if (stripeDown) return Response.json({ error: { message: 'down' } }, { status: 500 });
       const form = new URLSearchParams(init.body);
       stripeCreates.push({ form, auth: init.headers.Authorization });
       const id = `cs_test_session${String(++n).padStart(6, '0')}`;
@@ -69,7 +71,7 @@ async function start(extra = {}) {
     const raw = JSON.stringify({ type, data: { object } });
     return req('/api/stripe/webhook', { raw, headers: { 'stripe-signature': signWebhook(raw, WHSEC) } });
   };
-  return { db, req, pay, hook, graderCalls, stripeCreates, sessions, emails, setGraderDown: (v) => (graderDown = v), close: () => server.close() };
+  return { db, req, pay, hook, graderCalls, stripeCreates, sessions, emails, setGraderDown: (v) => (graderDown = v), setStripeDown: (v) => (stripeDown = v), close: () => server.close() };
 }
 
 // Fills in /request and returns the saved row's id.
@@ -253,6 +255,21 @@ test('without a Stripe key, the fixed Payment Links stay', async () => {
     assert.match(go.location, /^https:\/\/buy\.stripe\.example\/x\?client_reference_id=/);
     assert.equal(s.stripeCreates.length, 0);
     assert.equal((await s.req('/api/stripe/webhook', { raw: '{}' })).status, 503);
+  } finally {
+    s.close();
+  }
+});
+
+test('if our checkout can\'t start, a Cost Check never falls back to the fixed (possibly old-price) Payment Link', async () => {
+  const s = await start();
+  try {
+    const cc = await s.db.costChecks.create({ id: 'cc_down_1', memberId: null, agentRef: null, agentName: 'X', contactEmail: 'buyer@example.com', currentModel: 'm', priceIn: null, priceOut: null,
+      monthlyVolume: null, systemPrompt: '', questions: 'a', fileName: 'q.txt', questionCount: 1, draftSample: false, whatItDoes: '', bundle: false, shareOk: false, createdAt: new Date().toISOString() });
+    s.setStripeDown(true);
+    const r = await s.req(`/cost-check/${cc.id}/pay?key=${orderKey(config.sessionSecret, cc.id)}`);
+    assert.equal(r.status, 303);
+    assert.equal(r.location, `/cost-check/${cc.id}?saved=payfailed`);
+    assert.ok(!r.location.includes('buy.stripe.example'));
   } finally {
     s.close();
   }

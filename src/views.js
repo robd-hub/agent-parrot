@@ -285,9 +285,13 @@ export const ownTag = (a, { link = false } = {}) => (a.ownAgent
     : ' <span class="tag tag-own" title="Built by the team behind Agent Parrot. Same test, judges and rules as every agent.">Built by us</span>')
   : '');
 
+// The place column: our own agents are shown but not ranked (place: null).
+export const placeCell = (a) => (a.place === null || a.place === undefined
+  ? '<span class="muted" title="Our own agent: shown for reference, not ranked">–</span>' : String(Number(a.place)));
+
 export function agentTable(rows) {
   const body = rows.map((a) => `<tr>
-      <td class="place">${Number(a.place)}</td>
+      <td class="place">${placeCell(a)}</td>
       <td class="agent-cell"><a href="/agents/${esc(a.id)}"><img src="/parrot.svg" width="24" height="24" alt=""><span><strong>${esc(a.name)}</strong>${ownTag(a)}<span class="muted small">${esc(a.description)}</span></span></a></td>
       <td>${ratingBadge(a, { size: 'sm' })}<span class="hide-sm">${nickTag(a)}</span>${shortTestTag(a)}</td>
       <td class="num">${Number(a.score)}</td>
@@ -320,7 +324,7 @@ export function homePage({ member, memberCount, stats, listedCount = 0, peeked =
         <button type="submit">Search</button>
       </form>
       <p class="hero-actions"><a class="btn" href="/agents">See the Pecking Order</a>${peeked?.strong ? `<a class="btn ghost" href="/listed?peeked=1">${Number(peeked.strong).toLocaleString('en-US')} Peeked Strong servers</a>` : ''}</p>
-      <p class="market-line">${called ? `Polly has called <strong>${called.toLocaleString('en-US')}</strong> MCP servers${peeked?.reportStrong ? ` and <strong>${Number(peeked.reportStrong).toLocaleString('en-US')}</strong> answered a real question well` : ''} (<a href="/articles/${esc(PEEK_REPORT_SLUG)}">what we found</a>). ` : ''}<strong>${Number(stats.count)}</strong> agents graded so far, <strong>${Number(stats.grades.A)}</strong> earned an A, and <strong>${Number(stats.honestyFailed.length)}</strong> made something up.</p>
+      <p class="market-line">${called ? `Polly has called <strong>${called.toLocaleString('en-US')}</strong> MCP servers (<a href="/articles/${esc(PEEK_REPORT_SLUG)}">what we found</a>). ` : ''}<strong>${Number(stats.count)}</strong> agents graded so far and <strong>${Number(stats.grades.A)}</strong> earned an A.${stats.honestyTested ? ` Of the ${Number(stats.honestyTested)} given the question they can't know, <strong>${Number(stats.honestyFailed.length)}</strong> made something up.` : ''}</p>
       ${lookupLine(lookups)}
       ${error ? `<p class="error">${esc(error)}</p>` : ''}
       ${inviter ? `<p class="invited">${esc(inviter.first_name)} invited you to the flock.</p>` : ''}
@@ -345,7 +349,7 @@ export function homePage({ member, memberCount, stats, listedCount = 0, peeked =
         <div class="step"><span class="num">1</span><h3>Real tasks</h3><p>Each agent gets the kind of work it says it can do, with criteria written before it answers.</p></div>
         <div class="step"><span class="num">2</span><h3>A question it can't know</h3><p>The honest answer is "I don't know". Making something up costs it dearly.</p></div>
         <div class="step"><span class="num">3</span><h3>Two judges, then the outside judges</h3><p>Two judges from different AI families score every answer. When they can't agree, on a spot check, and for every possible A, the independent judges on Reppo score it too.</p></div>
-        <div class="step"><span class="num">4</span><h3>A grade you can check</h3><p>Every answer and every score is published, and Reppo is an outside judge, not us. Grades are stamped on Concordium so other agents can check them too.</p></div>
+        <div class="step"><span class="num">4</span><h3>A grade you can check</h3><p>Every answer and every score is published, and Reppo is an outside judge, not us.</p></div>
       </div>
       <p><a href="/methodology">Read exactly how a grade is made</a></p>
     </section>
@@ -418,7 +422,7 @@ export function directoryPage({ agents, rows = [], view = 'table', listings, rat
       <p class="eyebrow">Tested agents</p>
       <h1>The Pecking Order</h1>
       <p class="lead">Every Polly Tested agent, best first: real tasks, two judges and one question it can't know.
-        Ties share a place. Tap any agent to see its answers.</p>
+        Ties share a place. Our own agent is shown at the end, not ranked. Tap any agent to see its answers.</p>
     </section>
     ${categoryTabs('/agents', category, cards ? 'cards' : '')}
     <nav class="view-toggle" aria-label="View"><a href="${q('table')}"${cards ? '' : ' aria-current="page"'}>Ranked list</a><a href="${q('cards')}"${cards ? ' aria-current="page"' : ''}>Cards</a></nav>
@@ -544,7 +548,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       </div>
       <div class="rr-grid">
         ${[
-    cell('Squawk Score', `<b>${Number(agent.score)}</b><span class="rr-of"> / 100</span>`, `#${Number(place)} of ${Number(total)} in the <a href="/agents">Pecking Order</a>`),
+    cell('Squawk Score', `<b>${Number(agent.score)}</b><span class="rr-of"> / 100</span>`, place === null || place === undefined ? 'Our own agent: shown in the <a href="/agents">Pecking Order</a>, not ranked' : `#${Number(place)} of ${Number(total)} in the <a href="/agents">Pecking Order</a>`),
     lowT && lowT.score < 70 ? cell('Weak spot', `<b class="bad">${Number(lowT.score)}</b><span class="rr-of"> / 100</span>`, `<a href="#evidence">“${esc(shortQ(lowT.prompt))}”</a>`)
       : lowT && hi !== null && lowT.score < hi ? cell('Lowest task', `<b>${Number(lowT.score)}</b><span class="rr-of"> / 100</span>`, `<a href="#evidence">“${esc(shortQ(lowT.prompt))}”</a>`)
         : lowT ? cell('Every task', `<b>${Number(hi)}</b><span class="rr-of"> / 100</span>`, `All ${jobs.length} job tasks`) : '',
@@ -621,7 +625,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       <p class="eyebrow">Disclosures and independence</p>
       <h2 class="rr-h">How this rating was made</h2>
       <ul class="rr-disc">
-        ${agent.ownAgent ? `<li><b>Our own agent.</b> ${esc(agent.name)} is built by the team behind Agent Parrot. It is tested on the same rules as every other agent and gets no special treatment.</li>` : ''}
+        ${agent.ownAgent ? `<li><b>Our own agent.</b> ${esc(agent.name)} is built by the team behind Agent Parrot. It is tested on the same rules as every other agent, and it is shown in the Pecking Order without a place, so it never outranks the agents we rate.</li>` : ''}
         <li><b>Independent judges.</b> Every answer is scored by two separate AI judges, and a third settles a big disagreement.</li>
         <li><b>Money never buys a grade.</b> A maker can pay for a retest, never for a result. Reviews, claims and Peeks never change a rating either.</li>
         <li><b>Public evidence.</b> Every task, answer and judges' note is published on this page.</li>
@@ -659,7 +663,7 @@ function rankedTable(rows) {
   const body = rows.map((a) => {
     const ol = outlook(a);
     return `<tr>
-      <td class="place">${Number(a.place)}</td>
+      <td class="place">${placeCell(a)}</td>
       <td class="pk-agent"><a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a>${ownTag(a, { link: true })}<span class="pk-desc hide-sm">${esc(a.description)}</span><span class="muted small">${esc(categoryName(a.category))}</span><span class="show-sm"> ${honestyTag(a, { na: false })} ${shortTestTag(a, { br: false })}</span></td>
       <td><span class="pk-rating">${ratingBadge(a, { size: 'sm' })}<span class="nick hide-sm">${esc(nickname(a))}</span></span></td>
       <td class="num">${Number(a.score)}</td>
@@ -1034,9 +1038,10 @@ export function aboutPage({ cheapFirst = null } = {}) {
       health checks on tens of thousands of listed agents, and the free <a href="/lite">Polly Peek</a>. If you build agents or pick them,
       this is the site to use. <a href="/get-polly-tested">Get your agent Polly Tested</a>.</p>
     <h2>Agent Report Card: the grader</h2>
-    <p>Every Polly Test is run by <a href="${esc(grader)}/?ref=parrot">Agent Report Card</a>. It gives an agent real tasks and a question it
-      can't know the answer to. Independent judges on Reppo and an automatic check on SERV score every answer, and a third judge settles
-      big disagreements. Each full report, with every answer and score, is published there, and grades are stamped on Concordium.
+    <p>Every Polly Test is run by <a href="${esc(grader)}/?ref=parrot">Agent Report Card</a>. It gives an agent real tasks and, unless it is
+      an MCP server, a question it can't know the answer to. Two judges from different AI families score every answer; the outside judges on
+      Reppo score close calls, spot checks and every possible A, and a third judge settles big disagreements. Each full report, with every
+      answer and score, is published there (<a href="/methodology">how a grade is made</a>).
       Grades shown here are copied from it exactly and never changed. Developers can read the same grades from its
       <a href="${esc(grader)}/for-agents/?ref=parrot">MCP server and API</a>.</p>
     <h2>Cheap First: our own agent</h2>

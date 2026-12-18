@@ -3,7 +3,7 @@
 // Everything shown comes from what the agent pages already use: grades from data/agents.json, the rest from the
 // directory copy, health checks and hand-kept facts. Nothing new is fetched or guessed.
 import express from 'express';
-import { agentById, allAgents, peckingOrder } from './agents.js';
+import { agentById, allAgents, peckingOrder, rankedCount } from './agents.js';
 import { SOURCES, listedOn } from './directories.js';
 import { testedDetails } from './makers.js';
 import { reputationFor } from './directory-routes.js';
@@ -40,7 +40,7 @@ async function loadBase(db, ref) {
     const order = peckingOrder();
     return {
       kind: 'tested', ref: agent.id, name: agent.name, description: agent.description, path: `/agents/${encodeURIComponent(agent.id)}`,
-      agent, details: d, row: mainRow(rows), rows, place: order.find((a) => a.id === agent.id)?.place, total: order.length,
+      agent, details: d, row: mainRow(rows), rows, place: order.find((a) => a.id === agent.id)?.place, total: rankedCount(order),
       places: listedOn(agent, rows), rep: (await reputationFor(db, d.makerKey))?.rep ?? null,
       maker: d.maker ? { name: d.maker.name, key: d.makerKey } : null, makerNote: d.makerNote,
       openserv: Boolean(d.connection?.startsWith('OpenServ')),

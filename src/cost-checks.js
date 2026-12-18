@@ -294,7 +294,10 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
     if (row.status !== 'new' || row.paid_at) return res.redirect(303, back);
     const url = checkout?.on ? await checkout.start({ kind: 'costcheck', id: row.id, amountUsd: row.bundle ? PRICE.bundle : PRICE.single,
       name: row.bundle ? `Cost Check + Full Polly Test: ${row.agent_name || 'your agent'}` : `Cost Check: ${row.agent_name || 'your agent'}`, email: row.contact_email, back }) : null;
-    res.redirect(303, url || payLink(row, config) || back);
+    // With our own checkout on, a failed start never falls back to the fixed Payment Links: they may carry an old
+    // price (in Dec 2026 they still charged $19 and $25 after the launch prices became $5 and $7.50).
+    if (checkout?.on) return res.redirect(303, url || `${back}?saved=payfailed`);
+    res.redirect(303, payLink(row, config) || back);
   });
 
   app.get('/cost-check/:id', async (req, res) => {

@@ -38,21 +38,22 @@ export function versusBaseline(agent, baseline, taskIds) {
   return { verdict: a > b ? 'beats' : a === b ? 'ties' : 'below', agent: Math.round(a), baseline: Math.round(b), tasks: shared.length };
 }
 
-// Every tested agent that did at least one of the job's tasks, best job score first.
+// Every tested agent that did at least one of the job's tasks, best job score first. Our own agents (ownAgent) come
+// after every independent agent, whatever their score: shown for reference, never "the best" (audit, 18 Dec 2026).
 export function rankJob(job, agents = allAgents()) {
   const baseline = agents.find((a) => a.id === BASELINE_ID);
   return agents.map((agent) => {
     const tasks = scoresOn(agent, job.tasks);
     if (!tasks.length) return null;
     return { agent, score: Math.round(avg(tasks.map((t) => Number(t.score)))), tasks, baseline: agent.id === BASELINE_ID, vs: versusBaseline(agent, baseline, job.tasks), hire: hireLink(agent) };
-  }).filter(Boolean).sort((x, y) => y.score - x.score || Number(y.agent.score) - Number(x.agent.score) || x.agent.name.localeCompare(y.agent.name));
+  }).filter(Boolean).sort((x, y) => Number(Boolean(x.agent.ownAgent)) - Number(Boolean(y.agent.ownAgent)) || y.score - x.score || Number(y.agent.score) - Number(x.agent.score) || x.agent.name.localeCompare(y.agent.name));
 }
 
 // Jobs with at least one tested agent, each with how many agents did it and the best score.
 export function jobIndex(agents = allAgents()) {
   return JOBS.map((job) => {
     const rows = rankJob(job, agents).filter((r) => !r.baseline);
-    return rows.length ? { job, count: rows.length, best: rows[0] } : null;
+    return rows.length ? { job, count: rows.length, best: rows.find((r) => !r.agent.ownAgent) ?? null } : null;
   }).filter(Boolean);
 }
 

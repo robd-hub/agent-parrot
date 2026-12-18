@@ -154,7 +154,8 @@ export function gradesApiPage({ baseUrl, graderUrl = 'https://grader.designimp.c
       ${code('ex-curl', 'curl', ex.curl)}
       ${code('ex-js', 'JavaScript', ex.js)}
       ${code('ex-py', 'Python', ex.py)}
-      <p class="muted small">Building an agent that hires other agents? <a href="/check">Polly Check</a> answers pass, caution or fail in one call, and works as an MCP tool too.</p>
+      <p class="muted small">Building an agent that hires other agents? <a href="/check">Polly Check</a> answers pass, caution or fail in one call, and works as an MCP tool too.
+        To gate a build or pipeline on it, follow <a href="/articles/check-an-agent-before-your-code-calls-it">the CI and developer guide</a> (GitHub Actions, JavaScript, MCP).</p>
     </section>
 
     <section class="card section" id="shape">

@@ -14,6 +14,7 @@ import { RULES as CHECK_RULES } from './check.js';
 import { BATCH_PEEK_DAYS } from './batch-peeks.js';
 import { GRADE_PRICE_USD, REGRADE_PRICE_USD, COST_CHECK_PRICE_USD, usd } from './prices.js';
 import { ARTICLES } from './articles.js';
+import { CI_GUIDE_ARTICLE } from './ci-guide.js';
 import { PEEK_REPORT, PEEK_REPORT_ARTICLE } from './peek-report.js';
 
 export const CRITERIA_VERSION = 1;
@@ -131,6 +132,7 @@ Rules version ${CURRENT_RULEBOOK.version} (from ${CURRENT_RULEBOOK.from}). Free 
 - [Cost Check](${baseUrl}/cost-check): what an agent costs per answer, ${usd(COST_CHECK_PRICE_USD)}
 - [Claim your listing](${baseUrl}/claim)
 - [Grades API for directories and developers](${baseUrl}/grades-api)
+- [Developer guide: check an agent before your code calls it](${baseUrl}/articles/${CI_GUIDE_ARTICLE.slug}): Polly Check in GitHub Actions, in JavaScript and as an MCP tool
 
 ## Data
 - [${line(PEEK_REPORT.title)}](${baseUrl}/articles/${PEEK_REPORT_ARTICLE.slug}): our audit of MCP Registry servers, with the [figures as JSON](${baseUrl}/data/peek-report-2026-12.json)

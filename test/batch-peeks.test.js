@@ -11,6 +11,9 @@ const DATA = JSON.parse(readFileSync(new URL('../data/batch-peeks.json', import.
 const [STRONG, DATE] = Object.entries(DATA.servers)[0];
 const SOON = new Date(Date.parse(`${DATE}T00:00:00Z`) + 4 * 864e5);
 const LATER = new Date(Date.parse(`${DATE}T00:00:00Z`) + (BATCH_PEEK_DAYS + 1) * 864e5);
+// After the newest batch has gone out of date too (batches run on different days).
+const NEWEST = Object.values(DATA.servers).sort().at(-1);
+const AFTER_ALL = new Date(Date.parse(`${NEWEST}T00:00:00Z`) + (BATCH_PEEK_DAYS + 1) * 864e5);
 // A server Polly Peeked as Weak in the first batch (the file keeps its date only, never its band).
 const WEAK = 'com.aave/mcp';
 
@@ -42,7 +45,7 @@ test('the batch Peek file names Strong only; every other server Peeked has its d
   assert.equal(batchPeek({ source: 'mcp', source_id: STRONG }, SOON), DATE);
   assert.equal(batchPeek({ source: 'erc8004', source_id: STRONG }, SOON), null, 'MCP Registry names only');
   assert.equal(batchPeek({ source: 'mcp', source_id: STRONG }, LATER), null, 'the mark goes out of date');
-  assert.equal(strongIds(LATER).length, 0);
+  assert.equal(strongIds(AFTER_ALL).length, 0);
 });
 
 test('/listed marks Peeked Strong agents, filters to them, and says nothing about the rest', async () => {

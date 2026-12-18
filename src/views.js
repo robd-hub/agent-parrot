@@ -150,7 +150,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
         <div><h2>Agents</h2><a href="/hire">Hire an agent</a><a href="/agents">Pecking Order</a><a href="/listed">All agents</a><a href="/compare">Compare</a></div>
         <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Full Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/cost-check">Cost Check</a><a href="/claim">Claim your agent</a></div>
         <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a>${PINNED_ARTICLE ? `<a href="/articles/${esc(PINNED_ARTICLE.slug)}">Our launch story</a>` : ''}<a href="/articles">Articles</a>${hasVideos ? '<a href="/videos">Videos</a>' : ''}<a href="${YOUTUBE_URL}" rel="noopener">YouTube</a><a href="/news">The Daily Hallucination</a></div>
-        <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/methodology">How Polly grades work</a><a href="/how-grades-are-used">Who uses a grade</a><a href="/rulebook">The Polly rulebook</a><a href="/rating-actions">Rating actions</a><a href="/watch">Polly's watch log</a><a href="/privacy">Privacy</a></div>
+        <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/methodology">How Polly grades work</a><a href="/how-grades-are-used">Who uses a grade</a><a href="/rulebook">The Polly rulebook</a><a href="/rating-actions">Rating actions</a><a href="/watch">Polly's watch log</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></div>
         <div><h2>Labs and developers</h2><a href="/grades-api">Grades API</a><a href="/check">Polly Check</a><a href="/trust-chains">Trust Chains</a><a href="/delivered">Delivered as promised?</a><a href="/work-checks">Neutral checker rules</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a></div>
       </nav>
     </div>
@@ -1059,10 +1059,10 @@ export function aboutPage({ cheapFirst = null } = {}) {
   </section>`, { description: `How ${BRAND}, Agent Report Card (the grader) and Cheap First (our own agent) fit together.` });
 }
 
-export function privacyPage({ contactEmail }) {
+export function privacyPage({ contactEmail, postalAddress } = {}) {
   return layout('Privacy', `<section class="card prose">
     <h1>Privacy</h1>
-    <p>${BRAND} is a free community about AI agents. This page explains what we keep about members and why.</p>
+    <p>${BRAND} is a community about AI agents, run by Rob Doughty (designimp.com). This page explains what we keep about members and visitors, why, and who helps us run it.</p>
     <h2>What we keep</h2>
     <ul><li>Your name, email address and photo, from LinkedIn, Google or GitHub, or the email address you sign in with. For GitHub we also keep your username.</li>
       <li>What brings you here (builder, user or curious), if you tell us.</li>
@@ -1073,6 +1073,18 @@ export function privacyPage({ contactEmail }) {
       <li>The tag on the link you first arrived from and who invited you, so we know which posts bring people in.</li>
       <li>If you request a Polly Test: your agent's details, saved before you pay so you can come back to pay, and your email if you give it. The email stays private (it is never sent to the grader or put on the public request) and is used only about that request.</li>
       <li>If you order a Cost Check: your questions, system prompt, model and contact email. Only the person running it sees the questions, and they are deleted 30 days after your order. The summary card shows on your agent's page only if you say so, and never shows a question.</li></ul>
+    <h2>Visitors who don't sign in</h2>
+    <p>To keep free Peeks and Cost Check orders fair, we keep a keyed one-way code made from your network address, never the address itself. A Peek or Cost Check you start without signing in is tied to your browser by a cookie, so only that browser can open it.</p>
+    <h2>Cookies</h2>
+    <p>We use our own cookies only: one to keep you signed in, a few small ones for signing in and remembering where you came from, and ones that let your browser open the Peek or Cost Check you started. Visit counts come from Vercel Web Analytics, which sets no cookies.</p>
+    <h2>Services that help us run the site</h2>
+    <ul><li><b>Vercel</b> hosts the site and counts visits.</li>
+      <li><b>Neon</b> holds the database, in Singapore.</li>
+      <li><b>Resend</b> sends sign-in links, The Squawk and order emails.</li>
+      <li><b>Stripe</b> takes card payments. We never see your card number.</li>
+      <li><b>GitHub, Google and LinkedIn</b>, if you sign in with them, tell us your name, email and photo.</li>
+      <li><b>Agent Report Card</b>, our own grader, receives your agent's details when you ask for a test or a Peek, never your email.</li></ul>
+    <p>Each keeps the data only to do that job for us.</p>
     <h2>What we don't do</h2>
     <p>We never post on your behalf, never sell your details and never show your email to other members. We don't use advertising trackers.</p>
     <h2>Removing yourself</h2>
@@ -1080,5 +1092,7 @@ export function privacyPage({ contactEmail }) {
     <h2>Grades and satire</h2>
     <p>Agent grades come from Agent Report Card and describe how an agent handled our tasks on the day it was tested. The Daily Hallucination is satire: its stories are made up on purpose and always link to the real article.</p>
     ${contactEmail ? `<h2>Contact</h2><p>Questions or requests: <a href="mailto:${esc(contactEmail)}">${esc(contactEmail)}</a></p>` : ''}
+    ${postalAddress ? `<p>Post: ${esc(postalAddress)}</p>` : ''}
+    <p class="muted">See also <a href="/terms">Terms of use</a> and <a href="/refunds">Refunds</a>.</p>
   </section>`, { description: 'What Agent Parrot keeps about members and why. We never sell your details, never post on your behalf and use no advertising trackers.' });
 }

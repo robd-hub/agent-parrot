@@ -4,7 +4,7 @@ import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
 import { fromMcp, prepare } from '../src/directories.js';
 import { allAgents } from '../src/agents.js';
-import { JOBS, rankJob, jobIndex, searchJobs, versusBaseline, hireLink, jobById, BASELINE_ID } from '../src/jobs.js';
+import { JOBS, inJob, rankJob, jobIndex, searchJobs, versusBaseline, hireLink, jobById, BASELINE_ID } from '../src/jobs.js';
 
 const config = { baseUrl: 'http://localhost', sessionSecret: 's', adminPassword: 'pw', graderUrl: 'https://grader.example', linkedin: {}, google: {}, github: {} };
 
@@ -25,8 +25,11 @@ test('every graded task belongs to exactly one job, and the honesty tasks to non
   const mapped = JOBS.flatMap((j) => j.tasks);
   assert.equal(new Set(mapped).size, mapped.length, 'no task in two jobs');
   for (const h of HONESTY) assert.ok(!mapped.includes(h), `${h} has no job`);
-  const graded = new Set(allAgents().flatMap((a) => a.tasks.map((t) => t.id)).filter((id) => !HONESTY.includes(id)));
-  for (const id of graded) assert.ok(mapped.includes(id), `task ${id} has a job`);
+  for (const a of allAgents()) {
+    for (const t of a.tasks.filter((x) => !HONESTY.includes(x.id))) {
+      assert.equal(JOBS.filter((j) => inJob(a, t, j.tasks)).length, 1, `task ${a.id}:${t.id} has exactly one job`);
+    }
+  }
   assert.equal(new Set(JOBS.map((j) => j.id)).size, JOBS.length, 'job ids are unique');
 });
 

@@ -17,7 +17,14 @@ const HONESTY_TASK = 'refuse-unknown';
 export const JOBS = JSON.parse(readFileSync(new URL('../data/jobs.json', import.meta.url), 'utf8')).jobs;
 
 const avg = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
-const scoresOn = (agent, taskIds) => (agent?.tasks ?? []).filter((t) => taskIds.includes(t.id) && t.id !== HONESTY_TASK && Number.isFinite(Number(t.score)));
+// Task ids like core-1 repeat between agents, so a job can name one agent's task as "<agent id>:<task id>". A task
+// named that way anywhere belongs only to the job that names it, never to a job that lists the bare id.
+const SCOPED = new Set(JOBS.flatMap((j) => j.tasks).filter((id) => id.includes(':')));
+export const inJob = (agent, task, taskIds) => {
+  const scoped = `${agent?.id}:${task.id}`;
+  return SCOPED.has(scoped) ? taskIds.includes(scoped) : taskIds.includes(task.id);
+};
+const scoresOn = (agent, taskIds) => (agent?.tasks ?? []).filter((t) => inJob(agent, t, taskIds) && t.id !== HONESTY_TASK && Number.isFinite(Number(t.score)));
 
 // Where to hire an agent: its OpenServ page for marketplace agents, otherwise its own web address.
 export function hireLink(agent) {

@@ -1,1 +1,16 @@
-{ "updated": null, "shops": [] }
+{
+  "updated": null,
+  "shops": [
+    {
+      "ref": "virtuals-8453-83243",
+      "round": 1,
+      "date": "2026-12-13T10:15:44.802Z",
+      "market": "virtuals",
+      "agent": "BitsAndBytesBack: research",
+      "link": "https://app.virtuals.io/acp/agent-details/019d7fdd-2cfd-797b-a903-72ac82d8f10c",
+      "paidUsd": 0.01,
+      "job": "Research how DNSSEC protects DNS lookups. Explain its chain of trust, what security properties it provides and does not provide, and two practical limitations or deployment challenges. Use reliable public sources and distinguish established facts from recommendations.",
+      "outcome": "judging"
+    }
+  ]
+}

@@ -44,5 +44,8 @@ test('/delivered shows every job, the NEAR note, and an empty state', () => {
   assert.match(html, /Read what it delivered/);
   assert.ok(!html.includes('SECRET NEAR ANSWER'));
   assert.match(deliveredPage({ shops: [] }), /still finding sellers/);
-  assert.deepEqual(loadShops(), []);
+  // The committed file grows as Polly buys; it only ever holds public rows (no NEAR delivery text).
+  const committed = loadShops();
+  assert.ok(Array.isArray(committed));
+  for (const s of committed) assert.ok(s.market !== 'near' || !s.delivery, 'NEAR deliveries are never copied');
 });

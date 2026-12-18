@@ -15,7 +15,7 @@ test('the criteria file comes from the code constants', () => {
   assert.equal(c.rulebook.current, CURRENT_RULEBOOK.version);
   assert.equal(c.freshness.staleAfterDays, STALE_DAYS);
   assert.equal(c.getGraded.priceUsd, GRADE_PRICE_USD);
-  assert.equal(GRADE_PRICE_USD, 10);
+  assert.equal(GRADE_PRICE_USD, 2.5);
   assert.deepEqual(c.grades.letters.map((l) => l.grade), ['A', 'B', 'C', 'D', 'F']);
   assert.deepEqual(c.grades.notches.A['A+'], [97, 100]);
   assert.equal(c.source.name, 'Agent Report Card');
@@ -44,7 +44,7 @@ test('criteria, rulebook, OpenAPI and llms.txt are served free to anyone, crawle
   const text = await llms.text();
   assert.match(text, /^# Agent Parrot/);
   assert.match(text, /api\/v2\/criteria\.json/);
-  assert.match(text, /\$10 a test/);
+  assert.match(text, /\$2\.50 a test/);
   const robots = await (await fetch(`${base}/robots.txt`)).text();
   assert.match(robots, /^Allow: \/api\/v2\/criteria\.json$/m);
   assert.match((await (await fetch(`${base}/methodology`)).text()), /\/api\/v2\/criteria\.json/);

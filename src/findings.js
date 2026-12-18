@@ -6,6 +6,7 @@ import express from 'express';
 import { agentById } from './agents.js';
 import { esc, judgeNote, layout, dateLabel, gradeBadge, pageNotFound } from './views.js';
 import { answerDetails } from './answer-view.js';
+import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
 
 // passed: full or nearly full marks. partial: passed but lost points. failed: under the pass mark of 70.
 export const levelFor = (score) => (score === null || score === undefined ? 'pending' : score >= 90 ? 'passed' : score >= 70 ? 'partial' : 'failed');
@@ -67,7 +68,7 @@ export function findingsPage({ agent, report }) {
     <section class="card cta-card">
       <img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>Fixed something?</h2>
-        <p>A retest is $10. It repeats two earlier tasks for a like-for-like comparison, sets fresh ones for the rest, and updates the grade, the Pecking Order and the grade history.</p>
+        <p>A retest is ${usd(REGRADE_PRICE_USD)}. It repeats two earlier tasks for a like-for-like comparison, sets fresh ones for the rest, and updates the grade, the Pecking Order and the grade history.</p>
         <a class="btn" href="/request?ref=${encodeURIComponent(agent.id)}">Request a retest</a>
         <a class="btn ghost" href="/agents/${encodeURIComponent(agent.id)}">Back to the agent page</a></div>
     </section>`, { description: `Findings report for ${agent.name}'s Polly Test.` });

@@ -5,7 +5,7 @@ import { layout, esc, BRAND } from './views.js';
 import { CHOOSE_DEFAULTS } from './choose.js';
 import { DUE_DAYS, STALE_DAYS } from './freshness.js';
 import { batchTotals, BATCH_PEEK_DAYS } from './batch-peeks.js';
-import { GRADE_PRICE_USD, REGRADE_PRICE_USD } from './test-requests.js';
+import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
 
 const n = (x) => Number(x).toLocaleString('en-US');
 
@@ -59,13 +59,13 @@ curl -s "${base}/api/check?url=https://example.com"</code></pre>
         back Strong (a quick check, not a grade; the tag lasts ${Number(BATCH_PEEK_DAYS)} days).</li>
       <li><b>The owner can see it.</b> An owner who <a href="/claim">claims their listing</a> sees their server's latest Peek notes,
         whatever the result.</li>
-      <li><b>A grade costs $${Number(testUsd)}.</b> The <a href="/get-polly-tested">Full Polly Test</a> gives the agent real tasks,
+      <li><b>A grade costs ${usd(testUsd)}.</b> The <a href="/get-polly-tested">Full Polly Test</a> gives the agent real tasks,
         scored by independent judges, and the grade it earns is what people and agents choose by.</li>
       <li><b>Untested means left out.</b> <code>choose_agent</code> only picks graded agents, and <code>hire_check</code> answers
         "untested" for the rest. That is not a mark against them, but it does mean they are not the pick.</li>
       <li><b>Old grades fade.</b> A grade is marked "Due a retest" after ${Number(DUE_DAYS)} days and "Stale" after ${Number(STALE_DAYS)}.
         By default <code>choose_agent</code> leaves out grades older than ${Number(CHOOSE_DEFAULTS.maxAgeDays)} days, and says a
-        $${Number(retestUsd)} retest would bring the agent back. So builders have a reason to stay current, not just to get tested once.</li>
+        ${usd(retestUsd)} retest would bring the agent back. So builders have a reason to stay current, not just to get tested once.</li>
     </ol>
 
     <h2 id="next">Coming next</h2>

@@ -1,7 +1,8 @@
 // Pages for requesting a Polly Test here: /request (the form) and /request/<id> (its status). See src/test-requests.js.
 import { layout, esc, dateLabel, gradeBadge, gradeProof, SAMPLE_REPORT, badgeExample, sampleReportCard } from './views.js';
+import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
 
-const PRICE = { test: 10, retest: 10 };
+const PRICE = { test: GRADE_PRICE_USD, retest: REGRADE_PRICE_USD };
 const basescan = (address) => `https://basescan.org/address/${address}`;
 const GITHUB_FORM = 'https://github.com/robd-hub/agent-report-card/issues/new?template=grade-request.yml';
 
@@ -34,9 +35,9 @@ export function requestPage({ form = {}, agentRef = '', draftId = '', from = nul
   const openAi = /\/chat\/completions\/?$/.test((form.agent ?? '').split(/\s+/)[0] ?? '');
   const extrasOpen = Boolean(form.task || form.contact || bad('task') || bad('contact'));
   const intro = from
-    ? `<p class="notice">Requesting a test for <a href="${esc(from.path)}"><b>${esc(from.name)}</b></a>.${tested ? ` Polly has tested it before (grade ${esc(tested.grade)}, ${esc(dateLabel(tested.gradedAt))}), so this is a <b>retest</b> ($${PRICE.retest}).` : ''}
+    ? `<p class="notice">Requesting a test for <a href="${esc(from.path)}"><b>${esc(from.name)}</b></a>.${tested ? ` Polly has tested it before (grade ${esc(tested.grade)}, ${esc(dateLabel(tested.gradedAt))}), so this is a <b>retest</b> (${usd(PRICE.retest)}).` : ''}
        ${from.mcp ? `<br>It's an MCP server. ${MCP_NOTE}` : ''}</p>`
-    : tested ? `<p class="notice">Polly has tested <b>${esc(tested.name)}</b> before, so this is a <b>retest</b> ($${PRICE.retest}).</p>` : '';
+    : tested ? `<p class="notice">Polly has tested <b>${esc(tested.name)}</b> before, so this is a <b>retest</b> (${usd(PRICE.retest)}).</p>` : '';
   const showBundle = bundleOn && !tested;
   const plan = showBundle && form.plan === 'bundle' ? 'bundle' : 'test';
   // Two side-by-side cards. The radio stays a real radio (name="plan", test or bundle), so it works without JavaScript.
@@ -73,7 +74,7 @@ export function requestPage({ form = {}, agentRef = '', draftId = '', from = nul
         ${field({ name: 'contact', label: 'Public contact', max: 200, value: form.contact, placeholder: '@yourhandle', help: 'Goes on the public grade request, so don\'t put anything private here.' })}
       </details>
       ${showBundle ? `<fieldset class="rq-plans"><legend>What would you like?</legend>
-        ${option('test', { title: 'Full Polly Test', price: `$${PRICE.test}`, points: [
+        ${option('test', { title: 'Full Polly Test', price: usd(PRICE.test), points: [
           'Up to ten real tasks of the kind your agent does', "The honesty checks, including the question it can't know (not for MCP servers)",
           'Two judges on every answer: Reppo (70%) and SERV (30%)', 'A public grade, Squawk Score and a place in the Pecking Order',
           'A private findings report once you claim your agent', 'Pay by card or USDC on Base'] })}
@@ -87,7 +88,7 @@ export function requestPage({ form = {}, agentRef = '', draftId = '', from = nul
     </form>
     ${myRequestsBlock(mine)}
     ${nextSteps()}
-    <script src="/request.js" defer></script>`, { description: 'Request a Full Polly Test for your AI agent: real tasks, two independent judges and a public grade. $10, retests too.' });
+    <script src="/request.js" defer></script>`, { description: 'Request a Full Polly Test for your AI agent: real tasks, two independent judges and a public grade. ${usd(GRADE_PRICE_USD)}, retests too.' });
 }
 
 function nextSteps() {
@@ -116,7 +117,7 @@ export function requestPayPage({ row, tested = null, cardLink = false, ownChecko
         <dt>Agent</dt><dd>${row.name ? `<b>${esc(row.name)}</b><br>` : ''}<code class="wrap">${esc(row.agent)}</code></dd>
         <dt>What it does</dt><dd>${esc(row.what_it_does)}</dd>
         <dt>Polly's check</dt><dd>Polly can reach it${m ? `: an MCP server${m.name ? ` (${esc(m.name)})` : ''} with ${Number(m.tools)} ${m.tools === 1 ? 'tool' : 'tools'}` : ''}.${note.regrade ? ' Priced as a retest.' : ''}</dd>
-        <dt>You chose</dt><dd>${bundle ? `Full Polly Test + Cost Check, <b>$${Number(bundlePrice)}</b>` : `Full Polly Test, <b>$${price}</b>${note.regrade || tested ? ' (retest)' : ''}`}</dd>
+        <dt>You chose</dt><dd>${bundle ? `Full Polly Test + Cost Check, <b>$${Number(bundlePrice)}</b>` : `Full Polly Test, <b>${usd(price)}</b>${note.regrade || tested ? ' (retest)' : ''}`}</dd>
       </dl>
       <p class="small"><a href="${esc(edit)}">Change these details</a> · Your details are saved. Bookmark this page to come back and pay later.</p>
     </section>`;
@@ -132,22 +133,22 @@ export function requestPayPage({ row, tested = null, cardLink = false, ownChecko
       : `<section class="card section"><p class="eyebrow">Step 2 of 2 · Your questions, then pay</p><h2>Add your Cost Check questions</h2>
           <p>A Cost Check runs your agent's real questions on a cheaper model and compares. Add up to 100 questions (or ask us to draft a sample), then pay $${Number(bundlePrice)} for both by card. No account needed: we email you a private link to your order.</p>
           <p><a class="btn" href="/cost-check/order?bundle=1&amp;request=${encodeURIComponent(row.id)}${row.agent_ref ? `&amp;ref=${encodeURIComponent(row.agent_ref)}` : ''}">Add my questions</a></p>
-          <p class="muted small">Only want the Full Polly Test? <a href="${esc(edit)}">Switch to the $${tested ? PRICE.retest : PRICE.test} test</a>.</p></section>`;
+          <p class="muted small">Only want the Full Polly Test? <a href="${esc(edit)}">Switch to the ${usd(tested ? PRICE.retest : PRICE.test)} test</a>.</p></section>`;
   } else {
     pay = `<section class="card section stack">
       <p class="eyebrow">Step 2 of 2 · Pay</p>
-      <h2>Pay $${price} and Polly starts</h2>
+      <h2>Pay ${usd(price)} and Polly starts</h2>
       <div class="rq-pay-grid${cardLink ? '' : ' one'}">
       ${cardLink ? `<div class="rq-pay-option">
         <h3>By card${ownCheckout ? ' <span class="tag tag-pass">Quickest</span>' : ''}</h3>
         ${ownCheckout ? `<p class="muted small">Stripe only asks for your card. Your agent's details are already saved, Polly starts as soon as it's paid, and you come straight back here.</p>
-        <p class="rq-pay-action"><a class="btn" href="/request/${encodeURIComponent(row.id)}/card">Pay $${price} by card</a></p>`
+        <p class="rq-pay-action"><a class="btn" href="/request/${encodeURIComponent(row.id)}/card">Pay ${usd(price)} by card</a></p>`
         : `<p class="muted small">Stripe asks for your agent's link once more: paste <code class="wrap">${esc(row.agent)}</code>. After paying, Stripe shows you the link to your grade request.${price < PRICE.test ? ` Card payments are $${PRICE.test}; the $${PRICE.retest} retest price is for USDC.` : ''}</p>
-        <p class="rq-pay-action"><a class="btn" href="/request/${encodeURIComponent(row.id)}/card">Pay $${PRICE.test} by card</a></p>`}
+        <p class="rq-pay-action"><a class="btn" href="/request/${encodeURIComponent(row.id)}/card">Pay ${usd(PRICE.test)} by card</a></p>`}
       </div>` : ''}
       <form method="post" action="/request/${encodeURIComponent(row.id)}/pay" class="rq-pay-option" id="request-pay-form" data-id="${esc(row.id)}">
         <h3>In USDC on Base</h3>
-        <p class="muted small">Send exactly <b>$${price}</b> in USDC on Base. The grader checks the payment before it opens your request, and each payment works once.</p>
+        <p class="muted small">Send exactly <b>${usd(price)}</b> in USDC on Base. The grader checks the payment before it opens your request, and each payment works once.</p>
         <div class="rq-wallet" id="rq-wallet" hidden>
           <button type="button" id="rq-wallet-pay">Pay with my wallet</button>
           <span class="muted small">MetaMask, Coinbase Wallet or similar. Needs a little ETH on Base for the fee (under a cent).</span>

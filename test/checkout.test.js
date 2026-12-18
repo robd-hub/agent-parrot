@@ -29,9 +29,9 @@ async function start(extra = {}) {
     if (url === 'https://grader.example/api/request/') {
       const body = JSON.parse(init.body);
       graderCalls.push({ body, auth: init.headers?.Authorization ?? null });
-      if (body.check) return Response.json({ status: 'ok', priceUsd: 10, regrade: false });
+      if (body.check) return Response.json({ status: 'ok', priceUsd: 2.5, regrade: false });
       if (graderDown) return Response.json({ status: 'unavailable', error: 'down for a moment' }, { status: 503 });
-      return Response.json({ status: 'opened', request: ISSUE, priceUsd: 10 }, { status: 201 });
+      return Response.json({ status: 'opened', request: ISSUE, priceUsd: 2.5 }, { status: 201 });
     }
     if (url === 'https://api.stripe.com/v1/checkout/sessions' && init.method === 'POST') {
       const form = new URLSearchParams(init.body);
@@ -100,7 +100,7 @@ test('card checkout: Stripe asks only for the card, and the paid test starts by 
     assert.match(go.location, /^https:\/\/checkout\.stripe\.example\/cs_test_/);
     const { form, auth } = s.stripeCreates[0];
     assert.equal(auth, 'Bearer rk_test_x');
-    assert.equal(form.get('line_items[0][price_data][unit_amount]'), '1000', 'price from the saved row');
+    assert.equal(form.get('line_items[0][price_data][unit_amount]'), '250', 'price from the saved row');
     assert.equal(form.get('client_reference_id'), id);
     assert.equal(form.get('metadata[source]'), 'agent-parrot');
     assert.equal(form.get('customer_email'), 'buyer@example.com');
@@ -228,7 +228,7 @@ test('checkouts that aren\'t ours, and a second payment for the same thing, star
   const s = await start();
   try {
     const id = await saveRequest(s);
-    const out = await s.hook('checkout.session.completed', { id: 'cs_live_graderlink00001', payment_status: 'paid', amount_total: 1000, currency: 'usd', metadata: {} });
+    const out = await s.hook('checkout.session.completed', { id: 'cs_live_graderlink00001', payment_status: 'paid', amount_total: 250, currency: 'usd', metadata: {} });
     assert.match(out.text, /not ours/);
     const a = (await s.req(`/request/${id}/card`)).location.split('/').pop();
     await s.hook('checkout.session.completed', s.pay(a));

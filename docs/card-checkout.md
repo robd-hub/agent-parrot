@@ -1,7 +1,7 @@
 # Automatic card checkout: switching it on
 
-What it does (`src/checkout.js`): Agent Parrot makes its own Stripe checkout for a Polly Test ($10, or $5 for a
-retest), a Cost Check ($19) or the bundle ($25). Stripe's page asks only for the card. Once it's paid, the Polly Test
+What it does (`src/checkout.js`): Agent Parrot makes its own Stripe checkout for a Polly Test (price in `src/prices.js`, a
+retest costs the same), a Cost Check ($19) or the bundle ($25). Stripe's page asks only for the card. Once it's paid, the Polly Test
 goes to the grader by itself, a Cost Check moves to "Paid, in the queue", and the buyer gets an email with their
 status link. Until the settings below are set, nothing changes: the fixed Payment Links keep working as before.
 

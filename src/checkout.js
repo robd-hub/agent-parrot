@@ -3,7 +3,7 @@
 // Instead of the fixed Stripe Payment Links, the site makes its own Stripe Checkout Session for each order, with the
 // price set here from the saved row and the row's id in client_reference_id and metadata. Stripe's page then asks only
 // for the card (no repeated "agent link" question). Once Stripe says it is paid, fulfil() does what Rob did by hand:
-//   - Polly Test ($10, $5 retest): send the saved details to the grader (POST <GRADER_URL>/api/request/) with the
+//   - Polly Test (price from prices.js, retests the same): send the saved details to the grader (POST <GRADER_URL>/api/request/) with the
 //     checkout id as the payment and PARROT_GRADER_SECRET (agent-report-card PR #79). The grader checks the payment
 //     with Stripe, opens the GitHub request, and the bot checks it again before grading.
 //   - Cost Check ($19): the order moves to "Paid, in the queue". The pilot run stays by hand (docs/cost-check.md).

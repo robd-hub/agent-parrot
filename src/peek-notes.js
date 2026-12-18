@@ -7,7 +7,7 @@ import express from 'express';
 import { timingSafeEqual } from 'node:crypto';
 import { esc, layout, dateLabel } from './views.js';
 import { BAND, MARK } from './lite-check-views.js';
-import { GRADE_PRICE_USD } from './test-requests.js';
+import { GRADE_PRICE_USD, usd } from './prices.js';
 
 export const PEEK_USER_AGENT = 'AgentParrotPeek/1.0';
 export const PEEK_CLIENT_NAME = 'agent-parrot-peek';
@@ -99,7 +99,7 @@ export function ownerPeekNoteBlock({ note, ref }) {
     ${findings ? `<h3>${(n.findings ?? []).length === 1 ? 'One thing' : 'Things'} to fix</h3><ul>${findings}</ul>` : ''}
     ${checks ? `<h3>Checks</h3><ul class="plain">${checks}</ul>` : ''}
     ${tasks ? `<h3>The real call</h3><ul>${tasks}</ul>` : ''}
-    <p class="muted small">A quick check, not a grade: a few calls and one AI judge. A Full Polly Test ($${GRADE_PRICE_USD}) uses fresh tasks and two independent judges, and gives a grade and a place in the Pecking Order.</p>
-    <p class="next-actions"><a class="btn gold" href="/request?ref=${encodeURIComponent(ref)}">Get the Full Polly Test, $${GRADE_PRICE_USD}</a></p>
+    <p class="muted small">A quick check, not a grade: a few calls and one AI judge. A Full Polly Test (${usd(GRADE_PRICE_USD)}) uses fresh tasks and two independent judges, and gives a grade and a place in the Pecking Order.</p>
+    <p class="next-actions"><a class="btn gold" href="/request?ref=${encodeURIComponent(ref)}">Get the Full Polly Test, ${usd(GRADE_PRICE_USD)}</a></p>
   </section>`;
 }

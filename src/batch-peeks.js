@@ -17,6 +17,7 @@ import { esc } from './views.js';
 import { PEEK_BADGE_DAYS } from './peek-badge-views.js';
 import { tailorBlock } from './claim-views.js';
 import { siteUrl } from './views.js';
+import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
 
 export const BATCH_PEEK_DAYS = PEEK_BADGE_DAYS;
 const DATA = JSON.parse(readFileSync(new URL('../data/batch-peeks.json', import.meta.url), 'utf8'));
@@ -62,7 +63,7 @@ export const peekedStrongNote = (date, mcp = null) => (date
       ${tailorBlock({ path: '/peeked-strong.svg', key: 'mcp', value: mcp, link: siteUrl(`/listed/mcp/${String(mcp).split('/').map(encodeURIComponent).join('/')}?from=badge`),
         alt: 'Peeked Strong by Polly, Agent Parrot', idp: 'peeked-strong-badge', title: 'Peeked Strong badge',
         intro: `Free, no sign-in needed. It shows the Peek date and turns grey after ${BATCH_PEEK_DAYS} days. It is a quick check, not a grade, so it never shows a letter or a score.`,
-        note: '<a href="/claim">Claim the listing</a> to see what Polly called and what came back, or get a full grade with a <a href="/get-polly-tested">Polly Test</a> ($10).' })}
+        note: '<a href="/claim">Claim the listing</a> to see what Polly called and what came back, or get a full grade with a <a href="/get-polly-tested">Polly Test</a> (${usd(GRADE_PRICE_USD)}).' })}
     </details>` : ''}`
   : '');
 

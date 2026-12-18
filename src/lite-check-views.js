@@ -2,6 +2,7 @@
 // See src/lite-checks.js.
 import { layout, esc, dateLabel, gradeProof, SAMPLE_REPORT, testReassurance, badgeExample, sampleReportCard, pageOgImage } from './views.js';
 import { pageVideos } from './videos.js';
+import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
 
 export const BAND = {
   strong: { label: 'Strong', meaning: 'Likely an A or B on a Full Polly Test', cls: 'good', grades: 'A or B' },
@@ -25,10 +26,10 @@ const requestLink = (row) => `/request?${row.agent_ref ? `ref=${encodeURICompone
 const costCheckLink = (row) => `/cost-check${row.agent_ref ? `?ref=${encodeURIComponent(row.agent_ref)}` : ''}`;
 
 // Same prices as the request page (src/test-request-views.js).
-const TEST_PRICE = { test: 10, retest: 10 };
+const TEST_PRICE = { test: GRADE_PRICE_USD, retest: REGRADE_PRICE_USD };
 // A tested agent's ref is its bare id (listed ones are source:id), and Polly has graded it before: that's a retest.
 const isRetest = (row) => Boolean(row.agent_ref) && !row.agent_ref.includes(':');
-const testButton = (row) => (isRetest(row) ? `Request a retest ($${TEST_PRICE.retest})` : `Get a Full Polly Test ($${TEST_PRICE.test})`);
+const testButton = (row) => (isRetest(row) ? `Request a retest (${usd(TEST_PRICE.retest)})` : `Get a Full Polly Test (${usd(TEST_PRICE.test)})`);
 
 // What the band means for the next step. Every claim here must match what a Full Polly Test really gives.
 const OFFER = {

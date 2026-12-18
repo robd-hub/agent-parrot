@@ -22,10 +22,10 @@ async function start(extra = {}) {
       const body = JSON.parse(init.body);
       sent.push(body);
       if (body.check && /locked/.test(body.agent)) return Response.json({ status: 'invalid', field: 'agent', error: 'That MCP server asks for a key, so Polly can\'t test it.' }, { status: 400 });
-      if (body.check && /^mcp:|\/mcp/.test(body.agent)) return Response.json({ status: 'ok', priceUsd: 10, regrade: false, agentType: 'mcp', mcp: { name: 'weather', tools: 3, usableTools: ['get_forecast', 'get_alerts'] } });
-      if (body.check) return Response.json({ status: 'ok', priceUsd: 10, regrade: false });
+      if (body.check && /^mcp:|\/mcp/.test(body.agent)) return Response.json({ status: 'ok', priceUsd: 2.5, regrade: false, agentType: 'mcp', mcp: { name: 'weather', tools: 3, usableTools: ['get_forecast', 'get_alerts'] } });
+      if (body.check) return Response.json({ status: 'ok', priceUsd: 2.5, regrade: false });
       if (body.payment.includes('dead')) return Response.json({ status: 'invalid', field: 'payment', error: "That transaction wasn't found on Base." }, { status: 400 });
-      return Response.json({ status: 'opened', request: ISSUE, priceUsd: 10 }, { status: 201 });
+      return Response.json({ status: 'opened', request: ISSUE, priceUsd: 2.5 }, { status: 201 });
     }
     if (url === 'https://api.github.com/repos/robd-hub/agent-report-card/issues/42') return Response.json(issue);
     return new Response('nope', { status: 404 });
@@ -81,11 +81,11 @@ test('the form is prefilled from a listing, MCP servers included', async () => {
     assert.doesNotMatch(page.text, /name="payment"/, 'payment comes after the details');
     const mcp = allAgents().find((a) => a.adapter === 'mcp');
     const retest = await s.req(`/request?ref=${encodeURIComponent(mcp.id)}`);
-    assert.match(retest.text, /<b>retest<\/b> \(\$10\)/);
+    assert.match(retest.text, /<b>retest<\/b> \(\$2\.50\)/);
     // An agent tested at its own address is prefilled with that address, which is what the grader prices as a retest.
     const own = await s.req('/request?ref=cheap-first');
     assert.match(own.text, /value="https:\/\/cheap-first\.vercel\.app\/api\/ask"/);
-    assert.match(own.text, /<b>retest<\/b> \(\$10\)/);
+    assert.match(own.text, /<b>retest<\/b> \(\$2\.50\)/);
     const listed = await s.req('/listed');
     assert.match(listed.text, /href="\/request\?ref=mcp%3Acom.acme%2Fweather">Is this yours\? Get it graded/);
   } finally {
@@ -155,7 +155,7 @@ test('the wallet quote asks the grader for the price without a payment', async (
     const res = await s.req('/request/quote', { form: { agent: good.agent, whatItDoes: good.whatItDoes } });
     const body = JSON.parse(res.text);
     assert.equal(body.status, 'ok');
-    assert.equal(body.priceUsd, 10);
+    assert.equal(body.priceUsd, 2.5);
     assert.match(body.payTo, /^0x[0-9a-fA-F]{40}$/);
     assert.equal(s.sent.at(-1).check, true);
     assert.equal(s.sent.at(-1).payment, undefined);
@@ -192,7 +192,7 @@ test('details first: saved before payment, then card, USDC or edit from the paym
     assert.equal(row.email, 'ada@example.com');
     assert.equal(row.what_it_does, good.whatItDoes);
     assert.equal(row.plan, 'test');
-    assert.equal(Number(row.price_usd), 10);
+    assert.equal(Number(row.price_usd), 2.5);
 
     const pay = await s.req(saved.location);
     assert.equal(pay.status, 200);
@@ -280,7 +280,7 @@ test('the $25 option (Polly Test + Cost Check) carries on to the Cost Check orde
   const s = await start({ costCheckBundleLink: 'https://buy.stripe.example/bundle' });
   try {
     const page = await s.req('/request');
-    // Two plan cards side by side: the $10 test (picked first) and the gold $25 bundle with its saving.
+    // Two plan cards side by side: the Full Polly Test (picked first) and the gold $25 bundle with its saving.
     assert.match(page.text, /class="rq-plan rq-plan-test"><input type="radio" name="plan" value="test" checked>/);
     assert.match(page.text, /class="rq-plan rq-plan-bundle"><input type="radio" name="plan" value="bundle">[\s\S]*?Full Polly Test \+ Cost Check[\s\S]*?Save \$4[\s\S]*?\$25/);
     // Not offered for a retest of an agent Polly already tested.
@@ -294,7 +294,7 @@ test('the $25 option (Polly Test + Cost Check) carries on to the Cost Check orde
     const pay = await s.req(saved.location);
     assert.match(pay.text, /Add your Cost Check questions/);
     assert.match(pay.text, new RegExp(`/cost-check/order\\?bundle=1&amp;request=${id}`));
-    assert.doesNotMatch(pay.text, /\/card"/, 'no $10 card link for the bundle');
+    assert.doesNotMatch(pay.text, /\/card"/, 'no test-only card link for the bundle');
     assert.equal((await s.req(`/request/${id}/card`)).location, `/request/${id}`);
     // The Cost Check order page picks up the saved details.
     const order = await s.req(`/cost-check/order?bundle=1&request=${id}`);

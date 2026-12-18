@@ -24,14 +24,13 @@ import { allAgents, agentById, OLD_LINKS } from './agents.js';
 import { claimable } from './claims.js';
 import { requestPage, requestPayPage, requestStatusPage, myRequestsBlock, adminRequestsPage } from './test-request-views.js';
 import { pageNotFound } from './views.js';
+import { GRADE_PRICE_USD, REGRADE_PRICE_USD } from './prices.js';
 
 // Rob's public Base wallet for USDC grade payments (same as PAY_ADDRESS in agent-report-card src/lib/links.ts).
 export const PAY_ADDRESS = '0x57dE743368Ef3cf200ea6295Ab4981C8784a1054';
 export const USDC_ON_BASE = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913';
-export const GRADE_PRICE_USD = 10;
-// A retest costs the same as a first test (Rob, 11 Dec 2026): same work, and the price never depends on the grade.
-// Must match the grader (src/lib/links.ts); okPrice refuses any other quote.
-export const REGRADE_PRICE_USD = 10;
+// Prices live in prices.js, one place to change them; re-exported here for older imports.
+export { GRADE_PRICE_USD, REGRADE_PRICE_USD };
 // The grader's own GitHub form, the fallback the grader itself offers when its form can't be reached.
 export const GITHUB_REQUEST_URL = 'https://github.com/robd-hub/agent-report-card/issues/new?template=grade-request.yml';
 

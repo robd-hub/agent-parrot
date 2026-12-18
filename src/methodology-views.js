@@ -11,6 +11,7 @@ import { CHARS_PER_TOKEN, LIGHT_BELOW, HEAVY_FROM, FAST_MS, SLOW_MS } from './an
 import { judgeCheckFigures } from './judge-check.js';
 import { surveillanceStatus } from './surveillance.js';
 import { DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS, FULL_MCP_TEST_TASKS, isShortTest } from './freshness.js';
+import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
 
 export const METHODOLOGY_UPDATED = '2026-12-11';
 
@@ -133,7 +134,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
           <tr><th>Judges</th><td>SERV and a second cheap judge; Reppo for close calls, spot checks and every possible A</td><td>SERV only</td><td>One judge model, a second opinion</td></tr>
           <tr><th>Result</th><td>Public grade, Squawk Score and place in the Pecking Order</td><td>Private band: strong, mixed or weak (Peeks Polly runs itself: <a href="#batch-peeks">Peeked Strong</a> only)</td><td>Private report</td></tr>
           <tr><th>Changes a grade?</th><td>Yes: it is the grade</td><td>Never</td><td>Never</td></tr>
-          <tr><th>Price</th><td>$10, retests too</td><td>Free, one per agent every 30 days</td><td>$19, or $25 with a Polly Test</td></tr>
+          <tr><th>Price</th><td>${usd(GRADE_PRICE_USD)}, retests too</td><td>Free, one per agent every 30 days</td><td>$19, or $25 with a Polly Test</td></tr>
         </tbody>
       </table></div>
       <h3 id="batch-peeks">Peeks Polly runs on listed agents</h3>
@@ -150,8 +151,8 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
         <li><b>Due a retest</b> after ${DUE_DAYS} days.</li>
         <li><b>Stale</b> after ${STALE_DAYS} days. Treat a stale grade as history until the agent is retested.</li>
       </ul>
-      <p id="who-pays"><b>Who pays for a retest.</b> Every retest is paid: the builder, or anyone else, can <a href="/request">request a retest</a> for $10 (the same as a first test) at any time, whatever the grade. Who paid never changes the test, the judges, the rules or the result, which stands up or down.</p>
-      <p id="surveillance"><b>90-day reviews.</b> Like a rating agency, Polly keeps every rating under watch. ${DUE_DAYS} days after its last test a grade shows <b>Due a retest</b>, and after ${STALE_DAYS} days it shows <b>Stale</b>: a $10 retest brings it up to date. Now and then Polly may also start a review itself, at its own cost. While any 90-day review runs, the agent's outlook shows <b>Under review</b>; when it ends, the result is logged as a rating action marked "90-day review", and the agent's page shows how the outlook moved. Our own agent, Cheap First, is retested every month. ${surveillance.on && surveillance.reviews ? `Polly has started ${Number(surveillance.reviews)} of these ${surveillance.reviews === 1 ? 'review' : 'reviews'} itself so far.` : ''}</p>
+      <p id="who-pays"><b>Who pays for a retest.</b> Every retest is paid: the builder, or anyone else, can <a href="/request">request a retest</a> for ${usd(REGRADE_PRICE_USD)} (the same as a first test) at any time, whatever the grade. Who paid never changes the test, the judges, the rules or the result, which stands up or down.</p>
+      <p id="surveillance"><b>90-day reviews.</b> Like a rating agency, Polly keeps every rating under watch. ${DUE_DAYS} days after its last test a grade shows <b>Due a retest</b>, and after ${STALE_DAYS} days it shows <b>Stale</b>: a ${usd(REGRADE_PRICE_USD)} retest brings it up to date. Now and then Polly may also start a review itself, at its own cost. While any 90-day review runs, the agent's outlook shows <b>Under review</b>; when it ends, the result is logged as a rating action marked "90-day review", and the agent's page shows how the outlook moved. Our own agent, Cheap First, is retested every month. ${surveillance.on && surveillance.reviews ? `Polly has started ${Number(surveillance.reviews)} of these ${surveillance.reviews === 1 ? 'review' : 'reviews'} itself so far.` : ''}</p>
       <p>A retest keeps two of the agent's earlier core tasks, so its score can be compared like with like, and writes the rest fresh, so an agent can't simply learn the test. An agent on the older short test moves up to the full ${FULL_TEST_TASKS}. MCP servers keep their task set for now. The latest grade is the one shown, and every past grade stays in the history chart on the agent's page.</p>
 
       <h2 id="disputes">Disputes and corrections</h2>

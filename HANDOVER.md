@@ -157,7 +157,7 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 - Ties in the Pecking Order (home, `/agents`, the digest) go to the agent that reached the score first (earlier test),
   then by name (`byPlace` in `src/agents.js`; `sync-grades` writes the same order). Our own agents retest most often, so
   this keeps them from landing on top of a tie just for being newest (Rob, 15 Dec 2026).
-- Paid tests ($10, retests too since 11 Dec 2026; keep REGRADE_PRICE_USD equal to the grader's) are requested at `/request`, which posts to the grader's `POST <GRADER_URL>/api/request/`.
+- Paid tests ($2.50 launch price from 18 Dec 2026, retests the same; prices in `src/prices.js`, which must match the grader's `src/lib/links.ts`) are requested at `/request`, which posts to the grader's `POST <GRADER_URL>/api/request/`.
   The grader checks the USDC payment on Base, opens a GitHub issue on robd-hub/agent-report-card and grades it.
   Since 2 Dec 2026 it is details first: the details are checked by the grader and saved before payment, then the buyer
   picks card (the grader's Stripe link `CARD_PAYMENT_LINK`, with our row id as `client_reference_id`), USDC, or the $25

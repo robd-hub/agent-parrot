@@ -85,7 +85,7 @@ test('batch Peek notes are off without the secret', async (t) => {
   assert.equal(r.status, 503);
 });
 
-test('only the verified owner sees the notes, with the $10 test offer', async (t) => {
+test('only the verified owner sees the notes, with the test offer', async (t) => {
   const s = await start();
   t.after(s.close);
   await s.db.peekNotes.save([cleanPeek(peek(), '2026-12-12')]);
@@ -101,7 +101,7 @@ test('only the verified owner sees the notes, with the $10 test offer', async (t
   assert.match(page.text, /Mixed/);
   assert.match(page.text, /Return a clear error when a required field is missing/);
   assert.match(page.text, /Only you can see this result/);
-  assert.match(page.text, /Get the Full Polly Test, \$10/);
+  assert.match(page.text, /Get the Full Polly Test, \$2\.50/);
   // Someone else signed in still sees nothing.
   const bob = await s.member('bob');
   assert.doesNotMatch((await bob(`/claim?ref=${encodeURIComponent(ref)}`)).text, /quick check of your server/);

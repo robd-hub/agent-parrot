@@ -5,6 +5,8 @@ import { shareCardRoutes } from './share-cards.js';
 import express from 'express';
 import { cleanUrls, seoRoutes } from './seo.js';
 import { lookupRoutes, weeklyLookups } from './lookups.js';
+import { hubs } from './mcp-categories.js';
+import { mcpHubIndexPage, mcpHubPage } from './mcp-category-views.js';
 import { randomBytes, timingSafeEqual, createHash, createHmac } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { readSession, writeSession, renewSession, clearSession, parseCookies, MEMBER_MARK, setMemberMark } from './session.js';
@@ -363,6 +365,18 @@ export function createRoutes({
     res.send(views.articlePage({ article, more: ARTICLES.filter((x) => x !== article).slice(0, 3), contactEmail: config.contactEmail }));
   });
 
+  // MCP server category hubs (src/mcp-categories.js): static files only, no database, kept at the edge a day.
+  app.get('/mcp-servers', (req, res) => {
+    res.set('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400');
+    res.send(mcpHubIndexPage({ hubs: hubs(now()) }));
+  });
+  app.get('/mcp-servers/:slug', (req, res) => {
+    const all = hubs(now());
+    const found = all.find((h) => h.slug === req.params.slug);
+    if (!found) return res.status(404).send(views.pageNotFound());
+    res.set('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400');
+    res.send(mcpHubPage({ hub: found, others: all.filter((h) => h !== found) }));
+  });
   app.get('/methodology', (req, res) => res.send(methodologyPage({ agents: allAgents(), contactEmail: config.contactEmail })));
   // What the AgentParrotPeek visitor is (src/peek-notes.js).
   app.use(peekBotRoutes({ config }));
@@ -718,8 +732,9 @@ export function createRoutes({
   });
 
   app.get('/sitemap-pages.xml', async (req, res) => {
-    const urls = ['/', '/agents', '/hire', '/listed', '/listed/peeked-strong', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/lite', '/cost-check', '/methodology', '/how-grades-are-used', '/rulebook', '/rating-actions', '/watch', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', '/terms', '/refunds', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/hire', '/listed', '/listed/peeked-strong', '/mcp-servers', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/lite', '/cost-check', '/methodology', '/how-grades-are-used', '/rulebook', '/rating-actions', '/watch', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', '/terms', '/refunds', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
+    for (const h of hubs(now())) urls.push({ loc: `/mcp-servers/${h.slug}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
     // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.
     for (const path of new Set(allAgents().map((a) => makerPath(factsFor(a.id).maker?.key)).filter(Boolean))) urls.push({ loc: path });

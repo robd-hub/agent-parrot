@@ -1003,6 +1003,7 @@ mark.likely-grade { background: color-mix(in srgb, var(--yellow) 45%, transparen
 /* Grade nicknames ("Prime Nut" ... "Bottom of the Perch"): fun beside the rating, never instead of it */
 .nick { display: inline-block; margin-top: 4px; font-size: .74rem; font-weight: 700; color: var(--muted); white-space: nowrap; font-style: italic; }
 .rr-nick { font: 700 1.05rem/1.2 var(--head); color: var(--yellow); margin: 0; }
+.rr-count { margin: 0; font-weight: 700; letter-spacing: .01em; }
 .grade.sm.notched { font-size: .8rem; letter-spacing: -.02em; }
 .grade.notched:not(.sm):not(.xl) { font-size: 1.3rem; }
 /* The Pecking Order ranked list (rankedTable): rating and nickname on one line, outlook, task bars, test date */

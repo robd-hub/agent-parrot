@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { answerSizeOf, answerMsOf } from '../src/answer-size.js';
+import { runProvenance } from '../src/provenance.js';
 
 const dir = path.resolve(process.argv[2] || '../agent-report-card/data');
 const out = path.resolve(process.argv[3] || 'data/agents.json');
@@ -102,7 +103,8 @@ for (const a of agents) {
       ...(r.rulebook ? { rulebook: r.rulebook } : {}),
       // How many tasks the test had, and why it ran when it was a 90-day review queued by the grader's surveillance.
       taskCount: r.tasks.length,
-      ...(r.trigger ? { trigger: r.trigger } : {}) };
+      ...(r.trigger ? { trigger: r.trigger } : {}),
+      provenance: runProvenance({ id: a.id, selfGraded: Boolean(a.selfGraded) }, r) };
   }).filter(Boolean);
   const tasks = run.tasks.map((t) => {
     const s = taskScore(t);
@@ -128,6 +130,7 @@ for (const a of agents) {
     // How Agent Report Card reached it, and the AI model when the grader knows it. Shown in the agent's key details.
     adapter: a.adapter || null, marketplaceId: a.marketplaceId ?? null, model: a.model || null,
     ownAgent: Boolean(a.selfGraded), concordiumBadge: a.concordiumBadge || null,
+    provenance: runProvenance({ id: a.id, selfGraded: Boolean(a.selfGraded) }, run),
     history,
     // The grader's own letter when it saved one: from 2 Dec 2026 a 90+ run can be held at B by its stricter rules
     // for an A (gradeRun in Agent Report Card's src/lib/grade.ts), so the letter can't always be worked out from the score.
@@ -169,6 +172,13 @@ const judgeCheckFile = path.join(dir, 'judge-check', 'latest.json');
 if (fs.existsSync(judgeCheckFile)) {
   fs.copyFileSync(judgeCheckFile, path.join(path.dirname(out), 'judge-check.json'));
   console.log(`Copied the judge check to ${path.join(path.dirname(out), 'judge-check.json')}`);
+}
+
+// Hand edits to published grades, for /rating-actions#manual-edits. Absent until the grader starts one.
+const gradeEditsFile = path.join(dir, 'grade-edits.json');
+if (fs.existsSync(gradeEditsFile)) {
+  fs.copyFileSync(gradeEditsFile, path.join(path.dirname(out), 'grade-edits.json'));
+  console.log(`Copied the grade edits log to ${path.join(path.dirname(out), 'grade-edits.json')}`);
 }
 
 // The review log: runs held, dropped or withdrawn, for /rating-actions#not-published.

@@ -68,7 +68,7 @@ export function criteriaJson({ baseUrl, graderUrl }) {
     },
     hireCheck: { rules: CHECK_RULES, endpoint: `${baseUrl}/api/check`, mcpTool: { server: `${baseUrl}/mcp`, name: 'hire_check' } },
     signals: {
-      peekedStrong: { what: 'A quick free check (three calls, one AI judge) that went well. Not a grade, no letter, never ranks.', expiresAfterDays: BATCH_PEEK_DAYS, onlyBandShown: 'strong' },
+      peekedStrong: { what: 'A quick free check (three calls, one AI judge). The listing shows the band and the date. Not a grade, no letter, never ranks.', expiresAfterDays: BATCH_PEEK_DAYS, bandsShown: ['strong', 'mixed', 'weak', 'couldnt-check'] },
       claimed: 'The maker proved they run the listing.',
       health: 'Whether the listed address answered in our latest health check.',
     },
@@ -121,7 +121,9 @@ Rules version ${CURRENT_RULEBOOK.version} (from ${CURRENT_RULEBOOK.from}). Free 
 
 ## For people
 - [How we grade](${baseUrl}/methodology)
+- [Independence](${baseUrl}/independence): no paid listings, no paid results (the test fee pays for the run, not the letter), and our own agent unranked
 - [Rulebook](${baseUrl}/rulebook) and [rating actions](${baseUrl}/rating-actions)
+- [Peeked Strong servers](${baseUrl}/listed/peeked-strong): MCP servers that did well on a free quick check (the old /listed?peeked=1 address comes here)
 - [The Pecking Order](${baseUrl}/agents): graded agents, ranked
 - [Hire an agent by job](${baseUrl}/hire)
 - [MCP servers by category](${baseUrl}/mcp-servers): the best documentation, developer, finance, crypto, travel and other MCP servers, graded ones first

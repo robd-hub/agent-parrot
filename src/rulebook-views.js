@@ -6,6 +6,7 @@ import { BRAND, esc, graderUrl, layout, pageOgImage, dateLabel } from './views.j
 import { reviewEntries } from './review-log.js';
 import { RULEBOOK, CURRENT_RULEBOOK, ACTION_KINDS, versionAnchor, versionLink, allRatingActions, underReview } from './rulebook.js';
 import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
+import { manualEditsSection, loadGradeEdits } from './grade-edits.js';
 
 // Short dates for the log tables, so they fit on a phone: 7 Dec 2026.
 const shortDate = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -70,7 +71,7 @@ export function rulebookPage({ agents, contactEmail }) {
   });
 }
 
-export function ratingActionsPage({ agents, kind = '', reviewLog }) {
+export function ratingActionsPage({ agents, kind = '', reviewLog, edits } = {}) {
   const all = allRatingActions(agents);
   const known = ACTION_KINDS.some((k) => k.kind === kind) ? kind : '';
   const rows = known ? all.filter((a) => a.kind === known) : all;
@@ -99,6 +100,7 @@ export function ratingActionsPage({ agents, kind = '', reviewLog }) {
       <h2 id="log">The log</h2>
       <p class="chips">${chips}</p>
       ${table}
+      ${manualEditsSection(edits ?? loadGradeEdits())}
       ${notPublished.length ? `<h2 id="not-published">Held, dropped and withdrawn</h2>
       <p>Runs that were checked by hand before going live, and grades taken back after they did, with the reason. A grade is taken back when the test measured our setup rather than the agent.</p>
       <div class="table-scroll"><table class="rr-table"><thead><tr><th>Date</th><th>Agent</th><th>What happened</th><th>Grade</th><th class="hide-sm">Why</th></tr></thead><tbody>
@@ -112,11 +114,16 @@ export function ratingActionsPage({ agents, kind = '', reviewLog }) {
 }
 
 // The same log as JSON, for directories and agents. Names our own agents, like the grades feed.
-export function ratingActionsJson({ agents, reviewLog }) {
+export function ratingActionsJson({ agents, reviewLog, edits } = {}) {
+  const manualEdits = (edits ?? loadGradeEdits()).map(({ at, agentId, beforeGrade, beforeScore, afterGrade, afterScore, reason, source }) => ({
+    date: at, agentId, ...(beforeGrade ? { beforeGrade } : {}), ...(beforeScore !== null && beforeScore !== undefined ? { beforeScore } : {}),
+    ...(afterGrade ? { afterGrade } : {}), ...(afterScore !== null && afterScore !== undefined ? { afterScore } : {}), reason, source,
+  }));
   return {
     rulebook: { current: CURRENT_RULEBOOK.version, versions: RULEBOOK.map(({ version, from, title }) => ({ version, from, title })) },
     underReview: underReview(agents).map(({ agentId, grade, gradedAt, reason }) => ({ agentId, grade, gradedAt, reason })),
     notPublished: reviewEntries(agents, reviewLog).map(({ at, agentId, action, grade, score, reason }) => ({ date: at, agentId, action, ...(grade ? { grade } : {}), ...(Number.isFinite(score) ? { score } : {}), reason })),
-    actions: allRatingActions(agents).map((a) => ({ date: a.date, agentId: a.agentId, action: a.kind, grade: a.grade, score: a.score, move: a.move, rulebook: a.rulebook, ownAgent: a.ownAgent, ...(a.review ? { review: true } : {}) })),
+    manualEdits,
+    actions: allRatingActions(agents).map((a) => ({ date: a.date, agentId: a.agentId, action: a.kind, grade: a.grade, score: a.score, move: a.move, rulebook: a.rulebook, ownAgent: a.ownAgent, provenance: a.provenance, ...(a.review ? { review: true } : {}) })),
   };
 }

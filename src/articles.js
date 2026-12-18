@@ -1,5 +1,6 @@
 import { agentById } from './agents.js';
 import { PEEK_REPORT_ARTICLE } from './peek-report.js';
+import { MCP_DATA_POSTS } from './mcp-data-posts.js';
 // Launch articles. Each one is built on Polly Test results, not on press releases, so every claim links to a grade.
 // Body text is HTML written here by hand (no member input), with links to agent pages as /agents/<id>.
 // Numbers come from data/agents.json as synced on 20 November 2026.
@@ -62,6 +63,8 @@ export const ARTICLES = [
   },
   // The Peek data report (14 Dec 2026), written in src/peek-report.js from its data file.
   PEEK_REPORT_ARTICLE,
+  // Posts from the same data (18 Dec 2026), src/mcp-data-posts.js.
+  ...MCP_DATA_POSTS,
   {
     // Figures checked on 6 December 2026; each one links to its source. The Virtuals sample is small (30 jobs) and from
     // June 2026, and the article says so. Polly Check (/check) is live; the neutral-checker rules are principles, not a product yet.

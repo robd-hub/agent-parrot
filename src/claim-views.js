@@ -173,7 +173,7 @@ export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreL
     <div class="steps claim-gains">
       <div class="step"><h3>The listing is yours</h3><p>Prove you built it and the page shows "Claimed by its maker". One owner per agent, so visitors know who built it.</p></div>
       <div class="step"><h3>Your details</h3><p>Your name goes on the listing, and you can set its description, website and logo yourself.</p></div>
-      <div class="step"><h3>A badge</h3><p>A badge for your README or website. It says the listing is claimed, and once you're Polly Tested it shows your grade. If the agent goes down, the badge says so.</p></div>
+      <div class="step"><h3>A badge</h3><p>A badge for your README or website. It says the listing is claimed, and once you're Polly Tested it shows your grade. If the agent goes down, the badge says so. Peeked Strong already? <a href="/peeked-strong-badge">Get that badge now</a>, no claim needed.</p></div>
       <div class="step"><h3>A free Polly Peek</h3><p>A quick look in about a minute: Strong, Mixed or Weak, and what to fix first, private to you. Polly also checks daily that it answers. <a href="/peek">Run a Polly Peek</a>.</p></div>
       <div class="step"><h3>Get Polly Tested</h3><p>Real tasks, an honesty check and two judges. ${usd(GRADE_PRICE_USD)}, then your badge shows the grade and you take a place in the <a href="/agents">Pecking Order</a>.</p></div>
     </div>

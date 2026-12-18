@@ -265,7 +265,7 @@ curl "${esc(baseUrl)}/api/v2/grades/lookup?mcp=io.github.robd-hub/cheap-first"</
       <pre class="answer"><code>curl -s "${esc(baseUrl)}/api/v2/peeks.json"
 curl -s "${esc(baseUrl)}/api/v2/peeks/lookup?mcp=io.github.example/server"</code></pre>
       <p>Each server comes with <code>peekedOn</code>, <code>expiresOn</code>, its <code>listing</code> page, a <code>badge</code> picture and a ready-made <code>readme</code> line. <code>/api/v2/grades/lookup?mcp=</code> also returns a <code>peek</code> block for servers that are not graded yet. Free, no key, open to any website.</p>
-      <p>Show it as "Peeked Strong by Polly", credit <b>Agent Parrot</b>, link to the listing, and drop it after <code>expiresOn</code>. The badge, <code>/peeked-strong.svg?mcp=&lt;name&gt;</code>, works for any server and turns grey on its own once out of date.</p>
+      <p>Show it as "Peeked Strong by Polly", credit <b>Agent Parrot</b>, link to the listing, and drop it after <code>expiresOn</code>. The badge, <code>/peeked-strong.svg?mcp=&lt;name&gt;</code>, works for any server and turns grey on its own once out of date. Builders can find their own server and copy the code at <a href="/peeked-strong-badge">/peeked-strong-badge</a>.</p>
     </section>
 
     <section class="card section" id="badge">

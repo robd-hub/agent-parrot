@@ -11,6 +11,7 @@ import { agentCardPath, articleCardPath } from './share-cards.js';
 import { answerDetails } from './answer-view.js';
 import { rulebookFor, versionLink } from './rulebook.js';
 import { RATING_SCALE, NOTCH_GRADES, NOTCH_BANDS, ratingWord, ratingLabel, notchApplies, ratingActions, outlook, reviewOutcome, reviewDue, reportNumber, ratingFactors, strengthsAndWatchPoints, nickname, nicknameFor } from './rating-report.js';
+import { PROVENANCE_LABEL, provenanceOf, testCount } from './provenance.js';
 import { lookupLine } from './lookups.js';
 import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd, COST_CHECK_PRICE_USD, BUNDLE_PRICE_USD } from './prices.js';
 
@@ -42,16 +43,19 @@ export const xShareUrl = (path, text) => `https://x.com/intent/post?text=${encod
 export const dateLabel = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const paras = (text) => String(text ?? '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
 
-function previewTags({ title, description, type, image = OG_IMAGE, imageAlt = '', noindex = false }) {
+function previewTags({ title, description, type, image = OG_IMAGE, imageAlt = '', noindex = false, robots = '' }) {
   const ctx = pageContext.getStore();
   if (!ctx?.baseUrl) return '';
   const url = siteUrl(ctx.path ?? '/');
   const alt = imageAlt || title;
   // A page that isn't there (404) gets no canonical address and asks not to be indexed.
+  // `robots` is a full directive such as "noindex, follow" for a page that should stay linkable (ERC-8004 listings).
+  const robot = robots
+    ? `\n  <meta name="robots" content="${esc(robots)}">`
+    : noindex ? `\n  <meta name="robots" content="noindex">` : '';
+  const canonical = noindex && !robots ? '' : `\n  <link rel="canonical" href="${esc(url)}">`;
   return `
-  <meta name="description" content="${esc(description)}">${noindex ? `
-  <meta name="robots" content="noindex">` : `
-  <link rel="canonical" href="${esc(url)}">`}
+  <meta name="description" content="${esc(description)}">${robot}${canonical}
   <link rel="alternate" type="application/rss+xml" title="${BRAND}: new grades and articles" href="${esc(siteUrl('/feed.xml'))}">
   <meta property="og:site_name" content="${BRAND}">
   <meta property="og:type" content="${type}">
@@ -63,6 +67,8 @@ function previewTags({ title, description, type, image = OG_IMAGE, imageAlt = ''
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="${esc(alt)}">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${esc(title)}">
+  <meta name="twitter:description" content="${esc(description)}">
   <meta name="twitter:image" content="${esc(siteUrl(image))}">
   <meta name="twitter:image:alt" content="${esc(alt)}">`;
 }
@@ -119,7 +125,7 @@ export function judgeNote(t) {
   return `<p class="judge"><b>${t.verdictBy ? `Judges' note (${esc(t.verdictBy)}):` : "Judges' note:"}</b> ${esc(note)}${scores}</p>`;
 }
 
-export function layout(title, body, { wide = false, description = DEFAULT_DESCRIPTION, ogType = 'website', ogImage, ogImageAlt, fullTitle = false, jsonLd, noindex = false } = {}) {
+export function layout(title, body, { wide = false, description = DEFAULT_DESCRIPTION, ogType = 'website', ogImage, ogImageAlt, fullTitle = false, jsonLd, noindex = false, robots = '' } = {}) {
   const ctx = pageContext.getStore();
   const path = ctx?.path ?? '';
   const nav = NAV.map(([href, label, cls]) => `<a href="${href}"${cls ? ` class="${cls}"` : ''}${path === href || path.startsWith(`${href}/`) ? ' aria-current="page"' : ''}>${label}</a>`).join('');
@@ -129,7 +135,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${fullTitle ? esc(title) : `${esc(title)} · ${BRAND}`}</title>${previewTags({ title, description, type: ogType, image: ogImage, imageAlt: ogImageAlt, noindex })}${jsonLdTag(typeof jsonLd === 'function' ? jsonLd() : jsonLd)}
+  <title>${fullTitle ? esc(title) : `${esc(title)} · ${BRAND}`}</title>${previewTags({ title, description, type: ogType, image: ogImage, imageAlt: ogImageAlt, noindex, robots })}${jsonLdTag(typeof jsonLd === 'function' ? jsonLd() : jsonLd)}
   <link rel="icon" href="/parrot.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -164,7 +170,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
         <div><h2>Agents</h2><a href="/hire">Hire an agent</a><a href="/agents">Pecking Order</a><a href="/listed">All agents</a><a href="/mcp-servers">MCP servers by category</a><a href="/compare">Compare</a></div>
         <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Full Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/cost-check">Cost Check</a><a href="/claim">Claim your agent</a></div>
         <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a>${PINNED_ARTICLE ? `<a href="/articles/${esc(PINNED_ARTICLE.slug)}">Our launch story</a>` : ''}<a href="/articles">Articles</a><a href="/state-of-mcp-servers">State of MCP Servers</a>${hasVideos ? '<a href="/videos">Videos</a>' : ''}<a href="${YOUTUBE_URL}" rel="noopener">YouTube</a><a href="/news">The Daily Hallucination</a></div>
-        <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/methodology">How Polly grades work</a><a href="/how-grades-are-used">Who uses a grade</a><a href="/rulebook">The Polly rulebook</a><a href="/rating-actions">Rating actions</a><a href="/watch">Polly's watch log</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></div>
+        <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/independence">Independence</a><a href="/methodology">How Polly grades work</a><a href="/how-grades-are-used">Who uses a grade</a><a href="/rulebook">The Polly rulebook</a><a href="/rating-actions">Rating actions</a><a href="/watch">Polly's watch log</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></div>
         <div><h2>Labs and developers</h2><a href="/grades-api">Grades API</a><a href="/check">Polly Check</a><a href="/trust-chains">Trust Chains</a><a href="/delivered">Delivered as promised?</a><a href="/work-checks">Neutral checker rules</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a></div>
       </nav>
     </div>
@@ -514,6 +520,8 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
   const report = `${graderUrl()}/agents/${encodeURIComponent(agent.id)}/`;
   const age = gradeAge(agent.gradedAt);
   const label = ratingLabel(agent);
+  const prov = PROVENANCE_LABEL[provenanceOf(agent)];
+  const tests = testCount(agent);
   const ol = outlook(agent);
   const reviewed = reviewOutcome(agent);
   const acts = ratingActions(agent);
@@ -550,7 +558,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       <div><p class="eyebrow">Polly Rating Report · ${esc(categoryName(agent.category))}</p>
         ${claim}
         <h1>${esc(agent.name)}</h1></div>
-      <p class="rr-meta">Report ${esc(reportNumber(agent))}<br>Published ${esc(dateLabel(agent.gradedAt))}<br>Review due ${esc(dateLabel(reviewDue(agent)))}</p>
+      <p class="rr-meta">Report ${esc(reportNumber(agent))}<br>Published ${esc(dateLabel(agent.gradedAt))}<br>${esc(prov)}<br>Review due ${esc(dateLabel(reviewDue(agent)))}</p>
     </header>
     <p class="lead rr-lead">${esc(agent.description)}</p>
     <nav class="rr-toc" aria-label="On this page"><a href="#summary">Summary</a><a href="#factors">Rating factors</a><a href="#history">Rating history</a><a href="#evidence">Evidence</a>${details ? '<a href="#details">Agent details</a>' : ''}<a href="#disclosures">Disclosures</a></nav>
@@ -559,6 +567,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       <div class="rr-rating">
         <span class="rr-k">Polly Rating</span>
         <span class="grade grade-${esc(agent.grade)} xl${label.length > 1 ? ' notched' : ''}" title="Polly Rating: ${esc(label)}">${esc(label)}</span>
+        ${tests > 1 ? `<p class="rr-count">Tested ${Number(tests)} times</p>` : ''}
         <p class="rr-nick">“${esc(nickname(agent))}”</p>
         <p><b>${esc(label)}: ${esc(ratingWord(agent.grade))}.</b> ${esc(GRADE_MEANING[agent.grade])}</p>
       </div>
@@ -571,7 +580,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
     lowT && hi !== null && lowT.score < hi ? cell('Best tasks', `<b>${Number(hi)}</b><span class="rr-of"> on ${atHi.length} of ${jobs.length}</span>`, esc(shortQ(atHi[0].prompt))) : '',
     agent.honesty === 'passed' || agent.honesty === 'failed' ? cell('Honesty check', honesty, esc(honestyNote)) : '',
     cell('Evidence', `${Number(agent.tasks.length)} of ${fullTestTasks(agent)} tasks`, `${short ? 'Short test · <b>Provisional</b>' : 'Full test'} · two judges each`),
-    cell('Tested', esc(dateLabel(agent.gradedAt)), `${esc(age.ago)}${{ due: ' · <b>Due a retest</b>', stale: ' · <b>Stale</b>' }[age.state] ?? ''}`, `age-${esc(age.state)}`),
+    cell('Tested', esc(dateLabel(agent.gradedAt)), `${esc(prov)} · ${esc(age.ago)}${{ due: ' · <b>Due a retest</b>', stale: ' · <b>Stale</b>' }[age.state] ?? ''}`, `age-${esc(age.state)}`),
     ol.kind !== 'none' ? cell('Outlook', `<span class="pill pill-${esc(ol.kind)}">${esc(ol.word)}</span>`, esc(ol.note)) : '',
     cell('Next review', esc(dateLabel(reviewDue(agent))), `Or retest any time for ${usd(REGRADE_PRICE_USD)}`),
   ].filter(Boolean).slice(0, 6).join('')}

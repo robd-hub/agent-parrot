@@ -340,7 +340,7 @@ export function adminDirectoriesPage({ counts, state, hasGraphKey, hasGithubToke
 }
 
 // One listed agent's page, with everything its directory says about it.
-export function listedAgentPage({ r, rep, more = [], reviews = null, report = null, claim = '', makerRating = null, costCheck = '', peek = false, peeked = '', quickChecked = false, workRecord = '' }) {
+export function listedAgentPage({ r, rep, more = [], reviews = null, report = null, claim = '', makerRating = null, costCheck = '', peek = false, peeked = '', quickChecked = false, workRecord = '', robots = '' }) {
   const d = r.details ?? {};
   const isMcp = r.source === 'mcp';
   const kind = MAKER_KINDS[String(r.maker_key).split(':')[0]];
@@ -412,7 +412,7 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
         <div class="cta-actions"><a class="btn" href="/request?ref=${encodeURIComponent(listedRef(r))}">Request a Full Polly Test</a>
         ${peek ? peekButton(listedRef(r)) : ''}
         <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(listedRef(r))}">Cost Check (${usd(COST_CHECK_PRICE_USD)})</a></div></div>
-    </section>`, { description: `${r.name}${r.maker_name ? ` by ${r.maker_name}` : ''}: ${r.description || 'an AI agent'} Listed on ${SOURCES[r.source]?.name ?? r.source}.`, ogImage: pageOgImage('listed'),
+    </section>`, { description: `${r.name}${r.maker_name ? ` by ${r.maker_name}` : ''}: ${r.description || 'an AI agent'} Listed on ${SOURCES[r.source]?.name ?? r.source}.`, ogImage: pageOgImage('listed'), robots,
     jsonLd: () => [{ '@type': 'SoftwareApplication', name: r.name, ...(r.description ? { description: r.description } : {}), url: siteUrl(listedPath(r)),
       applicationCategory: isMcp ? 'MCP server' : 'AI agent', operatingSystem: 'Web',
       ...(r.maker_name ? { author: { '@type': 'Organization', name: r.maker_name } } : {}),

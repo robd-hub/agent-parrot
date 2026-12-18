@@ -26,6 +26,7 @@ import { parseRef } from './compare.js';
 import { publicUrl, checkAgent } from './health.js';
 import { pageNotFound } from './views.js';
 import { claimPage, claimLandingPage, adminClaimsPage, badgeSvg, badgeStyle, CLAIM_NOTICES, claimAlertEmail, stopAlertsPage, claimLapseEmail } from './claim-views.js';
+import { PROVENANCE_LABEL, provenanceOf } from './provenance.js';
 import { messagePage } from './views.js';
 import { ownerPeeksBlock } from './peek-badge-views.js';
 
@@ -511,7 +512,15 @@ const FRESH_DAYS = 8;
 const GRADE_COLOURS = { A: 'green', B: 'green', C: 'yellow', D: 'red', F: 'red' };
 // What the badge says. A grade only for a Polly Tested agent; "Up" only if the last check was recent and it answered.
 export function badgeFor(agent, now = new Date()) {
-  if (agent.tested) return { message: `Polly Tested · ${agent.tested.grade} · Squawk ${Number(agent.tested.score)}`, colour: GRADE_COLOURS[agent.tested.grade] ?? 'grey', grade: agent.tested.grade, score: Number(agent.tested.score) };
+  if (agent.tested) {
+    const when = agent.tested.gradedAt
+      ? new Date(agent.tested.gradedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+      : '';
+    // `aside` is the provenance and the test date. The flat badge shows it; the card and rosette keep it in the title
+    // so the picture stays the same size (src/claim-views.js).
+    return { message: `Polly Tested · ${agent.tested.grade} · Squawk ${Number(agent.tested.score)}`, colour: GRADE_COLOURS[agent.tested.grade] ?? 'grey', grade: agent.tested.grade, score: Number(agent.tested.score),
+      aside: [PROVENANCE_LABEL[provenanceOf(agent.tested)], when].filter(Boolean).join(' · ') };
+  }
   const c = checkResult(agent.row);
   if (c && now - new Date(c.at) < FRESH_DAYS * 864e5) {
     const day = new Date(c.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });

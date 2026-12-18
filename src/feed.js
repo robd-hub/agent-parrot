@@ -11,6 +11,7 @@ import { testedAgentFor, ownListings } from './directories.js';
 import { gradesApiPage } from './grades-api-views.js';
 import { peekRecord } from './peek-feed.js';
 import { apiAccess, historyHandler, PLANS, KEYS_PER_MEMBER } from './api-keys.js';
+import { provenanceOf, testCount } from './provenance.js';
 
 const FEED_VERSION = 1;
 // Grades API v2 (rating plan stage 7, 11 Dec 2026): everything in v1 plus the rating behind the letter. v1 stays
@@ -83,8 +84,12 @@ export function feedAgentV2(a, { baseUrl, graderUrl }, now = Date.now()) {
     age: { days: age.days, state: age.state },
     reviewDue: reviewDue(a),
     outlook: { word: look.word, why: look.why },
+    // requested: someone asked for the test. unsolicited: Polly chose to run it.
+    provenance: provenanceOf(a),
+    // Scored runs in the history, including the one on show. A retest cannot hide behind the latest letter.
+    tests: testCount(a),
     ratingActions: ratingActions(a).map((x) => ({ date: x.date, kind: kindOf(x.action), action: x.action, grade: x.grade, score: x.score, move: x.move,
-      rulebook: x.rulebook || rulebookFor(x.date).version, ...(x.review ? { review: true } : {}) })),
+      rulebook: x.rulebook || rulebookFor(x.date).version, provenance: x.provenance, ...(x.review ? { review: true } : {}) })),
     // A 90-day review under way (the grader's surveillance queued a re-rating), else null.
     reviewUnderWay: a.reviewUnderWay ? { since: a.reviewUnderWay.since } : null,
     proof: { report: v1.report, concordium: a.concordiumBadge || null },

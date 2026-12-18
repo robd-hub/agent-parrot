@@ -194,7 +194,9 @@ curl "${esc(baseUrl)}/api/v2/grades/lookup?mcp=io.github.robd-hub/cheap-first"</
         ${field('consistency', 'When each task was asked more than once: how many tasks gave steady answers and the average spread, or <code>null</code>.')}
         ${field('testedAt, age, reviewDue', `When it was tested, how old the grade is (<code>fresh</code>, <code>due</code> after ${DUE_DAYS} days, <code>stale</code> after ${STALE_DAYS}), and when a retest is due.`)}
         ${field('outlook', '<code>word</code> (Under review, Positive, Negative, Stable or Not set yet) and <code>why</code>.')}
-        ${field('ratingActions', 'Every rating action, newest first: <code>date</code>, <code>kind</code> (first, upgraded, downgraded, kept), <code>grade</code>, <code>score</code>, <code>move</code> since the test before, and its <code>rulebook</code> version.')}
+        ${field('provenance', '<code>"requested"</code> when someone asked for the test, <code>"unsolicited"</code> when Polly chose to run it (our own agent, the plain-assistant baseline, or a 90-day review). Show it next to the date.')}
+        ${field('tests', 'How many scored runs are in the history, including the one on show. More than 1 means the agent has been retested.')}
+        ${field('ratingActions', 'Every rating action, newest first: <code>date</code>, <code>kind</code> (first, upgraded, downgraded, kept), <code>grade</code>, <code>score</code>, <code>move</code> since the test before, its <code>rulebook</code> version, and <code>provenance</code>.')}
         ${field('proof', 'The full report card and, when there is one, the Concordium record id.')}
       </tbody></table></div>
       <p class="muted small">The top of a version 2 answer also carries the current rulebook version, the notch bands in <code>scale</code>, and the latest quarterly <code>judgeCheck</code> of the low-cost judges (how many planted errors they caught, passed up and missed, and how many clean answers they wrongly failed), or <code>null</code> before its first run.</p>
@@ -261,7 +263,7 @@ curl "${esc(baseUrl)}/api/v2/grades/lookup?mcp=io.github.robd-hub/cheap-first"</
 
     <section class="card section" id="peeks">
       <h2>Peeked Strong: a free feed for MCP directories</h2>
-      <p>Graded agents are few. Polly also runs free quick checks, called Peeks, on servers in the Official MCP Registry. A Peek is three real calls and one AI judge. <b>Strong</b> means the server answered them well. It is not a grade, so it has no letter or score. Only Strong is published; no mark means nothing either way. Each mark goes out of date 60 days after the Peek.</p>
+      <p>Graded agents are few. Polly also runs free quick checks, called Peeks, on servers in the Official MCP Registry. A Peek is three real calls and one AI judge. The server's page names the band and the date: Strong, Mixed, Weak or Couldn't check. It is not a grade, so it has no letter or score. This feed lists the Strong ones, the mark a directory can show. Each mark goes out of date 60 days after the Peek.</p>
       <pre class="answer"><code>curl -s "${esc(baseUrl)}/api/v2/peeks.json"
 curl -s "${esc(baseUrl)}/api/v2/peeks/lookup?mcp=io.github.example/server"</code></pre>
       <p>Each server comes with <code>peekedOn</code>, <code>expiresOn</code>, its <code>listing</code> page, a <code>badge</code> picture and a ready-made <code>readme</code> line. <code>/api/v2/grades/lookup?mcp=</code> also returns a <code>peek</code> block for servers that are not graded yet. Free, no key, open to any website.</p>

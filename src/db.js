@@ -416,6 +416,19 @@ const SCHEMA = `
     PRIMARY KEY (day, kind, caller)
   );
 
+  -- Hand edits to grade data, recorded by an organiser (src/grade-edits.js). Append only. Shown in public
+  -- on /rating-actions. Recording a row does not change the grade, which still comes from data/agents.json.
+  CREATE TABLE IF NOT EXISTS grade_edits (
+    id           BIGSERIAL PRIMARY KEY,
+    agent_id     TEXT NOT NULL,
+    at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+    before_grade TEXT,
+    before_score INTEGER,
+    after_grade  TEXT,
+    after_score  INTEGER,
+    reason       TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS lite_checks (
     id          TEXT PRIMARY KEY,
     member_id   TEXT REFERENCES members (id) ON DELETE SET NULL,
@@ -1340,6 +1353,11 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       add: (key, slot) => q(`INSERT INTO admin_fails (key, slot, n) VALUES ($1, $2, 1)
         ON CONFLICT (key, slot) DO UPDATE SET n = admin_fails.n + 1`, [key, slot]),
       count: async (key, slot) => Number((await one('SELECT n FROM admin_fails WHERE key = $1 AND slot = $2', [key, slot]))?.n ?? 0),
+    },
+    gradeEdits: {
+      add: (e) => one(`INSERT INTO grade_edits (agent_id, before_grade, before_score, after_grade, after_score, reason)
+        VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`, [e.agentId, e.beforeGrade, e.beforeScore, e.afterGrade, e.afterScore, e.reason]),
+      all: () => q('SELECT * FROM grade_edits ORDER BY at DESC, id DESC'),
     },
     lookups: {
       add: (day, kind, caller) => q(`INSERT INTO lookups (day, kind, caller, calls) VALUES ($1, $2, $3, 1)

@@ -639,3 +639,20 @@ test('/how-grades-are-used explains who chooses by a grade, and every live link 
   assert.match((await s.req('/methodology')).text, /href="\/how-grades-are-used"/);
   assert.match((await s.req('/sitemap-pages.xml')).text, /\/how-grades-are-used</);
 });
+
+test('admin: wrong passwords from one network are limited, and ADMIN_MEMBER_EMAIL also needs the organiser signed in', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const wrong = { Authorization: `Basic ${Buffer.from('rob:nope').toString('base64')}` };
+  assert.equal((await s.req('/admin')).status, 401, 'no password is not counted');
+  for (let i = 0; i < 10; i++) assert.equal((await s.req('/admin', { headers: wrong })).status, 401);
+  const blocked = await s.req('/admin', { headers: admin });
+  assert.equal(blocked.status, 429, 'even the right password waits once the limit is hit');
+  assert.equal(blocked.headers.get('retry-after'), '900');
+
+  const m = await start({ config: { adminMemberEmail: 'Test@Example.com', devFakeLogin: true } });
+  t.after(m.close);
+  assert.equal((await m.req('/admin', { headers: admin })).status, 403, 'password alone is not enough');
+  await m.req('/auth/github');
+  assert.equal((await m.req('/admin', { headers: admin })).status, 200, 'password plus the organiser signed in');
+});

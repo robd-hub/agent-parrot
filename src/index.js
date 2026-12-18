@@ -32,6 +32,7 @@ const config = {
   resendApiKey: env.RESEND_API_KEY,
   emailFrom: env.EMAIL_FROM,
   adminEmail: env.ADMIN_EMAIL,
+  adminMemberEmail: env.ADMIN_MEMBER_EMAIL,
   // Where grades and grade orders live (Agent Report Card).
   // Free Subgraph Studio key (thegraph.com/studio) for reading the ERC-8004 agent registry. Without it, only the
   // Official MCP Registry is synced. ERC8004_CHAINS picks chains, e.g. "base,ethereum" (default: all four).

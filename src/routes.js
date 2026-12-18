@@ -4,7 +4,7 @@ import { shareCardRoutes } from './share-cards.js';
 import express from 'express';
 import { cleanUrls, seoRoutes } from './seo.js';
 import { lookupRoutes, weeklyLookups } from './lookups.js';
-import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
+import { randomBytes, timingSafeEqual, createHash, createHmac } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { readSession, writeSession, renewSession, clearSession, parseCookies, MEMBER_MARK, setMemberMark } from './session.js';
 import * as linkedin from './linkedin.js';
@@ -87,6 +87,8 @@ export const CONTENT_SECURITY_POLICY = [
   "base-uri 'self'",
   "object-src 'none'",
 ].join('; ');
+
+export const ADMIN_MAX_FAILS = 10;
 
 export function createApp(options) {
   return express().disable('x-powered-by').set('trust proxy', 1).use(createRoutes(options));
@@ -534,12 +536,37 @@ export function createRoutes({
 
   // ----- Organiser -----
 
-  const adminOnly = (req, res, next) => {
-    const [scheme, encoded] = (req.headers.authorization || '').split(' ');
-    const password = scheme === 'Basic' && encoded ? Buffer.from(encoded, 'base64').toString().split(':').slice(1).join(':') : '';
-    const hash = (s) => createHash('sha256').update(s).digest();
-    if (config.adminPassword && password && timingSafeEqual(hash(password), hash(config.adminPassword))) return next();
-    res.set('WWW-Authenticate', 'Basic realm="Agent Parrot admin"').status(401).send('Admin password required.');
+  // Admin: the ADMIN_PASSWORD (HTTP Basic). After ADMIN_MAX_FAILS wrong passwords from one network in a
+  // 15-minute window, that network gets 429 until the window ends (counted in admin_fails by a keyed hash of
+  // the address, never the address). With ADMIN_MEMBER_EMAIL set, the browser must also be signed in as the
+  // member with that email, so a leaked password alone isn't enough.
+  const adminSlot = () => { const d = new Date(now()); d.setUTCMinutes(Math.floor(d.getUTCMinutes() / 15) * 15, 0, 0); return d.toISOString(); };
+  const adminKey = (req) => createHmac('sha256', String(config.sessionSecret ?? '')).update(`admin:${req.ip ?? ''}`).digest('hex').slice(0, 32);
+  const adminOnly = async (req, res, next) => {
+    try {
+      const [scheme, encoded] = (req.headers.authorization || '').split(' ');
+      const password = scheme === 'Basic' && encoded ? Buffer.from(encoded, 'base64').toString().split(':').slice(1).join(':') : '';
+      const key = adminKey(req);
+      const slot = adminSlot();
+      if ((await db.adminFails.count(key, slot)) >= ADMIN_MAX_FAILS) {
+        return res.set('Retry-After', '900').status(429).send('Too many wrong admin passwords from this network. Try again in 15 minutes.');
+      }
+      const hash = (s) => createHash('sha256').update(s).digest();
+      const right = Boolean(config.adminPassword && password && timingSafeEqual(hash(password), hash(config.adminPassword)));
+      if (!right) {
+        if (password) await db.adminFails.add(key, slot);
+        return res.set('WWW-Authenticate', 'Basic realm="Agent Parrot admin"').status(401).send('Admin password required.');
+      }
+      if (config.adminMemberEmail) {
+        const member = await memberOf(req);
+        if (!member || String(member.email ?? '').toLowerCase() !== String(config.adminMemberEmail).toLowerCase()) {
+          return res.status(403).send('Sign in to Agent Parrot with the organiser account first, then open this page again.');
+        }
+      }
+      next();
+    } catch (err) {
+      next(err);
+    }
   };
 
   app.use(lookupRoutes({ db, adminOnly, now }));

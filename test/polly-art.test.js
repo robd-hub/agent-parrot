@@ -18,7 +18,7 @@ test('the sharing image is 1200 by 630', () => {
 });
 
 test('pages that show 3D Polly point at files that exist', () => {
-  const pages = { 'lite-check-views.js': 'peek', 'test-request-views.js': 'detective', 'methodology-views.js': 'detective', 'job-views.js': 'phone' };
+  const pages = { 'lite-check-views.js': 'peek', 'test-request-views.js': 'detective', 'methodology-views.js': 'detective', 'job-views.js': 'phone', 'views.js': 'portrait' };
   for (const [file, name] of Object.entries(pages)) {
     const src = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
     assert.ok(src.includes(`/polly/${name}.jpg`), `${file} shows ${name}`);

@@ -400,6 +400,14 @@ const SCHEMA = `
 
   -- Agent lookups (src/lookups.js): calls to /api/check, /api/v2/choose and the MCP tools at /mcp, counted per UTC day,
   -- kind (check, choose, mcp:<tool>) and caller (agent, browser, bot). Counts only: no address, key or query is kept.
+  -- Wrong admin passwords per network (keyed hash, never the address) per 15-minute window (adminOnly in src/routes.js).
+  CREATE TABLE IF NOT EXISTS admin_fails (
+    key  TEXT NOT NULL,
+    slot TEXT NOT NULL,
+    n    INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (key, slot)
+  );
+
   CREATE TABLE IF NOT EXISTS lookups (
     day    TEXT NOT NULL,
     kind   TEXT NOT NULL,
@@ -1319,6 +1327,11 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       },
       recent: (days = 90, limit = 500) => q(`SELECT ref, source, source_id, name, kind, note, at FROM watch_events
         WHERE at > now() - make_interval(days => $1::int) ORDER BY at DESC, id DESC LIMIT $2`, [days, limit]),
+    },
+    adminFails: {
+      add: (key, slot) => q(`INSERT INTO admin_fails (key, slot, n) VALUES ($1, $2, 1)
+        ON CONFLICT (key, slot) DO UPDATE SET n = admin_fails.n + 1`, [key, slot]),
+      count: async (key, slot) => Number((await one('SELECT n FROM admin_fails WHERE key = $1 AND slot = $2', [key, slot]))?.n ?? 0),
     },
     lookups: {
       add: (day, kind, caller) => q(`INSERT INTO lookups (day, kind, caller, calls) VALUES ($1, $2, $3, 1)

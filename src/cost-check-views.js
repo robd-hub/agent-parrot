@@ -3,6 +3,7 @@
 // for agent pages. See src/cost-checks.js.
 import { layout, esc, dateLabel } from './views.js';
 import { pageVideos } from './videos.js';
+import { COST_CHECK_PRICE_USD, BUNDLE_PRICE_USD, usd } from './prices.js';
 
 export const STATUSES = {
   new: 'Waiting for payment',
@@ -43,7 +44,7 @@ function sampleReport() {
   </section>`;
 }
 
-// The $25 bundle starts on /request, so the Polly Test has the agent's address and description before anyone pays.
+// The bundle starts on /request, so the Polly Test has the agent's address and description before anyone pays.
 // Not offered for an agent Polly already tested: that is a retest on its own.
 export const bundleHref = (from) => `/request?plan=bundle${from ? `&ref=${encodeURIComponent(from.ref)}` : ''}`;
 
@@ -51,15 +52,15 @@ export function costCheckPage({ from = null, price }) {
   const orderHref = `/cost-check/order${from ? `?ref=${encodeURIComponent(from.ref)}` : ''}`;
   return layout('Cost Check', `
     <section class="page-head">
-      <p class="eyebrow">For builders · $${Number(price.single)}</p>
+      <p class="eyebrow">For builders · ${usd(price.single)}</p>
       <h1>Cost Check</h1>
       <p class="lead">Could a cheap model do your agent's job, and what would you save? We run your own questions both ways and show you the cost, the quality and the speed side by side. Then you decide.</p>
-      <div class="hero-actions"><a class="btn" href="${esc(orderHref)}">Order a Cost Check ($${Number(price.single)})</a><a class="btn ghost" href="#sample-h">See a sample report</a></div>
+      <div class="hero-actions"><a class="btn" href="${esc(orderHref)}">Order a Cost Check (${usd(price.single)})</a><a class="btn ghost" href="#sample-h">See a sample report</a></div>
       ${from ? `<p class="notice">For <a href="${esc(from.path)}"><b>${esc(from.name)}</b></a>.</p>` : ''}
     </section>
     ${pageVideos('/cost-check')}
     <div class="price-grid">
-      <div class="card price"><h2>Cost Check</h2><p class="amount">$${Number(price.single)}</p><ul>
+      <div class="card price"><h2>Cost Check</h2><p class="amount">${usd(price.single)}</p><ul>
         <li>Up to 100 of your own questions, run on your model and cheap first</li>
         <li>Cost each way, in dollars and as a percentage saved, plus a monthly projection</li>
         <li>Quality answer by answer from a separate judge model, misses first</li>
@@ -67,7 +68,7 @@ export function costCheckPage({ from = null, price }) {
         <li>A one-line verdict, from "Cheap is enough for 9 in 10" to "Stay on your model"</li>
         <li>A private report, back within a day</li></ul>
         <a class="btn" href="${esc(orderHref)}">Order a Cost Check</a></div>
-      ${from?.tested ? '' : `<div class="card price"><h2>Cost Check + Full Polly Test</h2><p class="amount">$${Number(price.bundle)}</p><ul>
+      ${from?.tested ? '' : `<div class="card price"><h2>Cost Check + Full Polly Test</h2><p class="amount">${usd(price.bundle)}</p><ul>
         <li>Everything in the Cost Check</li>
         <li>A Full Polly Test: up to ten real tasks, two independent judges and a public grade</li>
         <li>How good your agent is, and how much it overpays, in one go</li></ul>
@@ -79,7 +80,7 @@ export function costCheckPage({ from = null, price }) {
       <p>A "Stay on your model" result is still worth having: it saves you testing it yourself.</p>
       <h2>How it works</h2>
       <ol class="plain-list">
-        <li>Order here and pay $${Number(price.single)} by card.</li>
+        <li>Order here and pay ${usd(price.single)} by card.</li>
         <li>Upload your questions: a CSV with a <code>question</code> column (add <code>reference</code> if you know the right answer), or a text file with one question per line. 50 to 100 is best. Tell us your model, its price and roughly how many questions a month.</li>
         <li>We answer every question twice: on your model, and with Cheap First (a cheap model answers, a checker marks it, and only answers that fail go to your premium model). A separate judge reads both answers.</li>
         <li>You get the report by email within a day.</li>
@@ -95,7 +96,7 @@ export function costCheckPage({ from = null, price }) {
         <li>The summary card on your agent's page leaves out every question and answer, and appears only if you tick that it may.</li>
       </ul>
       <p class="muted small">${esc(HONEST)} A "Stay on your model" verdict is only shown if you choose.</p>
-    </section>`, { description: 'Cost Check: we run up to 100 of your own questions on your model and cheap first, and show the cost, the quality and the speed side by side. $19, private, back within a day.' });
+    </section>`, { description: `Cost Check: we run up to 100 of your own questions on your model and cheap first, and show the cost, the quality and the speed side by side. ${usd(COST_CHECK_PRICE_USD)}, private, back within a day.` });
 }
 
 function field({ name, label, help = '', value = '', bad, textarea = false, required = false, max, rows = 3, placeholder = '', type = 'text', inputmode = '' }) {
@@ -110,7 +111,7 @@ export function orderPage({ member, form = {}, agentRef = '', from = null, price
   const signIn = member ? '' : `<p class="notice">No account needed. We email you a private link to your order, and only you get it. <a href="/signin?next=${esc(encodeURIComponent('/cost-check/order'))}">Sign in</a> if you'd like it on your account too.</p>`;
   return layout('Order a Cost Check', `
     <section class="page-head">
-      <p class="eyebrow">${requestId ? `Full Polly Test + Cost Check · $${Number(price.bundle)}` : `Cost Check · $${Number(price.single)}`}</p>
+      <p class="eyebrow">${requestId ? `Full Polly Test + Cost Check · ${usd(price.bundle)}` : `Cost Check · ${usd(price.single)}`}</p>
       <h1>Order a Cost Check</h1>
       <p class="lead">Send up to ${Number(limits.maxQuestions)} of your agent's real questions. You pay on the next step, and the report comes back by email within a day.</p>
     </section>
@@ -137,7 +138,7 @@ export function orderPage({ member, form = {}, agentRef = '', from = null, price
       <label class="check"><input type="checkbox" name="draftSample" value="yes"${form.draftSample ? ' checked' : ''}> I don't have enough questions ready. Draft a sample from my agent's description (the report says it's a sample).</label>
       ${field({ name: 'whatItDoes', label: "What does your agent do?", textarea: true, max: 2000, value: form.whatItDoes, bad: bad('whatItDoes'), placeholder: 'A couple of sentences. Needed only if we draft sample questions.' })}
       ${field({ name: 'systemPrompt', label: 'Your system prompt (optional)', textarea: true, rows: 4, max: 20000, value: form.systemPrompt, help: 'Sent to both models, so the test matches how your agent really runs. Kept private and deleted with your questions.' })}
-      ${requestId ? `<p class="notice">Your Full Polly Test details are saved. This order covers both, $${Number(price.bundle)}.</p>` : from?.tested ? '' : `<p class="muted small">Want a Full Polly Test too? <a href="${esc(bundleHref(from))}">Start with your agent's details</a>: $${Number(price.bundle)} for both.</p>`}
+      ${requestId ? `<p class="notice">Your Full Polly Test details are saved. This order covers both, ${usd(price.bundle)}.</p>` : from?.tested ? '' : `<p class="muted small">Want a Full Polly Test too? <a href="${esc(bundleHref(from))}">Start with your agent's details</a>: ${usd(price.bundle)} for both.</p>`}
       ${agentRef ? `<label class="check"><input type="checkbox" name="shareOk" value="yes"${form.shareOk ? ' checked' : ''}> When it's done, you may show the summary card on ${esc(from?.name ?? 'my agent')}'s page (no questions or answers). You can change this later.</label>` : ''}
       <button type="submit">Continue to payment</button>
       <p class="muted small">Your questions are only seen by the person running your Cost Check, never shown on the site, and deleted 30 days after your order. ${esc(HONEST)}</p>
@@ -222,8 +223,8 @@ export function adminCostChecksPage({ rows, statuses, links, emailOn, price }) {
       <td class="small">${esc(dateLabel(r.created_at))}<br><span class="mono">${esc(r.id)}</span></td></tr>`).join('');
   return layout('Cost Checks: admin', `<section class="card">
     <div class="card-head"><h1>Cost Checks</h1><nav class="tabs inline-tabs"><a href="/admin">Admin</a><a href="/cost-check">Public page</a></nav></div>
-    <p class="muted small">Paid orders ($${Number(price.single)}, or $${Number(price.bundle)} with a Polly Test). Mark an order paid when the Stripe payment shows up (its client reference is the order number),
-      run the pilot (docs/cost-check.md: always --dry-run first, quote higher if the estimate is over $10, hard cap $15), email report.html, then mark it sent and fill in the summary card.
+    <p class="muted small">Paid orders (${usd(price.single)}, or ${usd(price.bundle)} with a Polly Test). Mark an order paid when the Stripe payment shows up (its client reference is the order number),
+      run the pilot (docs/cost-check.md: always --dry-run first, quote higher if the estimate is over the Cost Check price, hard cap $15), email report.html, then mark it sent and fill in the summary card.
       Questions are deleted 30 days after the order. Nothing here touches grades or rankings.</p>
     ${links.single ? '' : '<p class="error">COST_CHECK_LINK is not set in Vercel, so builders are told you will email them a payment link.</p>'}
     ${links.bundle ? '' : '<p class="muted small">COST_CHECK_BUNDLE_LINK is not set: bundle orders are told you will email them a payment link.</p>'}
@@ -278,7 +279,7 @@ export function adminCostCheckPage({ row, from, statuses, limits, pay, notice, e
       <h2>Run it (in the cheap-first folder)</h2>
       <p class="small">Save the download as <code>${esc(pilotName)}.${esc(ext)}</code>${row.system_prompt ? ` and the prompt as <code>${esc(pilotName)}-prompt.txt</code>` : ''}, then check the cost first:</p>
       <pre class="answer">${esc(cmd)}</pre>
-      <p class="small">If the estimate is $10 or less, run it. Over $10, quote the builder a higher price first.</p>
+      <p class="small">If the estimate is ${usd(COST_CHECK_PRICE_USD)} or less, run it. Over that, quote the builder a higher price first.</p>
       <pre class="answer">${esc(run)}</pre>
       <p class="small muted">Email them <code>pilots/${esc(pilotName)}/report.html</code>, then delete that folder. Full steps: docs/cost-check.md.</p>
     </section>

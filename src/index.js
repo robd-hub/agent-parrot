@@ -61,7 +61,7 @@ const config = {
   // Without them the key page asks people to get in touch. Rob sets a key's plan at /admin/api once a payment comes in.
   apiDeveloperLink: env.API_DEVELOPER_LINK,
   apiBusinessLink: env.API_BUSINESS_LINK,
-  // Cost Check (src/cost-checks.js): Stripe Payment Links for the $19 Cost Check and the $25 Cost Check + Polly Test.
+  // Cost Check (src/cost-checks.js): Stripe Payment Links for the Cost Check and the Cost Check + Polly Test (prices in src/prices.js).
   // Without them the order page says Rob will email a payment link. Rob marks orders paid at /admin/cost-checks.
   costCheckLink: env.COST_CHECK_LINK,
   costCheckBundleLink: env.COST_CHECK_BUNDLE_LINK,

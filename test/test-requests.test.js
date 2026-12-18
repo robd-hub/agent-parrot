@@ -276,13 +276,13 @@ test('Rob sees every request at /admin/requests and links a card payment to its 
   }
 });
 
-test('the $25 option (Polly Test + Cost Check) carries on to the Cost Check order and is recorded', async () => {
+test('the bundle option (Polly Test + Cost Check) carries on to the Cost Check order and is recorded', async () => {
   const s = await start({ costCheckBundleLink: 'https://buy.stripe.example/bundle' });
   try {
     const page = await s.req('/request');
-    // Two plan cards side by side: the Full Polly Test (picked first) and the gold $25 bundle with its saving.
+    // Two plan cards side by side: the Full Polly Test (picked first) and the gold bundle, priced as the sum of the two.
     assert.match(page.text, /class="rq-plan rq-plan-test"><input type="radio" name="plan" value="test" checked>/);
-    assert.match(page.text, /class="rq-plan rq-plan-bundle"><input type="radio" name="plan" value="bundle">[\s\S]*?Full Polly Test \+ Cost Check[\s\S]*?Save \$4[\s\S]*?\$25/);
+    assert.match(page.text, /class="rq-plan rq-plan-bundle"><input type="radio" name="plan" value="bundle">[\s\S]*?Full Polly Test \+ Cost Check[\s\S]*?\$7\.50/);
     // Not offered for a retest of an agent Polly already tested.
     assert.doesNotMatch((await s.req('/request?ref=cheap-first')).text, /rq-plan-bundle/);
 
@@ -290,7 +290,7 @@ test('the $25 option (Polly Test + Cost Check) carries on to the Cost Check orde
     const id = saved.location.split('/').pop();
     const row = await s.db.testRequests.get(id);
     assert.equal(row.plan, 'bundle');
-    assert.equal(Number(row.price_usd), 25);
+    assert.equal(Number(row.price_usd), 7.5);
     const pay = await s.req(saved.location);
     assert.match(pay.text, /Add your Cost Check questions/);
     assert.match(pay.text, new RegExp(`/cost-check/order\\?bundle=1&amp;request=${id}`));
@@ -298,7 +298,7 @@ test('the $25 option (Polly Test + Cost Check) carries on to the Cost Check orde
     assert.equal((await s.req(`/request/${id}/card`)).location, `/request/${id}`);
     // The Cost Check order page picks up the saved details.
     const order = await s.req(`/cost-check/order?bundle=1&request=${id}`);
-    assert.match(order.text, /Polly Test \+ Cost Check · \$25/);
+    assert.match(order.text, /Polly Test \+ Cost Check · \$7\.50/);
     assert.match(order.text, new RegExp(`name="requestId" value="${id}"`));
     assert.match(order.text, /value="Bundle Bot"/);
     assert.match(order.text, /value="b@example.com"/);

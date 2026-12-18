@@ -45,7 +45,7 @@ test('the "What next?" card sells the full test with true points and a sample re
   assert.match(html, /class="next-full"/);
   assert.match(html, /findings report once you claim it/);
   assert.match(html, new RegExp(`href="${SAMPLE_REPORT}"`));
-  assert.match(html, /Cost Check \(\$19\)/);
+  assert.match(html, /Cost Check \(\$5\)/);
 });
 
 test('the reassurance line only promises USDC where USDC is taken', () => {

@@ -1,7 +1,7 @@
 # Cost Check: from order to report (Phase 1, by hand)
 
 Cost Check answers one question for a builder: could a cheap model do my agent's job, and what would I save?
-It costs $19 for up to 100 of their own questions ($25 with a Polly Test). The engine is the savings pilot in the
+It costs $5 for up to 100 of their own questions ($7.50 with a Polly Test), a launch price near cost set on 18 Dec 2026 in `src/prices.js`. The engine is the savings pilot in the
 Cheap First repo (`npm run pilot`, see `docs/pilot.md` there). On Agent Parrot: the public page `/cost-check`, the
 order form `/cost-check/order`, the builder's private order page `/cost-check/<id>` and the admin list
 `/admin/cost-checks`. Code: `src/cost-checks.js`, `src/cost-check-views.js`, `public/cost-check.js`.
@@ -31,8 +31,8 @@ order form `/cost-check/order`, the builder's private order page `/cost-check/<i
    ```bash
    npm run pilot -- cost-check-<id>.csv --dry-run
    ```
-   - Estimate $10 or under: go ahead.
-   - Over $10: email the builder a higher quote before running. Don't run until they agree.
+   - Estimate $5 or under: go ahead.
+   - Over $5: email the builder a higher quote before running. Don't run until they agree.
    - The pilot refuses to start over `--max-usd` (default $15), and stops starting new questions once it has spent it.
 5. **Run it.** Set the order to "Running", then copy the full command from the admin page, for example:
    ```bash
@@ -48,14 +48,14 @@ order form `/cost-check/order`, the builder's private order page `/cost-check/<i
    It shows on the agent's page only if the order is "Report sent" and the builder ticked that it may.
 9. **Clean up.** Delete `pilots/cost-check-<id>/` and the downloaded files. Use "Delete questions now" on the admin
    page if the builder asks, otherwise the site deletes them after 30 days.
-10. **Bundle orders ($25).** Also request the Polly Test for their agent at `/request` (Rob pays the grader as usual). Bundles started on `/request` already have the agent details saved: find the row at `/admin/requests` (linked from the order), send the test, then paste its grade request link there.
+10. **Bundle orders ($7.50).** Also request the Polly Test for their agent at `/request` (Rob pays the grader as usual). Bundles started on `/request` already have the agent details saved: find the row at `/admin/requests` (linked from the order), send the test, then paste its grade request link there.
 
 ## Settings (Rob adds them in Vercel)
 
-- `COST_CHECK_LINK`: Stripe Payment Link for $19 named "Cost Check".
-- `COST_CHECK_BUNDLE_LINK`: Stripe Payment Link for $25, "Cost Check + Polly Test".
+- `COST_CHECK_LINK`: Stripe Payment Link for $5 named "Cost Check".
+- `COST_CHECK_BUNDLE_LINK`: Stripe Payment Link for $7.50, "Cost Check + Polly Test".
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PARROT_GRADER_SECRET`: automatic checkout (`src/checkout.js`). With
-  them the site makes its own Stripe checkout ($19 or $25), the order is marked paid by itself, and a bundle's Polly Test
+  them the site makes its own Stripe checkout ($5 or $7.50), the order is marked paid by itself, and a bundle's Polly Test
   is sent to the grader by itself (step 10 is then done for you). The two links above are only a fallback.
 - Without them the order page says Rob will email a payment link. The site adds `client_reference_id=<order id>`
   and the builder's email to the link, so payments match orders in Stripe.

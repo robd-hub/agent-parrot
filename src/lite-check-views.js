@@ -2,7 +2,7 @@
 // See src/lite-checks.js.
 import { layout, esc, dateLabel, gradeProof, SAMPLE_REPORT, testReassurance, badgeExample, sampleReportCard, pageOgImage } from './views.js';
 import { pageVideos } from './videos.js';
-import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
+import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd, COST_CHECK_PRICE_USD } from './prices.js';
 
 export const BAND = {
   strong: { label: 'Strong', meaning: 'Likely an A or B on a Full Polly Test', cls: 'good', grades: 'A or B' },
@@ -83,7 +83,7 @@ export function nextSteps(row) {
             <a class="btn ghost" href="${SAMPLE_REPORT}">See a full report card</a></p></div>
         <div><h3>See what you could save</h3>
           <p>Paying for an expensive model? A Cost Check runs your own questions on a cheaper one and shows the savings, with the quality and speed beside them.</p>
-          <a class="btn gold" href="${esc(costCheckLink(row))}">Cost Check ($19)</a></div>
+          <a class="btn gold" href="${esc(costCheckLink(row))}">Cost Check (${usd(COST_CHECK_PRICE_USD)})</a></div>
       </div></section>`;
 }
 

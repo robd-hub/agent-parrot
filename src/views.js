@@ -12,7 +12,7 @@ import { answerDetails } from './answer-view.js';
 import { rulebookFor, versionLink } from './rulebook.js';
 import { RATING_SCALE, NOTCH_GRADES, NOTCH_BANDS, ratingWord, ratingLabel, notchApplies, ratingActions, outlook, reviewOutcome, reviewDue, reportNumber, ratingFactors, strengthsAndWatchPoints, nickname, nicknameFor } from './rating-report.js';
 import { lookupLine } from './lookups.js';
-import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
+import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd, COST_CHECK_PRICE_USD, BUNDLE_PRICE_USD } from './prices.js';
 
 export const esc = (v) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -636,7 +636,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
         <p>Fixed something since ${esc(dateLabel(agent.gradedAt))}? A retest is ${usd(REGRADE_PRICE_USD)} and updates this page.${peek ? ' Not sure yet? A free Polly Peek takes a quick look first.' : ''} Paying for an expensive model? A Cost Check shows what a cheap one would save, with the quality and speed beside it.</p>
         <div class="cta-actions"><a class="btn" href="/request?ref=${encodeURIComponent(agent.id)}">Request a retest</a>
         ${peek ? peekButton(agent.id) : ''}
-        <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(agent.id)}">Cost Check ($19)</a>
+        <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(agent.id)}">Cost Check (${usd(COST_CHECK_PRICE_USD)})</a>
         <a class="btn ghost" href="/agents/${encodeURIComponent(agent.id)}/findings">See your findings report</a></div></div>
     </section>`, { description: `${agent.name} is rated ${label} (Squawk Score ${agent.score}, outlook ${ol.word.toLowerCase()}) in its Polly Rating Report. See the rating factors, every task, every answer and both judges' scores.`, ogType: 'article', ogImage: agentCardPath(agent),
     jsonLd: () => ({ '@type': 'SoftwareApplication', name: agent.name, description: agent.description, url: siteUrl(`/agents/${encodeURIComponent(agent.id)}`),
@@ -746,16 +746,16 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
         <li>The old grade stays in the history, so the improvement shows</li>
         <li>Resets your grade's age, so the "Due a retest" label (after 90 days) goes away</li></ul>
         <a class="btn" href="${esc(request)}">Request a retest</a></div>
-      <div class="card price"><h2>Cost Check</h2><p class="amount">$19</p><ul>
+      <div class="card price"><h2>Cost Check</h2><p class="amount">${usd(COST_CHECK_PRICE_USD)}</p><ul>
         <li>Up to 100 of your own questions, on your model and cheap first</li><li>The cost each way, the quality answer by answer, and the speed</li>
-        <li>A private report within a day. $25 with a Full Polly Test</li>
+        <li>A private report within a day. ${usd(BUNDLE_PRICE_USD)} with a Full Polly Test</li>
         <li>Your questions stay private and are deleted 30 days after the order</li></ul>
         <a class="btn" href="/cost-check">See Cost Check</a></div>
-      <div class="card price bundle"><div><h2>Full Polly Test + Cost Check <span class="tag tag-gold">Save $4</span></h2><p class="amount">$25</p>
+      <div class="card price bundle"><div><h2>Full Polly Test + Cost Check</h2><p class="amount">${usd(BUNDLE_PRICE_USD)}</p>
         <ul><li>Everything in the Full Polly Test: a public grade, the answers and a badge</li><li>Plus a private Cost Check on up to 100 of your own questions</li>
         <li>A private findings report on every task that lost points, once you claim your agent</li>
         <li>Know how good your agent is and what it costs to run, from one order</li></ul></div>
-        <a class="btn gold" href="${esc(request)}${agent ? '&amp;' : '?'}plan=bundle">Get both for $25</a></div>
+        <a class="btn gold" href="${esc(request)}${agent ? '&amp;' : '?'}plan=bundle">Get both for ${usd(BUNDLE_PRICE_USD)}</a></div>
     </div>
     ${testReassurance()}
     <section class="card section">

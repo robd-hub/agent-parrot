@@ -1,7 +1,7 @@
 # Automatic card checkout: switching it on
 
 What it does (`src/checkout.js`): Agent Parrot makes its own Stripe checkout for a Polly Test (price in `src/prices.js`, a
-retest costs the same), a Cost Check ($19) or the bundle ($25). Stripe's page asks only for the card. Once it's paid, the Polly Test
+retest costs the same), a Cost Check ($5) or the bundle ($7.50). Stripe's page asks only for the card. Once it's paid, the Polly Test
 goes to the grader by itself, a Cost Check moves to "Paid, in the queue", and the buyer gets an email with their
 status link. Until the settings below are set, nothing changes: the fixed Payment Links keep working as before.
 
@@ -38,7 +38,7 @@ Then redeploy both projects (Deployments → latest → Redeploy) so they pick t
 - Open any agent's Polly Test page on agentparrot.app, fill in the details, and look at the payment step. The card
   option should say "Stripe only asks for your card". Click it and check Stripe's page shows the right price and no
   agent-link box. You can stop there without paying.
-- For a full run without spending Reppo credits: order a $19 Cost Check for one of your own agents, pay, check the
+- For a full run without spending Reppo credits: order a $5 Cost Check for one of your own agents, pay, check the
   order says "Paid, in the queue" and the email arrives, then refund it in Stripe (the order turns to Cancelled and you
   get a "Refund recorded" email). Stripe keeps its fee on a refunded payment.
 - The Polly Test path is covered by the automated tests on both sides; the first real card buyer will be its live run.

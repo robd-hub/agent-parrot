@@ -195,7 +195,7 @@ test('Cost Check and bundle payments move the order to the queue and send the Po
       whatItDoes: good.whatItDoes, bundle: true, shareOk: false, createdAt: new Date().toISOString(), testRequestId: id,
     });
     const session = {
-      id: 'cs_test_bundlepay000001', payment_status: 'paid', currency: 'usd', amount_total: 2500, payment_intent: 'pi_bundle',
+      id: 'cs_test_bundlepay000001', payment_status: 'paid', currency: 'usd', amount_total: 750, payment_intent: 'pi_bundle',
       metadata: { source: 'agent-parrot', kind: 'costcheck', id: cc.id }, customer_details: { email: 'buyer@example.com' },
     };
     await s.hook('checkout.session.completed', session);
@@ -211,7 +211,7 @@ test('Cost Check and bundle payments move the order to the queue and send the Po
     // Paid too little: nothing moves.
     const cheap = await s.db.costChecks.create({ id: 'cc_cheap_1', memberId: null, agentRef: null, agentName: 'X', contactEmail: '', currentModel: 'm', priceIn: null, priceOut: null,
       monthlyVolume: null, systemPrompt: '', questions: 'a', fileName: 'q.txt', questionCount: 1, draftSample: false, whatItDoes: '', bundle: false, shareOk: false, createdAt: new Date().toISOString() });
-    await s.hook('checkout.session.completed', { ...session, id: 'cs_test_cheappay0000001', amount_total: 500, metadata: { source: 'agent-parrot', kind: 'costcheck', id: cheap.id } });
+    await s.hook('checkout.session.completed', { ...session, id: 'cs_test_cheappay0000001', amount_total: 400, metadata: { source: 'agent-parrot', kind: 'costcheck', id: cheap.id } });
     assert.equal((await s.db.costChecks.get(cheap.id)).status, 'new');
 
     // A refund made in Stripe cancels the order, marks the test and tells Rob to close the request.

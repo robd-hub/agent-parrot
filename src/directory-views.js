@@ -9,6 +9,7 @@ import { reportBox, flagItem } from './agent-report-views.js';
 import { communityTag } from './agent-reports.js';
 import { licenceInfo, privacyInfo } from './openness.js';
 import { batchPeek, peekedStrongTag } from './batch-peeks.js';
+import { COST_CHECK_PRICE_USD, BUNDLE_PRICE_USD, usd } from './prices.js';
 
 // A listed agent's own page: /listed/<source>/<id>. MCP ids have slashes, kept as path segments.
 export const listedPath = (r) => `/listed/${encodeURIComponent(r.source)}/${String(r.source_id).split('/').map(encodeURIComponent).join('/')}`;
@@ -404,7 +405,7 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
         <p>Get it Polly Tested and it moves into the directory with a real grade, and your maker reputation goes up with it.${peek ? ' Not ready to pay? A free Polly Peek takes a quick look first, private to you.' : ''} Paying for an expensive model? A Cost Check shows what a cheap one would save.</p>
         <div class="cta-actions"><a class="btn" href="/request?ref=${encodeURIComponent(listedRef(r))}">Request a Full Polly Test</a>
         ${peek ? peekButton(listedRef(r)) : ''}
-        <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(listedRef(r))}">Cost Check ($19)</a></div></div>
+        <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(listedRef(r))}">Cost Check (${usd(COST_CHECK_PRICE_USD)})</a></div></div>
     </section>`, { description: `${r.name}${r.maker_name ? ` by ${r.maker_name}` : ''}: ${r.description || 'an AI agent'} Listed on ${SOURCES[r.source]?.name ?? r.source}.`, ogImage: pageOgImage('listed') });
 }
 

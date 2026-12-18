@@ -11,7 +11,7 @@ import { CHARS_PER_TOKEN, LIGHT_BELOW, HEAVY_FROM, FAST_MS, SLOW_MS } from './an
 import { judgeCheckFigures } from './judge-check.js';
 import { surveillanceStatus } from './surveillance.js';
 import { DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS, FULL_MCP_TEST_TASKS, isShortTest } from './freshness.js';
-import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
+import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd, COST_CHECK_PRICE_USD, BUNDLE_PRICE_USD } from './prices.js';
 
 export const METHODOLOGY_UPDATED = '2026-12-11';
 
@@ -134,7 +134,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
           <tr><th>Judges</th><td>SERV and a second cheap judge; Reppo for close calls, spot checks and every possible A</td><td>SERV only</td><td>One judge model, a second opinion</td></tr>
           <tr><th>Result</th><td>Public grade, Squawk Score and place in the Pecking Order</td><td>Private band: strong, mixed or weak (Peeks Polly runs itself: <a href="#batch-peeks">Peeked Strong</a> only)</td><td>Private report</td></tr>
           <tr><th>Changes a grade?</th><td>Yes: it is the grade</td><td>Never</td><td>Never</td></tr>
-          <tr><th>Price</th><td>${usd(GRADE_PRICE_USD)}, retests too</td><td>Free, one per agent every 30 days</td><td>$19, or $25 with a Polly Test</td></tr>
+          <tr><th>Price</th><td>${usd(GRADE_PRICE_USD)}, retests too</td><td>Free, one per agent every 30 days</td><td>${usd(COST_CHECK_PRICE_USD)}, or ${usd(BUNDLE_PRICE_USD)} with a Polly Test</td></tr>
         </tbody>
       </table></div>
       <h3 id="batch-peeks">Peeks Polly runs on listed agents</h3>

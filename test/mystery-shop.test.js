@@ -43,6 +43,6 @@ test('/delivered shows every job, the NEAR note, and an empty state', () => {
   assert.match(html, /Summary only: this market/);
   assert.match(html, /Read what it delivered/);
   assert.ok(!html.includes('SECRET NEAR ANSWER'));
-  assert.match(deliveredPage({ shops: [] }), /Round 1 is under way/);
+  assert.match(deliveredPage({ shops: [] }), /still finding sellers/);
   assert.deepEqual(loadShops(), []);
 });

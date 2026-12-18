@@ -36,7 +36,7 @@ test('grade moves come from the history, provisional runs left out', () => {
   assert.deepEqual(m.drops.map((a) => [a.id, a.change]), [['faller', -14]]);
   assert.deepEqual(m.steady.map((a) => a.id), ['steady']);
   assert.deepEqual(m.fresh.map((a) => [a.id, a.score, a.runs, a.own]), [['newbie', 98, 2, true]]);
-  assert.deepEqual(m.top.map((a) => a.id), ['newbie', 'climber', 'steady']);
+  assert.deepEqual(m.top.map((a) => a.id), ['climber', 'steady', 'maybe'], 'our own agent is never in the top 3');
   // The week before: everything was new then, nothing moved.
   const before = gradeMoves(AGENTS, '2026-11-02');
   assert.deepEqual(before.fresh.map((a) => a.id).sort(), ['climber', 'faller', 'maybe', 'old', 'steady']);
@@ -55,9 +55,9 @@ test('a digest and its LinkedIn text are built from the facts', async (t) => {
   assert.match(post, /Climber: 80 → 93 \(\+13\), B to A/);
   assert.match(post, /Faller: 75 → 61 \(-14\), C to D/);
   assert.match(post, /Newbie: A, 98 \(our own agent, for the record\)/);
-  assert.match(post, /Top of the Pecking Order: Newbie \(98\), Climber \(93\), Steady \(88\)/);
+  assert.match(post, /Top of the Pecking Order: Climber \(93\), Steady \(88\), Maybe \(70\)/);
   assert.match(post, /Full digest: https:\/\/agentparrot\.example\/digest\/2026-11-16/);
-  assert.doesNotMatch(post, /Maybe/, 'provisional runs never make the post');
+  assert.doesNotMatch(post, /Maybe \(20\)|20, F/, 'provisional runs never make the post');
   assert.ok(post.length < 3000);
   // A week with nothing in it.
   const empty = await buildDigest({ db, week: '2027-03-01', agents: AGENTS, live: false });

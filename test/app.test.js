@@ -206,7 +206,7 @@ test('the launch story is pinned, linked from home and footer, and cites its sou
 });
 
 test('the Pecking Order shares places on ties and is sorted', () => {
-  const rows = peckingOrder();
+  const rows = peckingOrder().filter((a) => a.place !== null); // our own agents follow, unranked
   for (let i = 1; i < rows.length; i++) {
     assert.ok(rows[i].score <= rows[i - 1].score);
     if (rows[i].score === rows[i - 1].score) assert.equal(rows[i].place, rows[i - 1].place);

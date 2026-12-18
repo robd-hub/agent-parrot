@@ -205,6 +205,7 @@ export function orderStatusPage({ row, from, pay, price, statuses, limits, saved
         ${row.bundle ? '<span>With a Full Polly Test</span>' : ''}
       </div>
     </section>
+    ${saved === 'payfailed' ? '<p class="error">The card payment page didn\'t open. Please try again in a minute, or reply to your order email and we\'ll send a payment link.</p>' : ''}
     ${guest ? `<p class="notice">We emailed the private link to this page to ${esc(row.contact_email)}. Keep that email: it opens your order on any device. <a href="/signin?next=${esc(encodeURIComponent(`/cost-check/${row.id}`))}">Sign in</a> to keep it on your account too.</p>` : ''}
     ${payBlock}
     ${row.status === 'delivered' && s ? `<section class="card section"><h2>Summary</h2>${summaryBody(s)}<p class="muted small">The full report, with every question and answer, was emailed to ${esc(row.contact_email)}.</p></section>` : ''}

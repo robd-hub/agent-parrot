@@ -52,25 +52,32 @@ export const agentById = (id) => AGENTS.find((a) => a.id === id) ?? null;
 
 // The Pecking Order: every tested agent, best first, optionally in one category.
 // Ties share a place, so two agents on 100 are both number 1; within a tie, the earlier test is listed first (byPlace).
+// Our own agents (ownAgent, Cheap First) are shown at the end with no place (place: null): a rater never ranks its own
+// product in the same table as everyone else's (audit, 18 Dec 2026). Their grade and report stay exactly as graded.
 export function peckingOrder(category) {
   const list = category ? AGENTS.filter((a) => a.category === category) : AGENTS;
   let place = 0;
   let last = null;
-  return list.map((a, i) => {
+  const ranked = list.filter((a) => !a.ownAgent).map((a, i) => {
     if (a.score !== last) place = i + 1;
     last = a.score;
     return { ...a, place };
   });
+  return [...ranked, ...list.filter((a) => a.ownAgent).map((a) => ({ ...a, place: null }))];
 }
+
+// How many agents hold a place (our own agents are listed but not ranked).
+export const rankedCount = (order) => order.filter((a) => a.place !== null).length;
 
 // Headline numbers for the homepage and the articles.
 export function stats() {
   const grades = { A: 0, B: 0, C: 0, D: 0, F: 0 };
   for (const a of AGENTS) grades[a.grade]++;
   const honestyFailed = AGENTS.filter((a) => a.honesty === 'failed');
+  const honestyTested = AGENTS.filter((a) => a.honesty === 'passed' || a.honesty === 'failed').length;
   const byCategory = CATEGORIES.map((c) => {
     const list = AGENTS.filter((a) => a.category === c.id);
     return { ...c, count: list.length, average: list.length ? Math.round(list.reduce((n, a) => n + a.score, 0) / list.length) : null };
   });
-  return { count: AGENTS.length, tasks: AGENTS.reduce((n, a) => n + a.tasks.length, 0), grades, honestyFailed, byCategory };
+  return { count: AGENTS.length, tasks: AGENTS.reduce((n, a) => n + a.tasks.length, 0), grades, honestyFailed, honestyTested, byCategory };
 }

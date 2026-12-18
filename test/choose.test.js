@@ -69,19 +69,21 @@ test('choose works over HTTP and as the choose_agent MCP tool', async (t) => {
   assert.match((await (await fetch(`${base}/robots.txt`)).text()), /^Allow: \/api\/v2\/choose$/m);
 });
 
-test('our own agents never win a tie, with or without a job', () => {
+test('our own agents always come after independent ones, with or without a job', () => {
   const agents = [
     agent('ours', { ownAgent: true, gradedAt: '2026-12-10' }),
     agent('theirs-b', { gradedAt: '2026-11-20' }),
     agent('theirs-a', { gradedAt: '2026-11-25' }),
     agent('lower', { score: 85, grade: 'B' }),
   ];
-  const plain = chooseAgents({}, { ...ctx, agents });
-  assert.deepEqual(plain.picks.map((p) => p.id), ['theirs-a', 'theirs-b', 'ours'], 'equal scores: independent agents first, still newest first among them');
+  const plain = chooseAgents({ limit: 4 }, { ...ctx, agents });
+  assert.deepEqual(plain.picks.map((p) => p.id), ['theirs-a', 'theirs-b', 'lower', 'ours'], 'independent agents first (newest first on a tie), ours last');
   assert.ok(plain.picks.find((p) => p.id === 'ours').ownAgent, 'our own agent still shows, marked');
   assert.ok(plain.notes.some((n) => /listed after independent agents/.test(n)));
-  assert.deepEqual(chooseAgents({ job: job.id }, { ...ctx, agents }).picks.map((p) => p.id), ['theirs-a', 'theirs-b', 'ours']);
-  // A higher score still wins: the rule only breaks ties.
+  const withJob = chooseAgents({ job: job.id, limit: 4 }, { ...ctx, agents }).picks.map((p) => p.id);
+  assert.equal(withJob.at(-1), 'ours');
+  assert.deepEqual(withJob.slice(0, 2), ['theirs-a', 'theirs-b']);
+  // Even a higher score doesn't put our own agent first.
   const best = chooseAgents({}, { ...ctx, agents: [agent('ours', { ownAgent: true, score: 97 }), agent('theirs', { score: 92 })] });
-  assert.deepEqual(best.picks.map((p) => p.id), ['ours', 'theirs']);
+  assert.deepEqual(best.picks.map((p) => p.id), ['theirs', 'ours']);
 });

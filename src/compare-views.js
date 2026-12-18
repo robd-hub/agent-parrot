@@ -32,7 +32,7 @@ const cells = {
   grade(p) {
     if (p.kind !== 'tested') return `${noGradeBadge()} ${muted('No grade yet.')} <a class="small" href="/request?ref=${encodeURIComponent(p.ref)}">Get it graded</a>`;
     const a = p.agent;
-    return `${gradeBadge(a.grade)}&nbsp; <b>${Number(a.score)}</b> Squawk Score<br>${small(`#${p.place} of ${p.total} in the Pecking Order · ${categoryName(a.category)}`)}
+    return `${gradeBadge(a.grade)}&nbsp; <b>${Number(a.score)}</b> Squawk Score<br>${small(`${p.place === null || p.place === undefined ? 'Our own agent, not ranked' : `#${p.place} of ${p.total} in the Pecking Order`} · ${categoryName(a.category)}`)}
       <br><span class="small">${esc(GRADE_MEANING[a.grade])}</span>`;
   },
   honesty(p) {

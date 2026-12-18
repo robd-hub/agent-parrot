@@ -18,7 +18,7 @@ export async function composeContent(db) {
   const byDay = new Map();
   for (const s of await db.stories.recent(8)) if (!s.hidden && !byDay.has(s.day)) byDay.set(s.day, s);
   const stories = [...byDay.values()].slice(0, 5).map((s) => ({ id: s.id, headline: s.headline, body: firstParagraph(s.body) }));
-  const top = peckingOrder().slice(0, 5).map((a) => ({ id: a.id, name: a.name, grade: a.grade, score: a.score, place: a.place }));
+  const top = peckingOrder().filter((a) => a.place !== null).slice(0, 5).map((a) => ({ id: a.id, name: a.name, grade: a.grade, score: a.score, place: a.place }));
   const articles = ARTICLES.slice(0, 3).map((x) => ({ slug: x.slug, title: x.title, dek: x.dek }));
   return { stories, top, articles };
 }

@@ -28,15 +28,14 @@ test('the digest card names the week, the top 3 and the moves, and stays readabl
   assert.equal(model.title, 'Faller drops 14 points');
   assert.equal(model.weekLabel, '16 November 2026');
   assert.equal(model.topLabel, 'Top 3');
-  assert.deepEqual(model.top.map((a) => a.name), ['Newbie', 'Climber', 'Steady']);
-  assert.equal(model.top[0].own, true);
+  assert.deepEqual(model.top.map((a) => a.name), ['Climber', 'Steady', 'Old Timer With A Very Long Name Indeed']);
+  assert.ok(model.top.every((a) => !a.own));
   assert.equal(model.moveLabel, 'Movers');
   assert.deepEqual(model.moves.map((m) => [m.name, m.dir, m.change]), [['Climber', 'up', 13], ['Faller', 'down', -14]]);
   const svg = digestCardSvg(model, { baseUrl: config.baseUrl });
   assert.match(svg, /WEEK OF 16 NOVEMBER 2026/);
   assert.match(svg, /Faller drops 14 points/);
-  assert.match(svg, />Newbie</);
-  assert.match(svg, /Our own agent/);
+  assert.doesNotMatch(svg, />Newbie</);
   assert.match(svg, /\+13/);
   assert.match(svg, /-14/);
   assert.match(svg, /80 to 93/);
@@ -147,7 +146,7 @@ test('/digest and each week point at their own card, and the picture is a 1200 b
   assert.equal(meta(archive, 'property="og:image" content'), `https://agentparrot.example${latestPath}`);
   assert.equal(meta(archive, 'name="twitter:image" content'), `https://agentparrot.example${latestPath}`);
   assert.match(meta(archive, 'property="og:image:alt" content'), /16 November 2026/);
-  assert.match(meta(archive, 'property="og:image:alt" content'), /Newbie \(our own agent\)/);
+  assert.match(meta(archive, 'property="og:image:alt" content'), /Climber/);
 
   const page = await (await get('/digest/2026-11-02')).text();
   assert.equal(meta(page, 'property="og:image" content'), `https://agentparrot.example${olderPath}`);

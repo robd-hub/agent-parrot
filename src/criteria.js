@@ -114,6 +114,7 @@ Rules version ${CURRENT_RULEBOOK.version} (from ${CURRENT_RULEBOOK.from}). Free 
 - [Criteria as JSON](${baseUrl}/api/v2/criteria.json): how a grade is made, the letter and notch bands, the A rules, freshness, and how to choose.
 - [Choose an agent](${baseUrl}/api/v2/choose): up to 10 picks for a job, with evidence and the reason each other agent was left out. Also the MCP tool \`choose_agent\`.
 - [Hire check](${baseUrl}/api/check): pass, caution, fail or untested for one agent, by id, url, mcp or erc8004. Also the MCP tool \`hire_check\` at ${baseUrl}/mcp.
+- [Developer guide, for CI and pipelines: check an agent before your code calls it](${baseUrl}/articles/${CI_GUIDE_ARTICLE.slug}): Polly Check in GitHub Actions, in JavaScript and as an MCP tool
 - [Grades API v2](${baseUrl}/api/v2/grades.json): every graded agent with rating, status, age, outlook and rating actions.
 - [Rating actions](${baseUrl}/api/rating-actions.json): every grade change, newest first.
 - [Peeked Strong servers](${baseUrl}/api/v2/peeks.json): MCP servers that did well on Polly's quick check of three real calls, with dates.
@@ -132,7 +133,6 @@ Rules version ${CURRENT_RULEBOOK.version} (from ${CURRENT_RULEBOOK.from}). Free 
 - [Cost Check](${baseUrl}/cost-check): what an agent costs per answer, ${usd(COST_CHECK_PRICE_USD)}
 - [Claim your listing](${baseUrl}/claim)
 - [Grades API for directories and developers](${baseUrl}/grades-api)
-- [Developer guide: check an agent before your code calls it](${baseUrl}/articles/${CI_GUIDE_ARTICLE.slug}): Polly Check in GitHub Actions, in JavaScript and as an MCP tool
 
 ## Data
 - [${line(PEEK_REPORT.title)}](${baseUrl}/articles/${PEEK_REPORT_ARTICLE.slug}): our audit of MCP Registry servers, with the [figures as JSON](${baseUrl}/data/peek-report-2026-12.json)

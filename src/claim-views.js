@@ -1,6 +1,7 @@
 // HTML for claiming a listing (see src/claims.js), the "Claimed by its maker" tick and the badge image.
 import { esc, layout, dateLabel, siteUrl, gradeBadge, noGradeBadge, BRAND, pageOgImage } from './views.js';
 import { displayName } from './review-views.js';
+import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
 
 export const CLAIM_NOTICES = {
   claimed: ['notice', "It's yours. Your agent now shows \"Claimed by its maker\", and your badge is ready below."],
@@ -82,11 +83,11 @@ function nudgeBlock({ agent }) {
   return agent.tested
     ? `<section class="card cta-card section"><img src="/parrot.svg" width="56" height="56" alt="">
         <div><h2>Improved it since ${esc(dateLabel(agent.tested.gradedAt))}?</h2>
-          <p>A retest is $10. Your page, your place in the Pecking Order and your badge update with the new grade.</p>
+          <p>A retest is ${usd(REGRADE_PRICE_USD)}. Your page, your place in the Pecking Order and your badge update with the new grade.</p>
           <a class="btn" href="${esc(href)}">Get retested</a></div></section>`
     : `<section class="card cta-card section"><img src="/parrot.svg" width="56" height="56" alt="">
         <div><h2>Your spot in the Pecking Order is empty</h2>
-          <p>The basic check says your agent is alive. Only a Full Polly Test says it's good: real tasks for its job, an honesty check and two independent judges. $10, and your badge then shows your grade.</p>
+          <p>The basic check says your agent is alive. Only a Full Polly Test says it's good: real tasks for its job, an honesty check and two independent judges. ${usd(GRADE_PRICE_USD)}, and your badge then shows your grade.</p>
           <a class="btn" href="${esc(href)}">Get Polly Tested to take your place</a></div></section>`;
 }
 
@@ -174,7 +175,7 @@ export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreL
       <div class="step"><h3>Your details</h3><p>Your name goes on the listing, and you can set its description, website and logo yourself.</p></div>
       <div class="step"><h3>A badge</h3><p>A badge for your README or website. It says the listing is claimed, and once you're Polly Tested it shows your grade. If the agent goes down, the badge says so.</p></div>
       <div class="step"><h3>A free Polly Peek</h3><p>A quick look in about a minute: Strong, Mixed or Weak, and what to fix first, private to you. Polly also checks daily that it answers. <a href="/peek">Run a Polly Peek</a>.</p></div>
-      <div class="step"><h3>Get Polly Tested</h3><p>Real tasks, an honesty check and two judges. $10, then your badge shows the grade and you take a place in the <a href="/agents">Pecking Order</a>.</p></div>
+      <div class="step"><h3>Get Polly Tested</h3><p>Real tasks, an honesty check and two judges. ${usd(GRADE_PRICE_USD)}, then your badge shows the grade and you take a place in the <a href="/agents">Pecking Order</a>.</p></div>
     </div>
     <section class="card section">
       <h2>How to claim it</h2>

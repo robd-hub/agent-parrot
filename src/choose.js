@@ -8,7 +8,7 @@ import { allAgents } from './agents.js';
 import { gradeAge, isShortTest, STALE_DAYS } from './freshness.js';
 import { jobById, rankJob, BASELINE_ID } from './jobs.js';
 import { ratingLabel } from './rating-report.js';
-import { GRADE_PRICE_USD, REGRADE_PRICE_USD } from './test-requests.js';
+import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
 
 export const CHOOSE_VERSION = 1;
 const ORDER = ['A', 'B', 'C', 'D', 'F'];
@@ -74,7 +74,7 @@ export function chooseAgents(raw, { baseUrl, graderUrl, now = Date.now(), agents
       testedAt: a.gradedAt, age: { days: r.age.days, state: r.age.state }, ownAgent: Boolean(a.ownAgent), url: a.url ?? null,
       page: `${baseUrl}/agents/${encodeURIComponent(a.id)}`, report: `${graderUrl}/agents/${encodeURIComponent(a.id)}/`,
       check: `${baseUrl}/api/check?id=${encodeURIComponent(a.id)}${job ? `&job=${encodeURIComponent(job.id)}` : ''}` };
-    if (why.length) leftOut.push({ id: a.id, name: a.name, why, fix: why.some((w) => /short test|days old|still scoring/.test(w)) ? `A retest ($${REGRADE_PRICE_USD}) would bring it up to date.` : null });
+    if (why.length) leftOut.push({ id: a.id, name: a.name, why, fix: why.some((w) => /short test|days old|still scoring/.test(w)) ? `A retest (${usd(REGRADE_PRICE_USD)}) would bring it up to date.` : null });
     else if (picks.length < q.limit) picks.push({ rank: picks.length + 1, ...summary });
   }
 
@@ -83,6 +83,6 @@ export function chooseAgents(raw, { baseUrl, graderUrl, now = Date.now(), agents
   if (!ranked.length) notes.push(job ? `No graded agent has done "${job.name}" yet.` : 'No graded agents yet.');
   else if (!picks.length) notes.push('Nothing meets every rule asked. Try minGrade=C, fullTest=0 or a larger maxAgeDays, and check leftOut for why.');
   if (picks.some((p) => p.ownAgent)) notes.push('An agent marked ownAgent is built by the team behind the grader, graded by the same rules. On an equal score it is listed after independent agents.');
-  notes.push(`Only agents with a grade are ranked. Not listed? Get it tested for $${GRADE_PRICE_USD} at ${baseUrl}/get-polly-tested.`);
+  notes.push(`Only agents with a grade are ranked. Not listed? Get it tested for ${usd(GRADE_PRICE_USD)} at ${baseUrl}/get-polly-tested.`);
   return { ...base, ...(job ? { job: { id: job.id, name: job.name, page: `${baseUrl}/hire/${encodeURIComponent(job.id)}` } } : {}), picks, leftOut: leftOut.slice(0, 20), notes };
 }

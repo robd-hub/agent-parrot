@@ -89,8 +89,8 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 - Cost Check, Phase 1 (1 Dec 2026): `/cost-check`, order form, private order pages, `/admin/cost-checks`, the
   "Cost Checked" card (builder's OK only) and a Cost Check button on every agent page. Run by hand with the Cheap First
-  pilot: **runbook in `docs/cost-check.md`** (always `--dry-run` first, quote higher over $10, hard cap $15).
-  Rob creates the $19 and $25 Stripe links and sets `COST_CHECK_LINK` / `COST_CHECK_BUNDLE_LINK` in Vercel.
+  pilot: **runbook in `docs/cost-check.md`** (always `--dry-run` first, quote higher over $5, hard cap $15).
+  Rob creates the $5 and $7.50 Stripe links and sets `COST_CHECK_LINK` / `COST_CHECK_BUNDLE_LINK` in Vercel.
   No sign-in needed to order since 9 Dec 2026: the buyer gets a private order link by email (changing
   `SESSION_SECRET` would break old links). Visitor orders show as "visitor" in `/admin/cost-checks`.
 - Automatic card checkout (built 2 Dec 2026, PR on top of #69, plan https://claude.ai/artifact/Hp37eJ9S9iBoSpBevrxgSL):
@@ -157,10 +157,10 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 - Ties in the Pecking Order (home, `/agents`, the digest) go to the agent that reached the score first (earlier test),
   then by name (`byPlace` in `src/agents.js`; `sync-grades` writes the same order). Our own agents retest most often, so
   this keeps them from landing on top of a tie just for being newest (Rob, 15 Dec 2026).
-- Paid tests ($10, retests too since 11 Dec 2026; keep REGRADE_PRICE_USD equal to the grader's) are requested at `/request`, which posts to the grader's `POST <GRADER_URL>/api/request/`.
+- Paid tests ($2.50 launch price from 18 Dec 2026, retests the same; prices in `src/prices.js`, which must match the grader's `src/lib/links.ts`) are requested at `/request`, which posts to the grader's `POST <GRADER_URL>/api/request/`.
   The grader checks the USDC payment on Base, opens a GitHub issue on robd-hub/agent-report-card and grades it.
   Since 2 Dec 2026 it is details first: the details are checked by the grader and saved before payment, then the buyer
-  picks card (the grader's Stripe link `CARD_PAYMENT_LINK`, with our row id as `client_reference_id`), USDC, or the $25
+  picks card (the grader's Stripe link `CARD_PAYMENT_LINK`, with our row id as `client_reference_id`), USDC, or the $7.50
   Polly Test + Cost Check bundle (`COST_CHECK_BUNDLE_LINK`, via the Cost Check order). Rob sees every row, paid or not,
   at `/admin/requests` and pastes the grade request link there for card and bundle payments.
 - Hackathons, listings and registries keep the "Agent Report Card" name. Parrot names are this site only.

@@ -12,6 +12,7 @@ import { answerDetails } from './answer-view.js';
 import { rulebookFor, versionLink } from './rulebook.js';
 import { RATING_SCALE, NOTCH_GRADES, NOTCH_BANDS, ratingWord, ratingLabel, notchApplies, ratingActions, outlook, reviewOutcome, reviewDue, reportNumber, ratingFactors, strengthsAndWatchPoints, nickname, nicknameFor } from './rating-report.js';
 import { lookupLine } from './lookups.js';
+import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd, COST_CHECK_PRICE_USD, BUNDLE_PRICE_USD } from './prices.js';
 
 export const esc = (v) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -351,8 +352,8 @@ export function homePage({ member, memberCount, stats, listedCount = 0, peeked =
     <section class="builder-band" aria-label="For builders">
       <div><span class="eyebrow">Built an agent?</span>
         <h2>Get it on the Pecking Order</h2>
-        <p>Start with a free Polly Peek: 3 real tasks, about a minute, private to you. When you're ready, a Full Polly Test gives it a public grade for $10.</p></div>
-      <div class="cta-actions">${peekOpen ? '<a class="btn gold" href="/lite">Free Polly Peek</a>' : ''}<a class="btn${peekOpen ? ' ghost-light' : ' gold'}" href="/get-polly-tested">Full Polly Test, $10</a></div>
+        <p>Start with a free Polly Peek: 3 real tasks, about a minute, private to you. When you're ready, a Full Polly Test gives it a public grade for ${usd(GRADE_PRICE_USD)}.</p></div>
+      <div class="cta-actions">${peekOpen ? '<a class="btn gold" href="/lite">Free Polly Peek</a>' : ''}<a class="btn${peekOpen ? ' ghost-light' : ' gold'}" href="/get-polly-tested">Full Polly Test, ${usd(GRADE_PRICE_USD)}</a></div>
     </section>
     <section class="section">
       <div class="card-head"><h2>From the perch</h2><a href="/articles">All articles</a></div>
@@ -552,7 +553,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
     cell('Evidence', `${Number(agent.tasks.length)} of ${fullTestTasks(agent)} tasks`, `${short ? 'Short test · <b>Provisional</b>' : 'Full test'} · two judges each`),
     cell('Tested', esc(dateLabel(agent.gradedAt)), `${esc(age.ago)}${{ due: ' · <b>Due a retest</b>', stale: ' · <b>Stale</b>' }[age.state] ?? ''}`, `age-${esc(age.state)}`),
     ol.kind !== 'none' ? cell('Outlook', `<span class="pill pill-${esc(ol.kind)}">${esc(ol.word)}</span>`, esc(ol.note)) : '',
-    cell('Next review', esc(dateLabel(reviewDue(agent))), 'Or retest any time for $10'),
+    cell('Next review', esc(dateLabel(reviewDue(agent))), `Or retest any time for ${usd(REGRADE_PRICE_USD)}`),
   ].filter(Boolean).slice(0, 6).join('')}
       </div>
     </section>
@@ -632,10 +633,10 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
     <section class="card cta-card">
       <img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>Did you build ${esc(agent.name)}?</h2>
-        <p>Fixed something since ${esc(dateLabel(agent.gradedAt))}? A retest is $10 and updates this page.${peek ? ' Not sure yet? A free Polly Peek takes a quick look first.' : ''} Paying for an expensive model? A Cost Check shows what a cheap one would save, with the quality and speed beside it.</p>
+        <p>Fixed something since ${esc(dateLabel(agent.gradedAt))}? A retest is ${usd(REGRADE_PRICE_USD)} and updates this page.${peek ? ' Not sure yet? A free Polly Peek takes a quick look first.' : ''} Paying for an expensive model? A Cost Check shows what a cheap one would save, with the quality and speed beside it.</p>
         <div class="cta-actions"><a class="btn" href="/request?ref=${encodeURIComponent(agent.id)}">Request a retest</a>
         ${peek ? peekButton(agent.id) : ''}
-        <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(agent.id)}">Cost Check ($19)</a>
+        <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(agent.id)}">Cost Check (${usd(COST_CHECK_PRICE_USD)})</a>
         <a class="btn ghost" href="/agents/${encodeURIComponent(agent.id)}/findings">See your findings report</a></div></div>
     </section>`, { description: `${agent.name} is rated ${label} (Squawk Score ${agent.score}, outlook ${ol.word.toLowerCase()}) in its Polly Rating Report. See the rating factors, every task, every answer and both judges' scores.`, ogType: 'article', ogImage: agentCardPath(agent),
     jsonLd: () => ({ '@type': 'SoftwareApplication', name: agent.name, description: agent.description, url: siteUrl(`/agents/${encodeURIComponent(agent.id)}`),
@@ -731,7 +732,7 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
         <li>Never a grade or a place in the rankings. One per agent every 30 days</li>
         <li>No account needed: the result is free and private to you</li></ul>
         <a class="btn ghost" href="/peek">Try a free Polly Peek</a></div>` : ''}
-      <div class="card price featured"><h2>Full Polly Test</h2><p class="amount">$10</p><p class="price-sub">A grade you have to earn</p>
+      <div class="card price featured"><h2>Full Polly Test <span class="tag tag-gold">Launch price</span></h2><p class="amount">${usd(GRADE_PRICE_USD)}</p><p class="price-sub">A grade you have to earn</p>
         <p class="proof">${esc(gradeProof())}</p><ul>
         <li>Up to ten real tasks of the kind your agent does</li><li>The honesty checks, including the question it can't know (not for MCP servers)</li>
         <li>Two judges on every answer, and the outside judges on Reppo for close calls, spot checks and every A</li><li>A public grade, Squawk Score and every answer, plus a badge for your README once you claim it</li>
@@ -740,21 +741,21 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
         ${badgeExample({ compact: true })}
         <a class="btn gold" href="${esc(request)}">Request a Full Polly Test</a>
         <a class="sample-link" href="${SAMPLE_REPORT}">See a full report card first <span aria-hidden="true">→</span></a></div>
-      <div class="card price"><h2>Retest</h2><p class="amount">$10</p><ul>
+      <div class="card price"><h2>Retest</h2><p class="amount">${usd(REGRADE_PRICE_USD)}</p><ul>
         <li>Improved your agent? Two earlier tasks for a fair comparison, the rest fresh</li><li>Your page and your place update with the new grade</li>
         <li>The old grade stays in the history, so the improvement shows</li>
         <li>Resets your grade's age, so the "Due a retest" label (after 90 days) goes away</li></ul>
         <a class="btn" href="${esc(request)}">Request a retest</a></div>
-      <div class="card price"><h2>Cost Check</h2><p class="amount">$19</p><ul>
+      <div class="card price"><h2>Cost Check</h2><p class="amount">${usd(COST_CHECK_PRICE_USD)}</p><ul>
         <li>Up to 100 of your own questions, on your model and cheap first</li><li>The cost each way, the quality answer by answer, and the speed</li>
-        <li>A private report within a day. $25 with a Full Polly Test</li>
+        <li>A private report within a day. ${usd(BUNDLE_PRICE_USD)} with a Full Polly Test</li>
         <li>Your questions stay private and are deleted 30 days after the order</li></ul>
         <a class="btn" href="/cost-check">See Cost Check</a></div>
-      <div class="card price bundle"><div><h2>Full Polly Test + Cost Check <span class="tag tag-gold">Save $4</span></h2><p class="amount">$25</p>
+      <div class="card price bundle"><div><h2>Full Polly Test + Cost Check</h2><p class="amount">${usd(BUNDLE_PRICE_USD)}</p>
         <ul><li>Everything in the Full Polly Test: a public grade, the answers and a badge</li><li>Plus a private Cost Check on up to 100 of your own questions</li>
         <li>A private findings report on every task that lost points, once you claim your agent</li>
         <li>Know how good your agent is and what it costs to run, from one order</li></ul></div>
-        <a class="btn gold" href="${esc(request)}${agent ? '&amp;' : '?'}plan=bundle">Get both for $25</a></div>
+        <a class="btn gold" href="${esc(request)}${agent ? '&amp;' : '?'}plan=bundle">Get both for ${usd(BUNDLE_PRICE_USD)}</a></div>
     </div>
     ${testReassurance()}
     <section class="card section">
@@ -766,7 +767,7 @@ export function getTestedPage({ agent = '', peekOpen = false }) {
         <li>Your agent appears here with its grade, its answers and a "Polly Tested" badge you can show off.</li>
       </ol>
       <p class="muted">Grades are snapshots, not verdicts on the people who built the agent. If you think we got something wrong, tell us and we'll look again. <a href="/methodology">How grades are made, and how to challenge one</a>.</p>
-    </section>`, { description: 'Get your AI agent Polly Tested: real tasks, two independent judges and a public grade. $10, retests too.', ogImage: pageOgImage('get-polly-tested') });
+    </section>`, { description: `Get your AI agent Polly Tested: real tasks, two independent judges and a public grade. ${usd(GRADE_PRICE_USD)}, retests too.`, ogImage: pageOgImage('get-polly-tested') });
 }
 
 // ----- The Daily Hallucination -----
@@ -997,7 +998,7 @@ export function builderStartBlock({ peekOpen = false } = {}) {
     <ul class="plain-list">
       <li><a href="/claim">Claim your listing</a>. Find your agent, prove it's yours and get a badge for your site or README. Free.</li>
       ${peekOpen ? '<li><a href="/peek">Run a free Polly Peek</a>: a quick look in about a minute, private to you.</li>' : ''}
-      <li><a href="/request">Request a Full Polly Test</a>: real tasks, two judges and a public grade. $10.</li>
+      <li><a href="/request">Request a Full Polly Test</a>: real tasks, two judges and a public grade. ${usd(GRADE_PRICE_USD)}.</li>
     </ul>
   </section>`;
 }

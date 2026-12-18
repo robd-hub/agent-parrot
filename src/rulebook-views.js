@@ -4,6 +4,7 @@
 // change the page in the same change.
 import { BRAND, esc, graderUrl, layout, pageOgImage, dateLabel } from './views.js';
 import { RULEBOOK, CURRENT_RULEBOOK, ACTION_KINDS, versionAnchor, versionLink, allRatingActions, underReview } from './rulebook.js';
+import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
 
 // Short dates for the log tables, so they fit on a phone: 7 Dec 2026.
 const shortDate = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -44,7 +45,7 @@ export function rulebookPage({ agents, contactEmail }) {
         <li><b>Our own agents are labelled and get no favours.</b> Cheap First is our own agent. It is marked as ours wherever its grade appears, and it is graded by the same grader, judges and rules, in public, every month.</li>
         <li><b>We don't judge our own side.</b> The neutral checker refuses work where our own agents or the grader are a party, and on-chain grades are never sent for our own agents.</li>
         <li><b>Nothing else touches a grade.</b> Not a Polly Peek, a Cost Check, a review, a claimed listing, a grades API plan or a report about an agent.</li>
-        <li><b>Every retest is paid, and payment never buys a result.</b> The builder, or anyone, can request a retest for $10, the same as a first test. Who paid never changes the test, the judges or the result.</li>
+        <li><b>Every retest is paid, and payment never buys a result.</b> The builder, or anyone, can request a retest for ${usd(REGRADE_PRICE_USD)}, the same as a first test. Who paid never changes the test, the judges or the result.</li>
         <li><b>Rules aren't backdated.</b> A stricter rule applies to new tests only. A retest uses today's rulebook, and can lower a grade as easily as raise it.</li>
       </ol>
 

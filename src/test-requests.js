@@ -13,7 +13,7 @@
 // it can test the agent (check: true, nothing paid) and saves a row in test_requests before anyone pays. Step 2
 // (/request/<id>) is the payment page: USDC on Base (wallet button or a pasted transaction, then we send the saved
 // details to the grader), the grader's Stripe card link (client_reference_id = our id, so Rob can match the payment),
-// or the $25 bundle (Polly Test + Cost Check), which carries on to the Cost Check order and its own Stripe link.
+// or the bundle (Polly Test + Cost Check), which carries on to the Cost Check order and its own Stripe link.
 // Unpaid rows are leads: Rob sees every row at /admin/requests and links a card payment's grade request there.
 //
 // Once the grader has opened the request, /request/<id> is its status page. Its live state comes from the public
@@ -24,14 +24,13 @@ import { allAgents, agentById, OLD_LINKS } from './agents.js';
 import { claimable } from './claims.js';
 import { requestPage, requestPayPage, requestStatusPage, myRequestsBlock, adminRequestsPage } from './test-request-views.js';
 import { pageNotFound } from './views.js';
+import { GRADE_PRICE_USD, REGRADE_PRICE_USD, BUNDLE_PRICE_USD } from './prices.js';
 
 // Rob's public Base wallet for USDC grade payments (same as PAY_ADDRESS in agent-report-card src/lib/links.ts).
 export const PAY_ADDRESS = '0x57dE743368Ef3cf200ea6295Ab4981C8784a1054';
 export const USDC_ON_BASE = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913';
-export const GRADE_PRICE_USD = 10;
-// A retest costs the same as a first test (Rob, 11 Dec 2026): same work, and the price never depends on the grade.
-// Must match the grader (src/lib/links.ts); okPrice refuses any other quote.
-export const REGRADE_PRICE_USD = 10;
+// Prices live in prices.js, one place to change them; re-exported here for older imports.
+export { GRADE_PRICE_USD, REGRADE_PRICE_USD };
 // The grader's own GitHub form, the fallback the grader itself offers when its form can't be reached.
 export const GITHUB_REQUEST_URL = 'https://github.com/robd-hub/agent-report-card/issues/new?template=grade-request.yml';
 
@@ -43,7 +42,7 @@ const clean = (v, max) => String(v ?? '').replace(/\r/g, '').trim().slice(0, max
 
 export const FIELDS = { agent: 500, model: 100, whatItDoes: 2000, name: 80, task: 1000, contact: 200, payment: 300, email: 200 };
 export const PLANS = ['test', 'bundle'];
-export const BUNDLE_PRICE_USD = 25;
+export { BUNDLE_PRICE_USD };
 export const formFrom = (body = {}) => {
   const f = Object.fromEntries(Object.entries(FIELDS).map(([k, max]) => [k, clean(body[k], max)]));
   f.plan = body.plan === 'bundle' ? 'bundle' : 'test';

@@ -1,5 +1,5 @@
 // Cost Check: a paid, private report on whether a cheap model could do a builder's agent's job, and what it would save.
-// Plan (Rob, 1 Dec 2026): Phase 1 is by hand. The builder orders here and pays $19 (or $25 with a Polly Test) through a
+// Plan (Rob, 1 Dec 2026): Phase 1 is by hand. The builder orders here and pays the Cost Check price (src/prices.js; more with a Polly Test) through a
 // Stripe Payment Link; Rob runs the savings pilot in the Cheap First repo (npm run pilot, docs/pilot.md) on their
 // questions and emails them report.html. The runbook is docs/cost-check.md.
 //
@@ -15,8 +15,9 @@ import { claimable } from './claims.js';
 import { costCheckPage, bundleHref, orderPage, orderStatusPage, adminCostChecksPage, adminCostCheckPage, myCostChecksBlock, costCheckedCard, STATUSES } from './cost-check-views.js';
 import { pageNotFound } from './views.js';
 import { parseCookies } from './session.js';
+import { COST_CHECK_PRICE_USD, BUNDLE_PRICE_USD, usd } from './prices.js';
 
-export const PRICE = { single: 19, bundle: 25 };
+export const PRICE = { single: COST_CHECK_PRICE_USD, bundle: BUNDLE_PRICE_USD };
 export const LIMITS = { maxQuestions: 100, minQuestions: 10, maxBytes: 200_000, keepDays: 30, perMemberDay: 3, perVisitorDay: 3, guestsPerDay: 30 };
 
 // Since 9 Dec 2026 nobody has to sign in to order (Rob: signing in first may lose buyers, as it did for the Peek).
@@ -187,7 +188,7 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
     const m = await member(req);
     const ref = clean(req.query.ref, 300);
     const from = ref ? await claimable(db, ref).catch(() => null) : null;
-    // From /request's $25 option: the saved Polly Test request fills in what it can, and the order is a bundle.
+    // From /request's bundle option: the saved Polly Test request fills in what it can, and the order is a bundle.
     const tr = await bundleRequest(req.query.request);
     // An old "Order both" link without saved Polly Test details: the bundle starts on /request instead.
     if (req.query.bundle === '1' && !tr && !from?.tested) return res.redirect(303, bundleHref(from));
@@ -210,7 +211,7 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
     const agentRef = clean(req.body.agentRef, 300);
     const from = agentRef ? await claimable(db, agentRef).catch(() => null) : null;
     const tr = await bundleRequest(req.body.requestId);
-    // Only a saved Polly Test request makes an order the $25 bundle; without one the test would have no agent address.
+    // Only a saved Polly Test request makes an order the bundle; without one the test would have no agent address.
     f.bundle = Boolean(tr);
     const again = (status, error, field) => res.status(status).set('Cache-Control', 'private, no-store')
       .send(orderPage({ member: m, form: f, agentRef: from?.ref ?? '', from, price: PRICE, limits: LIMITS, error, field, requestId: tr?.id ?? '' }));
@@ -234,7 +235,7 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
       // Only the order's outline goes in the email. The questions stay in the database, behind the admin password.
       await sendEmail({
         to: config.adminEmail,
-        subject: `New Cost Check order: ${row.agent_name || 'an agent'} (${row.bundle ? `$${PRICE.bundle} with a Polly Test` : `$${PRICE.single}`})`,
+        subject: `New Cost Check order: ${row.agent_name || 'an agent'} (${row.bundle ? `${usd(PRICE.bundle)} with a Polly Test` : usd(PRICE.single)})`,
         text: [
           m ? `${m.name || 'A member'} ordered a Cost Check.` : `A visitor (not signed in) ordered a Cost Check. Email: ${row.contact_email}`,
           `Agent: ${row.agent_name || '(not named)'}${row.agent_ref ? ` (${config.baseUrl}${from.path})` : ''}`,
@@ -257,7 +258,7 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
           `Thanks for ordering a Cost Check${row.bundle ? ' with a Full Polly Test' : ''}.`, '',
           `Your order, private to you (keep this email, the link opens it on any device):`,
           privateLink(config, row.id), '',
-          `If you haven't paid yet, the pay button is there ($${row.bundle ? PRICE.bundle : PRICE.single}). The report comes back by email, usually within a day of payment.`,
+          `If you haven't paid yet, the pay button is there (${usd(row.bundle ? PRICE.bundle : PRICE.single)}). The report comes back by email, usually within a day of payment.`,
           "Didn't order this? Ignore this email: nothing is charged without a card payment.", '',
           'Polly at Agent Parrot',
         ].join('\n'),

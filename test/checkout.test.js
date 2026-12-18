@@ -29,9 +29,9 @@ async function start(extra = {}) {
     if (url === 'https://grader.example/api/request/') {
       const body = JSON.parse(init.body);
       graderCalls.push({ body, auth: init.headers?.Authorization ?? null });
-      if (body.check) return Response.json({ status: 'ok', priceUsd: 10, regrade: false });
+      if (body.check) return Response.json({ status: 'ok', priceUsd: 2.5, regrade: false });
       if (graderDown) return Response.json({ status: 'unavailable', error: 'down for a moment' }, { status: 503 });
-      return Response.json({ status: 'opened', request: ISSUE, priceUsd: 10 }, { status: 201 });
+      return Response.json({ status: 'opened', request: ISSUE, priceUsd: 2.5 }, { status: 201 });
     }
     if (url === 'https://api.stripe.com/v1/checkout/sessions' && init.method === 'POST') {
       const form = new URLSearchParams(init.body);
@@ -100,7 +100,7 @@ test('card checkout: Stripe asks only for the card, and the paid test starts by 
     assert.match(go.location, /^https:\/\/checkout\.stripe\.example\/cs_test_/);
     const { form, auth } = s.stripeCreates[0];
     assert.equal(auth, 'Bearer rk_test_x');
-    assert.equal(form.get('line_items[0][price_data][unit_amount]'), '1000', 'price from the saved row');
+    assert.equal(form.get('line_items[0][price_data][unit_amount]'), '250', 'price from the saved row');
     assert.equal(form.get('client_reference_id'), id);
     assert.equal(form.get('metadata[source]'), 'agent-parrot');
     assert.equal(form.get('customer_email'), 'buyer@example.com');
@@ -195,7 +195,7 @@ test('Cost Check and bundle payments move the order to the queue and send the Po
       whatItDoes: good.whatItDoes, bundle: true, shareOk: false, createdAt: new Date().toISOString(), testRequestId: id,
     });
     const session = {
-      id: 'cs_test_bundlepay000001', payment_status: 'paid', currency: 'usd', amount_total: 2500, payment_intent: 'pi_bundle',
+      id: 'cs_test_bundlepay000001', payment_status: 'paid', currency: 'usd', amount_total: 750, payment_intent: 'pi_bundle',
       metadata: { source: 'agent-parrot', kind: 'costcheck', id: cc.id }, customer_details: { email: 'buyer@example.com' },
     };
     await s.hook('checkout.session.completed', session);
@@ -211,7 +211,7 @@ test('Cost Check and bundle payments move the order to the queue and send the Po
     // Paid too little: nothing moves.
     const cheap = await s.db.costChecks.create({ id: 'cc_cheap_1', memberId: null, agentRef: null, agentName: 'X', contactEmail: '', currentModel: 'm', priceIn: null, priceOut: null,
       monthlyVolume: null, systemPrompt: '', questions: 'a', fileName: 'q.txt', questionCount: 1, draftSample: false, whatItDoes: '', bundle: false, shareOk: false, createdAt: new Date().toISOString() });
-    await s.hook('checkout.session.completed', { ...session, id: 'cs_test_cheappay0000001', amount_total: 500, metadata: { source: 'agent-parrot', kind: 'costcheck', id: cheap.id } });
+    await s.hook('checkout.session.completed', { ...session, id: 'cs_test_cheappay0000001', amount_total: 400, metadata: { source: 'agent-parrot', kind: 'costcheck', id: cheap.id } });
     assert.equal((await s.db.costChecks.get(cheap.id)).status, 'new');
 
     // A refund made in Stripe cancels the order, marks the test and tells Rob to close the request.
@@ -228,7 +228,7 @@ test('checkouts that aren\'t ours, and a second payment for the same thing, star
   const s = await start();
   try {
     const id = await saveRequest(s);
-    const out = await s.hook('checkout.session.completed', { id: 'cs_live_graderlink00001', payment_status: 'paid', amount_total: 1000, currency: 'usd', metadata: {} });
+    const out = await s.hook('checkout.session.completed', { id: 'cs_live_graderlink00001', payment_status: 'paid', amount_total: 250, currency: 'usd', metadata: {} });
     assert.match(out.text, /not ours/);
     const a = (await s.req(`/request/${id}/card`)).location.split('/').pop();
     await s.hook('checkout.session.completed', s.pay(a));

@@ -91,14 +91,14 @@ test('the Cost Check page and the buttons on agent pages', async () => {
   try {
     const agent = allAgents()[0];
     const page = (await app.client().req('/cost-check')).text;
-    assert.match(page, /\$19/);
-    assert.match(page, /\$25/);
+    assert.match(page, /\$5\b/);
+    assert.match(page, /\$7\.50/);
     assert.match(page, /Sample report/);
     assert.match(page, /never says &quot;same quality&quot;/);
     assert.match((await app.client().req(`/cost-check?ref=${agent.id}`)).text, new RegExp(`For <a href="/agents/${agent.id}">`));
     assert.match((await app.client().req(`/agents/${agent.id}`)).text, new RegExp(`/cost-check\\?ref=${agent.id}`));
     assert.match((await app.client().req('/get-polly-tested')).text, /Cost Check/);
-    // The $25 bundle starts on /request (details first), never as a bare tick box on the order form.
+    // The bundle starts on /request (details first), never as a bare tick box on the order form.
     assert.match(page, /href="\/request\?plan=bundle"/);
     assert.doesNotMatch((await app.client().req(`/cost-check?ref=${agent.id}`)).text, /Order both/, 'no bundle for an agent Polly already tested');
     assert.equal((await app.client().req('/cost-check/order?bundle=1')).location, '/request?plan=bundle');
@@ -126,7 +126,7 @@ test('an order stays private, Rob gets the outline, and the card shows only with
     const orderPath = r.location;
     assert.match(orderPath, /^\/cost-check\/[\w-]+$/);
     const id = orderPath.split('/').pop();
-    // A stray bundle tick without saved Polly Test details stays a $19 Cost Check.
+    // A stray bundle tick without saved Polly Test details stays a plain Cost Check.
     assert.equal((await app.db.costChecks.get(id)).bundle, false);
 
     // Rob's email has the outline and the admin link, never a question. The buyer gets their private link.

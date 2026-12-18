@@ -32,12 +32,12 @@ test('a Peek result compares the Peek with the full test, by band, and says noth
   const offer = fullTestOffer(row);
   assert.match(offer, /class="peek-vs-full"/);
   assert.match(offer, /Your Polly Peek<\/th><th>Full Polly Test/);
-  assert.match(offer, /Get a Full Polly Test \(\$10\)/);
+  assert.match(offer, /Get a Full Polly Test \(\$2\.50\)/);
   assert.match(offer, /href="\/request\?ref=mcp%3Acom\.a%2Fx&amp;peek=pk1"/);
   assert.doesNotMatch(offer, /half an hour/);
   assert.equal(fullTestOffer({ ...row, result: { band: 'couldnt-check' } }), '');
   // A tested agent's Peek offers the $5 retest instead.
-  assert.match(fullTestOffer({ ...row, agent_ref: 'cheap-first' }), /Request a retest \(\$10\)/);
+  assert.match(fullTestOffer({ ...row, agent_ref: 'cheap-first' }), /Request a retest \(\$2\.50\)/);
 });
 
 test('the "What next?" card sells the full test with true points and a sample report', () => {
@@ -45,7 +45,7 @@ test('the "What next?" card sells the full test with true points and a sample re
   assert.match(html, /class="next-full"/);
   assert.match(html, /findings report once you claim it/);
   assert.match(html, new RegExp(`href="${SAMPLE_REPORT}"`));
-  assert.match(html, /Cost Check \(\$19\)/);
+  assert.match(html, /Cost Check \(\$5\)/);
 });
 
 test('the reassurance line only promises USDC where USDC is taken', () => {

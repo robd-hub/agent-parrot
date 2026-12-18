@@ -3,11 +3,11 @@
 // Instead of the fixed Stripe Payment Links, the site makes its own Stripe Checkout Session for each order, with the
 // price set here from the saved row and the row's id in client_reference_id and metadata. Stripe's page then asks only
 // for the card (no repeated "agent link" question). Once Stripe says it is paid, fulfil() does what Rob did by hand:
-//   - Polly Test ($10, $5 retest): send the saved details to the grader (POST <GRADER_URL>/api/request/) with the
+//   - Polly Test (price from prices.js, retests the same): send the saved details to the grader (POST <GRADER_URL>/api/request/) with the
 //     checkout id as the payment and PARROT_GRADER_SECRET (agent-report-card PR #79). The grader checks the payment
 //     with Stripe, opens the GitHub request, and the bot checks it again before grading.
-//   - Cost Check ($19): the order moves to "Paid, in the queue". The pilot run stays by hand (docs/cost-check.md).
-//   - Bundle ($25): both of the above.
+//   - Cost Check: the order moves to "Paid, in the queue". The pilot run stays by hand (docs/cost-check.md).
+//   - Bundle (Polly Test + Cost Check): both of the above.
 // Then the buyer gets an email with their status link and Rob gets a note.
 //
 // Two ways in, one function: Stripe's webhook (POST /api/stripe/webhook) and the buyer landing back on their page
@@ -20,6 +20,7 @@
 // No Stripe library: three plain API calls and the webhook signature check (the same as the grader's src/lib/stripe.ts).
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { privateLink } from './cost-checks.js';
+import { COST_CHECK_PRICE_USD, BUNDLE_PRICE_USD } from './prices.js';
 
 export const SESSION_ID = /^cs_(live|test)_[A-Za-z0-9]{10,200}$/;
 export const SOURCE = 'agent-parrot';
@@ -78,7 +79,7 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
   const mail = (msg) => (sendEmail && msg.to ? sendEmail({ ...msg, text: [].concat(msg.text).join('\n') }).catch((err) => console.error('Checkout email failed:', err)) : null);
   const toRob = (subject, lines) => mail({ to: config.adminEmail, subject, text: lines.join('\n') });
 
-  // Starts a checkout. kind is test (a test_requests row) or costcheck (a cost_checks row, $19 or the $25 bundle).
+  // Starts a checkout. kind is test (a test_requests row) or costcheck (a cost_checks row, alone or the bundle).
   // Returns Stripe's page address, or null if Stripe couldn't be reached (the caller falls back to the Payment Link).
   async function start({ kind, id, amountUsd, name, email, back }) {
     if (!checkoutOn(config) || !(amountUsd > 0)) return null;
@@ -168,7 +169,7 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
     if (meta.kind === 'costcheck') {
       const row = await db.costChecks.get(meta.id);
       if (!row) return { ignored: 'no such order' };
-      if (paidUsd + 1e-9 < (row.bundle ? 25 : 19)) return { ignored: 'paid less than the price' };
+      if (paidUsd + 1e-9 < (row.bundle ? BUNDLE_PRICE_USD : COST_CHECK_PRICE_USD)) return { ignored: 'paid less than the price' };
       const first = await db.costChecks.cardPaid(row.id, { sessionId: session.id, paymentIntent: pi });
       if (!first && row.stripe_session !== session.id) return paidTwice(session, `${base}/admin/cost-checks/${encodeURIComponent(row.id)}`);
       let test = null;

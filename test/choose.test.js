@@ -43,7 +43,7 @@ test('picks follow the criteria, and every agent left out says why', () => {
   assert.match(why.liar, /honesty/);
   assert.match(why.weak, /below B/);
   assert.ok(!('serv-baseline' in why) && !out.picks.some((p) => p.id === 'serv-baseline'), 'the plain-assistant baseline is never a pick');
-  assert.match(out.leftOut.find((l) => l.id === 'old').fix, /\$10/);
+  assert.match(out.leftOut.find((l) => l.id === 'old').fix, /\$2\.50/);
   assert.equal(out.source.name, 'Agent Report Card');
   // Relaxing the rules brings agents back in.
   assert.ok(chooseAgents({ job: job.id, fullTest: '0', minGrade: 'C', limit: 10 }, { ...ctx, agents }).picks.some((p) => p.id === 'short'));

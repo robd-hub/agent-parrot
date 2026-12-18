@@ -95,6 +95,20 @@ function jsonLdTag(data) {
 
 const ORGANIZATION = () => ({ '@type': 'Organization', name: BRAND, url: siteUrl('/'), logo: siteUrl('/apple-touch-icon.png'), sameAs: [YOUTUBE_URL] });
 
+// Structured data helpers (schema.org JSON-LD, SEO plan 18 Dec 2026). Paths are site paths; siteUrl adds BASE_URL.
+// A breadcrumb trail: [['Pecking Order', '/agents'], ['Name', '/agents/x']]. Home always comes first.
+export const breadcrumbLd = (trail) => ({ '@type': 'BreadcrumbList', itemListElement: [['Home', '/'], ...trail].map(([name, path], i) =>
+  ({ '@type': 'ListItem', position: i + 1, name: String(name), item: siteUrl(path) })) });
+// A list of pages in order: [{ name, path }]. Empty lists give no markup.
+export const itemListLd = (name, items) => (items.length ? { '@type': 'ItemList', name, numberOfItems: items.length,
+  itemListElement: items.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: String(x.name), url: siteUrl(x.path) })) } : null);
+// Our rating of a tested agent, as a critic's review by Agent Parrot. Left off our own agents: a rater
+// doesn't publish a review of itself.
+const ratingReviewLd = (agent, label) => (agent.ownAgent ? {} : { review: { '@type': 'Review', name: `Polly Rating ${label}`,
+  author: ORGANIZATION(), datePublished: String(agent.gradedAt ?? '').slice(0, 10) || undefined,
+  reviewRating: { '@type': 'Rating', ratingValue: Number(agent.score), bestRating: 100, worstRating: 0 } } });
+
+
 // The judges' note on a task: the note comes from the judge whose score is nearest the final one (scripts/sync-grades.mjs),
 // so it never reads as a pass on a low score, with every judge's score beside it when more than one scored.
 export function judgeNote(t) {
@@ -450,7 +464,9 @@ export function directoryPage({ agents, rows = [], view = 'table', listings, rat
           <label>Category<select name="category">${cats}</select></label></div>
         <button type="submit">Suggest it</button>
       </form>` : '<p><a href="/signup">Join</a> (free) to suggest agents for the directory.</p>'}
-    </section>`, { description: 'The Pecking Order: tested AI agents ranked by Squawk Score. Every place comes from a Polly Test with real tasks and two independent judges.', ogImage: pageOgImage('pecking-order') });
+    </section>`, { description: 'The Pecking Order: tested AI agents ranked by Squawk Score. Every place comes from a Polly Test with real tasks and two independent judges.', ogImage: pageOgImage('pecking-order'),
+    jsonLd: () => [breadcrumbLd([['Pecking Order', '/agents']]),
+      itemListLd('The Pecking Order: tested AI agents', (rows.length ? rows : agents).map((a) => ({ name: a.name, path: `/agents/${encodeURIComponent(a.id)}` })))].filter(Boolean) });
 }
 
 // Grade history: every Polly Test run's Squawk Score over time, like a price chart. Drawn as inline SVG.
@@ -643,8 +659,9 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
         <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(agent.id)}">Cost Check (${usd(COST_CHECK_PRICE_USD)})</a>
         <a class="btn ghost" href="/agents/${encodeURIComponent(agent.id)}/findings">See your findings report</a></div></div>
     </section>`, { description: `${agent.name} is rated ${label} (Squawk Score ${agent.score}, outlook ${ol.word.toLowerCase()}) in its Polly Rating Report. See the rating factors, every task, every answer and both judges' scores.`, ogType: 'article', ogImage: agentCardPath(agent),
-    jsonLd: () => ({ '@type': 'SoftwareApplication', name: agent.name, description: agent.description, url: siteUrl(`/agents/${encodeURIComponent(agent.id)}`),
-      applicationCategory: 'AI agent', operatingSystem: 'Web' }) });
+    jsonLd: () => [{ '@type': 'SoftwareApplication', name: agent.name, description: agent.description, url: siteUrl(`/agents/${encodeURIComponent(agent.id)}`),
+      applicationCategory: 'AI agent', operatingSystem: 'Web', ...ratingReviewLd(agent, label) },
+    breadcrumbLd([['Pecking Order', '/agents'], [agent.name, `/agents/${encodeURIComponent(agent.id)}`]])] });
 }
 
 // The "Free Polly Peek" button on tested and listed agent pages, next to Polly Test and Cost Check.
@@ -861,7 +878,8 @@ export function articlesPage({ articles }) {
   return layout('Articles', `
     <section class="page-head"><p class="eyebrow">From the perch</p><h1>Articles</h1>
       <p class="lead">What the Polly Test tells us about AI agents. Every claim links to a real grade or a named source.</p></section>
-    <div class="article-grid">${pinned ? articleCard(pinned, { feature: true }) : ''}${articles.filter((x) => x !== pinned).map((x) => articleCard(x)).join('')}</div>`, { description: 'Articles from Agent Parrot, built on real AI agent test results.', ogImage: pageOgImage('articles') });
+    <div class="article-grid">${pinned ? articleCard(pinned, { feature: true }) : ''}${articles.filter((x) => x !== pinned).map((x) => articleCard(x)).join('')}</div>`, { description: 'Articles from Agent Parrot, built on real AI agent test results.', ogImage: pageOgImage('articles'),
+    jsonLd: () => [breadcrumbLd([['Articles', '/articles']]), itemListLd('Agent Parrot articles', articles.map((x) => ({ name: x.title, path: `/articles/${x.slug}` })))].filter(Boolean) });
 }
 
 export function articlePage({ article, more, contactEmail }) {
@@ -882,9 +900,10 @@ export function articlePage({ article, more, contactEmail }) {
     </article>
     <section class="section"><h2>More from the perch</h2><div class="article-grid">${more.map((x) => articleCard(x)).join('')}</div></section>`,
   { description: article.dek, ogType: 'article', ogImage: articleCardPath(article),
-    jsonLd: () => ({ '@type': 'Article', headline: article.title, description: article.dek, datePublished: article.date,
+    jsonLd: () => [{ '@type': 'Article', headline: article.title, description: article.dek, datePublished: article.date,
       url: siteUrl(`/articles/${article.slug}`), image: siteUrl(articleCardPath(article)), author: ORGANIZATION(), publisher: ORGANIZATION(),
-      ...(sources.length ? { citation: sources } : {}) }) });
+      ...(sources.length ? { citation: sources } : {}) },
+    breadcrumbLd([['Articles', '/articles'], [article.title, `/articles/${article.slug}`]])] });
 }
 
 // ----- Joining and members -----

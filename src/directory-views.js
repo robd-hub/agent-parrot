@@ -1,6 +1,6 @@
 // Pages for agents pulled in from other directories (src/directories.js).
 import { readFileSync } from 'node:fs';
-import { esc, layout, dateLabel, gradeBadge, peekButton, pageOgImage } from './views.js';
+import { esc, layout, dateLabel, gradeBadge, peekButton, pageOgImage, breadcrumbLd, itemListLd, siteUrl } from './views.js';
 import { ratingTag, ratingFact, reviewsBlock, makerReviewsBlock, makerRatingLine, makerRatingTag } from './review-views.js';
 import { SOURCES, EXPLORERS } from './directories.js';
 import { MAKER_KINDS, makerPath } from './makers.js';
@@ -294,7 +294,10 @@ export function listedPage({ rows, total, query, source, live = false, peeked = 
         <a class="btn" href="/request">Request a Full Polly Test</a></div>
     </section>`, { description: peeked
     ? `${peekedCount ? `${peekedCount.toLocaleString('en-GB')} MCP servers` : 'MCP servers'} from the Official MCP Registry that did well on Polly's quick check of three real calls, health-checked twice a day.`
-    : 'Search and compare AI agents from the Official MCP Registry and the on-chain ERC-8004 registry, health-checked twice a day.', ogImage: pageOgImage('listed') });
+    : 'Search and compare AI agents from the Official MCP Registry and the on-chain ERC-8004 registry, health-checked twice a day.', ogImage: pageOgImage('listed'),
+    // Search results stay out of search engines, so they get no list markup.
+    jsonLd: () => (query ? null : [breadcrumbLd(peeked ? [['All agents', '/listed'], ['Peeked Strong', '/listed/peeked-strong']] : [['All agents', '/listed']]),
+      itemListLd(peeked ? 'Peeked Strong MCP servers' : 'AI agents from public registries', rows.map((r) => ({ name: r.name, path: listedPath(r) })))].filter(Boolean)) });
 }
 
 // "Listed on" badges for a tested agent's page.
@@ -409,7 +412,12 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
         <div class="cta-actions"><a class="btn" href="/request?ref=${encodeURIComponent(listedRef(r))}">Request a Full Polly Test</a>
         ${peek ? peekButton(listedRef(r)) : ''}
         <a class="btn ghost" href="/cost-check?ref=${encodeURIComponent(listedRef(r))}">Cost Check (${usd(COST_CHECK_PRICE_USD)})</a></div></div>
-    </section>`, { description: `${r.name}${r.maker_name ? ` by ${r.maker_name}` : ''}: ${r.description || 'an AI agent'} Listed on ${SOURCES[r.source]?.name ?? r.source}.`, ogImage: pageOgImage('listed') });
+    </section>`, { description: `${r.name}${r.maker_name ? ` by ${r.maker_name}` : ''}: ${r.description || 'an AI agent'} Listed on ${SOURCES[r.source]?.name ?? r.source}.`, ogImage: pageOgImage('listed'),
+    jsonLd: () => [{ '@type': 'SoftwareApplication', name: r.name, ...(r.description ? { description: r.description } : {}), url: siteUrl(listedPath(r)),
+      applicationCategory: isMcp ? 'MCP server' : 'AI agent', operatingSystem: 'Web',
+      ...(r.maker_name ? { author: { '@type': 'Organization', name: r.maker_name } } : {}),
+      ...(r.url && /^https:\/\//i.test(r.url) ? { sameAs: r.url } : {}) },
+    breadcrumbLd([['All agents', '/listed'], [r.name, listedPath(r)]])] });
 }
 
 // A maker's page: their reputation, their tested agents and everything else they have listed.

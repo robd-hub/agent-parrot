@@ -22,15 +22,18 @@ async function start(t) {
   return { db, base, get };
 }
 
-test('existing grades default to Requested, except our own agent and the baseline', () => {
+test('each grade says Requested or Unsolicited, from the grader where it says so', () => {
   assert.equal(BASELINE_AGENT_ID, BASELINE_ID);
   assert.equal(provenanceOf(agentById('cheap-first')), 'unsolicited');
   assert.equal(provenanceOf(agentById('serv-baseline')), 'unsolicited');
-  assert.equal(provenanceOf(agentById('cloudflare-docs-mcp')), 'requested');
+  assert.equal(provenanceOf(agentById('cloudflare-docs-mcp')), 'unsolicited', 'we chose to test it (grader origin)');
+  assert.equal(provenanceOf(agentById('compass')), 'requested', 'its maker asked');
   assert.ok(testCount(agentById('cheap-first')) > 1);
   assert.equal(testCount(agentById('cloudflare-docs-mcp')), 1);
   assert.equal(runProvenance({ id: 'paid' }, { trigger: 'surveillance' }), 'unsolicited');
   assert.equal(runProvenance({ id: 'paid', provenance: 'unsolicited' }, { provenance: 'requested' }), 'requested', 'a run can say so itself');
+  assert.equal(runProvenance({ id: 'mcp-x' }, { origin: 'unsolicited' }), 'unsolicited', 'the grader stamps origin on each run');
+  assert.equal(runProvenance({ id: 'serv-baseline' }, { origin: 'requested' }), 'requested', 'the grader origin wins over the fallback');
 });
 
 test('/independence states the promise and is linked and listed', async (t) => {
@@ -59,22 +62,22 @@ test('a graded page shows Requested or Unsolicited beside the date, and the rete
   const cheap = await (await get('/agents/cheap-first')).text();
   assert.match(cheap, /Unsolicited/);
   assert.match(cheap, new RegExp(`Tested ${testCount(agentById('cheap-first'))} times`));
-  const docs = await (await get('/agents/cloudflare-docs-mcp')).text();
+  const docs = await (await get('/agents/compass')).text();
   assert.match(docs, /Requested/);
   assert.doesNotMatch(docs, /Tested \d+ times/);
   const v2 = feedAgentV2(agentById('cheap-first'), { baseUrl: 'http://localhost', graderUrl: 'https://grader.example' });
   assert.equal(v2.provenance, 'unsolicited');
   assert.equal(v2.tests, testCount(agentById('cheap-first')));
   assert.ok(v2.ratingActions.every((a) => a.provenance === 'unsolicited'));
-  const one = await (await get('/api/v2/grades/cloudflare-docs-mcp.json')).json();
+  const one = await (await get('/api/v2/grades/compass.json')).json();
   assert.equal(one.agent.provenance, 'requested');
   assert.equal(one.agent.tests, 1);
-  const v1 = await (await get('/api/grades/cloudflare-docs-mcp.json')).json();
+  const v1 = await (await get('/api/grades/compass.json')).json();
   assert.equal(v1.agent.provenance, undefined, 'version 1 keeps its fields');
 });
 
 test('the flat badge carries Requested or Unsolicited and the test date without changing the card', async () => {
-  const agent = agentById('cloudflare-docs-mcp');
+  const agent = agentById('compass');
   const look = badgeFor({ tested: agent });
   assert.match(look.aside, /^Requested · /);
   const flat = badgeSvg({ ...look, style: 'flat' });
@@ -90,7 +93,7 @@ test('a hand edit is refused without the admin password and shows on the public 
   assert.match(cleanGradeEdit({ agentId: 'no', reason: 'short' }).error, /sentence/);
   const post = (headers) => fetch(`${base}/admin/grade-edits`, {
     method: 'POST', headers: { ...headers, 'content-type': 'application/x-www-form-urlencoded' }, redirect: 'manual',
-    body: new URLSearchParams({ agentId: 'cloudflare-docs-mcp', beforeGrade: 'B', beforeScore: '80', afterGrade: 'B', afterScore: '83', reason: 'Rescored one split task from the saved answer.' }).toString(),
+    body: new URLSearchParams({ agentId: 'compass', beforeGrade: 'B', beforeScore: '80', afterGrade: 'B', afterScore: '83', reason: 'Rescored one split task from the saved answer.' }).toString(),
   });
   assert.equal((await post({})).status, 401);
   const saved = await post(admin);
@@ -98,15 +101,15 @@ test('a hand edit is refused without the admin password and shows on the public 
   assert.equal(saved.headers.get('location'), '/rating-actions#manual-edits');
   const page = await (await get('/rating-actions')).text();
   assert.match(page, /id="manual-edits"/);
-  assert.match(page, /cloudflare-docs-mcp/);
+  assert.match(page, /compass/);
   assert.match(page, /Rescored one split task/);
   const json = await (await get('/api/rating-actions.json')).json();
   assert.equal(json.manualEdits.length, 1);
-  assert.equal(json.manualEdits[0].agentId, 'cloudflare-docs-mcp');
+  assert.equal(json.manualEdits[0].agentId, 'compass');
   assert.equal(json.manualEdits[0].beforeScore, 80);
   assert.equal(json.manualEdits[0].afterScore, 83);
   assert.equal(json.manualEdits[0].source, 'admin');
-  const still = await (await get('/api/v2/grades/cloudflare-docs-mcp.json')).json();
-  assert.equal(still.agent.grade, agentById('cloudflare-docs-mcp').grade, 'recording an edit does not change the grade');
-  assert.equal(allAgents().find((a) => a.id === 'cloudflare-docs-mcp').score, agentById('cloudflare-docs-mcp').score);
+  const still = await (await get('/api/v2/grades/compass.json')).json();
+  assert.equal(still.agent.grade, agentById('compass').grade, 'recording an edit does not change the grade');
+  assert.equal(allAgents().find((a) => a.id === 'compass').score, agentById('compass').score);
 });

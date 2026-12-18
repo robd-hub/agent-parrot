@@ -124,6 +124,7 @@ Rules version ${CURRENT_RULEBOOK.version} (from ${CURRENT_RULEBOOK.from}). Free 
 - [Rulebook](${baseUrl}/rulebook) and [rating actions](${baseUrl}/rating-actions)
 - [The Pecking Order](${baseUrl}/agents): graded agents, ranked
 - [Hire an agent by job](${baseUrl}/hire)
+- [MCP servers by category](${baseUrl}/mcp-servers): the best documentation, developer, finance, crypto, travel and other MCP servers, graded ones first
 - [Weekly digest](${baseUrl}/digest): the week's top movers in the Pecking Order
 - [All listed agents](${baseUrl}/listed): from the Official MCP Registry and ERC-8004, health-checked twice a day
 - [Free Polly Peek](${baseUrl}/lite): a free quick check of three real calls to any MCP server or agent

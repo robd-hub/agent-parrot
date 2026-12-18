@@ -63,6 +63,7 @@ npm start           # what Vercel runs
 | `src/routes.js` | All routes |
 | `src/views.js` | Layout, nav, most pages. `BRAND`, `TAGLINE`, `SLOGAN`. `/about` explains how Agent Parrot (the front door), Agent Report Card (the grader) and Cheap First (our own agent) fit together |
 | `gradeProof`, `SAMPLE_REPORT`, `testReassurance`, `badgeExample` in `src/views.js` | Shared selling lines for the Full Polly Test (Get Polly Tested, Peek result, `/request`, home): live A and honesty figures from the grade data, a real report card to look at, the before-you-pay promises, and an example of the badge (`/badge-example.svg?style=dark|light`, the real badge of `SAMPLE_BADGE_AGENT` in `src/claims.js`, no claim needed because it is labelled as an example). Keep every line true to the code |
+| `src/legal-views.js` | `/terms` (grades are opinions, no warranty, liability cap, appeals and opt-outs, posting rules) and `/refunds` (when money goes back). Privacy is `privacyPage` in `src/views.js` (names Vercel, Neon, Resend, Stripe, sign-in providers, the grader). Postal address from `NOTICE_POSTAL_ADDRESS`. Keep them true to the code and prices |
 | `src/admin-views.js` | Admin pages |
 | `src/db.js` | Tables and every query |
 | `src/agents.js` | Loads `data/agents.json`: directory, Pecking Order (`byPlace`: score, then earlier test, then name), stats. `CHEAP_FIRST_URL` and `OLD_LINKS` (older addresses still recognised) |

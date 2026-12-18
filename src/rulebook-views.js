@@ -3,6 +3,7 @@
 // data/rulebook.json. The independence and appeals rules must stay true to the code: if a rule here stops being true,
 // change the page in the same change.
 import { BRAND, esc, graderUrl, layout, pageOgImage, dateLabel } from './views.js';
+import { reviewEntries } from './review-log.js';
 import { RULEBOOK, CURRENT_RULEBOOK, ACTION_KINDS, versionAnchor, versionLink, allRatingActions, underReview } from './rulebook.js';
 import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
 
@@ -69,11 +70,12 @@ export function rulebookPage({ agents, contactEmail }) {
   });
 }
 
-export function ratingActionsPage({ agents, kind = '' }) {
+export function ratingActionsPage({ agents, kind = '', reviewLog }) {
   const all = allRatingActions(agents);
   const known = ACTION_KINDS.some((k) => k.kind === kind) ? kind : '';
   const rows = known ? all.filter((a) => a.kind === known) : all;
   const review = underReview(agents);
+  const notPublished = reviewEntries(agents, reviewLog);
   const count = (k) => all.filter((a) => a.kind === k).length;
   const chips = [`<a href="/rating-actions" class="chip${known ? '' : ' on'}">All ${all.length}</a>`,
     ...ACTION_KINDS.map((k) => `<a href="/rating-actions?kind=${k.kind}" class="chip${known === k.kind ? ' on' : ''}">${esc(k.label)} ${count(k.kind)}</a>`)].join(' ');
@@ -97,6 +99,11 @@ export function ratingActionsPage({ agents, kind = '' }) {
       <h2 id="log">The log</h2>
       <p class="chips">${chips}</p>
       ${table}
+      ${notPublished.length ? `<h2 id="not-published">Held, dropped and withdrawn</h2>
+      <p>Runs that were checked by hand before going live, and grades taken back after they did, with the reason. A grade is taken back when the test measured our setup rather than the agent.</p>
+      <div class="table-scroll"><table class="rr-table"><thead><tr><th>Date</th><th>Agent</th><th>What happened</th><th>Grade</th><th class="hide-sm">Why</th></tr></thead><tbody>
+        ${notPublished.map((e) => `<tr><td class="nowrap">${esc(shortDate(e.at))}</td><td>${e.listed ? `<a href="/agents/${encodeURIComponent(e.agentId)}">${esc(e.agentName)}</a>` : esc(e.agentName)}</td><td>${esc(e.label)}</td><td>${e.grade ? `<b class="ink-${esc(e.grade)}">${esc(e.grade)}</b> ` : ''}${Number.isFinite(e.score) ? Number(e.score) : ''}</td><td class="hide-sm small">${esc(e.reason)}</td></tr>`).join('')}
+      </tbody></table></div>` : ''}
       <p class="muted small">What each action means, and every rulebook version, is on <a href="/rulebook">the Polly rulebook</a>. The same log is free as JSON at <a href="/api/rating-actions.json">/api/rating-actions.json</a>.</p>
     </article>`, {
     description: 'Every Polly rating ever given: first ratings, upgrades, downgrades and grades kept, with dates, scores and the rulebook version.',
@@ -105,10 +112,11 @@ export function ratingActionsPage({ agents, kind = '' }) {
 }
 
 // The same log as JSON, for directories and agents. Names our own agents, like the grades feed.
-export function ratingActionsJson({ agents }) {
+export function ratingActionsJson({ agents, reviewLog }) {
   return {
     rulebook: { current: CURRENT_RULEBOOK.version, versions: RULEBOOK.map(({ version, from, title }) => ({ version, from, title })) },
     underReview: underReview(agents).map(({ agentId, grade, gradedAt, reason }) => ({ agentId, grade, gradedAt, reason })),
+    notPublished: reviewEntries(agents, reviewLog).map(({ at, agentId, action, grade, score, reason }) => ({ date: at, agentId, action, ...(grade ? { grade } : {}), ...(Number.isFinite(score) ? { score } : {}), reason })),
     actions: allRatingActions(agents).map((a) => ({ date: a.date, agentId: a.agentId, action: a.kind, grade: a.grade, score: a.score, move: a.move, rulebook: a.rulebook, ownAgent: a.ownAgent, ...(a.review ? { review: true } : {}) })),
   };
 }

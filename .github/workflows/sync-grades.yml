@@ -1,0 +1,78 @@
+# Keeps the site's grades in step with the grader (robd-hub/agent-report-card, public).
+# Twice a day, and by hand, it runs `npm run sync-grades` against the grader's main branch. When anything
+# under data/ changed (apart from the syncedAt stamp), it runs the tests and opens or updates one pull
+# request from the branch bot/sync-grades. Rob still merges it: nothing goes live on its own.
+# Needs the repository setting "Allow GitHub Actions to create and approve pull requests"
+# (Settings > Actions > General). A PR opened by this workflow's token doesn't start test.yml, so the
+# tests run here first and the PR says whether they passed.
+name: Sync grades from the grader
+
+on:
+  schedule:
+    - cron: '20 2,14 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-grades
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      # Outside the site's folder, so npm test never picks up the grader's own tests.
+      - name: Get the grader's data
+        run: git clone -q --depth 1 https://github.com/robd-hub/agent-report-card.git ../grader
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Sync
+        run: node scripts/sync-grades.mjs ../grader/data
+      - name: Anything new?
+        id: diff
+        run: |
+          changed=$(git diff -U0 -- data | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | grep -v '"syncedAt"' | wc -l)
+          untracked=$(git ls-files --others --exclude-standard -- data | wc -l)
+          echo "lines=$changed" >> "$GITHUB_OUTPUT"
+          if [ "$changed" -gt 0 ] || [ "$untracked" -gt 0 ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; else echo "changed=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Tests
+        id: tests
+        if: steps.diff.outputs.changed == 'true'
+        continue-on-error: true
+        run: npm test
+      - name: Open or update the pull request
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTS: ${{ steps.tests.outcome }}
+        run: |
+          grader_sha=$(git -C ../grader rev-parse --short HEAD)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B bot/sync-grades
+          git add data
+          git commit -q -m "Sync grades from the grader (agent-report-card ${grader_sha})"
+          git push -f origin bot/sync-grades
+          if [ "$TESTS" = "success" ]; then result="Tests passed (npm test, run in the sync job)."; else result="**Tests failed** in the sync job: check the run before merging."; fi
+          body=$(printf '%s\n\n%s\n\n%s\n\n%s' \
+            "Grades, rulebook and logs copied from robd-hub/agent-report-card at ${grader_sha} by \`npm run sync-grades\`." \
+            "$result" \
+            "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            "Opened by the Sync grades workflow. Merge when the changes look right; nothing goes live until then.")
+          open=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?head=${GITHUB_REPOSITORY_OWNER}:bot/sync-grades&state=open" --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/pulls/${open}" -f body="$body" > /dev/null
+            echo "Updated PR #${open}"
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/pulls" -f title="Sync grades from the grader" -f head=bot/sync-grades -f base=main -f body="$body" --jq '"Opened PR #\(.number)"'
+          fi

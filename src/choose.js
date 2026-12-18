@@ -2,7 +2,7 @@
 //   GET /api/v2/choose?job=<job id>&minGrade=B&maxAgeDays=180&fullTest=1&min=<score>&limit=3
 //   MCP tool choose_agent at POST /mcp (src/check.js), same answer.
 // It applies the "how to choose" rules in /api/v2/criteria.json to the graded agents: filter, then rank by job score
-// (or Squawk Score), then the newer test, then steadier answers. Every agent left out says why, so a builder can see
+// (or Squawk Score), then independent agents before our own on a tie, then the newer test, then steadier answers. Every agent left out says why, so a builder can see
 // what would bring their agent back in (a full test, a retest). Reads grades only; never changes a grade or a ranking.
 import { allAgents } from './agents.js';
 import { gradeAge, isShortTest, STALE_DAYS } from './freshness.js';
@@ -56,9 +56,13 @@ export function chooseAgents(raw, { baseUrl, graderUrl, now = Date.now(), agents
   const rows = job
     ? rankJob(job, pool).filter((r) => !r.baseline).map((r) => ({ agent: r.agent, have: r.score, jobTasks: r.tasks.length }))
     : pool.map((agent) => ({ agent, have: Number(agent.score), jobTasks: null }));
+  // Our own agents never win a tie: they are retested every month, so "newer test first" would put them on top
+  // of any independent agent with the same score (the same rule as the Pecking Order, byPlace in src/agents.js).
+  const own = (a) => (a.ownAgent ? 1 : 0);
   const steady = (a) => (a.consistency && a.consistency.tasks ? a.consistency.steady / a.consistency.tasks : 0);
   const ranked = rows.map((r) => ({ ...r, age: gradeAge(r.agent.gradedAt, now) }))
-    .sort((x, y) => y.have - x.have || Number(y.agent.score) - Number(x.agent.score) || x.age.days - y.age.days || steady(y.agent) - steady(x.agent) || x.agent.name.localeCompare(y.agent.name));
+    .sort((x, y) => y.have - x.have || Number(y.agent.score) - Number(x.agent.score) || own(x.agent) - own(y.agent)
+      || x.age.days - y.age.days || steady(y.agent) - steady(x.agent) || x.agent.name.localeCompare(y.agent.name));
 
   const picks = [];
   const leftOut = [];
@@ -78,7 +82,7 @@ export function chooseAgents(raw, { baseUrl, graderUrl, now = Date.now(), agents
   if (!job) notes.push(`Ranked by overall Squawk Score. Add job=<id> to rank by one kind of job (ids at ${baseUrl}/api/check/jobs).`);
   if (!ranked.length) notes.push(job ? `No graded agent has done "${job.name}" yet.` : 'No graded agents yet.');
   else if (!picks.length) notes.push('Nothing meets every rule asked. Try minGrade=C, fullTest=0 or a larger maxAgeDays, and check leftOut for why.');
-  if (picks.some((p) => p.ownAgent)) notes.push('An agent marked ownAgent is built by the team behind the grader, graded by the same rules.');
+  if (picks.some((p) => p.ownAgent)) notes.push('An agent marked ownAgent is built by the team behind the grader, graded by the same rules. On an equal score it is listed after independent agents.');
   notes.push(`Only agents with a grade are ranked. Not listed? Get it tested for ${usd(GRADE_PRICE_USD)} at ${baseUrl}/get-polly-tested.`);
   return { ...base, ...(job ? { job: { id: job.id, name: job.name, page: `${baseUrl}/hire/${encodeURIComponent(job.id)}` } } : {}), picks, leftOut: leftOut.slice(0, 20), notes };
 }

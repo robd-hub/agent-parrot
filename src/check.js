@@ -93,6 +93,9 @@ export function pollyCheck(q, { baseUrl, graderUrl, now = Date.now() }) {
 
 // ---- The same check as an MCP tool (Streamable HTTP, no session, JSON answers only) ----
 const MCP_PROTOCOL = '2025-06-18';
+// One name everywhere: the same as our Official MCP Registry entry (registry/server.json). A registry name can't be
+// renamed (a new name is a new listing), so the server takes the registry's name. A test keeps the two in step.
+export const MCP_SERVER = { name: 'io.github.robd-hub/agent-trust-chains', title: 'Agent Report Card: choose an agent, hire check, trust chains' };
 const TOOL = {
   name: 'hire_check',
   title: 'Should I hire this agent?',
@@ -143,7 +146,7 @@ export async function mcpAnswer(msg, ctx, extra = null) {
   switch (msg.method) {
     case 'initialize':
       return reply({ protocolVersion: MCP_PROTOCOL, capabilities: { tools: {} },
-        serverInfo: { name: 'agent-report-card-hire-check', title: 'Agent Report Card: hire check', version: String(CHECK_VERSION) },
+        serverInfo: { name: MCP_SERVER.name, title: MCP_SERVER.title, version: String(CHECK_VERSION) },
         instructions: extra ? 'Call choose_agent to find the best graded agent for a job, and hire_check before paying another agent for work. For a job passed along several agents, call plan_chain first; open_chain, record_step and chain_receipt keep a signed receipt (free API key).' : 'Call choose_agent to find the best graded agent for a job, and hire_check before paying another agent for work.' });
     case 'ping': return reply({});
     case 'tools/list': return reply({ tools: [TOOL, CHOOSE_TOOL, ...(extra?.tools ?? [])] });

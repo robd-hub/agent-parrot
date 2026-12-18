@@ -41,10 +41,11 @@ export const xShareUrl = (path, text) => `https://x.com/intent/post?text=${encod
 export const dateLabel = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const paras = (text) => String(text ?? '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
 
-function previewTags({ title, description, type, image = OG_IMAGE, noindex = false }) {
+function previewTags({ title, description, type, image = OG_IMAGE, imageAlt = '', noindex = false }) {
   const ctx = pageContext.getStore();
   if (!ctx?.baseUrl) return '';
   const url = siteUrl(ctx.path ?? '/');
+  const alt = imageAlt || title;
   // A page that isn't there (404) gets no canonical address and asks not to be indexed.
   return `
   <meta name="description" content="${esc(description)}">${noindex ? `
@@ -59,7 +60,10 @@ function previewTags({ title, description, type, image = OG_IMAGE, noindex = fal
   <meta property="og:image" content="${esc(siteUrl(image))}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta name="twitter:card" content="summary_large_image">`;
+  <meta property="og:image:alt" content="${esc(alt)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="${esc(siteUrl(image))}">
+  <meta name="twitter:image:alt" content="${esc(alt)}">`;
 }
 
 // Header (Rob's site review, 15 Dec 2026): finding agents first, then how grades work and reading,
@@ -100,7 +104,7 @@ export function judgeNote(t) {
   return `<p class="judge"><b>${t.verdictBy ? `Judges' note (${esc(t.verdictBy)}):` : "Judges' note:"}</b> ${esc(note)}${scores}</p>`;
 }
 
-export function layout(title, body, { wide = false, description = DEFAULT_DESCRIPTION, ogType = 'website', ogImage, fullTitle = false, jsonLd, noindex = false } = {}) {
+export function layout(title, body, { wide = false, description = DEFAULT_DESCRIPTION, ogType = 'website', ogImage, ogImageAlt, fullTitle = false, jsonLd, noindex = false } = {}) {
   const ctx = pageContext.getStore();
   const path = ctx?.path ?? '';
   const nav = NAV.map(([href, label, cls]) => `<a href="${href}"${cls ? ` class="${cls}"` : ''}${path === href || path.startsWith(`${href}/`) ? ' aria-current="page"' : ''}>${label}</a>`).join('');
@@ -110,7 +114,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${fullTitle ? esc(title) : `${esc(title)} · ${BRAND}`}</title>${previewTags({ title, description, type: ogType, image: ogImage, noindex })}${jsonLdTag(typeof jsonLd === 'function' ? jsonLd() : jsonLd)}
+  <title>${fullTitle ? esc(title) : `${esc(title)} · ${BRAND}`}</title>${previewTags({ title, description, type: ogType, image: ogImage, imageAlt: ogImageAlt, noindex })}${jsonLdTag(typeof jsonLd === 'function' ? jsonLd() : jsonLd)}
   <link rel="icon" href="/parrot.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">

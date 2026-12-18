@@ -1,7 +1,18 @@
 // Pages for the weekly top-movers digest: /digest (latest and the archive), /digest/<week>, and /admin/digest.
 import { esc, layout, gradeBadge, linkedInShareUrl, dateLabel } from './views.js';
 import { stars } from './review-views.js';
-import { weekLabel, headline } from './digest.js';
+import { weekLabel, headline, digestCardModel } from './digest.js';
+import { digestCardPath, emptyDigestCard } from './share-cards.js';
+
+// The share card for this week, or the still card before the first digest is kept.
+function digestOg(d) {
+  const model = d ? digestCardModel(d) : null;
+  if (!model) {
+    const empty = emptyDigestCard();
+    return { ogImage: empty.path, ogImageAlt: empty.alt };
+  }
+  return { ogImage: digestCardPath(model), ogImageAlt: model.alt };
+}
 
 const plural = (n, one, many = `${one}s`) => `${Number(n)} ${n === 1 ? one : many}`;
 const agentLink = (a) => `<a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a>${a.own ? ' <span class="muted small">(our own agent)</span>' : ''}`;
@@ -74,7 +85,7 @@ export function digestPage({ d, newer, older }) {
     ${digestBody(d)}
     ${d.live ? '' : '<p class="muted small">Filled in afterwards from the grade history, so there are no health checks for this week.</p>'}
     <nav class="pager">${newer ? `<a href="/digest/${esc(newer)}">← Week of ${esc(weekLabel(newer))}</a>` : ''}<a href="/digest">All weeks</a>${older ? `<a href="/digest/${esc(older)}">Week of ${esc(weekLabel(older))} →</a>` : ''}</nav>`,
-  { description: `Agent Parrot top movers for the week of ${weekLabel(d.week)}: ${headline(d)}.` });
+  { description: `Agent Parrot top movers for the week of ${weekLabel(d.week)}: ${headline(d)}.`, ...digestOg(d) });
 }
 
 const listSummary = (r) => {
@@ -97,7 +108,7 @@ export function digestArchivePage({ latest, list }) {
     </section>
     ${latest ? `<section class="card section"><p class="eyebrow">Latest · week of ${esc(weekLabel(latest.week))}</p><h2><a href="/digest/${esc(latest.week)}">${esc(headline(latest.content))}</a></h2></section>${digestBody(latest.content)}` : '<section class="card"><p>The first digest comes out next Monday.</p></section>'}
     ${list.length > 1 ? `<section class="card section"><h2>Past weeks</h2><ul class="issue-list">${archive}</ul></section>` : ''}`,
-  { description: 'The Agent Parrot weekly digest: the biggest AI agent grade climbs and drops, new agents and health changes.' });
+  { description: 'The Agent Parrot weekly digest: the biggest AI agent grade climbs and drops, new agents and health changes.', ...digestOg(latest?.content) });
 }
 
 export function adminDigestPage({ digests, notice, preview, nextRun }) {

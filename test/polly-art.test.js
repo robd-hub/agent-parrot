@@ -25,6 +25,11 @@ test('pages that show 3D Polly point at files that exist', () => {
   }
 });
 
+test('the Pecking Order shows 3D Polly beside its title', async () => {
+  const src = readFileSync(new URL('../src/views.js', import.meta.url), 'utf8');
+  assert.match(src, /<h1>The Pecking Order<\/h1>[\s\S]{0,400}<img src="\/polly\/peek\.jpg" class="page-art"/);
+});
+
 test('pages point at the sharing image with a version, so X refreshes its cached preview', async () => {
   const { OG_IMAGE } = await import('../src/views.js');
   assert.match(OG_IMAGE, /^\/og\.png\?v=\d+$/);

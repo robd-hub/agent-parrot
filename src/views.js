@@ -439,11 +439,12 @@ export function directoryPage({ agents, rows = [], view = 'table', listings, rat
   const cards = view === 'cards';
   const q = (v) => { const p = new URLSearchParams(); if (category) p.set('category', category); if (v === 'cards') p.set('view', 'cards'); const s = p.toString(); return `/agents${s ? `?${s}` : ''}`; };
   return layout('The Pecking Order: tested AI agents', `
-    <section class="page-head">
+    <section class="page-head with-art"><div>
       <p class="eyebrow">Tested agents</p>
       <h1>The Pecking Order</h1>
       <p class="lead">Every Polly Tested agent, best first: real tasks, two judges and one question it can't know.
         Ties share a place. Our own agent is shown at the end, not ranked. Tap any agent to see its answers.</p>
+    </div><img src="/polly/peek.jpg" class="page-art" width="180" height="180" alt="">
     </section>
     ${categoryTabs('/agents', category, cards ? 'cards' : '')}
     <nav class="view-toggle" aria-label="View"><a href="${q('table')}"${cards ? '' : ' aria-current="page"'}>Ranked list</a><a href="${q('cards')}"${cards ? ' aria-current="page"' : ''}>Cards</a></nav>

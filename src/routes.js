@@ -50,7 +50,7 @@ import { listedOnBlock, listedPath, testedDetailsBlock } from './directory-views
 import { reputationFor } from './directory-routes.js';
 import { testedDetails, factsFor, makerPath } from './makers.js';
 import { reviewRoutes, reviewSection, makerRatings } from './reviews.js';
-import { digestRoutes } from './digest.js';
+import { digestRoutes, digestCardModel, isWeek } from './digest.js';
 import { reviewsBlock, ratingFact, noticeFor } from './review-views.js';
 import { agentReportRoutes, reportSection } from './agent-reports.js';
 import { reportNoticeFor } from './agent-report-views.js';
@@ -123,9 +123,17 @@ export function createRoutes({
   // One address per page, an RSS feed and the IndexNow key file (src/seo.js).
   app.use(cleanUrls);
   seoRoutes(app, { config });
-  // Share cards for tested agents and articles (src/share-cards.js). Before the session code on purpose: a card is the
-  // same for everyone, sets no cookie and reads no database, so the CDN can keep it.
-  shareCardRoutes(app, { baseUrl: config.baseUrl });
+  // Share cards (src/share-cards.js). Before the session code on purpose: a card is the same for everyone and sets
+  // no cookie, so the CDN can keep it. Agent and article cards read no database. The digest card reads one saved week.
+  shareCardRoutes(app, {
+    baseUrl: config.baseUrl,
+    loadDigest: async (week) => {
+      if (!isWeek(week)) return null;
+      const row = await db.digest.get(week);
+      if (!row?.content) return null;
+      return digestCardModel({ ...row.content, week: row.content.week || row.week });
+    },
+  });
   // Automatic card checkout (src/checkout.js). Stripe's webhook needs the raw body for its signature, so it comes
   // before the body parsers.
   const pay = makeCheckout({ db, config, fetchFn, sendEmail, sendToGrader: (body) => sendToGrader({ graderUrl: config.graderUrl, fetchFn, secret: config.parrotGraderSecret }, body) });

@@ -156,6 +156,60 @@ export function headline(d) {
   return 'A quiet week on the perch';
 }
 
+// Whole numbers stay whole, matching the card (src/share-cards.js shownScore).
+const cardScore = (n) => {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return '';
+  return Number.isInteger(v) ? String(v) : String(Math.round(v * 10) / 10);
+};
+const asList = (v) => (Array.isArray(v) ? v : []);
+
+// What the digest share card draws. The title is the page's own headline. At most three of the Pecking Order,
+// then climbs. A week with only one or two climbs also shows the biggest drops, so the column still fills.
+// No score changes at all: first tests, or a single quiet line. Returns null when there is no week yet.
+export function digestCardModel(d) {
+  if (!d?.week) return null;
+  const safe = { ...d, gains: asList(d.gains), drops: asList(d.drops), counts: { fresh: 0, steady: 0, ...(d.counts ?? {}) } };
+  const standing = (a) => ({ name: String(a?.name ?? '').trim(), grade: String(a?.grade ?? ''), score: Number(a?.score), own: Boolean(a?.own) });
+  const top = asList(d.top).map(standing).filter((a) => a.name).slice(0, 3);
+  const gains = asList(d.gains).filter((m) => m?.name && Number(m.change) > 0).sort((a, b) => b.change - a.change || Number(b.score) - Number(a.score));
+  const drops = asList(d.drops).filter((m) => m?.name && Number(m.change) < 0).sort((a, b) => a.change - b.change || Number(b.score) - Number(a.score));
+  const fresh = asList(d.fresh).map(standing).filter((a) => a.name).sort((a, b) => b.score - a.score);
+  const move = (m, dir) => ({
+    name: String(m.name).trim(), grade: String(m.grade ?? ''), fromGrade: String(m.fromGrade ?? ''),
+    score: Number(m.score), from: Number(m.from), change: Number(m.change), own: Boolean(m.own), dir,
+  });
+  let moveLabel = 'This week';
+  let moves = [];
+  if (gains.length) {
+    const climbs = gains.slice(0, 3).map((m) => move(m, 'up'));
+    if (climbs.length < 3 && drops.length) {
+      moveLabel = 'Movers';
+      moves = climbs.concat(drops.slice(0, 3 - climbs.length).map((m) => move(m, 'down')));
+    } else {
+      moveLabel = 'Climbs';
+      moves = climbs;
+    }
+  } else if (drops.length) {
+    moveLabel = 'Drops';
+    moves = drops.slice(0, 3).map((m) => move(m, 'down'));
+  } else if (fresh.length) {
+    moveLabel = 'First tests';
+    moves = fresh.slice(0, 3).map((a) => ({ ...a, dir: 'new' }));
+  }
+  const moveStyle = moves[0]?.dir === 'new' ? 'standing' : moves.length ? 'change' : 'quiet';
+  const moveNote = moves.length ? '' : (Number(d.counts?.steady) > 0 ? 'Retests held the same score.' : 'Nobody climbed or dropped.');
+  const label = weekLabel(safe.week);
+  const title = headline(safe);
+  const topLine = top.map((a) => `${a.name}${a.own ? ' (our own agent)' : ''} ${a.grade} ${cardScore(a.score)}`.replace(/\s+/g, ' ').trim()).join(', ');
+  return {
+    week: d.week, weekLabel: label, title,
+    alt: `Top movers, week of ${label}: ${title}.${topLine ? ` Pecking Order: ${topLine}.` : ''}`,
+    top, topLabel: top.length >= 3 ? 'Top 3' : 'Pecking Order', topNote: top.length ? '' : 'No standings this week.',
+    moves, moveLabel, moveNote, moveStyle,
+  };
+}
+
 // The ready-to-post LinkedIn text. Plain words, short lines, every number from the digest. The organiser posts it by hand.
 export function linkedinText(d, { url }) {
   const lines = [`🦜 Agent Parrot top movers: week of ${weekLabel(d.week)}`, '', `${headline(d)}.`, ''];

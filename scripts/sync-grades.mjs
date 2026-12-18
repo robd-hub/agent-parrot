@@ -171,6 +171,13 @@ if (fs.existsSync(judgeCheckFile)) {
   console.log(`Copied the judge check to ${path.join(path.dirname(out), 'judge-check.json')}`);
 }
 
+// The review log: runs held, dropped or withdrawn, for /rating-actions#not-published.
+const reviewLogFile = path.join(dir, 'review-log.json');
+if (fs.existsSync(reviewLogFile)) {
+  fs.copyFileSync(reviewLogFile, path.join(path.dirname(out), 'review-log.json'));
+  console.log(`Copied the review log to ${path.join(path.dirname(out), 'review-log.json')}`);
+}
+
 // The surveillance log itself, for /methodology#surveillance (whether it is on, and how many reviews it has started).
 if (surveillance) {
   fs.copyFileSync(survFile, path.join(path.dirname(out), 'surveillance.json'));

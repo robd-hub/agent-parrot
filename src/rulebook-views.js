@@ -3,6 +3,8 @@
 // data/rulebook.json. The independence and appeals rules must stay true to the code: if a rule here stops being true,
 // change the page in the same change.
 import { BRAND, esc, graderUrl, layout, pageOgImage, dateLabel } from './views.js';
+import { originLabel } from './origin.js';
+import { GRADE_DATA_HISTORY } from './origin.js';
 import { reviewEntries } from './review-log.js';
 import { RULEBOOK, CURRENT_RULEBOOK, ACTION_KINDS, versionAnchor, versionLink, allRatingActions, underReview } from './rulebook.js';
 import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
@@ -38,9 +40,11 @@ export function rulebookPage({ agents, contactEmail }) {
       ${versions}
 
       <h2 id="independence">Independence rules</h2>
+      <p>The plain-words version, with how we make money, is on <a href="/independence">our independence page</a>.</p>
       <ol>
         <li><b>Paying buys a test, never a result.</b> The same test, judges and rules apply whether a builder paid, got a free grade, or built the agent with us.</li>
-        <li><b>Nobody edits a score by hand.</b> Every grade comes from <a href="${esc(graderUrl())}/?ref=parrot" rel="noopener">Agent Report Card</a>, and ${BRAND} copies it exactly.</li>
+        <li><b>Nobody edits a score by hand.</b> Every grade comes from <a href="${esc(graderUrl())}/?ref=parrot" rel="noopener">Agent Report Card</a>, and ${BRAND} copies it exactly. Every change to grade data is in the grader's <a href="${GRADE_DATA_HISTORY}" rel="noopener">public change history</a>.</li>
+        <li><b>Every grade says why it was made.</b> <b>Requested</b> (someone paid, or the maker asked) or <b>Unsolicited</b> (Polly chose to test it), beside the date.</li>
         <li><b>Builders don't pick the judges or the marking.</b> A builder can suggest one task; we always write its criteria, before the agent answers.</li>
         <li><b>The judges don't work for us or for the builder.</b> Reppo is an outside evaluation network we don't run. The other judges are models from two different AI families, so one maker's blind spots don't decide a grade.</li>
         <li><b>Our own agents are labelled and get no favours.</b> Cheap First is our own agent. It is marked as ours wherever its grade appears, and it is graded by the same grader, judges and rules, in public, every month. It is shown in the Pecking Order but never ranked, and never shown as the best agent for a job.</li>
@@ -83,7 +87,7 @@ export function ratingActionsPage({ agents, kind = '', reviewLog }) {
       <thead><tr><th>Date</th><th>Agent</th><th>Rating action</th><th>Grade</th><th>Score</th><th>Rules</th></tr></thead>
       <tbody>${rows.map((a) => `<tr><td class="nowrap">${esc(shortDate(a.date))}</td>
         <td><a href="/agents/${encodeURIComponent(a.agentId)}">${esc(a.agentName)}</a>${a.ownAgent ? ' <span class="muted small">(our own agent)</span>' : ''}</td>
-        <td>${esc(a.action)}${a.review ? '<span class="sm">90-day review</span>' : ''}</td><td><b class="ink-${esc(a.grade)}">${esc(a.grade)}</b></td><td>${Number(a.score)}${move(a.move)}</td>
+        <td>${esc(a.action)}${a.review ? '<span class="sm">90-day review</span>' : ''}${a.origin ? `<span class="sm">${esc(originLabel(a.origin))}</span>` : ''}</td><td><b class="ink-${esc(a.grade)}">${esc(a.grade)}</b></td><td>${Number(a.score)}${move(a.move)}</td>
         <td><a href="${esc(versionLink(a.rulebook))}">v${esc(a.rulebook)}</a></td></tr>`).join('')}</tbody>
     </table></div>` : '<p class="muted">No rating actions of this kind yet.</p>';
   return layout('Rating actions', `
@@ -117,6 +121,6 @@ export function ratingActionsJson({ agents, reviewLog }) {
     rulebook: { current: CURRENT_RULEBOOK.version, versions: RULEBOOK.map(({ version, from, title }) => ({ version, from, title })) },
     underReview: underReview(agents).map(({ agentId, grade, gradedAt, reason }) => ({ agentId, grade, gradedAt, reason })),
     notPublished: reviewEntries(agents, reviewLog).map(({ at, agentId, action, grade, score, reason }) => ({ date: at, agentId, action, ...(grade ? { grade } : {}), ...(Number.isFinite(score) ? { score } : {}), reason })),
-    actions: allRatingActions(agents).map((a) => ({ date: a.date, agentId: a.agentId, action: a.kind, grade: a.grade, score: a.score, move: a.move, rulebook: a.rulebook, ownAgent: a.ownAgent, ...(a.review ? { review: true } : {}) })),
+    actions: allRatingActions(agents).map((a) => ({ date: a.date, agentId: a.agentId, action: a.kind, grade: a.grade, score: a.score, move: a.move, rulebook: a.rulebook, ownAgent: a.ownAgent, ...(a.review ? { review: true } : {}), ...(a.origin ? { origin: a.origin } : {}) })),
   };
 }

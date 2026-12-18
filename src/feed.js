@@ -2,6 +2,7 @@
 // Grades come from Agent Report Card, and the feed says so under that name (registries and listings keep the
 // Agent Report Card name; the parrot names are for this site only).
 import express from 'express';
+import { originOf, testCount } from './origin.js';
 import { isShortTest, fullTestTasks, gradeAge } from './freshness.js';
 import { notchApplies, notchFor, ratingLabel, ratingActions, outlook, reviewDue, ratingWord } from './rating-report.js';
 import { rulebookFor, kindOf, CURRENT_RULEBOOK, versionAnchor } from './rulebook.js';
@@ -71,6 +72,9 @@ export function feedAgentV2(a, { baseUrl, graderUrl }, now = Date.now()) {
       fullTestTasks: fullTestTasks(a),
       heldAtB: a.aWithheld?.length ? a.aWithheld : null,
       ownAgent: Boolean(a.ownAgent),
+      // Asked for ('requested'), chosen by us ('unsolicited') or our own agent ('own'); null when not recorded (src/origin.js).
+      origin: originOf(a),
+      tests: testCount(a),
     },
     rulebook: { version, stamped: Boolean(a.rulebook || (a.history ?? []).some((h) => h.date === a.gradedAt && h.rulebook)),
       url: `${baseUrl}/rulebook#${versionAnchor(version)}` },
@@ -84,7 +88,7 @@ export function feedAgentV2(a, { baseUrl, graderUrl }, now = Date.now()) {
     reviewDue: reviewDue(a),
     outlook: { word: look.word, why: look.why },
     ratingActions: ratingActions(a).map((x) => ({ date: x.date, kind: kindOf(x.action), action: x.action, grade: x.grade, score: x.score, move: x.move,
-      rulebook: x.rulebook || rulebookFor(x.date).version, ...(x.review ? { review: true } : {}) })),
+      rulebook: x.rulebook || rulebookFor(x.date).version, ...(x.review ? { review: true } : {}), ...(x.origin ? { origin: x.origin } : {}) })),
     // A 90-day review under way (the grader's surveillance queued a re-rating), else null.
     reviewUnderWay: a.reviewUnderWay ? { since: a.reviewUnderWay.since } : null,
     proof: { report: v1.report, concordium: a.concordiumBadge || null },

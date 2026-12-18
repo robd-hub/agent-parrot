@@ -3,6 +3,7 @@
 // data/agents.json and is display only: nothing here changes a grade, a Squawk Score or a place in the Pecking Order.
 // The rules are explained to readers on /methodology, so keep the two in step.
 import { gradeAge, isShortTest, fullTestTasks, DUE_DAYS } from './freshness.js';
+import { originOf } from './origin.js';
 import { sizeBand, tokensText, secondsText, FAST_MS, SLOW_MS } from './answer-size.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -50,7 +51,9 @@ export function ratingActions(agent) {
     if (prev) action = p.grade === prev.grade ? `Kept at ${p.grade}` : p.grade < prev.grade ? `Upgraded to ${p.grade}` : `Downgraded to ${p.grade}`;
     return { date: p.date, grade: p.grade, score: p.score, action, move: prev ? p.score - prev.score : null, ...(p.rulebook ? { rulebook: p.rulebook } : {}),
       // A 90-day review: a re-rating the grader's surveillance queued itself (src/surveillance.js), not one anyone asked for.
-      ...(p.trigger === 'surveillance' ? { review: true } : {}) };
+      ...(p.trigger === 'surveillance' ? { review: true } : {}),
+      // Asked for, or chosen by us (src/origin.js).
+      ...(originOf(agent, p) ? { origin: originOf(agent, p) } : {}) };
   }).reverse();
 }
 

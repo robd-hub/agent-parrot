@@ -12,6 +12,7 @@ import { answerDetails } from './answer-view.js';
 import { rulebookFor, versionLink } from './rulebook.js';
 import { RATING_SCALE, NOTCH_GRADES, NOTCH_BANDS, ratingWord, ratingLabel, notchApplies, ratingActions, outlook, reviewOutcome, reviewDue, reportNumber, ratingFactors, strengthsAndWatchPoints, nickname, nicknameFor } from './rating-report.js';
 import { lookupLine } from './lookups.js';
+import { originOf, originLabel, testCount, ORIGINS } from './origin.js';
 import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd, COST_CHECK_PRICE_USD, BUNDLE_PRICE_USD } from './prices.js';
 
 export const esc = (v) =>
@@ -164,7 +165,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
         <div><h2>Agents</h2><a href="/hire">Hire an agent</a><a href="/agents">Pecking Order</a><a href="/listed">All agents</a><a href="/mcp-servers">MCP servers by category</a><a href="/compare">Compare</a></div>
         <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Full Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/cost-check">Cost Check</a><a href="/claim">Claim your agent</a></div>
         <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a>${PINNED_ARTICLE ? `<a href="/articles/${esc(PINNED_ARTICLE.slug)}">Our launch story</a>` : ''}<a href="/articles">Articles</a><a href="/state-of-mcp-servers">State of MCP Servers</a>${hasVideos ? '<a href="/videos">Videos</a>' : ''}<a href="${YOUTUBE_URL}" rel="noopener">YouTube</a><a href="/news">The Daily Hallucination</a></div>
-        <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/methodology">How Polly grades work</a><a href="/how-grades-are-used">Who uses a grade</a><a href="/rulebook">The Polly rulebook</a><a href="/rating-actions">Rating actions</a><a href="/watch">Polly's watch log</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></div>
+        <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/methodology">How Polly grades work</a><a href="/how-grades-are-used">Who uses a grade</a><a href="/independence">Independence</a><a href="/rulebook">The Polly rulebook</a><a href="/rating-actions">Rating actions</a><a href="/watch">Polly's watch log</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></div>
         <div><h2>Labs and developers</h2><a href="/grades-api">Grades API</a><a href="/check">Polly Check</a><a href="/trust-chains">Trust Chains</a><a href="/delivered">Delivered as promised?</a><a href="/work-checks">Neutral checker rules</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a></div>
       </nav>
     </div>
@@ -550,7 +551,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       <div><p class="eyebrow">Polly Rating Report · ${esc(categoryName(agent.category))}</p>
         ${claim}
         <h1>${esc(agent.name)}</h1></div>
-      <p class="rr-meta">Report ${esc(reportNumber(agent))}<br>Published ${esc(dateLabel(agent.gradedAt))}<br>Review due ${esc(dateLabel(reviewDue(agent)))}</p>
+      <p class="rr-meta">Report ${esc(reportNumber(agent))}<br>Published ${esc(dateLabel(agent.gradedAt))}<br>Review due ${esc(dateLabel(reviewDue(agent)))}${originOf(agent) ? `<br><a href="/independence#origin" title="${esc(ORIGINS[originOf(agent)].note)}">${esc(originLabel(originOf(agent)))}</a> · ${testCount(agent) === 1 ? '1 test' : `${testCount(agent)} tests`}` : ''}</p>
     </header>
     <p class="lead rr-lead">${esc(agent.description)}</p>
     <nav class="rr-toc" aria-label="On this page"><a href="#summary">Summary</a><a href="#factors">Rating factors</a><a href="#history">Rating history</a><a href="#evidence">Evidence</a>${details ? '<a href="#details">Agent details</a>' : ''}<a href="#disclosures">Disclosures</a></nav>
@@ -612,7 +613,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
     </section>
 
     <div id="history">${historyBlock(agent, { eyebrow: 'Rating history', actions: acts.length ? `<div class="table-scroll"><table class="rr-table"><thead><tr><th>Date</th><th>Rating action</th><th>Grade</th><th>Score</th><th>Rules</th></tr></thead><tbody>
-        ${acts.map((a) => { const v = a.rulebook || rulebookFor(a.date).version; return `<tr><td>${esc(dateLabel(a.date))}</td><td>${esc(a.action)}${a.review ? '<span class="sm">90-day review</span>' : ''}</td><td><b class="ink-${esc(a.grade)}">${esc(a.grade)}</b></td><td>${Number(a.score)} ${move(a.move)}</td><td><a href="${esc(versionLink(v))}" title="Rulebook version ${esc(v)}">v${esc(v)}</a></td></tr>`; }).join('')}
+        ${acts.map((a) => { const v = a.rulebook || rulebookFor(a.date).version; return `<tr><td>${esc(dateLabel(a.date))}</td><td>${esc(a.action)}${a.review ? '<span class="sm">90-day review</span>' : ''}${a.origin ? `<span class="sm">${esc(originLabel(a.origin))}</span>` : ''}</td><td><b class="ink-${esc(a.grade)}">${esc(a.grade)}</b></td><td>${Number(a.score)} ${move(a.move)}</td><td><a href="${esc(versionLink(v))}" title="Rulebook version ${esc(v)}">v${esc(v)}</a></td></tr>`; }).join('')}
       </tbody></table></div><p class="muted small">Rules: the <a href="/rulebook">rulebook</a> version each test was made under. Every rating action on ${BRAND} is in the <a href="/rating-actions">public log</a>.</p>` : '' })}</div>
 
     <details class="card section rr-scale-box">
@@ -643,7 +644,8 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       <ul class="rr-disc">
         ${agent.ownAgent ? `<li><b>Our own agent.</b> ${esc(agent.name)} is built by the team behind Agent Parrot. It is tested on the same rules as every other agent, and it is shown in the Pecking Order without a place, so it never outranks the agents we rate.</li>` : ''}
         <li><b>Independent judges.</b> Every answer is scored by two separate AI judges, and a third settles a big disagreement.</li>
-        <li><b>Money never buys a grade.</b> A maker can pay for a retest, never for a result. Reviews, claims and Peeks never change a rating either.</li>
+        ${originOf(agent) && originOf(agent) !== 'own' ? `<li><b>${esc(originLabel(originOf(agent)))}.</b> ${esc(ORIGINS[originOf(agent)].note)}. ${testCount(agent) === 1 ? 'Tested once' : `Tested ${testCount(agent)} times`}; every result stays in the rating history.</li>` : ''}
+        <li><b>No paid results.</b> A fee pays for running the test, never for the letter. Reviews, claims and Peeks never change a rating either. <a href="/independence">Our independence rules</a>.</li>
         <li><b>Public evidence.</b> Every task, answer and judges' note is published on this page.</li>
         ${agent.concordiumBadge ? '<li><b>Stamped.</b> This grade is also recorded on the Concordium blockchain (testnet).</li>' : ''}
         <li><b>Method.</b> <a href="/methodology">How Polly grades work</a>.</li>

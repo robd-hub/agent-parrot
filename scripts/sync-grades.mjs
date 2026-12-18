@@ -102,7 +102,9 @@ for (const a of agents) {
       ...(r.rulebook ? { rulebook: r.rulebook } : {}),
       // How many tasks the test had, and why it ran when it was a 90-day review queued by the grader's surveillance.
       taskCount: r.tasks.length,
-      ...(r.trigger ? { trigger: r.trigger } : {}) };
+      ...(r.trigger ? { trigger: r.trigger } : {}),
+      // Asked for, or chosen by us (the grader's src/lib/origin.ts, from 19 Dec 2026): shown beside the grade (src/origin.js).
+      ...(r.origin ? { origin: r.origin } : {}) };
   }).filter(Boolean);
   const tasks = run.tasks.map((t) => {
     const s = taskScore(t);
@@ -131,6 +133,7 @@ for (const a of agents) {
     history,
     // The grader's own letter when it saved one: from 2 Dec 2026 a 90+ run can be held at B by its stricter rules
     // for an A (gradeRun in Agent Report Card's src/lib/grade.ts), so the letter can't always be worked out from the score.
+    ...(run.origin ? { origin: run.origin } : {}),
     gradedAt: run.date, score, grade: run.grade && run.score === score ? run.grade : letter(score),
     ...(run.aWithheld?.length ? { aWithheld: run.aWithheld } : {}),
     // Repeat runs (grader src/lib/repeats.ts): how steady the answers were when each task was asked several times.

@@ -60,13 +60,25 @@ test('the Peeked Strong badge shows the date, then goes grey; other servers get 
     const svg = await (await s.get(`/peeked-strong.svg?mcp=${encodeURIComponent(STRONG)}&style=flat`)).text();
     assert.match(svg, /Peeked Strong · /);
     assert.ok(!/grade [A-F]|Squawk/i.test(svg));
+    const bandOf = (band) => Object.entries(DATA.bands).find(([, b]) => b === band)[0];
     const weak = await (await s.get(`/peeked-strong.svg?mcp=${encodeURIComponent(WEAK)}`)).text();
-    assert.match(weak, /Not Peeked yet/);
-    assert.ok(!/Weak/.test(weak), 'never reveals another band');
+    assert.match(weak, /Peeked · Weak/);
+    assert.doesNotMatch(weak, /Not Peeked yet/);
+    assert.doesNotMatch(weak, /grade [A-F]|Squawk/i);
+    const mixed = await (await s.get(`/peeked-strong.svg?mcp=${encodeURIComponent(bandOf('mixed'))}`)).text();
+    assert.match(mixed, /Peeked · Mixed/);
+    const missed = await (await s.get(`/peeked-strong.svg?mcp=${encodeURIComponent(bandOf('couldnt-check'))}`)).text();
+    assert.match(missed, /Peeked · Couldn&#39;t check/);
+    const none = await (await s.get('/peeked-strong.svg?mcp=com.example/never-peeked')).text();
+    assert.match(none, /Not Peeked yet/);
+    assert.doesNotMatch(none, /Peeked ·/);
   } finally { s.close(); }
   const late = await start(LATER);
   try {
     assert.match(await (await late.get(`/peeked-strong.svg?mcp=${encodeURIComponent(STRONG)}`)).text(), /Peek out of date/);
+    const oldWeak = await (await late.get(`/peeked-strong.svg?mcp=${encodeURIComponent(WEAK)}`)).text();
+    assert.match(oldWeak, /Peek out of date/);
+    assert.doesNotMatch(oldWeak, /Not Peeked yet/);
     assert.equal((await (await late.get('/api/v2/peeks.json')).json()).servers.some((x) => x.mcp === STRONG), false);
   } finally { late.close(); }
 });

@@ -94,8 +94,14 @@ function nudgeBlock({ agent }) {
 function proveBlock({ agent, member, joined, byGithub, token, walletMessage }) {
   const { logins, hosts, repos, wallets = [] } = agent.targets;
   if (!member) {
+    const onChain = String(agent.ref ?? '').startsWith('erc8004:') || agent.row?.source === 'erc8004';
+    // MCP listings are proved by the GitHub account the registry already checked. On-chain agents are proved
+    // by a signature from the owner wallet, the same way the /claim landing page says.
+    const line = onChain
+      ? "Sign in to claim it. It's free. On-chain (ERC-8004) agents are claimed by signing in and signing with the owner wallet."
+      : "Sign in to claim it. It's free, and if your agent is in the MCP Registry under your GitHub name, signing in with GitHub is all it takes.";
     return `<section class="card section"><h2>Is this yours?</h2>
-      <p>Sign in to claim it. It's free, and if your agent is in the MCP Registry under your GitHub name, signing in with GitHub is all it takes.</p>
+      <p>${line}</p>
       <p><a class="btn" href="/signin">Sign in to claim</a></p></section>`;
   }
   if (!joined) return `<section class="card section"><h2>Is this yours?</h2><p>Finish joining first, then come back to claim it.</p><p><a class="btn" href="/join">Finish joining</a></p></section>`;

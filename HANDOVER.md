@@ -1,35 +1,42 @@
-# Agent Parrot handover (30 Nov 2026)
+# Agent Parrot handover (18 Dec 2026)
 
 Where the project stands, for whoever picks it up next (Claude Code, Antigravity or a person).
 Rules and commands are in `CLAUDE.md`. Update this file when something below changes.
+Latest full audit of the site, grader and Cheap First (18 Dec 2026): https://claude.ai/artifact/2YLk4PjYtdXgnoRgPMAwbF
 
 ## Live now
 
-- Repo `robd-hub/agent-parrot`, default branch `main`. `npm test`: 122 tests, all pass. GitHub Actions
-  (`.github/workflows/test.yml`) runs them on every PR and push to `main`. The old lite-checks failure was the database
-  stamping Polly Peeks with the real time while the test moved a fake clock; checks now use the app's clock.
-- Vercel project `agent-parrot` (team designimp-projects, **Pro plan** since 30 Nov 2026), linked to the repo,
-  deploys `main` automatically. Main address https://agentparrot.app (`BASE_URL` set to it and redeployed
-  30 Nov 2026). https://parrot.designimp.com still serves the site as a second address, but GitHub sign-in only
-  works on agentparrot.app now. https://agent-parrot.vercel.app stays behind Vercel's login.
-- Neon Postgres connected through Vercel. Set in Vercel by Rob: `SESSION_SECRET`, `DATABASE_URL`, `BASE_URL`,
-  `ADMIN_PASSWORD`, `CRON_SECRET`, `GRAPH_API_KEY`, `GITHUB_TOKEN`, `ANTHROPIC_API_KEY`, `LITE_SECRET`, `X402_PAY_TO`, and Google,
-  GitHub and LinkedIn sign-in keys. Not set yet: email (`BREVO_API_KEY` or `RESEND_API_KEY`, `EMAIL_FROM`,
-  `ADMIN_EMAIL`), `API_DEVELOPER_LINK`, `API_BUSINESS_LINK`, `COST_CHECK_LINK`, `COST_CHECK_BUNDLE_LINK`. Every name is in `.env.example`.
-- Database traffic: /compare (one page per pair of agents) is what crawlers and scrapers walk. Named crawlers get a 403
-  on robots.txt-disallowed pages (`src/crawlers.js`); /compare pages that read the database also need the `ap_js` cookie,
-  which every page sets with one line of script. On 10 Dec 2026 an unnamed client fetched about 177,000 pairs in a day,
-  used up Neon's free monthly quota and took the whole site down (every page showed "Squawk!").
-- Crons (`vercel.json`, times UTC): `/api/cron/health` 01:00 and 13:00, `/api/cron/directories` 05:00,
-  `/api/cron/webhooks` 05:30, `/api/cron/hallucination` 06:00, `/api/cron/digest` Mondays 07:00. On Vercel they need
-  `CRON_SECRET` (Vercel sends it as a Bearer token); without it they refuse to run (503), so nobody outside can start them.
+- Repo `robd-hub/agent-parrot`, default branch `main`. `npm test`: about 370 tests, all pass. GitHub Actions
+  (`.github/workflows/test.yml`) runs them on every PR and push to `main`.
+- Vercel project `agent-parrot` (team designimp-projects, Pro plan), deploys `main` automatically to
+  https://agentparrot.app (main address, `BASE_URL`) and https://parrot.designimp.com (second address; GitHub sign-in
+  only works on agentparrot.app). https://agent-parrot.vercel.app stays behind Vercel's login. Functions run in `sin1`,
+  next to Neon (Singapore).
+- Set in Vercel by Rob (names only; every name is in `.env.example`): `SESSION_SECRET`, `DATABASE_URL`, `BASE_URL`,
+  `ADMIN_PASSWORD`, `ADMIN_EMAIL`, `CONTACT_EMAIL`, `CRON_SECRET`, `GRAPH_API_KEY`, `GITHUB_TOKEN`, `ANTHROPIC_API_KEY`,
+  `LITE_SECRET`, `X402_PAY_TO`, `PEEK_BATCH_SECRET`, Resend email, Stripe (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
+  `PARROT_GRADER_SECRET`), the API plan links and the Google, GitHub and LinkedIn sign-in keys.
+  Still to do: `NOTICE_POSTAL_ADDRESS` (shows on /terms, /privacy and owner notices), and `COST_CHECK_LINK` /
+  `COST_CHECK_BUNDLE_LINK` still point at the old $19/$25 Stripe links (only a fallback when automatic checkout is off).
+- Prices (18 Dec 2026, launch prices): Polly Peek free, Full Polly Test $2.50 (retests the same), Cost Check $5, both
+  $7.50 (`src/prices.js`, must match the grader's `src/lib/links.ts`).
+- Crons (`vercel.json`, UTC): `/api/cron/health` 01:00 and 13:00, `/api/cron/directories` 05:00, `/api/cron/webhooks`
+  05:30, `/api/cron/hallucination` 06:00, `/api/cron/digest` Mondays 07:00, `/api/cron/payments` at :15 every hour.
+  On Vercel they need `CRON_SECRET`; without it they refuse to run (503).
+- GitHub Actions here: tests on every PR, "Find owner contacts" (by hand), "Publish the SDK" (by hand), "List MCP tools
+  in the Official MCP Registry" (by hand), and from PR #180 "Sync grades from the grader" (twice a day, opens a PR).
+  The grader repo runs the "Uptime watch" for all three sites (opens an `uptime` issue there when one is down).
+- Database traffic: /compare (one page per pair of agents) is what crawlers walk. Named crawlers get a 403 on
+  robots.txt-disallowed pages (`src/crawlers.js`); /compare pages that read the database also need the `ap_js` cookie.
+  On 10 Dec 2026 an unnamed client fetched about 177,000 pairs in a day and used up Neon's quota; watch Neon usage.
 
 ## Sibling repos
 
 - **robd-hub/agent-report-card**: the grader (https://grader.designimp.com, `GRADER_URL`). Every grade on this site
   comes from it via `npm run sync-grades` (both repos side by side). It also runs paid Polly Tests (`/api/request/`),
   Polly Peek (`/api/lite/`, called Lite Check there, needs the same `LITE_SECRET`) and tests remote MCP servers.
-- **robd-hub/cheap-first**: Rob's own agent (https://cheap-first.vercel.app/, grade A, 98). Shows our badge.
+- **robd-hub/cheap-first**: Rob's own agent (https://cheapfirst.designimp.com, grade A 99 from 15 Dec 2026, self-graded
+  monthly). Shown in the Pecking Order without a place and never as "best" for a job (PR #178).
 - Both link back here with a banner using one `PARROT_URL` constant (grader PR #71, Cheap First PR #46). Both now
   point at https://agentparrot.app (grader commit 38ff87c on main, Cheap First PR #47, 30 Nov 2026).
 
@@ -70,50 +77,23 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 ## Open
 
-- SEO (15 Dec 2026): audit and plan https://claude.ai/artifact/KRqUTm214Me1mEF8Y61hXE. Branch `claude/seo-fixes` (`src/seo.js`): clean-address redirects, noindex on `/listed?q=` and 404s, `/feed.xml`, IndexNow after the daily directory sync. Google Search Console and Bing Webmaster Tools are Rob's own steps (Domain property via a TXT record in Vercel DNS, then Bing's "Import from Google Search Console"). Signed-out pages were already CDN-cached; members' pages stay private.
-- 90-day reviews / surveillance (11 Dec 2026, site #136 and grader #117 merged; branch `claude/surveillance-paid` makes retests paid). Retests are paid ($5, Rob 11 Dec 2026); the grader only re-rates for free within a Reppo budget it is given (none by default), and stays OFF and dry run until the grader's repo variable `SURVEILLANCE` is 1. Site side is display only: `src/surveillance.js` (log copied by sync-grades to `data/surveillance.json`), `reviewUnderWay` on an agent puts its outlook Under review, a test stamped `trigger: surveillance` shows as a "90-day review" rating action, and `reviewOutcome` shows how the outlook moved. `/methodology#surveillance`.
-- Rulebook and rating actions log: merged and live 11 Dec 2026 (site #129, grader #103). Hidden tasks (grader #104)
-  switched on 11 Dec 2026, rulebook 3.2.
-- Grades API v2 and the judge check (11 Dec 2026, merged and live, site #133 and #135, grader #115 and #116): `/api/v2/grades*`
-  (notch, status, rulebook version, judges, consistency, outlook, rating actions; v1 and badges unchanged) and the
-  quarterly judge check line on `/methodology#judge-check` (grader PR #115; shows a plan until the first full run is synced
-  into `data/judge-check.json`). Judges and stamped rulebook versions appear after the next `npm run sync-grades`.
-  Peeked Strong (PR #128) and share cards (PR #110) are merged and live. Wave 5 of batch Peeks added 18 Dec 2026
-  (data/batch-peeks.json: 3,310 peeked, 1,396 Strong; band lists in project files peek-batch/; remake the file with
-  `node scripts/make-batch-peeks.mjs` from all five wave files, dated 10, 11, 11, 11 and 18 Dec).
+Check GitHub for open PRs first: several threads work on this repo. As of 18 Dec 2026 these were waiting on Rob's OK:
+site #178 (our own agent unranked, untrue claims, Cost Check fallback), #179 (terms, refunds, privacy), #180 (review log on
+/rating-actions, sync-grades workflow), #181 (admin try limit), and grader #155 to #159, Cheap First #51.
 
-- Hire an agent by job, stage 1 (1 Dec 2026, branch `claude/hire-by-job`, PR waiting on Rob): `/hire` and
-  `/hire/<job>`, "Hire an agent" first in the menu. Jobs are hand-kept in `data/jobs.json`: add new task ids there
-  when new agents are graded. Later stages (not built): run SERV Baseline on every job's tasks (grader change),
-  `/api/jobs/<job>.json` and an MCP `find_agents` tool.
+Built and switched off (each needs a step from Rob; details in `CLAUDE.md`):
+- Satire run (The Daily Hallucination): paused, resume at `/admin/news`.
+- Validation answers on Base (`src/validations.js`), the neutral-checker pilot and paid work checks
+  (`src/work-checks.js`, `src/work-check-api.js`), trust chain receipts (`chains_receipts_open`).
+- Surveillance (90-day reviews) in the grader: dry run until its repo variable `SURVEILLANCE` is 1.
 
-- Cost Check, Phase 1 (1 Dec 2026): `/cost-check`, order form, private order pages, `/admin/cost-checks`, the
-  "Cost Checked" card (builder's OK only) and a Cost Check button on every agent page. Run by hand with the Cheap First
-  pilot: **runbook in `docs/cost-check.md`** (always `--dry-run` first, quote higher over $5, hard cap $15).
-  Rob creates the $5 and $7.50 Stripe links and sets `COST_CHECK_LINK` / `COST_CHECK_BUNDLE_LINK` in Vercel.
-  No sign-in needed to order since 9 Dec 2026: the buyer gets a private order link by email (changing
-  `SESSION_SECRET` would break old links). Visitor orders show as "visitor" in `/admin/cost-checks`.
-- Automatic card checkout (built 2 Dec 2026, PR on top of #69, plan https://claude.ai/artifact/Hp37eJ9S9iBoSpBevrxgSL):
-  `src/checkout.js`. Our own Stripe Checkout Sessions for Polly Test, Cost Check and the bundle; webhook
-  `/api/stripe/webhook`; paid tests go to the grader with `PARROT_GRADER_SECRET` (grader PR #79); emails to buyer and
-  Rob; hourly retry `/api/cron/payments`; refunds by hand in Stripe. Off until Rob sets `STRIPE_SECRET_KEY`,
-  `STRIPE_WEBHOOK_SECRET` and `PARROT_GRADER_SECRET` (setup steps in `docs/card-checkout.md`).
-  Phase 2 (automatic runs) only after 3 paid orders.
-
-- Launch story (1 Dec 2026): `/articles/the-agent-economy-is-full-of-fake-numbers`, pinned (`pinned: true` in
-  `src/articles.js`), linked from a strip under the home headline and "Our launch story" in the footer. Every number
-  links its source. Merged with Rob's OK. Keep the numbers sourced; fix any reported correction quickly.
-- Peeked by Polly badge (1 Dec 2026, PR waiting on Rob): opt-in badge and agent-page line after a Polly Peek. See `src/peek-badges.js`.
-
-- PR #38: fill in missing maker, links and version on older listings. Waiting on Rob.
-
-- Methodology page `/methodology`, grade age ("Due a retest" at 90 days, "Stale" at 180) and the third-judge
-  sync fix (1 Dec 2026, branch `claude/polly-methodology`). The PR description holds the proposal for making an A
-  harder to earn (full 10-task test, fresh unseen tasks, gates). Waiting on Rob's decisions.
-
-- Site videos (7 Dec 2026): `data/videos.json` puts a video on home, `/about`, `/lite`, `/methodology`, `/cost-check`
-  and three articles, plus `/videos`. All seven are self-hosted in `public/video/` (Rob doesn't want YouTube embeds).
-  How to swap in a new cut: `docs/videos.md`.
+Plans and docs worth knowing:
+- SEO plan (15 Dec 2026): https://claude.ai/artifact/KRqUTm214Me1mEF8Y61hXE. Search Console verified; Bing import is Rob's step.
+- Site review, "say it once" wording rule (15 Dec 2026): https://claude.ai/artifact/PzHSgP2jZ5AyuVH3dKYZMz.
+- Demand plan (18 Dec 2026): one MCP directory showing Polly badges by 31 Jan 2027; directory pitches sent by Rob.
+- Batch Peeks: 3,310 MCP servers Peeked, 1,396 Strong (waves 1 to 5, 10 to 18 Dec 2026). Remake
+  `data/batch-peeks.json` with `node scripts/make-batch-peeks.mjs` from all wave files. Peeked Strong marks expire after 60 days.
+- Cost Check runs by hand with the Cheap First pilot: runbook `docs/cost-check.md` (always `--dry-run` first).
 
 ## The domain (done 30 Nov 2026)
 
@@ -126,10 +106,13 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
 
 ## Waiting on Rob
 
-1. OK to merge agent-parrot #38.
-2. Email settings (sign-in by email, The Squawk, admin alerts) and the Stripe links for API plans. Rob adds values
-   in Vercel himself. Never ask for them in chat and never put them in a file or PR.
-3. 20 launch builders (shortlist of 40 made, nobody contacted yet) and a launch date.
+1. Merge decisions on the open PRs above.
+2. Vercel: replace or delete `COST_CHECK_LINK` / `COST_CHECK_BUNDLE_LINK` (old $19/$25) and archive the old Stripe
+   Payment Links; set `NOTICE_POSTAL_ADDRESS`; optionally `ADMIN_MEMBER_EMAIL` (after #181).
+3. GitHub: allow Actions to create pull requests (after #180), so the grade sync can open its PR.
+4. Neon: check the restore (history) window in the Neon console and set it as long as the plan allows.
+5. Instantly sign-up for January cold email (planned 22 Dec 2026).
+Rob adds values in Vercel himself. Never ask for them in chat and never put them in a file or PR.
 
 ## Paused or parked
 
@@ -146,7 +129,6 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   Never email addresses taken from GitHub or open automated GitHub issues.
   The public page at `/claim` (no listing chosen, or a ref Polly doesn't know) is live, so outreach links to it work for logged-out makers. A chosen listing still uses `/claim?ref=<ref>`.
 - Claim-your-listing growth plan parked until 21 Dec 2026.
-- Polly Peek buttons: "Free Polly Peek" on listed and tested agent pages (PR "Free Polly Peek button"); not on the `/listed` cards yet.
 - Review weight in maker reputation (a +5 rule for 5+ members) was only suggested; Rob's choice.
 
 ## Things to know
@@ -164,7 +146,7 @@ Rules and commands are in `CLAUDE.md`. Update this file when something below cha
   Polly Test + Cost Check bundle (`COST_CHECK_BUNDLE_LINK`, via the Cost Check order). Rob sees every row, paid or not,
   at `/admin/requests` and pastes the grade request link there for card and bundle payments.
 - Hackathons, listings and registries keep the "Agent Report Card" name. Parrot names are this site only.
-- Rob doesn't use LinkedIn. Don't suggest it for posts or outreach (the digest's copy text works on X, Hacker News,
+- Rob doesn't use LinkedIn or Hacker News. Don't suggest either for posts or outreach (the digest's copy text works on X,
   Reddit or the site itself).
 - Where Rob's own agents are registered is kept in `data/listed-on.json`. Current focus (29 Nov 2026): the Virtuals ACP
   (Agent Report Card) and NEAR AI Agent Market (Cheap First) listings.

@@ -245,10 +245,11 @@ export function testRequestRoutes({ db, config, adminOnly, fetchFn = fetch, now 
   // From the payment page it sends the saved request's id; older pages send the form itself.
   app.post('/request/quote', async (req, res) => {
     res.set('Cache-Control', 'no-store');
+    const body = req.body || {};
     if (tooMany(req)) return res.status(429).json({ status: 'invalid', error: 'Too many tries. Wait a few minutes and try again.' });
-    const row = req.body.id ? await unpaid(req.body.id) : null;
-    if (req.body.id && !row) return res.status(404).json({ status: 'invalid', error: 'That request was already sent, or we can\'t find it. Reload the page.' });
-    const f = row ? formOfRow(row) : formFrom(req.body);
+    const row = body.id ? await unpaid(body.id) : null;
+    if (body.id && !row) return res.status(404).json({ status: 'invalid', error: 'That request was already sent, or we can\'t find it. Reload the page.' });
+    const f = row ? formOfRow(row) : formFrom(body);
     const bad = checkForm(f, { needPayment: false });
     if (bad) return res.status(400).json({ status: 'invalid', ...bad });
     const reply = await sendToGrader(grader, { ...forGrader(f), payment: undefined, check: true });
@@ -275,9 +276,10 @@ export function testRequestRoutes({ db, config, adminOnly, fetchFn = fetch, now 
   };
 
   app.post('/request', async (req, res) => {
-    const f = formFrom(req.body);
-    const agentRef = clean(req.body.agentRef, 300);
-    const draftId = validId(req.body.draftId) ? req.body.draftId : '';
+    const body = req.body || {};
+    const f = formFrom(body);
+    const agentRef = clean(body.agentRef, 300);
+    const draftId = validId(body.draftId) ? body.draftId : '';
     const tested = testedFor(f.agent);
     const again = async (status, error, field, extra = {}) => {
       res.status(status);
@@ -296,10 +298,10 @@ export function testRequestRoutes({ db, config, adminOnly, fetchFn = fetch, now 
 
     // Step 1: check the details with the grader, save them, then on to payment.
     const bad = checkForm(f, { needPayment: false });
-    if (bad) return again(400, bad.error, bad.field, { check: req.body.intent === 'check' ? { ok: false, ...bad } : null });
+    if (bad) return again(400, bad.error, bad.field, { check: body.intent === 'check' ? { ok: false, ...bad } : null });
     if (tested || !bundleOn) f.plan = 'test';
     const result = await check(f);
-    if (!result.ok || req.body.intent === 'check') {
+    if (!result.ok || body.intent === 'check') {
       res.status(result.ok ? 200 : 400);
       return render(req, res, { form: f, agentRef, draftId, check: result, field: result.ok ? undefined : result.field, tested });
     }

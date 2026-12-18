@@ -46,7 +46,7 @@ async function start(fetchFn, extraConfig = {}) {
   const base = `http://127.0.0.1:${server.address().port}`;
   const req = async (path, opts = {}) => {
     const res = await fetch(base + path, { redirect: 'manual', ...opts });
-    return { status: res.status, text: await res.text() };
+    return { status: res.status, headers: res.headers, text: await res.text() };
   };
   return { db, req, close: () => server.close() };
 }
@@ -137,6 +137,15 @@ test('ERC-8004 is read when a Graph key is set; a run that hits its time limit c
   assert.match(page.text, /ERC-8004 · Base/);
   assert.match(page.text, /x402/);
   assert.doesNotMatch(page.text, /Agent 8\b/, 'empty registrations are skipped');
+
+  // ERC-8004 pages are mostly near-copies: out of the sitemap, and noindex (links still followed) unless claimed.
+  const href = page.text.match(/href="(\/listed\/erc8004\/[^"]+)"/)[1];
+  const one = await s.req(href);
+  assert.equal(one.status, 200);
+  assert.equal(one.headers.get('x-robots-tag'), 'noindex, follow');
+  assert.equal((await s.req('/listed/mcp/com.example/weather')).headers.get('x-robots-tag'), null, 'MCP listings stay indexable');
+  const maps = await Promise.all(['/sitemap-pages.xml', '/sitemap-peeked-strong.xml', '/sitemap-listed-1.xml'].map(async (p) => (await s.req(p)).text));
+  assert.ok(maps.every((m) => !m.includes('/listed/erc8004/')), 'no ERC-8004 listing in any sitemap');
 });
 
 test('a registry that is down does not break the run', async (t) => {

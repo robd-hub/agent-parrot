@@ -115,5 +115,10 @@ test('the /peek-bot page explains the visitor and the opt-out', async (t) => {
   assert.match(page.text, /AgentParrotPeek\/1\.0/);
   assert.match(page.text, /agent-parrot-peek/);
   assert.match(page.text, /Stop%20Polly%20Peeks/);
+  // Like every page: a description, its own canonical address and share tags.
+  assert.match(page.text, /<meta name="description" content="What the AgentParrotPeek visitor/);
+  assert.match(page.text, /<link rel="canonical" href="http:\/\/localhost\/peek-bot">/);
+  assert.match(page.text, /<meta property="og:url" content="http:\/\/localhost\/peek-bot">/);
+  assert.match(page.text, /<meta property="og:image" content="http:\/\/localhost\/[^"]+\.png/);
   assert.match(peekBotPage({}), /Contact us/);
 });

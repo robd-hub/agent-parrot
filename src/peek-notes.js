@@ -54,6 +54,13 @@ export function peekNoteRoutes({ db, config }) {
     res.json({ saved, skipped: peeks.length - saved });
   });
 
+  return app;
+}
+
+// The /peek-bot page. Mounted after the site's page setup in src/routes.js (not with the notes above, which come
+// before the body parsers), so it gets the description, canonical address and share tags every page has.
+export function peekBotRoutes({ config }) {
+  const app = express.Router();
   app.get('/peek-bot', (req, res) => {
     res.set('Cache-Control', 'public, s-maxage=86400');
     res.send(peekBotPage({ contactEmail: config.contactEmail }));

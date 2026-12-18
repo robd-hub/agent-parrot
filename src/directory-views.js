@@ -261,10 +261,10 @@ export function listedPage({ rows, total, query, source, live = false, peeked = 
       <p class="eyebrow">All agents</p>
       ${peeked ? `<h1>${peekedCount ? `${peekedCount.toLocaleString('en-GB')} ` : ''}Peeked Strong MCP servers</h1>
       <p class="lead">These MCP servers did well on Polly's quick check of three real calls. <a href="/methodology#batch-peeks">How a Peek works</a>.
-        Graded agents are ranked in the <a href="/agents">Pecking Order</a>.</p>
-      <p><a class="btn ghost" href="/peeked-strong-badge">Built one of these? Get your free README badge</a></p>` : `<h1>${all ? `${all.toLocaleString('en-GB')} agents` : 'Agents'} from public registries</h1>
+        Graded agents are ranked in the <a href="/agents">Pecking Order</a>.</p>` : `<h1>${all ? `${all.toLocaleString('en-GB')} agents` : 'Agents'} from public registries</h1>
       <p class="lead">Find one, <a href="/compare">compare two side by side</a>, or <a href="/request">get yours graded</a>.
         Graded agents are ranked in the <a href="/agents">Pecking Order</a>.</p>`}
+      ${peeked ? '<p><a class="btn ghost" href="/peeked-strong-badge">Built one of these? Get your free README badge</a></p>' : ''}
     </section>
     <form method="get" action="${peeked ? '/listed/peeked-strong' : '/listed'}" class="listed-search" role="search">
       ${source ? `<input type="hidden" name="source" value="${esc(source)}">` : ''}

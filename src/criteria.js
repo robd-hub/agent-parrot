@@ -12,7 +12,9 @@ import { RATING_SCALE, NOTCH_BANDS } from './rating-report.js';
 import { RULEBOOK, CURRENT_RULEBOOK } from './rulebook.js';
 import { RULES as CHECK_RULES } from './check.js';
 import { BATCH_PEEK_DAYS } from './batch-peeks.js';
-import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
+import { GRADE_PRICE_USD, REGRADE_PRICE_USD, COST_CHECK_PRICE_USD, usd } from './prices.js';
+import { ARTICLES } from './articles.js';
+import { PEEK_REPORT, PEEK_REPORT_ARTICLE } from './peek-report.js';
 
 export const CRITERIA_VERSION = 1;
 
@@ -97,7 +99,10 @@ export function criteriaJson({ baseUrl, graderUrl }) {
   };
 }
 
-export function llmsTxt({ baseUrl }) {
+// llms.txt (llmstxt.org): what a language model or AI search engine should read first. Articles come from ARTICLES,
+// prices from src/prices.js and the audit totals from its data file, so the map can't drift from the site.
+export function llmsTxt({ baseUrl, articles = ARTICLES }) {
+  const line = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
   return `# Agent Parrot
 
 > Independent ratings for AI agents and MCP servers. Every grade comes from Agent Report Card: real tasks, judged by independent judges, with honesty checked apart from the score. Grades are A to F with a 0 to 100 Squawk Score. Nothing paid ever changes a grade.
@@ -106,8 +111,12 @@ Rules version ${CURRENT_RULEBOOK.version} (from ${CURRENT_RULEBOOK.from}). Free 
 
 ## For agents choosing an agent
 - [Criteria as JSON](${baseUrl}/api/v2/criteria.json): how a grade is made, the letter and notch bands, the A rules, freshness, and how to choose.
+- [Choose an agent](${baseUrl}/api/v2/choose): up to 10 picks for a job, with evidence and the reason each other agent was left out. Also the MCP tool \`choose_agent\`.
 - [Hire check](${baseUrl}/api/check): pass, caution, fail or untested for one agent, by id, url, mcp or erc8004. Also the MCP tool \`hire_check\` at ${baseUrl}/mcp.
 - [Grades API v2](${baseUrl}/api/v2/grades.json): every graded agent with rating, status, age, outlook and rating actions.
+- [Rating actions](${baseUrl}/api/rating-actions.json): every grade change, newest first.
+- [Peeked Strong servers](${baseUrl}/api/v2/peeks.json): MCP servers that did well on Polly's quick check of three real calls, with dates.
+- [Watch log](${baseUrl}/api/watch.json): outages of watched agents and every downgrade.
 - [OpenAPI](${baseUrl}/api/openapi.json)
 
 ## For people
@@ -115,10 +124,27 @@ Rules version ${CURRENT_RULEBOOK.version} (from ${CURRENT_RULEBOOK.from}). Free 
 - [Rulebook](${baseUrl}/rulebook) and [rating actions](${baseUrl}/rating-actions)
 - [The Pecking Order](${baseUrl}/agents): graded agents, ranked
 - [Hire an agent by job](${baseUrl}/hire)
+- [Weekly digest](${baseUrl}/digest): the week's top movers in the Pecking Order
+- [All listed agents](${baseUrl}/listed): from the Official MCP Registry and ERC-8004, health-checked twice a day
+- [Free Polly Peek](${baseUrl}/lite): a free quick check of three real calls to any MCP server or agent
 - [Get Polly Tested](${baseUrl}/get-polly-tested): ${usd(GRADE_PRICE_USD)} a test, ${usd(REGRADE_PRICE_USD)} a retest
+- [Cost Check](${baseUrl}/cost-check): what an agent costs per answer, ${usd(COST_CHECK_PRICE_USD)}
+- [Claim your listing](${baseUrl}/claim)
+- [Grades API for directories and developers](${baseUrl}/grades-api)
+
+## Data
+- [${line(PEEK_REPORT.title)}](${baseUrl}/articles/${PEEK_REPORT_ARTICLE.slug}): our audit of MCP Registry servers, with the [figures as JSON](${baseUrl}/data/peek-report-2026-12.json)
+
+## Articles
+${articles.map((a) => `- [${line(a.title)}](${baseUrl}/articles/${a.slug})${a.dek ? `: ${line(a.dek)}` : ''}`).join('\n')}
 
 ## Credit
 Show a grade as "Grade X (n/100) by Agent Report Card via Agent Parrot" with a link to the agent's report.
+
+## Optional
+- [About Agent Parrot](${baseUrl}/about)
+- [Who uses a Polly grade](${baseUrl}/how-grades-are-used)
+- [Articles index](${baseUrl}/articles) and [RSS feed](${baseUrl}/feed.xml)
 `;
 }
 

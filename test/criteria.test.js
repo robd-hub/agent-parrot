@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ARTICLES } from '../src/articles.js';
 import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
 import { criteriaJson, TASK_MIX } from '../src/criteria.js';
@@ -45,6 +46,18 @@ test('criteria, rulebook, OpenAPI and llms.txt are served free to anyone, crawle
   assert.match(text, /^# Agent Parrot/);
   assert.match(text, /api\/v2\/criteria\.json/);
   assert.match(text, /\$2\.50 a test/);
+  // Articles, the MCP server audit, the digest and the free Peek, so AI search can find them (SEO audit, 18 Dec 2026).
+  for (const a of ARTICLES) assert.ok(text.includes(`/articles/${a.slug})`), a.slug);
+  assert.match(text, /\[What we found calling 4,638 MCP servers\]\(https:\/\/agentparrot\.example\/articles\/what-we-found-calling-4638-mcp-servers\)/);
+  assert.match(text, /\/data\/peek-report-2026-12\.json/);
+  for (const p of ['/digest)', '/lite)', '/cost-check)', '/api/v2/peeks.json)']) assert.ok(text.includes(p), p);
+  // Every page or file it points to on this site answers.
+  // Every page or file it points to answers a crawler (nothing listed is one robots.txt turns away).
+  for (const [, path] of text.matchAll(/\]\(https:\/\/agentparrot\.example([^)]*)\)/g)) {
+    const r = await fetch(base + path, { headers: bot, redirect: 'manual' });
+    // An API that needs a question (/api/check?id=) answers 400 to a bare call; it is still there and allowed.
+    assert.equal(r.status, path.startsWith('/api/') && r.status === 400 ? 400 : 200, path);
+  }
   const robots = await (await fetch(`${base}/robots.txt`)).text();
   assert.match(robots, /^Allow: \/api\/v2\/criteria\.json$/m);
   assert.match((await (await fetch(`${base}/methodology`)).text()), /\/api\/v2\/criteria\.json/);

@@ -526,6 +526,7 @@ test('links the site makes to itself use BASE_URL, so agentparrot.app is a setti
   assert.match((await s.req('/robots.txt')).text, /Sitemap: https:\/\/agentparrot\.app\/sitemap\.xml/);
   const map = (await s.req('/sitemap-pages.xml')).text;
   assert.match(map, /<loc>https:\/\/agentparrot\.app\/agents<\/loc>/);
+  for (const p of ['/lite', '/cost-check', '/listed/peeked-strong', '/peek-bot']) assert.ok(map.includes(`<loc>https://agentparrot.app${p}</loc>`), p);
   assert.doesNotMatch(map, /designimp\.com|vercel\.app/);
   const signin = await s.req('/auth/github');
   assert.match(signin.location ?? '', /redirect_uri=https%3A%2F%2Fagentparrot\.app%2Fauth%2Fgithub%2Fcallback/);

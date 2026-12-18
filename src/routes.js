@@ -13,7 +13,7 @@ import * as oauth from './oauth.js';
 import * as views from './views.js';
 import { batchPeek, batchTotals, strongIds } from './batch-peeks.js';
 import { criteriaRoutes } from './criteria.js';
-import { peekNoteRoutes } from './peek-notes.js';
+import { peekNoteRoutes, peekBotRoutes } from './peek-notes.js';
 import { adminHome, adminNewsPage, adminListingsPage } from './admin-views.js';
 import { allAgents, agentById, peckingOrder, rankedCount, stats, CATEGORIES, SYNCED_AT } from './agents.js';
 import { PEEK_REPORT } from './peek-report.js';
@@ -364,6 +364,8 @@ export function createRoutes({
   });
 
   app.get('/methodology', (req, res) => res.send(methodologyPage({ agents: allAgents(), contactEmail: config.contactEmail })));
+  // What the AgentParrotPeek visitor is (src/peek-notes.js).
+  app.use(peekBotRoutes({ config }));
   // The rulebook (dated versions of the grading rules, independence rules, appeals) and the public rating actions log.
   app.get('/rulebook', (req, res) => res.send(rulebookPage({ agents: allAgents(), contactEmail: config.contactEmail })));
   app.get('/delivered', (req, res) => res.send(deliveredPage({ shops: loadShops(), contactEmail: config.contactEmail })));
@@ -687,9 +689,15 @@ export function createRoutes({
       '', `Sitemap: ${config.baseUrl}/sitemap.xml`, ''].join('\n'));
   });
 
-  // The sitemap is an index (sitemaps.org): one file for the site's own pages and tested agents, then the
-  // listed agents (tens of thousands) newest first, SITEMAP_PAGE to a file. The protocol allows 50,000, but
-  // Vercel caps a response at 4.5 MB, and 20,000 links come to about 2.5 MB.
+  // The sitemap is an index (sitemaps.org), most valuable first (SEO clean-up, 18 Dec 2026):
+  // 1. sitemap-pages.xml: the site's own pages, tested agents, makers, jobs, articles, digests and news.
+  // 2. sitemap-peeked-strong.xml: MCP servers Peeked Strong in a batch (src/batch-peeks.js), dated by their Peek.
+  // 3. sitemap-listed-N.xml: the other untested MCP Registry listings, newest first, SITEMAP_PAGE to a file. The
+  //    protocol allows 50,000, but Vercel caps a response at 4.5 MB, and 20,000 links come to about 2.5 MB.
+  // ERC-8004 listings are left out: about 200,000 pages, most with the same few names and no description, which
+  // used up the crawl on near-copies. Their pages answer `noindex, follow` unless claimed (src/directory-routes.js).
+  // A <lastmod> is only given where we know when the content changed (grade date, article date, Peek date, the
+  // registry's own update time); the site's own pages carry none rather than a date that moves every day.
   const SITEMAP_PAGE = 20000;
   const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const day = (d) => (d instanceof Date ? d.toISOString() : String(d ?? '')).slice(0, 10);
@@ -697,32 +705,41 @@ export function createRoutes({
     .send(`<?xml version="1.0" encoding="UTF-8"?>\n${body}\n`);
   const urlset = (urls) => `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) =>
     `  <url><loc>${xmlEsc(config.baseUrl + u.loc)}</loc>${u.lastmod ? `<lastmod>${xmlEsc(u.lastmod)}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>`;
-  const listedFiles = async () => Math.ceil((await db.listed.counts()).reduce((n, c) => n + c.untested, 0) / SITEMAP_PAGE);
+  const mcpUntested = async () => (await db.listed.counts()).find((c) => c.source === 'mcp')?.untested ?? 0;
+  // Counted with the Peeked Strong servers still in (they are left out of these files), so the last file can come out
+  // a little short. That keeps the count to the cached per-source totals instead of a fresh count of every row.
+  const listedFiles = async () => Math.ceil((await mcpUntested()) / SITEMAP_PAGE);
 
   app.get('/sitemap.xml', async (req, res) => {
-    const files = ['/sitemap-pages.xml'];
+    const files = ['/sitemap-pages.xml', '/sitemap-peeked-strong.xml'];
     for (let i = 1; i <= (await listedFiles()); i++) files.push(`/sitemap-listed-${i}.xml`);
     sendXml(res, `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${files.map((f) =>
       `  <sitemap><loc>${xmlEsc(config.baseUrl + f)}</loc></sitemap>`).join('\n')}\n</sitemapindex>`, 3600);
   });
 
   app.get('/sitemap-pages.xml', async (req, res) => {
-    const urls = ['/', '/agents', '/hire', '/listed', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/methodology', '/how-grades-are-used', '/rulebook', '/rating-actions', '/watch', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', '/terms', '/refunds', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/hire', '/listed', '/listed/peeked-strong', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/lite', '/cost-check', '/methodology', '/how-grades-are-used', '/rulebook', '/rating-actions', '/watch', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', '/terms', '/refunds', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
     // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.
     for (const path of new Set(allAgents().map((a) => makerPath(factsFor(a.id).maker?.key)).filter(Boolean))) urls.push({ loc: path });
     for (const x of ARTICLES) urls.push({ loc: `/articles/${x.slug}`, lastmod: x.date });
-    for (const w of await db.digest.weeks()) urls.push({ loc: `/digest/${w}` });
+    for (const w of await db.digest.weeks()) urls.push({ loc: `/digest/${w}`, lastmod: day(w) });
     for (const s of (await db.stories.recent(60)).filter((s) => !s.hidden)) urls.push({ loc: `/news/${Number(s.id)}`, lastmod: s.day });
     sendXml(res, urlset(urls), 3600);
   });
 
-  // Listed agents not Polly Tested yet (tested ones redirect to their /agents page, which is in sitemap-pages.xml).
+  // Peeked Strong MCP servers that are still listed and untested, each dated by its Peek.
+  app.get('/sitemap-peeked-strong.xml', async (req, res) => {
+    const rows = await db.listed.untestedMcp(strongIds(now()));
+    sendXml(res, urlset(rows.map((r) => ({ loc: listedPath(r), lastmod: batchPeek(r, now()) || (r.changed ? day(r.changed) : '') }))), 21600);
+  });
+
+  // The other untested MCP Registry listings (tested ones redirect to their /agents page, which is in sitemap-pages.xml).
   app.get('/sitemap-listed-:n.xml', async (req, res) => {
     const n = /^[1-9]\d{0,3}$/.test(req.params.n) ? Number(req.params.n) : 0;
     if (!n || n > (await listedFiles())) return res.status(404).send(views.pageNotFound());
-    const rows = await db.listed.forSitemap(SITEMAP_PAGE, (n - 1) * SITEMAP_PAGE);
+    const rows = await db.listed.forSitemap(SITEMAP_PAGE, (n - 1) * SITEMAP_PAGE, strongIds(now()));
     // Kept at the edge for 6 hours: the list only changes with the daily directory sync.
     sendXml(res, urlset(rows.map((r) => ({ loc: listedPath(r), lastmod: r.changed ? day(r.changed) : '' }))), 21600);
   });

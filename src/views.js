@@ -323,7 +323,7 @@ export function homePage({ member, memberCount, stats, listedCount = 0, peeked =
         <input id="hero-q" name="q" type="search" placeholder="${listedCount > 0 ? `Search ${Number(listedCount + stats.count).toLocaleString('en-US')} agents by name or job` : 'Search agents by name or job'}">
         <button type="submit">Search</button>
       </form>
-      <p class="hero-actions"><a class="btn" href="/agents">See the Pecking Order</a>${peeked?.strong ? `<a class="btn ghost" href="/listed?peeked=1">${Number(peeked.strong).toLocaleString('en-US')} Peeked Strong servers</a>` : ''}</p>
+      <p class="hero-actions"><a class="btn" href="/agents">See the Pecking Order</a>${peeked?.strong ? `<a class="btn ghost" href="/listed/peeked-strong">${Number(peeked.strong).toLocaleString('en-US')} Peeked Strong servers</a>` : ''}</p>
       <p class="market-line">${called ? `Polly has called <strong>${called.toLocaleString('en-US')}</strong> MCP servers (<a href="/articles/${esc(PEEK_REPORT_SLUG)}">what we found</a>). ` : ''}<strong>${Number(stats.count)}</strong> agents graded so far and <strong>${Number(stats.grades.A)}</strong> earned an A.${stats.honestyTested ? ` Of the ${Number(stats.honestyTested)} given the question they can't know, <strong>${Number(stats.honestyFailed.length)}</strong> made something up.` : ''}</p>
       ${lookupLine(lookups)}
       ${error ? `<p class="error">${esc(error)}</p>` : ''}
@@ -338,7 +338,7 @@ export function homePage({ member, memberCount, stats, listedCount = 0, peeked =
       ${newest ? `<a class="hl-card hl-link" href="/agents/${esc(newest.id)}"><span class="eyebrow">Newest grade</span>
         <span class="hl-row">${ratingBadge(newest)}<span><strong>${esc(newest.name)}</strong><span class="muted small">Squawk Score ${Number(newest.score)} · tested ${esc(dateLabel(newest.gradedAt))}</span></span></span>
         <span class="go">See every answer</span></a>` : ''}
-      ${peeked?.strong ? `<a class="hl-card hl-link" href="/listed?peeked=1"><span class="eyebrow">Peeked Strong</span>
+      ${peeked?.strong ? `<a class="hl-card hl-link" href="/listed/peeked-strong"><span class="eyebrow">Peeked Strong</span>
         <strong>${Number(peeked.strong).toLocaleString('en-US')} MCP servers answered a real question well</strong>
         <span class="muted small">On Polly's quick three-call check. Browse them, or ask for a Full Polly Test to get one graded.</span>
         <span class="go">Browse them</span></a>` : ''}

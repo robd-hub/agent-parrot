@@ -39,12 +39,30 @@ export async function reputationFor(db, key, known = {}) {
 export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup, sendEmail = null, now = () => new Date() }) {
   const app = express.Router();
 
-  app.get('/listed', async (req, res) => {
+  // Peeked Strong has its own address, so search engines can index it (it used to be /listed?peeked=1, whose
+  // canonical was /listed). The old address moves there for good, keeping the rest of the query.
+  const PEEKED_PATH = '/listed/peeked-strong';
+  const movedToPeeked = (req) => {
+    const qs = new URLSearchParams(Object.entries(req.query).filter(([k, v]) => k !== 'peeked' && typeof v === 'string'));
+    return `${PEEKED_PATH}${qs.size ? `?${qs}` : ''}`;
+  };
+  app.get('/listed', (req, res, next) => {
+    const source = String(req.query.source ?? '');
+    if (req.query.peeked === '1' && (!source || source === 'mcp')) return res.redirect(301, movedToPeeked(req));
+    return showListed(req, res, next, { peekedPage: false });
+  });
+  app.get(PEEKED_PATH, (req, res, next) => {
+    // Peeked Strong is MCP Registry only.
+    if (req.query.source && req.query.source !== 'mcp') return res.redirect(301, `/listed?source=${encodeURIComponent(String(req.query.source))}`);
+    return showListed(req, res, next, { peekedPage: true });
+  });
+
+  async function showListed(req, res, next, { peekedPage }) {
     const query = String(req.query.q ?? '').trim().slice(0, 80);
     const source = SOURCES[req.query.source] ? req.query.source : '';
     const live = req.query.live === '1';
     // Only agents Polly Peeked Strong in a batch (src/batch-peeks.js); MCP Registry only.
-    const peeked = req.query.peeked === '1' && (!source || source === 'mcp');
+    const peeked = peekedPage;
     // Older and Newer links carry a cursor (keyset paging, see db.listed.search), so every page is reachable and
     // costs the same to read. A bare ?page= (older links) still works by offset, but only up to OLD_PAGE_LIMIT,
     // so nobody can make the database walk past tens of thousands of rows; past it the page doesn't exist.
@@ -102,7 +120,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     const hasOlder = cursor && before ? true : more;
     const hasNewer = page > 1;
     res.send(listedPage({ rows, total, query, source, live, peeked, sort, strongTotal: bestFirst && !peeked ? strongTotal : 0, peekedCount: source === 'erc8004' ? 0 : strong.length, now: now(), page, hasNewer, hasOlder, counts, makerCounts, ratings, reports, makerRatings: makerRatingsByKey }));
-  });
+  }
 
   // One listed agent. MCP names have a slash in them, so the id can be several path segments.
   app.get('/listed/:source/*rest', async (req, res) => {
@@ -112,6 +130,9 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     if (found?.tested_id) return res.redirect(301, `/agents/${encodeURIComponent(found.tested_id)}`);
     if (!found) return res.status(404).send(pageNotFound());
     const claimed = await claimInfo(db, listedRef(found));
+    // ERC-8004 listings are about 200,000 pages, most with the same few names and no description, so search
+    // engines are asked to skip them but still follow their links. A claimed one has an owner behind it and stays in.
+    if (found.source === 'erc8004' && !claimed.claim) res.set('X-Robots-Tag', 'noindex, follow');
     const r = withOwnerEdits(found, claimed.claim?.edits);
     const maker = await reputationFor(db, r.maker_key);
     const more = maker ? (await db.listed.namesByMaker(r.maker_key, 11)).filter((m) => m.source_id !== r.source_id || m.source !== r.source).slice(0, 10) : [];

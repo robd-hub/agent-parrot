@@ -975,11 +975,19 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       // Counts every listing (tens of thousands), so on the hosted database the answer is kept for a few minutes.
       // Untested listings for the sitemap, newest first. Only the columns the sitemap needs, so a page of 20,000 stays light.
       // Untested listed agents changed since a time, newest first (IndexNow, src/seo.js).
-      changedSince: (since, limit) => q(`SELECT source, source_id FROM listed_agents WHERE tested_id IS NULL AND updated_at >= $1
+      changedSince: (since, limit) => q(`SELECT source, source_id FROM listed_agents WHERE tested_id IS NULL AND source = 'mcp' AND updated_at >= $1
         ORDER BY updated_at DESC NULLS LAST LIMIT ${Math.max(0, Number(limit) || 0)}`, [since instanceof Date ? since.toISOString() : since]),
-      forSitemap: (limit, offset) => q(`SELECT source, source_id, coalesce(updated_at, first_published_at) AS changed FROM listed_agents
-        WHERE tested_id IS NULL ORDER BY first_published_at DESC NULLS LAST, updated_at DESC NULLS LAST, source, source_id
-        LIMIT ${Number(limit)} OFFSET ${Number(offset)}`),
+      // Only MCP Registry listings go in the sitemap: ERC-8004 pages are mostly near-copies (src/routes.js). `exclude`
+      // leaves out the Peeked Strong servers, which have a sitemap of their own.
+      forSitemap: (limit, offset, exclude = []) => q(`SELECT source, source_id, coalesce(updated_at, first_published_at) AS changed FROM listed_agents
+        WHERE tested_id IS NULL AND source = 'mcp' AND NOT (source_id = ANY($1::text[]))
+        ORDER BY first_published_at DESC NULLS LAST, updated_at DESC NULLS LAST, source, source_id
+        LIMIT ${Number(limit)} OFFSET ${Number(offset)}`, [exclude]),
+      // Which of these MCP Registry names are listed and untested (the Peeked Strong sitemap), with their change date.
+      untestedMcp: async (ids) => (ids.length
+        ? q(`SELECT source, source_id, coalesce(updated_at, first_published_at) AS changed FROM listed_agents
+            WHERE source = 'mcp' AND tested_id IS NULL AND source_id = ANY($1::text[]) ORDER BY source_id`, [ids])
+        : []),
       counts: () => remember('listed.counts', () => q('SELECT source, count(*) FILTER (WHERE tested_id IS NULL)::int AS untested, count(*)::int AS total FROM listed_agents GROUP BY source ORDER BY source')),
     },
 

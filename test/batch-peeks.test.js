@@ -29,7 +29,8 @@ async function start(now) {
   const server = app.listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
   const req = async (path) => (await fetch(base + path, { redirect: 'manual' })).text();
-  return { req, close: () => server.close() };
+  const raw = (path) => fetch(base + path, { redirect: 'manual' });
+  return { req, raw, close: () => server.close() };
 }
 
 test('the batch Peek file names Strong only; every other server Peeked has its date only', () => {
@@ -61,12 +62,31 @@ test('/listed marks Peeked Strong agents, filters to them, and says nothing abou
     assert.ok(!/no mark means nothing|not Polly Tested yet|hasn't fully tested/.test(all), 'old wording gone from /listed');
     assert.ok(!/Weak|Mixed/.test(all), 'other bands are never shown');
 
-    const only = await s.req('/listed?peeked=1');
+    const only = await s.req('/listed/peeked-strong');
     assert.match(only, /Strong One/);
     assert.ok(!only.includes('Data Api') && !only.includes('Never Peeked'));
     assert.match(only, /<span>1 agent<\/span>/);
     assert.match(only, /class="toggle on"[^>]*>✓ Peeked Strong/);
-    assert.match(only, /name="peeked" value="1"/, 'a search keeps the filter');
+    assert.match(only, /action="\/listed\/peeked-strong"/, 'a search keeps the filter');
+    assert.match(only, /<link rel="canonical" href="http:\/\/localhost\/listed\/peeked-strong">/, 'its own indexable address');
+    assert.match(only, /<title>Peeked Strong MCP servers · Agent Parrot<\/title>/);
+    assert.match(only, /<meta name="description" content="[\d,]+ MCP servers from the Official MCP Registry that did well/);
+    assert.match(only, /class="toggle on" href="\/listed"/, 'switching the filter off goes back to /listed');
+    // The old address moves there for good, keeping the rest of the query.
+    const moved = await s.raw('/listed?peeked=1&sort=new');
+    assert.equal(moved.status, 301);
+    assert.equal(moved.headers.get('location'), '/listed/peeked-strong?sort=new');
+    assert.equal((await s.raw('/listed/peeked-strong?source=erc8004')).headers.get('location'), '/listed?source=erc8004');
+
+    // Sitemaps: Strong servers have their own file, dated by the Peek, and are not repeated in the listed files.
+    const index = await s.req('/sitemap.xml');
+    assert.ok(index.indexOf('sitemap-pages.xml') < index.indexOf('sitemap-peeked-strong.xml'));
+    assert.ok(index.indexOf('sitemap-peeked-strong.xml') < index.indexOf('sitemap-listed-1.xml'));
+    assert.match(await s.req('/sitemap-peeked-strong.xml'), new RegExp(`<loc>http://localhost/listed/mcp/${STRONG.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</loc><lastmod>${DATE}</lastmod>`));
+    const listedMap = await s.req('/sitemap-listed-1.xml');
+    assert.ok(!listedMap.includes(`/listed/mcp/${STRONG}<`), 'not repeated');
+    assert.match(listedMap, /never-peeked/);
+    assert.match(await s.req('/sitemap-pages.xml'), /<loc>http:\/\/localhost\/listed\/peeked-strong<\/loc>/);
 
     const page = await s.req(`/listed/mcp/${STRONG}`);
     assert.match(page, /class="peeked-strong peek-row"[\s\S]*?isn't a grade/);
@@ -78,8 +98,7 @@ test('/listed marks Peeked Strong agents, filters to them, and says nothing abou
     assert.ok(!page.includes('peeked-note'), 'Strong gets the Strong line only');
 
     const home = await s.req('/');
-    assert.match(home, /href="\/listed\?peeked=1">[\d,]+ Peeked Strong servers</);
-    assert.match(home, /href="\/listed\?peeked=1"/);
+    assert.match(home, /href="\/listed\/peeked-strong">[\d,]+ Peeked Strong servers</);
     assert.match(await s.req('/methodology'), /id="batch-peeks"[\s\S]*?never shown/);
   } finally { s.close(); }
 });

@@ -247,28 +247,29 @@ export function listedPage({ rows, total, query, source, live = false, peeked = 
     if (query) qs.set('q', query);
     if (s) qs.set('source', s);
     if (l) qs.set('live', '1');
-    if (pk && (!s || s === 'mcp')) qs.set('peeked', '1');
     if (so === 'new') qs.set('sort', 'new');
     if (p > 1) qs.set('page', String(p));
     if (p > 1 && cursor) qs.set(cursor[0], cursor[1]);
-    return `/listed${qs.size ? `?${qs}` : ''}`;
+    // Peeked Strong has its own address (MCP Registry only).
+    return `${pk && (!s || s === 'mcp') ? '/listed/peeked-strong' : '/listed'}${qs.size ? `?${qs}` : ''}`;
   };
   const chip = (href, label, on) => `<a href="${esc(href)}"${on ? ' aria-current="page"' : ''}>${label}</a>`;
   const toggle = (href, label, on, title = '') => `<a class="toggle${on ? ' on' : ''}" href="${esc(href)}"${title ? ` title="${esc(title)}"` : ''}>${on ? '✓ ' : ''}${label}</a>`;
   const filtered = Boolean(query || live || peeked);
-  return layout('All agents', `
+  return layout(peeked ? 'Peeked Strong MCP servers' : 'All agents', `
     <section class="page-head">
       <p class="eyebrow">All agents</p>
-      <h1>${all ? `${all.toLocaleString('en-GB')} agents` : 'Agents'} from public registries</h1>
+      ${peeked ? `<h1>${peekedCount ? `${peekedCount.toLocaleString('en-GB')} ` : ''}Peeked Strong MCP servers</h1>
+      <p class="lead">These MCP servers did well on Polly's quick check of three real calls. <a href="/methodology#batch-peeks">How a Peek works</a>.
+        Graded agents are ranked in the <a href="/agents">Pecking Order</a>.</p>` : `<h1>${all ? `${all.toLocaleString('en-GB')} agents` : 'Agents'} from public registries</h1>
       <p class="lead">Find one, <a href="/compare">compare two side by side</a>, or <a href="/request">get yours graded</a>.
-        Graded agents are ranked in the <a href="/agents">Pecking Order</a>.</p>
+        Graded agents are ranked in the <a href="/agents">Pecking Order</a>.</p>`}
     </section>
-    <form method="get" action="/listed" class="listed-search" role="search">
+    <form method="get" action="${peeked ? '/listed/peeked-strong' : '/listed'}" class="listed-search" role="search">
       ${source ? `<input type="hidden" name="source" value="${esc(source)}">` : ''}
       <label class="sr-only" for="listed-q">Search agents</label>
       <input id="listed-q" name="q" value="${esc(query)}" maxlength="80" placeholder="Search by name or what it does">
       ${live ? '<input type="hidden" name="live" value="1">' : ''}
-      ${peeked ? '<input type="hidden" name="peeked" value="1">' : ''}
       ${sort === 'new' ? '<input type="hidden" name="sort" value="new">' : ''}
       <button type="submit">Search</button>
     </form>
@@ -291,7 +292,9 @@ export function listedPage({ rows, total, query, source, live = false, peeked = 
       <div><h2>Built one of these?</h2>
         <p>Get it Polly Tested and it moves into the directory with a real grade, every answer and a place in the Pecking Order.</p>
         <a class="btn" href="/request">Request a Full Polly Test</a></div>
-    </section>`, { description: 'Search and compare AI agents from the Official MCP Registry and the on-chain ERC-8004 registry, health-checked twice a day.', ogImage: pageOgImage('listed') });
+    </section>`, { description: peeked
+    ? `${peekedCount ? `${peekedCount.toLocaleString('en-GB')} MCP servers` : 'MCP servers'} from the Official MCP Registry that did well on Polly's quick check of three real calls, health-checked twice a day.`
+    : 'Search and compare AI agents from the Official MCP Registry and the on-chain ERC-8004 registry, health-checked twice a day.', ogImage: pageOgImage('listed') });
 }
 
 // "Listed on" badges for a tested agent's page.

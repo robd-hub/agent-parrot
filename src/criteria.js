@@ -134,6 +134,7 @@ Rules version ${CURRENT_RULEBOOK.version} (from ${CURRENT_RULEBOOK.from}). Free 
 - [Grades API for directories and developers](${baseUrl}/grades-api)
 
 ## Data
+- [State of MCP Servers](${baseUrl}/state-of-mcp-servers): our quarterly report on what MCP Registry servers answer, need a key, or break
 - [${line(PEEK_REPORT.title)}](${baseUrl}/articles/${PEEK_REPORT_ARTICLE.slug}): our audit of MCP Registry servers, with the [figures as JSON](${baseUrl}/data/peek-report-2026-12.json)
 
 ## Articles

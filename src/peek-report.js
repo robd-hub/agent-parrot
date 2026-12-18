@@ -67,6 +67,6 @@ ${Object.entries(R.byToolCount).map(([k, v]) => `<tr><td>${k.replace('-', ' to '
 </ol>
 
 <h2>The data</h2>
-<p>Every figure above is in a free JSON file: <a href="/data/peek-report-2026-12.json">peek-report-2026-12.json</a>. It names no server. The Strong servers are listed at <a href="/listed/peeked-strong">Peeked Strong</a>. Every result expires after 60 days, and we will run this again.</p>
+<p>Every figure above is in a free JSON file: <a href="/data/peek-report-2026-12.json">peek-report-2026-12.json</a>. It names no server. The Strong servers are listed at <a href="/listed/peeked-strong">Peeked Strong</a>. Every result expires after 60 days, and we will run this again each quarter as the <a href="/state-of-mcp-servers">State of MCP Servers</a>.</p>
 <p>Run an MCP server? <a href="/lite">Peek it yourself for free</a>, or <a href="/claim">claim your listing</a> to see what Polly called and what came back. <a href="/methodology#batch-peeks">How a Peek works</a>.</p>`,
 };

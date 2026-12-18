@@ -19,6 +19,7 @@ import { peekNoteRoutes, peekBotRoutes } from './peek-notes.js';
 import { adminHome, adminNewsPage, adminListingsPage } from './admin-views.js';
 import { allAgents, agentById, peckingOrder, rankedCount, stats, CATEGORIES, SYNCED_AT } from './agents.js';
 import { PEEK_REPORT } from './peek-report.js';
+import { stateOfMcpPage, stateLastmod } from './mcp-data-posts.js';
 
 // The agent most recently graded for the first time, for the home page's "Newest grade" card. Our own agents are left
 // out so the card never doubles as an advert for them.
@@ -376,6 +377,11 @@ export function createRoutes({
     if (!found) return res.status(404).send(views.pageNotFound());
     res.set('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400');
     res.send(mcpHubPage({ hub: found, others: all.filter((h) => h !== found) }));
+  });
+  // The State of MCP Servers: the newest quarterly edition of the Peek batch report (src/mcp-data-posts.js). No database.
+  app.get('/state-of-mcp-servers', (req, res) => {
+    res.set('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400');
+    res.send(stateOfMcpPage());
   });
   app.get('/methodology', (req, res) => res.send(methodologyPage({ agents: allAgents(), contactEmail: config.contactEmail })));
   // What the AgentParrotPeek visitor is (src/peek-notes.js).
@@ -738,6 +744,7 @@ export function createRoutes({
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
     // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.
     for (const path of new Set(allAgents().map((a) => makerPath(factsFor(a.id).maker?.key)).filter(Boolean))) urls.push({ loc: path });
+    urls.push({ loc: '/state-of-mcp-servers', lastmod: stateLastmod() });
     for (const x of ARTICLES) urls.push({ loc: `/articles/${x.slug}`, lastmod: x.date });
     for (const w of await db.digest.weeks()) urls.push({ loc: `/digest/${w}`, lastmod: day(w) });
     for (const s of (await db.stories.recent(60)).filter((s) => !s.hidden)) urls.push({ loc: `/news/${Number(s.id)}`, lastmod: s.day });

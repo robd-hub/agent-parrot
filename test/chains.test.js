@@ -299,7 +299,12 @@ test('the chain tools work over MCP: plan without a key, record with one', async
     assert.equal(plan.body.result.structuredContent.check, 'chain-check');
     assert.equal(typeof plan.body.result.structuredContent.chain.score, 'number');
     assert.equal((await mcp('tools/call', { name: 'plan_chain', arguments: { steps: [] } })).body.result.isError, true);
-    assert.match((await mcp('tools/call', { name: 'open_chain', arguments: {} })).body.result.content[0].text, /API key/);
+    const noKey = (await mcp('tools/call', { name: 'open_chain', arguments: {} })).body.result;
+    assert.equal(noKey.isError, true);
+    assert.match(noKey.content[0].text, /X-API-Key/);
+    assert.match(noKey.content[0].text, /free: get one at https?:\/\/[^ ]+\/api-keys/, 'says where the free key comes from');
+    assert.match((await mcp('tools/call', { name: 'record_step', arguments: { chain_id: 'ch_x', step: 1, agent: a.id } })).body.result.content[0].text, /\/api-keys/);
+    assert.match((await mcp('tools/call', { name: 'chain_receipt', arguments: { chain_id: 'ch_x', close: true } })).body.result.content[0].text, /free at https?:\/\/[^ ]+\/api-keys/);
 
     await app.db.settings.set('chains_receipts_open', '1');
     const key = await withKey(app);

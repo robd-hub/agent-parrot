@@ -120,7 +120,7 @@ export function chainService({ config, db, now = () => new Date() }) {
   const load = async (id) => (validChainId(id) ? db.chains.get(id) : null);
   const signed = async (chain) => signReceipt(buildReceipt(chain, await db.chains.steps(chain.id), { baseUrl: config.baseUrl }), key, keyUrl);
   const gate = async (apiKey) => {
-    if (!apiKey) return { status: 401, body: { error: 'Recording a chain needs a free API key (header X-API-Key).', keys: `${config.baseUrl}/api-keys` } };
+    if (!apiKey) return { status: 401, body: { error: `Recording a chain needs an API key, sent as the X-API-Key header. Keys are free: get one at ${config.baseUrl}/api-keys`, keys: `${config.baseUrl}/api-keys` } };
     if (!(await receiptsOpen(db))) return { status: 503, body: { error: 'Chain receipts are not open yet. The plan check works now: POST /api/chains/check.', rules: `${config.baseUrl}/trust-chains` } };
     return null;
   };
@@ -175,7 +175,7 @@ export function chainService({ config, db, now = () => new Date() }) {
     },
 
     async close(apiKey, id) {
-      if (!apiKey) return { status: 401, body: { error: 'Closing a chain needs the API key that opened it.' } };
+      if (!apiKey) return { status: 401, body: { error: `Closing a chain needs the API key that opened it, sent as the X-API-Key header. To read the receipt without closing it, leave close out. Keys are free at ${config.baseUrl}/api-keys`, keys: `${config.baseUrl}/api-keys` } };
       const chain = await load(id);
       if (!chain) return { status: 404, body: { error: 'No chain with that id.' } };
       if (chain.api_key_id !== apiKey.id) return { status: 403, body: { error: 'Only the key that opened a chain can close it.' } };

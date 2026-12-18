@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { connect } from '../src/db.js';
@@ -109,6 +110,10 @@ test('the same check works as an MCP tool, from any website', async (t) => {
   const init = await s.post('/mcp', { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }, { origin: 'https://some-other-site.example' });
   assert.equal(init.status, 200);
   assert.ok(init.body.result.capabilities.tools);
+  // One name: the server says the same name and title as its Official MCP Registry entry.
+  const entry = JSON.parse(readFileSync(new URL('../registry/server.json', import.meta.url), 'utf8'));
+  assert.equal(init.body.result.serverInfo.name, entry.name);
+  assert.equal(init.body.result.serverInfo.title, entry.title);
   assert.equal((await s.post('/mcp', { jsonrpc: '2.0', method: 'notifications/initialized' })).status, 202);
   const list = await s.post('/mcp', { jsonrpc: '2.0', id: 2, method: 'tools/list' });
   assert.deepEqual(list.body.result.tools.map((x) => x.name), ['hire_check', 'choose_agent', 'plan_chain', 'open_chain', 'record_step', 'chain_receipt']);

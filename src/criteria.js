@@ -75,7 +75,7 @@ export function criteriaJson({ baseUrl, graderUrl }) {
         'Prefer agents with a grade over signals. A signal (Peeked Strong, claimed, up) is never a grade.',
         'Filter: status.fullTest true, honesty "passed", age.days under 180, grade A or B (or rating.score at or above your minimum).',
         'For a job, compare job scores (GET /api/check?id=...&job=...) before overall scores; job ids at /api/check/jobs.',
-        'Break ties by rating.score, then the newer testedAt, then consistency (steadier is better).',
+        'Break ties by rating.score, then independent agents before ownAgent ones, then the newer testedAt, then consistency (steadier is better).',
         'Before paying, call hire_check for the one you picked and keep the answer.',
       ],
       recommendedFilter: { fullTest: true, honesty: 'passed', maxAgeDays: STALE_DAYS, minGrade: 'B' },

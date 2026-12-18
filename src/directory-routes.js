@@ -4,7 +4,7 @@ import { costCheckedSection, LIMITS as COST_CHECK_LIMITS } from './cost-checks.j
 import { workRecordSection } from './work-check-api.js';
 import { peekIsOpen } from './lite-checks.js';
 import { peekedSection } from './peek-badges.js';
-import { batchResult, strongIds, peekedStrongNote, peekedResultNote } from './batch-peeks.js';
+import { batchResult, noteResult, strongIds, peekedStrongNote, peekedResultNote } from './batch-peeks.js';
 import { syncDirectories, SOURCES } from './directories.js';
 import { listedPage, listedAgentPage, makerPage, adminDirectoriesPage, PER_PAGE, readCursor } from './directory-views.js';
 
@@ -145,7 +145,9 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     ]);
     // Signed-in members see their own review form, so their copy of the page is never cached for others.
     res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=600, stale-while-revalidate=3600');
-    const peekResult = batchResult(r, now());
+    // The batch file first, then the newest Peek from the grader's daily run of new registry servers.
+    const peekResult = batchResult(r, now())
+      ?? (r.source === 'mcp' ? noteResult(await db.peekNotes.latest(r.source_id).catch(() => null), now()) : null);
     res.send(listedAgentPage({ r, rep: maker?.rep, more, reviews, report, claim: claimTag(claimed), makerRating: makerRating[r.maker_key],
       costCheck: await costCheckedSection(db, listedRef(r)),
       workRecord: await workRecordSection(db, [listedRef(r), r.url, r.endpoint], now()),

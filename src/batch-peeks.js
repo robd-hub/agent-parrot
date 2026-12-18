@@ -55,6 +55,15 @@ export function batchResult(r, now = new Date()) {
   return { date, band: strong ? 'strong' : (BANDS.get(r.source_id) || null) };
 }
 
+// A Peek from the grader's daily run of new registry servers (peek_notes, src/peek-notes.js), as { date, band },
+// while current. Only the band and the date are public; the notes stay with the verified owner.
+export function noteResult(note, now = new Date()) {
+  if (!note?.band || !BAND_LABEL[note.band]) return null;
+  const on = note.peeked_on instanceof Date ? note.peeked_on.toISOString() : String(note.peeked_on ?? '');
+  const date = on.slice(0, 10);
+  return current(date, now) ? { date, band: note.band } : null;
+}
+
 // The date a listed agent was Peeked in a batch without coming back Strong, while current; otherwise null.
 export function batchChecked(r, now = new Date()) {
   if (r?.source !== 'mcp' || SERVERS.has(r.source_id)) return null;

@@ -16,6 +16,8 @@ export const PROVENANCE_LABEL = { requested: 'Requested', unsolicited: 'Unsolici
 export function runProvenance(agent, run = null) {
   const r = run ?? {};
   if (r.provenance === 'requested' || r.provenance === 'unsolicited') return r.provenance;
+  // The grader stamps each run with `origin` (agent-report-card src/lib/origin.ts, from 19 Dec 2026).
+  if (r.origin === 'requested' || r.origin === 'unsolicited') return r.origin;
   if (r.requested === true) return 'requested';
   if (r.requested === false) return 'unsolicited';
   if (r.trigger === 'surveillance') return 'unsolicited';

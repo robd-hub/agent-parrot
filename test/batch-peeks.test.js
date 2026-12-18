@@ -14,7 +14,7 @@ const LATER = new Date(Date.parse(`${DATE}T00:00:00Z`) + (BATCH_PEEK_DAYS + 1) *
 // After the newest batch has gone out of date too (batches run on different days).
 const NEWEST = Object.values(DATA.servers).sort().at(-1);
 const AFTER_ALL = new Date(Date.parse(`${NEWEST}T00:00:00Z`) + (BATCH_PEEK_DAYS + 1) * 864e5);
-// A server Polly Peeked as Weak in the first batch (the file keeps its date only, never its band).
+// A server Polly Peeked as Weak in the first batch (its date in `checked`, its band in `bands`).
 const WEAK = 'com.aave/mcp';
 
 const entry = (name, title) => ({ ...fromMcp({
@@ -33,13 +33,15 @@ async function start(now) {
   return { req, raw, close: () => server.close() };
 }
 
-test('the batch Peek file names Strong only; every other server Peeked has its date only', () => {
+test('the batch Peek file keeps Strong apart; every other server Peeked has its date and band', () => {
   assert.ok(batchTotals.peeked >= batchTotals.strong && batchTotals.strong > 0);
   assert.equal(Object.keys(DATA.servers).length, DATA.strong);
   assert.equal(DATA.servers[WEAK], undefined, 'a Weak result is never written out as Strong');
   assert.equal(Object.keys(DATA.checked).length + DATA.strong, DATA.peeked);
-  assert.ok(Object.values(DATA.checked).every((d) => /^\d{4}-\d\d-\d\d$/.test(d)), 'dates only, no bands');
-  assert.ok(!/Weak|Mixed|couldn/i.test(JSON.stringify(DATA.checked)));
+  assert.ok(Object.values(DATA.checked).every((d) => /^\d{4}-\d\d-\d\d$/.test(d)), 'dates in checked');
+  assert.deepEqual(Object.keys(DATA.bands).sort(), Object.keys(DATA.checked).sort(), 'every non-Strong server has a band');
+  assert.ok(Object.values(DATA.bands).every((b) => ['Mixed', 'Weak', "Couldn't check"].includes(b)));
+  assert.equal(DATA.bands[WEAK], 'Weak');
   assert.equal(batchChecked({ source: 'mcp', source_id: WEAK }, SOON), DATA.checked[WEAK]);
   assert.equal(batchChecked({ source: 'mcp', source_id: STRONG }, SOON), null, 'Strong has its own line');
   assert.equal(batchChecked({ source: 'mcp', source_id: WEAK }, LATER), null);
@@ -60,7 +62,7 @@ test('/listed marks Peeked Strong agents, filters to them, and says nothing abou
     assert.match(all, /<b>Best first<\/b> · <a href="\/listed\?sort=new">Newest<\/a>/);
     assert.doesNotMatch(all, /grade-none|Test this agent/, 'calm cards: no "?" badge, owner link instead');
     assert.ok(!/no mark means nothing|not Polly Tested yet|hasn't fully tested/.test(all), 'old wording gone from /listed');
-    assert.ok(!/Weak|Mixed/.test(all), 'other bands are never shown');
+    assert.ok(!/Peeked: Weak|Peeked: Mixed/.test(all), 'only Strong gets a card tag');
 
     const only = await s.req('/listed/peeked-strong');
     assert.match(only, /Strong One/);
@@ -92,14 +94,13 @@ test('/listed marks Peeked Strong agents, filters to them, and says nothing abou
     assert.match(page, /class="peeked-strong peek-row"[\s\S]*?isn't a grade/);
     const weak = await s.req(`/listed/mcp/${WEAK}`);
     assert.ok(!weak.includes('peeked-strong'));
-    assert.match(weak, /peeked-note[\s\S]*?quick check of three calls on[\s\S]*?isn't a grade[\s\S]*?kept for its maker/);
-    assert.ok(!/Weak|Mixed/.test(weak), 'the band is never named');
+    assert.match(weak, /peeked-note[\s\S]*?Peeked: Weak[\s\S]*?quick check of three calls on[\s\S]*?need real inputs[\s\S]*?Claim it/, 'every band is public, in neutral words');
     assert.ok(!(await s.req('/listed/mcp/com.example/never-peeked')).includes('peeked-note'));
     assert.ok(!page.includes('peeked-note'), 'Strong gets the Strong line only');
 
     const home = await s.req('/');
     assert.match(home, /href="\/listed\/peeked-strong">[\d,]+ Peeked Strong servers</);
-    assert.match(await s.req('/methodology'), /id="batch-peeks"[\s\S]*?never shown/);
+    assert.match(await s.req('/methodology'), /id="batch-peeks"[\s\S]*?every day[\s\S]*?Every result is shown/);
   } finally { s.close(); }
 });
 

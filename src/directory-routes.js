@@ -4,7 +4,7 @@ import { costCheckedSection, LIMITS as COST_CHECK_LIMITS } from './cost-checks.j
 import { workRecordSection } from './work-check-api.js';
 import { peekIsOpen } from './lite-checks.js';
 import { peekedSection } from './peek-badges.js';
-import { batchPeek, batchChecked, strongIds, peekedStrongNote, peekedNote } from './batch-peeks.js';
+import { batchPeek, batchChecked, batchBand, strongIds, peekedStrongNote, peekedNote, peekNoteLine } from './batch-peeks.js';
 import { syncDirectories, SOURCES } from './directories.js';
 import { listedPage, listedAgentPage, makerPage, adminDirectoriesPage, PER_PAGE, readCursor } from './directory-views.js';
 
@@ -145,10 +145,13 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     ]);
     // Signed-in members see their own review form, so their copy of the page is never cached for others.
     res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=600, stale-while-revalidate=3600');
+    // A Peek from the grader's daily run of new registry servers, when the batch file has none (src/batch-peeks.js).
+    const daily = r.source === 'mcp' && !batchPeek(r, new Date(0)) && !batchChecked(r, new Date(0))
+      ? peekNoteLine(await db.peekNotes.latest(r.source_id).catch(() => null), r.source_id, now()) : '';
     res.send(listedAgentPage({ r, rep: maker?.rep, more, reviews, report, claim: claimTag(claimed), makerRating: makerRating[r.maker_key],
       costCheck: await costCheckedSection(db, listedRef(r)),
       workRecord: await workRecordSection(db, [listedRef(r), r.url, r.endpoint], now()),
-      peeked: `${peekedStrongNote(batchPeek(r, now()), r.source_id)}${peekedNote(batchChecked(r, now()))}${await peekedSection(db, listedRef(r), now())}`, quickChecked: Boolean(batchPeek(r, now()) || batchChecked(r, now())),
+      peeked: `${peekedStrongNote(batchPeek(r, now()), r.source_id)}${peekedNote(batchChecked(r, now()), batchBand(r))}${daily}${await peekedSection(db, listedRef(r), now())}`, quickChecked: Boolean(batchPeek(r, now()) || batchChecked(r, now()) || daily),
       // A Polly Peek needs a public https address to try, so listings without one don't get the button.
       peek: /^https:\/\//i.test(r.endpoint || r.url || '') && (await peekIsOpen(db, config)) }));
   });

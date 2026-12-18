@@ -92,7 +92,9 @@ test('only the verified owner sees the notes, with the test offer', async (t) =>
   const ref = 'mcp:io.github.ada/weather';
   const visitor = s.client();
   assert.doesNotMatch((await visitor(`/claim?ref=${encodeURIComponent(ref)}`)).text, /quick check of your server/);
-  assert.doesNotMatch((await visitor('/listed/mcp/io.github.ada/weather')).text, /Mixed|empty call/, 'a Mixed band is never public');
+  const listed = (await visitor('/listed/mcp/io.github.ada/weather')).text;
+  assert.match(listed, /Peeked: Mixed/, 'the band of a daily Peek is public (19 Dec 2026)');
+  assert.doesNotMatch(listed, /empty call/, 'the notes stay private');
   const ada = await s.member('ada');
   assert.doesNotMatch((await ada(`/claim?ref=${encodeURIComponent(ref)}`)).text, /quick check of your server/, 'not before the claim');
   const r = await ada('/claim', { method: 'POST', form: { ref, method: 'github' } });

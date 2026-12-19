@@ -14,6 +14,7 @@ import { RULES as CHECK_RULES } from './check.js';
 import { BATCH_PEEK_DAYS } from './batch-peeks.js';
 import { GRADE_PRICE_USD, REGRADE_PRICE_USD, COST_CHECK_PRICE_USD, usd } from './prices.js';
 import { ARTICLES } from './articles.js';
+import { CI_GUIDE_ARTICLE } from './ci-guide.js';
 import { PEEK_REPORT, PEEK_REPORT_ARTICLE } from './peek-report.js';
 
 export const CRITERIA_VERSION = 1;
@@ -113,9 +114,11 @@ Rules version ${CURRENT_RULEBOOK.version} (from ${CURRENT_RULEBOOK.from}). Free 
 - [Criteria as JSON](${baseUrl}/api/v2/criteria.json): how a grade is made, the letter and notch bands, the A rules, freshness, and how to choose.
 - [Choose an agent](${baseUrl}/api/v2/choose): up to 10 picks for a job, with evidence and the reason each other agent was left out. Also the MCP tool \`choose_agent\`.
 - [Hire check](${baseUrl}/api/check): pass, caution, fail or untested for one agent, by id, url, mcp or erc8004. Also the MCP tool \`hire_check\` at ${baseUrl}/mcp.
+- [Developer guide, for CI and pipelines: check an agent before your code calls it](${baseUrl}/articles/${CI_GUIDE_ARTICLE.slug}): Polly Check in GitHub Actions, in JavaScript and as an MCP tool
 - [Grades API v2](${baseUrl}/api/v2/grades.json): every graded agent with rating, status, age, outlook and rating actions.
 - [Rating actions](${baseUrl}/api/rating-actions.json): every grade change, newest first.
 - [Peeked Strong servers](${baseUrl}/api/v2/peeks.json): MCP servers that did well on Polly's quick check of three real calls, with dates.
+- [Peeked Strong README badge](${baseUrl}/peeked-strong-badge): builders of a Peeked Strong server find it and copy a live badge, no sign-in.
 - [Watch log](${baseUrl}/api/watch.json): outages of watched agents and every downgrade.
 - [OpenAPI](${baseUrl}/api/openapi.json)
 

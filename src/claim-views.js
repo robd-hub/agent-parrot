@@ -94,8 +94,14 @@ function nudgeBlock({ agent }) {
 function proveBlock({ agent, member, joined, byGithub, token, walletMessage }) {
   const { logins, hosts, repos, wallets = [] } = agent.targets;
   if (!member) {
+    const onChain = String(agent.ref ?? '').startsWith('erc8004:') || agent.row?.source === 'erc8004';
+    // MCP listings are proved by the GitHub account the registry already checked. On-chain agents are proved
+    // by a signature from the owner wallet, the same way the /claim landing page says.
+    const line = onChain
+      ? "Sign in to claim it. It's free. On-chain (ERC-8004) agents are claimed by signing in and signing with the owner wallet."
+      : "Sign in to claim it. It's free, and if your agent is in the MCP Registry under your GitHub name, signing in with GitHub is all it takes.";
     return `<section class="card section"><h2>Is this yours?</h2>
-      <p>Sign in to claim it. It's free, and if your agent is in the MCP Registry under your GitHub name, signing in with GitHub is all it takes.</p>
+      <p>${line}</p>
       <p><a class="btn" href="/signin">Sign in to claim</a></p></section>`;
   }
   if (!joined) return `<section class="card section"><h2>Is this yours?</h2><p>Finish joining first, then come back to claim it.</p><p><a class="btn" href="/join">Finish joining</a></p></section>`;
@@ -165,15 +171,16 @@ export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreL
     ? `<p>Sign in with GitHub and Polly looks for listings under your name. <a href="/signin">Sign in</a> or <a href="/signup">sign up free</a>.</p>`
     : joined ? '' : '<p><a class="btn" href="/join">Finish joining</a> to claim a listing. It\'s free.</p>';
   return layout('Claim your listing', `
-    <section class="page-head">
+    <section class="page-head with-art"><div>
       <p class="eyebrow">For builders · Claim your listing</p>
       <h1>Claim your agent</h1>
       <p class="lead">Built one of the agents on Agent Parrot? Put your name on it. It's free, and you don't need a grade to start.</p>
+    </div><img src="/polly/claim.jpg" class="page-art" width="180" height="180" alt="">
     </section>
     <div class="steps claim-gains">
       <div class="step"><h3>The listing is yours</h3><p>Prove you built it and the page shows "Claimed by its maker". One owner per agent, so visitors know who built it.</p></div>
       <div class="step"><h3>Your details</h3><p>Your name goes on the listing, and you can set its description, website and logo yourself.</p></div>
-      <div class="step"><h3>A badge</h3><p>A badge for your README or website. It says the listing is claimed, and once you're Polly Tested it shows your grade. If the agent goes down, the badge says so.</p></div>
+      <div class="step"><h3>A badge</h3><p>A badge for your README or website. It says the listing is claimed, and once you're Polly Tested it shows your grade. If the agent goes down, the badge says so. Peeked Strong already? <a href="/peeked-strong-badge">Get that badge now</a>, no claim needed.</p></div>
       <div class="step"><h3>A free Polly Peek</h3><p>A quick look in about a minute: Strong, Mixed or Weak, and what to fix first, private to you. Polly also checks daily that it answers. <a href="/peek">Run a Polly Peek</a>.</p></div>
       <div class="step"><h3>Get Polly Tested</h3><p>Real tasks, an honesty check and two judges. ${usd(GRADE_PRICE_USD)}, then your badge shows the grade and you take a place in the <a href="/agents">Pecking Order</a>.</p></div>
     </div>

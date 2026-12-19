@@ -1,0 +1,737 @@
+{
+ "about": "Deep Peeks Agent Parrot ran itself on Peeked Strong MCP servers: 3 automated checks (core job, honesty, bad input), SERV only, never a grade. servers = only those whose Honesty passed and that passed at least 2 checks. totals = every server checked, no names. Made by scripts/make-deep-peeks.mjs.",
+ "totals": {
+  "servers": 218,
+  "checked": 180,
+  "honesty": {
+   "passed": 143,
+   "failed": 1
+  },
+  "badInput": {
+   "passed": 173,
+   "failed": 0
+  },
+  "core": {
+   "passed": 132,
+   "failed": 43
+  },
+  "allPassed": 136
+ },
+ "servers": {
+  "ae.plantguide/dubai-gardening": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "ai.e-acc/eacc": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "ai.entityindex/entityindex": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "ai.mappit/mappit": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "ai.olud/olud": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "ai.sfomo/events": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "ai.shurco/llm-pricing": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "ai.wisty/ui": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "app.cellarion/wine-registry": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "app.suparelay/suparelay": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "app.wefafa/mcp": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "business.i4u/mcp": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "by.ai-tender/tenders": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "co.bowlingdata/agent-api": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "co.chinaready/search": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 2
+  },
+  "co.mcpshelf/mcpshelf": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "co.rentalhunter/rentalhunter": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "co.truemarkets/marketdata": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "co.watchfaces/watchfaces": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.agentsbyjob/agentsbyjob": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.aidataprovenance/site": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.airbandenservice/tyres": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.aislesinventory-beauty/aisles-beauty": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.aislesinventory/aisles": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.allmcpservers/directory": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.artnap/artnap": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.assetsforthreejs/assetsforthreejs": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.axetip/mcp-axetip": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.brandlisted/directory": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.broombook/free-tools": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.clawhard/meridian": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.clippingalpha/mcp": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.corollary-labs/corollary": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.cryptocasinomedia/newsroom": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.cuteoutfitsai/outfits": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.databrokerregistration/site": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.discgolfscout/disc-golf-scout": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.discoverlaunches/launches": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.docketnexus/docketnexus": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.e-residence/services": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.fanlinewire/fanduel-odds": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.ferryflighthub/ferryflight": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.getstoredata/storedata": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.globaltripx/tripx": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.guest2host/guest2host": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.hydrogenstudies/research": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.iconic-expeditions/concierge": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.investember/financial-data": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.invokera/currency-rates": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.it.tikanti/tikanti": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.kizaimusic/catalog": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.mcp-hunter/mcp-hunter": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.metaltakip/digest": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.moleculelineage/molecule": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.neuronindonesia/docs-mcp": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.olyport/fred": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.openmapp/openmapp": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 2
+  },
+  "com.ourowncause/publication": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.photoprintagent/mcp-narrow": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.pptdepot/pptdepot": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.praesago/praesago": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.precioproteina/precios": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.priceofelectricity/electricity-prices": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.printinglabs/printing-labs": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.priorstates/studio-apps": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.readfacevalue/facevalue": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.recordsure/website": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.revensi/revensi": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 2
+  },
+  "com.roomeinc.www/quotes": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.seattlecleanbook/cleanbook": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.sellaerospacedatatoai/site": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.sellcontactcenterdatatoai/site": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.sellinsurancebrokerdatatoai/site": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.sellretaildatatoai/site": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.sellworkplacedatatoai/site": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.sienasociety/siena": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.simowl/esim": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.simvoy/esim": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.softreuse/catalog": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.steamcozy/steamcozy": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.strikepointnewswire/strikepoint": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.sunsetmixing/site-mcp": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.theagenticweekly/agentic-weekly": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.thecharterdesk/yacht-charter": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.theonchaindiary/onchain-diary": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.theveilpress.www/veilpress": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.tldbench/tldbench": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.usedforktruck/forklift-tools": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.vedaword/library": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.vendoryn/north-america-sourcing": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.venturefellowships/fellowships": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.wecookflow/mcp": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.whatsonmiami/whats-on-miami": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.whirrwork/whirrwork": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "com.wowpriced/codes": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "com.yoriai-ai/yoriai": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "computer.freemoney/credits": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 2
+  },
+  "de.bookvia/bookvia": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "de.safedoc/safedoc": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "dev.3dassets/catalogue": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "dev.mojourney/census": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "dev.seodata/keywords": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "dev.tcgdata/tcgdata": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 2
+  },
+  "dev.textures/textures": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "directory.dog/dog-directory": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "do.sysproperties/servicenow-properties": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "ee.pesupanda/agent": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "es.flatin/spain-property": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "fi.vettid/vettid": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "finance.haven/financing": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "fyi.carbon/carbon-fyi": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "gg.cassette/find": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "guide.localleader/guide-registry": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "guide.restaurantleader/guide-registry": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "il.co.netik/catalog": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "ing.foxfind/foxfind": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "io.aviationresources/aviation-resources": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "io.echelongraph/echelongraph-mcp": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "io.redstick/record": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "io.stackdata/stackdata": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "io.uxjobs/jobs": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "jp.washinmura.www/japan-countryside-stay-cats-glamping-sauna-bbq": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "kr.co.knockwatch/coin-check": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "kr.co.maenbal/barefoot-log": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "lt.ikrovimo-kaina/ev-charging-prices": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "net.quinielahoy/quinielahoy": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "net.shibasim/esim": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "np.com.nischaldhakal/mcp-check": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "online.apteka/mcp": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "org.thevalleydesk/directory": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "org.tickets4pets/events": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "org.viralaivideo/viral-ai-video": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "pl.widelkiplacowe/kalkulatory-plac": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "sh.kourier/info": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "si.agentkernel/models": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "si.digitalgarden/notes": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "sk.sos-battery/booking": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "studio.trackforge/music-registration-check": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "tech.heatcheck/agent-api": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "tech.progeofde/vps-deals": {
+   "date": "2026-12-19",
+   "passed": 2,
+   "total": 3
+  },
+  "ws.overflo/overflows": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "xyz.noonbarbari/backtesting": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  },
+  "za.co.alphaflowtech/agent": {
+   "date": "2026-12-19",
+   "passed": 3,
+   "total": 3
+  }
+ }
+}

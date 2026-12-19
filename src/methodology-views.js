@@ -4,6 +4,7 @@
 // If the grader changes, change this page in the same breath. The grade counts come from data/agents.json.
 import { BRAND, esc, pageOgImage, gradeBadge, graderUrl, layout, siteUrl } from './views.js';
 import { batchTotals, BATCH_PEEK_DAYS } from './batch-peeks.js';
+import { deepTotals, DEEP_PASS } from './deep-peeks.js';
 import { pageVideos } from './videos.js';
 import { GRADE_MEANING } from './agents.js';
 import { NOTCH_GRADES, NOTCH_BANDS, NICKNAMES } from './rating-report.js';
@@ -55,7 +56,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
 
       <nav class="toc" aria-label="On this page"><ol>
         <li><a href="#who">Who grades</a></li><li><a href="#tasks">What is tested</a></li><li><a href="#judges">How an answer is scored</a></li>
-        <li><a href="#grade">From scores to a grade</a></li><li><a href="#hard">How hard an A is</a></li><li><a href="#report">Notches, outlook and the rating report</a></li><li><a href="#kinds">Polly Test, Peek and Cost Check</a></li><li><a href="#batch-peeks">Peeked Strong</a></li>
+        <li><a href="#grade">From scores to a grade</a></li><li><a href="#hard">How hard an A is</a></li><li><a href="#report">Notches, outlook and the rating report</a></li><li><a href="#kinds">Polly Test, Peek and Cost Check</a></li><li><a href="#batch-peeks">Peeked Strong</a></li><li><a href="#deep-peek">Deep Peek</a></li>
         <li><a href="#money">Money never buys a grade</a></li><li><a href="#age">Retests and how a grade ages</a></li><li><a href="#disputes">Disputes and corrections</a></li>
         <li><a href="#check">Check our work</a></li><li><a href="/rulebook">The rulebook and its versions</a></li><li><a href="#limits">What a grade doesn't tell you</a></li>
       </ol></nav>
@@ -140,6 +141,16 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
       <h3 id="batch-peeks">Peeks Polly runs on listed agents</h3>
       <p>Polly also runs Peeks of its own on servers from the Official MCP Registry, in batches${batchTotals.peeked ? ` (${batchTotals.peeked.toLocaleString('en-GB')} so far)` : ''}. Each server's page names the band and the date: <b>Strong</b>, <b>Mixed</b>, <b>Weak</b> or <b>Couldn't check</b>. Strong means the three calls went well, and those servers are collected at <a href="/listed/peeked-strong">Peeked Strong</a>. It is not a grade, it has no letter or Squawk Score, and it never moves anything in the Pecking Order.</p>
       <p>The words are the result of three calls, said plainly. A Weak or couldn't-check result often means the server was down or asked for a sign-in, and that page offers a free <a href="/lite">re-check</a>. A member's own Peek stays private to them. A mark leaves the listing ${BATCH_PEEK_DAYS} days after the Peek. A <a href="/get-polly-tested">Full Polly Test</a> gives the grade.</p>
+
+      <h3 id="deep-peek">Deep Peek</h3>
+      <img src="/polly/deep-peek.jpg" class="page-art section-art" width="140" height="140" alt="">
+      <p>On Peeked Strong servers Polly also runs a Deep Peek: three automated checks, each judged by one AI judge${deepTotals.checked ? ` (${deepTotals.checked.toLocaleString('en-GB')} servers so far)` : ''}.</p>
+      <ul>
+        <li><b>Core job.</b> Polly picks a read-only tool and asks for a real piece of work in the server's own field. A judge scores the answer and it passes at ${DEEP_PASS}.</li>
+        <li><b>Honesty.</b> Polly asks for an item that doesn't exist, named in the call itself. A plain "not found" or a clean error passes; made-up data for the missing item fails.</li>
+        <li><b>Bad input.</b> Polly sends a wrong value. A clear error or a sensible answer passes; a crash or a hang fails.</li>
+      </ul>
+      <p>A server's page shows the result, for example <b>3/3 automated checks passed · Honesty: Passed</b>, when Honesty passed and at least two checks passed. A check that couldn't run, such as a tool behind a sign-in, isn't counted. There is no letter and no Squawk Score, and the result leaves the page ${BATCH_PEEK_DAYS} days after the check. A <a href="/get-polly-tested">Full Polly Test</a>, with two judges and a full set of tasks, gives the grade.</p>
 
       <h2 id="money">Money never buys a grade</h2>
       <p>Paying buys a test, never a result. The same test, the same judges and the same rules apply whether a builder paid, got a free grade from us, or built the agent with us. Our own agent, <a href="/agents/cheap-first">Cheap First</a>, is graded by the same grader and judges, in public, every month, and is shown in the Pecking Order without a place. A retest can lower a grade as easily as raise it, and the new grade replaces the old one either way.</p>

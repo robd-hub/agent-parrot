@@ -51,12 +51,13 @@ export const bundleHref = (from) => `/request?plan=bundle${from ? `&ref=${encode
 export function costCheckPage({ from = null, price }) {
   const orderHref = `/cost-check/order${from ? `?ref=${encodeURIComponent(from.ref)}` : ''}`;
   return layout('Cost Check', `
-    <section class="page-head">
+    <section class="page-head with-art"><div>
       <p class="eyebrow">For builders · ${usd(price.single)}</p>
       <h1>Cost Check</h1>
       <p class="lead">Could a cheap model do your agent's job, and what would you save? We run your own questions both ways and show you the cost, the quality and the speed side by side. Then you decide.</p>
       <div class="hero-actions"><a class="btn" href="${esc(orderHref)}">Order a Cost Check (${usd(price.single)})</a><a class="btn ghost" href="#sample-h">See a sample report</a></div>
       ${from ? `<p class="notice">For <a href="${esc(from.path)}"><b>${esc(from.name)}</b></a>.</p>` : ''}
+    </div><img src="/polly/cost-check.jpg" class="page-art" width="180" height="180" alt="">
     </section>
     ${pageVideos('/cost-check')}
     <div class="price-grid">

@@ -55,6 +55,15 @@ export function batchResult(r, now = new Date()) {
   return { date, band: strong ? 'strong' : (BANDS.get(r.source_id) || null) };
 }
 
+// A Peek from the grader's daily run of new registry servers (peek_notes, src/peek-notes.js), as { date, band },
+// while current. Only the band and the date are public; the notes stay with the verified owner.
+export function noteResult(note, now = new Date()) {
+  if (!note?.band || !BAND_LABEL[note.band]) return null;
+  const on = note.peeked_on instanceof Date ? note.peeked_on.toISOString() : String(note.peeked_on ?? '');
+  const date = on.slice(0, 10);
+  return current(date, now) ? { date, band: note.band } : null;
+}
+
 // The date a listed agent was Peeked in a batch without coming back Strong, while current; otherwise null.
 export function batchChecked(r, now = new Date()) {
   if (r?.source !== 'mcp' || SERVERS.has(r.source_id)) return null;
@@ -77,11 +86,11 @@ export const peekedStrongTag = (date) => (date
 export const peekedStrongNote = (date, mcp = null) => (date
   ? `<p class="peeked-strong peek-row"><span class="tag tag-peek">Peeked Strong</span> <span>Polly ran a quick check on ${esc(day(date))} and it did well.
       That was three calls, not a full test, so it isn't a grade. <a href="/methodology#batch-peeks">What a Peek checks</a></span></p>
-    ${mcp ? `<details class="peeked-strong-badge"><summary>Built this? Show it on your README</summary>
+    ${mcp ? `<details class="peeked-strong-badge"><summary>Built this? Get your free README badge</summary>
       ${tailorBlock({ path: '/peeked-strong.svg', key: 'mcp', value: mcp, link: siteUrl(`/listed/mcp/${String(mcp).split('/').map(encodeURIComponent).join('/')}?from=badge`),
         alt: 'Peeked Strong by Polly, Agent Parrot', idp: 'peeked-strong-badge', title: 'Peeked Strong badge',
         intro: `Free, no sign-in needed. It shows the Peek date and turns grey after ${BATCH_PEEK_DAYS} days. It is a quick check, not a grade, so it never shows a letter or a score.`,
-        note: '<a href="/claim">Claim the listing</a> to see what Polly called and what came back, or get a full grade with a <a href="/get-polly-tested">Polly Test</a> (${usd(GRADE_PRICE_USD)}).' })}
+        note: `<a href="/claim">Claim the listing</a> to see what Polly called and what came back, or get a full grade with a <a href="/get-polly-tested">Polly Test</a> (${usd(GRADE_PRICE_USD)}).` })}
     </details>` : ''}`
   : '');
 

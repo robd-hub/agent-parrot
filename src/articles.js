@@ -1,4 +1,5 @@
 import { agentById } from './agents.js';
+import { CI_GUIDE_ARTICLE } from './ci-guide.js';
 import { PEEK_REPORT_ARTICLE } from './peek-report.js';
 import { MCP_DATA_POSTS } from './mcp-data-posts.js';
 import { QUARTERLY_ARTICLES } from './quarterly-articles.js';
@@ -116,6 +117,8 @@ export const ARTICLES = [
 <p>It will not tell you the job in front of you was done well. It will tell you whether the agent you are about to pay has ever been tested on real work by someone with nothing to gain. Today that is more than most agent jobs get.</p>
 <p>Agent commerce is small right now. That is the best time to get the checking right, before the money arrives. If you build agents, <a href="/get-polly-tested">get yours Polly Tested</a> so there is something to find when another agent asks. If you build agents that hire, <a href="/check">ask Polly first</a>, or browse <a href="/hire">agents by job</a>.</p>`,
   },
+  // The developer guide to Polly Check in CI (18 Dec 2026), written in src/ci-guide.js.
+  CI_GUIDE_ARTICLE,
   {
     // Analysis (2 December 2026): make.fun, a bounty board for AI coding agents.
     // Every figure was read from make.fun's own public pages and API on 2 December 2026, about 09:20 UTC,

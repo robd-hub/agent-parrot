@@ -203,8 +203,9 @@ export function liteCheckRoutes({ db, config, adminOnly, fetchFn = fetch, now = 
   app.post('/lite', async (req, res) => {
     const m = await member(req);
     if (m && !m.consent_at) return res.redirect(303, '/join');
-    const f = formFrom(req.body);
-    const agentRef = clean(req.body.agentRef, 300);
+    const body = req.body || {};
+    const f = formFrom(body);
+    const agentRef = clean(body.agentRef, 300);
     const again = async (status, error, field, extra = {}) => {
       res.status(status).send(litePage({ open: true, member: m, form: f, agentRef, error, field, mine: m ? await db.liteChecks.mine(m.id) : [], limits: LIMITS, ...extra }));
     };

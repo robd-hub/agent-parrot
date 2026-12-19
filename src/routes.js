@@ -441,6 +441,11 @@ export function createRoutes({
     return next;
   };
 
+  // Addresses people still type. The query (for example ?next=) comes along.
+  for (const [from, to] of [['/login', '/signin'], ['/register', '/signup']]) {
+    app.get(from, (req, res) => res.redirect(301, to + req.url.slice(from.length)));
+  }
+
   for (const [path, mode] of [['/signin', 'signin'], ['/signup', 'signup']]) {
     app.get(path, async (req, res) => {
       const member = await memberOf(req);
@@ -500,7 +505,8 @@ export function createRoutes({
 
   app.post('/auth/email', async (req, res) => {
     if (!sendEmail) return res.redirect(303, '/signin');
-    const email = String(req.body.email ?? '').trim().toLowerCase().slice(0, 254);
+    const body = req.body || {};
+    const email = String(body.email ?? '').trim().toLowerCase().slice(0, 254);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return emailPage(res, { email, error: 'Please enter a valid email address.' }, 400);
     // Stop the form being used to flood someone's inbox, or to run up the email bill.
     if ((await db.logins.recentCount(email, 15 * 60)) >= 3 || (await db.logins.recentCount(null, 60 * 60)) >= 200) {
@@ -754,7 +760,7 @@ export function createRoutes({
   });
 
   app.get('/sitemap-pages.xml', async (req, res) => {
-    const urls = ['/', '/agents', '/hire', '/listed', '/listed/peeked-strong', '/mcp-servers', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/lite', '/cost-check', '/methodology', '/independence', '/how-grades-are-used', '/rulebook', '/rating-actions', '/watch', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', '/terms', '/refunds', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/hire', '/listed', '/listed/peeked-strong', '/mcp-servers', '/peeked-strong-badge', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/lite', '/cost-check', '/methodology', '/independence', '/how-grades-are-used', '/rulebook', '/rating-actions', '/watch', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', '/terms', '/refunds', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
     for (const h of hubs(now())) urls.push({ loc: `/mcp-servers/${h.slug}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });

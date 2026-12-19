@@ -32,13 +32,18 @@ const signedOk = (secret, domain, t) => {
 export const stopUrl = (baseUrl, secret, domain) => `${baseUrl}/notices/stop?d=${encodeURIComponent(domain)}&t=${sign(secret, domain)}`;
 
 // One contact as the finder sends it. Only a role address on the server's own domain (or a subdomain of it) is kept.
+// x.com paths that look like handles in page links (x.com/en, x.com/join, x.com/i/...) but are not accounts.
+const NOT_HANDLES = new Set(['i', 'intent', 'share', 'home', 'search', 'join', 'login', 'signup', 'explore', 'settings',
+  'privacy', 'tos', 'about', 'hashtag', 'messages', 'notifications', 'compose', 'api', 'products', 'specials', 'download']);
+export const realHandle = (h) => typeof h === 'string' && /^[A-Za-z0-9_]{3,15}$/.test(h) && !NOT_HANDLES.has(h.toLowerCase());
+
 export function cleanContact(c) {
   const sourceId = typeof c?.name === 'string' ? c.name.slice(0, 200) : '';
   if (!/^[a-z0-9][a-z0-9.-]*\/[\w.\-/]+$/i.test(sourceId)) return null;
   const domain = domainOf(sourceId);
   const email = roleEmail(c.email);
   const okEmail = email && (email.endsWith(`@${domain}`) || email.split('@')[1].endsWith(`.${domain}`)) ? email : null;
-  const xHandle = typeof c.x === 'string' && /^[A-Za-z0-9_]{1,15}$/.test(c.x) ? c.x : null;
+  const xHandle = realHandle(c.x) ? c.x : null;
   if (!okEmail && !xHandle) return null;
   return { sourceId, domain, email: okEmail, xHandle, foundOn: typeof c.foundOn === 'string' ? c.foundOn.slice(0, 300) : null };
 }
@@ -57,6 +62,8 @@ export function noticeText({ kind = 'first', name, sourceId, peekedOn, baseUrl, 
 // The README badge for a Peeked Strong server (src/peek-feed.js), as Markdown.
 export const badgeMd = (baseUrl, sourceId) => `[![Peeked Strong by Polly, Agent Parrot](${baseUrl}/peeked-strong.svg?mcp=${encodeURIComponent(sourceId)})](${baseUrl}/listed/mcp/${String(sourceId).split('/').map(encodeURIComponent).join('/')}?from=badge)`;
 
+export const toXCsv = (rows, nameOf, baseUrl) => ['x_handle,server,name,has_email,listing', ...rows.map((r) => [`@${r.x_handle}`, r.source_id, nameOf.get(r.source_id) || r.source_id, r.email ? 'yes' : 'no',
+  `${baseUrl}/listed/mcp/${String(r.source_id).split('/').map(encodeURIComponent).join('/')}`].map(csvCell).join(','))].join('\n') + '\n';
 const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 export const toCsv = (rows) => ['email,server,domain,subject,body', ...rows.map((r) => [r.email, r.source_id, r.domain, r.subject, r.body].map(csvCell).join(','))].join('\n') + '\n';
 
@@ -76,7 +83,7 @@ export async function buildDrafts({ db, config, now = new Date(), peekedOn = () 
   const stop = (d) => stopUrl(config.baseUrl, config.sessionSecret, d);
   const drafts = ready.slice(0, room).map((c) => ({ ...c, name: nameOf.get(c.source_id) || c.source_id,
     ...noticeText({ name: nameOf.get(c.source_id) || c.source_id, sourceId: c.source_id, peekedOn: peekedOn(c.source_id) || 'a recent date', baseUrl: config.baseUrl, stop: stop(c.domain), postal: config.noticePostalAddress || '[postal address needed]' }) }));
-  return { drafts, left: ready.length - drafts.length, sentToday, cap: NOTICE_LIMITS.perDay, xOnly: contacts.filter((c) => !c.email && c.x_handle && !done.has(c.source_id)) };
+  return { drafts, left: ready.length - drafts.length, sentToday, cap: NOTICE_LIMITS.perDay, xOnly: contacts.filter((c) => !c.email && realHandle(c.x_handle) && !done.has(c.source_id)) };
 }
 
 // The contact finder skips a server it looked at in the last 30 days.
@@ -161,6 +168,20 @@ export function noticeRoutes({ db, config, adminOnly, now = () => new Date(), pe
       .type('text/csv').send(toCsv(rows));
   });
 
+  // Every current Peeked Strong server with an X account the finder found (with or without an email), for tag posts.
+  // Read only: nothing is marked, and opted-out domains are left out.
+  app.get('/admin/notices/x.csv', adminOnly, async (req, res) => {
+    const ids = strongIds(now());
+    const [contacts, suppressed, names] = ids.length
+      ? await Promise.all([db.notices.contactsFor(ids), db.notices.suppressed(), db.notices.names(ids)]) : [[], [], []];
+    const blocked = new Set(suppressed.map((x) => x.key));
+    const nameOf = new Map(names.map((n) => [n.source_id, n.name]));
+    const rows = contacts.filter((c) => realHandle(c.x_handle) && !blocked.has(c.domain) && !(c.email && blocked.has(c.email)))
+      .sort((a, b) => a.source_id.localeCompare(b.source_id));
+    res.set({ 'Cache-Control': 'private, no-store', 'Content-Disposition': `attachment; filename="peeked-strong-x-${now().toISOString().slice(0, 10)}.csv"` })
+      .type('text/csv').send(toXCsv(rows, nameOf, config.baseUrl));
+  });
+
   // Opt-out from a message: a page with two buttons (mail apps' one-click unsubscribe posts here too).
   app.get('/notices/stop', (req, res) => {
     res.set('Cache-Control', 'private, no-store');
@@ -213,6 +234,7 @@ export function adminNoticesPage({ drafts, left, sentToday, cap, xOnly = [], due
       <p class="muted small">Servers already claimed are skipped.</p><button type="submit">Approve follow-ups</button></form>` : '<p class="muted">None due.</p>'}
   </section>
   <section class="card section"><h2>Only on X</h2>
+    <p><a href="/admin/notices/x.csv">Download every X account (CSV)</a> <span class="muted small">All Peeked Strong servers with an X account, including ones with an email. Marks nothing.</span></p>
     ${xOnly.length ? `<ul class="plain">${xOnly.slice(0, 50).map((c) => `<li>${esc(c.source_id)}: <a href="https://x.com/${esc(c.x_handle)}" rel="noopener">@${esc(c.x_handle)}</a></li>`).join('')}</ul>` : '<p class="muted">None.</p>'}
   </section>
   <section class="card section"><h2>Opted out</h2>

@@ -28,6 +28,7 @@ test('contacts: only company role addresses on the server\'s own domain, no .de/
   assert.equal(cleanContact({ name: ID, email: 'jane@amigurumi.ai' }), null, 'a person\'s address is dropped');
   assert.equal(cleanContact({ name: ID, email: 'hello@gmail.com' }), null, 'another domain is dropped');
   assert.equal(cleanContact({ name: ID, email: 'nope', x: 'amigurumi_ai' }).xHandle, 'amigurumi_ai');
+  for (const bad of ['en', 'es', 'join', 'api', 'products', 'i']) assert.equal(cleanContact({ name: ID, x: bad }), null, `x.com/${bad} is not an account`);
   assert.equal(skippedDomain('acme.de'), true);
   assert.equal(skippedDomain('acme.com'), false);
 });
@@ -56,6 +57,10 @@ test('contact finder needs the secret; queue drafts, approve needs a postal addr
     const checked = await (await s.call('/api/notice-contacts/checked', { headers: { Authorization: `Bearer ${SECRET}` } })).json();
     assert.deepEqual(checked.ids.sort(), [ID, 'ai.nothing/here'].sort(), 'servers with a contact count as checked too');
 
+    await s.db.notices.saveContacts([cleanContact({ name: ID, email: 'hello@amigurumi.ai', x: 'amigurumi_ai', foundOn: 'https://amigurumi.ai/' })]);
+    assert.equal((await s.call('/admin/notices/x.csv')).status, 401);
+    const xcsv = await (await s.call('/admin/notices/x.csv', { headers: admin })).text();
+    assert.match(xcsv, /^x_handle,server,name,has_email,listing\n"@amigurumi_ai","ai\.amigurumi\/patterns",.*"yes",".*\/listed\/mcp\/ai\.amigurumi\/patterns"/);
     assert.equal((await s.call('/admin/notices')).status, 401);
     const page = await (await s.call('/admin/notices', { headers: admin })).text();
     assert.match(page, /Nothing is sent from here/);

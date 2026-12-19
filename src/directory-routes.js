@@ -5,6 +5,7 @@ import { workRecordSection } from './work-check-api.js';
 import { peekIsOpen } from './lite-checks.js';
 import { peekedSection } from './peek-badges.js';
 import { batchResult, noteResult, strongIds, peekedStrongNote, peekedResultNote } from './batch-peeks.js';
+import { deepPeek, deepPeekNote } from './deep-peeks.js';
 import { syncDirectories, SOURCES } from './directories.js';
 import { listedPage, listedAgentPage, makerPage, adminDirectoriesPage, PER_PAGE, readCursor } from './directory-views.js';
 
@@ -151,7 +152,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     res.send(listedAgentPage({ r, rep: maker?.rep, more, reviews, report, claim: claimTag(claimed), makerRating: makerRating[r.maker_key],
       costCheck: await costCheckedSection(db, listedRef(r)),
       workRecord: await workRecordSection(db, [listedRef(r), r.url, r.endpoint], now()),
-      peeked: `${peekedStrongNote(peekResult?.band === 'strong' ? peekResult.date : null, r.source_id)}${peekedResultNote(peekResult, r.source === 'mcp' ? r.source_id : null)}${await peekedSection(db, listedRef(r), now())}`, quickChecked: Boolean(peekResult),
+      peeked: `${peekedStrongNote(peekResult?.band === 'strong' ? peekResult.date : null, r.source_id)}${deepPeekNote(deepPeek(r, now()), r.source_id)}${peekedResultNote(peekResult, r.source === 'mcp' ? r.source_id : null)}${await peekedSection(db, listedRef(r), now())}`, quickChecked: Boolean(peekResult),
       robots: found.source === 'erc8004' && !claimed.claim ? 'noindex, follow' : '',
       // A Polly Peek needs a public https address to try, so listings without one don't get the button.
       peek: /^https:\/\//i.test(r.endpoint || r.url || '') && (await peekIsOpen(db, config)) }));

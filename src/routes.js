@@ -760,7 +760,7 @@ export function createRoutes({
   });
 
   app.get('/sitemap-pages.xml', async (req, res) => {
-    const urls = ['/', '/agents', '/hire', '/listed', '/listed/peeked-strong', '/mcp-servers', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/lite', '/cost-check', '/methodology', '/independence', '/how-grades-are-used', '/rulebook', '/rating-actions', '/watch', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', '/terms', '/refunds', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/hire', '/listed', '/listed/peeked-strong', '/mcp-servers', '/peeked-strong-badge', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/lite', '/cost-check', '/methodology', '/independence', '/how-grades-are-used', '/rulebook', '/rating-actions', '/watch', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', '/terms', '/refunds', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
     for (const h of hubs(now())) urls.push({ loc: `/mcp-servers/${h.slug}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });

@@ -86,7 +86,7 @@ export const peekedStrongTag = (date) => (date
 export const peekedStrongNote = (date, mcp = null) => (date
   ? `<p class="peeked-strong peek-row"><span class="tag tag-peek">Peeked Strong</span> <span>Polly ran a quick check on ${esc(day(date))} and it did well.
       That was three calls, not a full test, so it isn't a grade. <a href="/methodology#batch-peeks">What a Peek checks</a></span></p>
-    ${mcp ? `<details class="peeked-strong-badge"><summary>Built this? Show it on your README</summary>
+    ${mcp ? `<details class="peeked-strong-badge"><summary>Built this? Get your free README badge</summary>
       ${tailorBlock({ path: '/peeked-strong.svg', key: 'mcp', value: mcp, link: siteUrl(`/listed/mcp/${String(mcp).split('/').map(encodeURIComponent).join('/')}?from=badge`),
         alt: 'Peeked Strong by Polly, Agent Parrot', idp: 'peeked-strong-badge', title: 'Peeked Strong badge',
         intro: `Free, no sign-in needed. It shows the Peek date and turns grey after ${BATCH_PEEK_DAYS} days. It is a quick check, not a grade, so it never shows a letter or a score.`,

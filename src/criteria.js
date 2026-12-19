@@ -118,6 +118,7 @@ Rules version ${CURRENT_RULEBOOK.version} (from ${CURRENT_RULEBOOK.from}). Free 
 - [Grades API v2](${baseUrl}/api/v2/grades.json): every graded agent with rating, status, age, outlook and rating actions.
 - [Rating actions](${baseUrl}/api/rating-actions.json): every grade change, newest first.
 - [Peeked Strong servers](${baseUrl}/api/v2/peeks.json): MCP servers that did well on Polly's quick check of three real calls, with dates.
+- [Peeked Strong README badge](${baseUrl}/peeked-strong-badge): builders of a Peeked Strong server find it and copy a live badge, no sign-in.
 - [Watch log](${baseUrl}/api/watch.json): outages of watched agents and every downgrade.
 - [OpenAPI](${baseUrl}/api/openapi.json)
 

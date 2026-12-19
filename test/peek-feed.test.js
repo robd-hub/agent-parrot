@@ -90,3 +90,51 @@ test('directory bots may read the Peeks feed, and the owner notice carries the R
   assert.match(n.body, /\[!\[Peeked Strong by Polly, Agent Parrot\]\(https:\/\/agentparrot\.app\/peeked-strong\.svg\?mcp=com\.example%2Fstrong\)\]\(https:\/\/agentparrot\.app\/listed\/mcp\/com\.example\/strong\?from=badge\)/);
   assert.match(n.body, /PO Box 1$/);
 });
+
+test('the badge finder gives a Strong server its badge code, and names no other band', async () => {
+  const s = await start(SOON);
+  try {
+    const bare = await s.get('/peeked-strong-badge');
+    assert.equal(bare.status, 200);
+    assert.equal(bare.headers.get('x-robots-tag'), null, 'the bare page is indexable');
+    const page = await bare.text();
+    assert.match(page, /Show your Peeked Strong badge/);
+    assert.match(page, /action="\/peeked-strong-badge"/);
+
+    const hit = await (await s.get(`/peeked-strong-badge?mcp=${encodeURIComponent(STRONG)}`)).text();
+    assert.match(hit, /class="card section badge-tailor"/);
+    assert.match(hit, /peeked-strong\.svg\?mcp=/);
+    assert.match(hit, /noindex/);
+
+    // Pasting the listing address or an mcp: ref finds the same server.
+    const viaLink = await (await s.get(`/peeked-strong-badge?mcp=${encodeURIComponent(`https://agentparrot.app/listed/mcp/${STRONG}`)}`)).text();
+    assert.match(viaLink, /badge-tailor/);
+    const viaRef = await (await s.get(`/peeked-strong-badge?mcp=${encodeURIComponent(`mcp:${STRONG}`)}`)).text();
+    assert.match(viaRef, /badge-tailor/);
+
+    // A server Peeked without coming back Strong gets the same neutral answer as one never Peeked.
+    const weak = await (await s.get(`/peeked-strong-badge?mcp=${encodeURIComponent(WEAK)}`)).text();
+    const never = await (await s.get('/peeked-strong-badge?mcp=io.github.nobody%2Fnothing-here')).text();
+    for (const p of [weak, never]) {
+      assert.doesNotMatch(p, /badge-tailor/);
+      assert.match(p, /No current Peeked Strong mark/);
+      assert.doesNotMatch(p, /\b(Weak|Mixed)\b/);
+    }
+
+    // Part of a name lists Strong matches only.
+    const part = STRONG.split('/')[0];
+    const partial = await (await s.get(`/peeked-strong-badge?mcp=${encodeURIComponent(part)}`)).text();
+    if (!DATA.servers[part]) assert.match(partial, new RegExp(`Did you mean[\\s\\S]*${STRONG.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  } finally { s.close(); }
+});
+
+test('the badge finder is linked from the Peeked Strong list, the claim page and llms.txt', async () => {
+  const s = await start(SOON);
+  try {
+    for (const path of ['/listed/peeked-strong', '/claim', '/llms.txt', '/grades-api']) {
+      const body = await (await s.get(path)).text();
+      assert.match(body, /\/peeked-strong-badge/, path);
+    }
+    assert.equal(isDisallowed('/peeked-strong-badge'), false);
+  } finally { s.close(); }
+});

@@ -2,6 +2,7 @@
 //   GET /api/v2/peeks.json                 every MCP Registry server with a current Peeked Strong mark
 //   GET /api/v2/peeks/lookup?mcp=<name>    one server: { peeked: true, ... } or { peeked: false }
 //   GET /peeked-strong.svg?mcp=<name>      the badge for a README or website (dark/light/rosette/flat, &accent=<hex>)
+//   GET /peeked-strong-badge[?mcp=<name>]  self-serve page: find your server, see the badge, copy the code
 // Same honesty rules as src/batch-peeks.js: a Peek is a quick check, not a grade, it carries no letter or score, and
 // it goes out of date after BATCH_PEEK_DAYS. The feed lists current Strong marks. The badge also names a current
 // Mixed, Weak or Couldn't check result (already on that server's page) and says "Not Peeked yet" only when there is
@@ -10,6 +11,8 @@ import express from 'express';
 import { batchPeek, batchResult, strongIds, batchTotals, BATCH_PEEK_DAYS } from './batch-peeks.js';
 import { badgeSvg, badgeStyle } from './claim-views.js';
 import { listedPath } from './directory-views.js';
+import { tailorBlock } from './claim-views.js';
+import { esc, layout, siteUrl } from './views.js';
 
 export const PEEKS_VERSION = 1;
 export const PEEK_CREDIT = 'Peeked Strong by Polly, Agent Parrot';
@@ -55,6 +58,70 @@ export function peekedStrongSvg(mcp, look, now = new Date()) {
     title: old ? `Agent Parrot: the Polly Peek is more than ${BATCH_PEEK_DAYS} days old, so it is out of date.` : 'Agent Parrot: no Polly Peek on record.' });
 }
 
+// What a maker might paste into the badge finder: a registry name, "mcp:<name>" or the address of its listing page.
+export function cleanMcpName(raw) {
+  let s = String(raw ?? '').trim().slice(0, 300);
+  const m = s.match(/\/listed\/mcp\/([^?#]+)/);
+  if (m) { try { s = decodeURIComponent(m[1]); } catch { s = m[1]; } }
+  return s.replace(/^mcp:/i, '').replace(/\/+$/, '').trim();
+}
+
+// Up to `max` current Peeked Strong names containing the text (case-insensitive). Strong names only: other bands are never named.
+export function findStrong(text, now = new Date(), max = 10) {
+  const q = String(text ?? '').trim().toLowerCase();
+  if (q.length < 3) return [];
+  return strongIds(now).filter((id) => id.toLowerCase().includes(q)).sort().slice(0, max);
+}
+
+// /peeked-strong-badge: any maker with a Peeked Strong server finds it here and copies the badge. No sign-in, no claim.
+export function badgeFinderPage({ asked = '', now = new Date() }) {
+  const mcp = cleanMcpName(asked);
+  const date = mcp ? batchPeek({ source: 'mcp', source_id: mcp }, now) : null;
+  const wasStrong = mcp && !date ? Boolean(batchPeek({ source: 'mcp', source_id: mcp }, new Date(0))) : false;
+  const matches = mcp && !date ? findStrong(mcp, now) : [];
+  const listing = (id) => listedPath({ source: 'mcp', source_id: id });
+  const finder = (id) => `/peeked-strong-badge?mcp=${encodeURIComponent(id)}`;
+  let result = '';
+  if (date) {
+    result = tailorBlock({ path: '/peeked-strong.svg', key: 'mcp', value: mcp, link: siteUrl(`${listing(mcp)}?from=badge`),
+      alt: PEEK_CREDIT, idp: 'peeked-strong-badge', title: `Your badge for ${mcp}`,
+      intro: `Peeked Strong on ${esc(day(date))}. Pick a look and your colour, then paste the code into your README or website. The badge shows the Peek date and turns grey on its own after ${BATCH_PEEK_DAYS} days, so you never need to take it down by hand.`,
+      note: `It links to <a href="${esc(listing(mcp))}">your listing</a>. <a href="/claim?ref=${encodeURIComponent(`mcp:${mcp}`)}">Claim it</a> to see what Polly called and what came back.` });
+  } else if (mcp) {
+    result = `<section class="card section" id="result"><h2>${esc(mcp)}</h2>
+      <p>${wasStrong ? `Its Peeked Strong mark is more than ${BATCH_PEEK_DAYS} days old, so the badge now shows "Peek out of date".` : 'No current Peeked Strong mark for this name.'}
+        <a href="/lite">Run a free Polly Peek</a> to check it now, or <a href="/get-polly-tested">get a full grade</a>.</p>
+      ${matches.length ? `<p>Did you mean one of these?</p><ul class="plain-list">${matches.map((id) => `<li><a href="${esc(finder(id))}">${esc(id)}</a></li>`).join('')}</ul>` : ''}
+    </section>`;
+  }
+  return layout('Peeked Strong badge for your README', `
+    <section class="page-head">
+      <p class="eyebrow">For MCP server builders</p>
+      <h1>Show your Peeked Strong badge</h1>
+      <p class="lead">${batchTotals.strong ? `${batchTotals.strong.toLocaleString('en-GB')} MCP servers` : 'Many MCP servers'} came back Strong on a Polly Peek: three real calls, answered well.
+        If yours is one, put the live badge on your README. Free, no sign-in, nothing to install.</p>
+      <p><img src="/peeked-strong.svg?mcp=${encodeURIComponent(mcp || 'example')}&amp;style=flat" alt="Example: Peeked Strong by Polly" height="20"></p>
+    </section>
+    <section class="card section">
+      <h2>Find your server</h2>
+      <form method="get" action="/peeked-strong-badge" class="listed-search" role="search">
+        <label for="badge-mcp">Your Official MCP Registry name, or part of it</label>
+        <input id="badge-mcp" name="mcp" value="${esc(asked ? String(asked).slice(0, 300) : '')}" placeholder="io.github.you/your-server" autocomplete="off">
+        <button type="submit">Get my badge</button>
+      </form>
+      <p class="small muted">You can also paste your listing address. Not sure if you were Peeked? <a href="/listed/peeked-strong">Browse every Peeked Strong server</a>.</p>
+    </section>
+    ${result}
+    <section class="card section">
+      <h2>Prefer to build it yourself?</h2>
+      <pre class="answer"><code>[![${esc(PEEK_CREDIT)}](${esc(siteUrl('/peeked-strong.svg'))}?mcp=&lt;your registry name&gt;)](${esc(siteUrl('/listed/mcp/'))}&lt;your registry name&gt;)</code></pre>
+      <p>Add <code>&amp;style=dark</code>, <code>light</code> or <code>rosette</code> for a card, and <code>&amp;accent=&lt;hex&gt;</code> for your colour. Every Strong server, with a ready-made README line, is in <a href="/api/v2/peeks.json">the free Peeks feed</a> (<a href="/grades-api#peeks">how to use it</a>). <a href="/methodology#batch-peeks">What a Peek checks</a>.</p>
+    </section>`, {
+    description: 'Free live README badge for MCP servers that came back Peeked Strong on a Polly Peek. Find your server, pick a look and copy the code.',
+    noindex: Boolean(asked),
+  });
+}
+
 export function peekFeedRoutes({ config, now = () => new Date() }) {
   const app = express.Router();
   const urls = { baseUrl: config.baseUrl };
@@ -77,6 +144,13 @@ export function peekFeedRoutes({ config, now = () => new Date() }) {
     const rec = peekRecord(mcp, urls, now());
     res.json(rec ? { version: PEEKS_VERSION, peeked: true, ...rec, what: PEEK_WHAT }
       : { version: PEEKS_VERSION, peeked: false, mcp, note: 'No current Peeked Strong mark. That says nothing either way.', peek: `${config.baseUrl}/lite` });
+  });
+
+  app.get('/peeked-strong-badge', (req, res) => {
+    const asked = typeof req.query.mcp === 'string' ? req.query.mcp.slice(0, 300) : '';
+    res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
+    if (asked) res.set('X-Robots-Tag', 'noindex, follow');
+    res.send(badgeFinderPage({ asked, now: now() }));
   });
 
   app.get('/peeked-strong.svg', (req, res) => {

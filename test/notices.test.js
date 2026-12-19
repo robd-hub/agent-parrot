@@ -56,6 +56,10 @@ test('contact finder needs the secret; queue drafts, approve needs a postal addr
     const checked = await (await s.call('/api/notice-contacts/checked', { headers: { Authorization: `Bearer ${SECRET}` } })).json();
     assert.deepEqual(checked.ids.sort(), [ID, 'ai.nothing/here'].sort(), 'servers with a contact count as checked too');
 
+    await s.db.notices.saveContacts([cleanContact({ name: ID, email: 'hello@amigurumi.ai', x: 'amigurumi_ai', foundOn: 'https://amigurumi.ai/' })]);
+    assert.equal((await s.call('/admin/notices/x.csv')).status, 401);
+    const xcsv = await (await s.call('/admin/notices/x.csv', { headers: admin })).text();
+    assert.match(xcsv, /^x_handle,server,name,has_email,listing\n"@amigurumi_ai","ai\.amigurumi\/patterns",.*"yes",".*\/listed\/mcp\/ai\.amigurumi\/patterns"/);
     assert.equal((await s.call('/admin/notices')).status, 401);
     const page = await (await s.call('/admin/notices', { headers: admin })).text();
     assert.match(page, /Nothing is sent from here/);

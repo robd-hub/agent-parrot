@@ -57,6 +57,8 @@ export function noticeText({ kind = 'first', name, sourceId, peekedOn, baseUrl, 
 // The README badge for a Peeked Strong server (src/peek-feed.js), as Markdown.
 export const badgeMd = (baseUrl, sourceId) => `[![Peeked Strong by Polly, Agent Parrot](${baseUrl}/peeked-strong.svg?mcp=${encodeURIComponent(sourceId)})](${baseUrl}/listed/mcp/${String(sourceId).split('/').map(encodeURIComponent).join('/')}?from=badge)`;
 
+export const toXCsv = (rows, nameOf, baseUrl) => ['x_handle,server,name,has_email,listing', ...rows.map((r) => [`@${r.x_handle}`, r.source_id, nameOf.get(r.source_id) || r.source_id, r.email ? 'yes' : 'no',
+  `${baseUrl}/listed/mcp/${String(r.source_id).split('/').map(encodeURIComponent).join('/')}`].map(csvCell).join(','))].join('\n') + '\n';
 const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 export const toCsv = (rows) => ['email,server,domain,subject,body', ...rows.map((r) => [r.email, r.source_id, r.domain, r.subject, r.body].map(csvCell).join(','))].join('\n') + '\n';
 
@@ -161,6 +163,20 @@ export function noticeRoutes({ db, config, adminOnly, now = () => new Date(), pe
       .type('text/csv').send(toCsv(rows));
   });
 
+  // Every current Peeked Strong server with an X account the finder found (with or without an email), for tag posts.
+  // Read only: nothing is marked, and opted-out domains are left out.
+  app.get('/admin/notices/x.csv', adminOnly, async (req, res) => {
+    const ids = strongIds(now());
+    const [contacts, suppressed, names] = ids.length
+      ? await Promise.all([db.notices.contactsFor(ids), db.notices.suppressed(), db.notices.names(ids)]) : [[], [], []];
+    const blocked = new Set(suppressed.map((x) => x.key));
+    const nameOf = new Map(names.map((n) => [n.source_id, n.name]));
+    const rows = contacts.filter((c) => c.x_handle && !blocked.has(c.domain) && !(c.email && blocked.has(c.email)))
+      .sort((a, b) => a.source_id.localeCompare(b.source_id));
+    res.set({ 'Cache-Control': 'private, no-store', 'Content-Disposition': `attachment; filename="peeked-strong-x-${now().toISOString().slice(0, 10)}.csv"` })
+      .type('text/csv').send(toXCsv(rows, nameOf, config.baseUrl));
+  });
+
   // Opt-out from a message: a page with two buttons (mail apps' one-click unsubscribe posts here too).
   app.get('/notices/stop', (req, res) => {
     res.set('Cache-Control', 'private, no-store');
@@ -213,6 +229,7 @@ export function adminNoticesPage({ drafts, left, sentToday, cap, xOnly = [], due
       <p class="muted small">Servers already claimed are skipped.</p><button type="submit">Approve follow-ups</button></form>` : '<p class="muted">None due.</p>'}
   </section>
   <section class="card section"><h2>Only on X</h2>
+    <p><a href="/admin/notices/x.csv">Download every X account (CSV)</a> <span class="muted small">All Peeked Strong servers with an X account, including ones with an email. Marks nothing.</span></p>
     ${xOnly.length ? `<ul class="plain">${xOnly.slice(0, 50).map((c) => `<li>${esc(c.source_id)}: <a href="https://x.com/${esc(c.x_handle)}" rel="noopener">@${esc(c.x_handle)}</a></li>`).join('')}</ul>` : '<p class="muted">None.</p>'}
   </section>
   <section class="card section"><h2>Opted out</h2>

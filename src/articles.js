@@ -2,6 +2,7 @@ import { agentById } from './agents.js';
 import { CI_GUIDE_ARTICLE } from './ci-guide.js';
 import { PEEK_REPORT_ARTICLE } from './peek-report.js';
 import { MCP_DATA_POSTS } from './mcp-data-posts.js';
+import { QUARTERLY_ARTICLES } from './quarterly-articles.js';
 // Launch articles. Each one is built on Polly Test results, not on press releases, so every claim links to a grade.
 // Body text is HTML written here by hand (no member input), with links to agent pages as /agents/<id>.
 // Numbers come from data/agents.json as synced on 20 November 2026.
@@ -62,6 +63,8 @@ export const ARTICLES = [
 <p>The open agent economy will grow. Big forecasts say agents will be buying and selling a lot more for each other soon. When they do, someone has to say which agents actually work. We would rather start doing that now, while the numbers are small enough to check.</p>
 <p>Built an agent? Try a free <a href="/peek">Polly Peek</a>, or <a href="/get-polly-tested">get it Polly Tested</a>.</p>`,
   },
+  // The quarterly issue's pieces (winter 2026/27), src/quarterly-articles.js.
+  ...QUARTERLY_ARTICLES,
   // The Peek data report (14 Dec 2026), written in src/peek-report.js from its data file.
   PEEK_REPORT_ARTICLE,
   // Posts from the same data (18 Dec 2026), src/mcp-data-posts.js.

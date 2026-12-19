@@ -32,13 +32,18 @@ const signedOk = (secret, domain, t) => {
 export const stopUrl = (baseUrl, secret, domain) => `${baseUrl}/notices/stop?d=${encodeURIComponent(domain)}&t=${sign(secret, domain)}`;
 
 // One contact as the finder sends it. Only a role address on the server's own domain (or a subdomain of it) is kept.
+// x.com paths that look like handles in page links (x.com/en, x.com/join, x.com/i/...) but are not accounts.
+const NOT_HANDLES = new Set(['i', 'intent', 'share', 'home', 'search', 'join', 'login', 'signup', 'explore', 'settings',
+  'privacy', 'tos', 'about', 'hashtag', 'messages', 'notifications', 'compose', 'api', 'products', 'specials', 'download']);
+export const realHandle = (h) => typeof h === 'string' && /^[A-Za-z0-9_]{3,15}$/.test(h) && !NOT_HANDLES.has(h.toLowerCase());
+
 export function cleanContact(c) {
   const sourceId = typeof c?.name === 'string' ? c.name.slice(0, 200) : '';
   if (!/^[a-z0-9][a-z0-9.-]*\/[\w.\-/]+$/i.test(sourceId)) return null;
   const domain = domainOf(sourceId);
   const email = roleEmail(c.email);
   const okEmail = email && (email.endsWith(`@${domain}`) || email.split('@')[1].endsWith(`.${domain}`)) ? email : null;
-  const xHandle = typeof c.x === 'string' && /^[A-Za-z0-9_]{1,15}$/.test(c.x) ? c.x : null;
+  const xHandle = realHandle(c.x) ? c.x : null;
   if (!okEmail && !xHandle) return null;
   return { sourceId, domain, email: okEmail, xHandle, foundOn: typeof c.foundOn === 'string' ? c.foundOn.slice(0, 300) : null };
 }
@@ -78,7 +83,7 @@ export async function buildDrafts({ db, config, now = new Date(), peekedOn = () 
   const stop = (d) => stopUrl(config.baseUrl, config.sessionSecret, d);
   const drafts = ready.slice(0, room).map((c) => ({ ...c, name: nameOf.get(c.source_id) || c.source_id,
     ...noticeText({ name: nameOf.get(c.source_id) || c.source_id, sourceId: c.source_id, peekedOn: peekedOn(c.source_id) || 'a recent date', baseUrl: config.baseUrl, stop: stop(c.domain), postal: config.noticePostalAddress || '[postal address needed]' }) }));
-  return { drafts, left: ready.length - drafts.length, sentToday, cap: NOTICE_LIMITS.perDay, xOnly: contacts.filter((c) => !c.email && c.x_handle && !done.has(c.source_id)) };
+  return { drafts, left: ready.length - drafts.length, sentToday, cap: NOTICE_LIMITS.perDay, xOnly: contacts.filter((c) => !c.email && realHandle(c.x_handle) && !done.has(c.source_id)) };
 }
 
 // The contact finder skips a server it looked at in the last 30 days.
@@ -171,7 +176,7 @@ export function noticeRoutes({ db, config, adminOnly, now = () => new Date(), pe
       ? await Promise.all([db.notices.contactsFor(ids), db.notices.suppressed(), db.notices.names(ids)]) : [[], [], []];
     const blocked = new Set(suppressed.map((x) => x.key));
     const nameOf = new Map(names.map((n) => [n.source_id, n.name]));
-    const rows = contacts.filter((c) => c.x_handle && !blocked.has(c.domain) && !(c.email && blocked.has(c.email)))
+    const rows = contacts.filter((c) => realHandle(c.x_handle) && !blocked.has(c.domain) && !(c.email && blocked.has(c.email)))
       .sort((a, b) => a.source_id.localeCompare(b.source_id));
     res.set({ 'Cache-Control': 'private, no-store', 'Content-Disposition': `attachment; filename="peeked-strong-x-${now().toISOString().slice(0, 10)}.csv"` })
       .type('text/csv').send(toXCsv(rows, nameOf, config.baseUrl));

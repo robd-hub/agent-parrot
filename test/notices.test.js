@@ -28,6 +28,7 @@ test('contacts: only company role addresses on the server\'s own domain, no .de/
   assert.equal(cleanContact({ name: ID, email: 'jane@amigurumi.ai' }), null, 'a person\'s address is dropped');
   assert.equal(cleanContact({ name: ID, email: 'hello@gmail.com' }), null, 'another domain is dropped');
   assert.equal(cleanContact({ name: ID, email: 'nope', x: 'amigurumi_ai' }).xHandle, 'amigurumi_ai');
+  for (const bad of ['en', 'es', 'join', 'api', 'products', 'i']) assert.equal(cleanContact({ name: ID, x: bad }), null, `x.com/${bad} is not an account`);
   assert.equal(skippedDomain('acme.de'), true);
   assert.equal(skippedDomain('acme.com'), false);
 });

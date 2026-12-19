@@ -8,7 +8,7 @@
 // again), and it saves every 50 servers as it goes, so a run cut short still keeps what it found.
 //   node scripts/find-contacts.mjs [--max 200] [--dry] [--all]
 import { readFileSync } from 'node:fs';
-import { cleanContact, domainOf, skippedDomain } from '../src/notices.js';
+import { cleanContact, domainOf, realHandle, skippedDomain } from '../src/notices.js';
 
 const args = process.argv.slice(2);
 const flag = (name, d) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : d; };
@@ -58,8 +58,8 @@ async function find(id) {
       if (c?.email && !email) { email = c.email; foundOn = url; }
     }
     if (!x) {
-      const h = /(?:twitter|x)\.com\/([A-Za-z0-9_]{1,15})(?=["'/?\s])/i.exec(text)?.[1];
-      if (h && !['intent', 'share', 'home', 'search', 'i'].includes(h.toLowerCase())) x = h;
+      // The first link to a real account; skips x.com/en, x.com/intent/... and the like.
+      x = [...text.matchAll(/(?:twitter|x)\.com\/([A-Za-z0-9_]{1,15})(?=["'/?\s])/gi)].map((m) => m[1]).find(realHandle) ?? null;
     }
     if (email && x) break;
   }

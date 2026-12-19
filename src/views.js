@@ -870,12 +870,13 @@ export function gamePage({ rounds, gameNo, played, streak, signedIn, stats }) {
   // The rounds go to the page as JSON for the game script. "<" is escaped so the text can't close the script tag.
   const data = JSON.stringify({ gameNo, rounds, played, signedIn }).replace(/</g, '\\u003c');
   return layout(`Spot the Hallucination #${gameNo}`, `
-    <section class="page-head">
+    <section class="page-head with-art"><div>
       <p class="eyebrow">The daily game · #${Number(gameNo)}</p>
       <h1>Spot the Hallucination</h1>
       <p class="lead">Each round is one question answered twice. One answer is making it up. Pick it. Three rounds, new ones every day.</p>
       ${signedIn ? `<p class="muted small">${streak ? `Your streak: <b>${Number(streak)} day${streak === 1 ? '' : 's'}</b>.` : 'Play every day to build a streak.'}${stats.players ? ` ${Number(stats.players)} member${stats.players === 1 ? ' has' : 's have'} played today.` : ''}</p>`
         : '<p class="muted small"><a href="/signup">Join</a> to keep a streak.</p>'}
+    </div><img src="/polly/game.jpg" class="page-art" width="180" height="180" alt="">
     </section>
     <div id="game" class="game"><noscript><p class="error">The game needs JavaScript switched on.</p></noscript></div>
     <script type="application/json" id="game-data">${data}</script>
@@ -887,8 +888,10 @@ export function gamePage({ rounds, gameNo, played, streak, signedIn, stats }) {
 export function articlesPage({ articles }) {
   const pinned = articles.find((x) => x.pinned);
   return layout('Articles', `
-    <section class="page-head"><p class="eyebrow">From the perch</p><h1>Articles</h1>
-      <p class="lead">What the Polly Test tells us about AI agents. Every claim links to a real grade or a named source.</p></section>
+    <section class="page-head with-art"><div><p class="eyebrow">From the perch</p><h1>Articles</h1>
+      <p class="lead">What the Polly Test tells us about AI agents. Every claim links to a real grade or a named source.</p>
+    </div><img src="/polly/reader.jpg" class="page-art" width="180" height="180" alt="">
+    </section>
     <div class="article-grid">${pinned ? articleCard(pinned, { feature: true }) : ''}${articles.filter((x) => x !== pinned).map((x) => articleCard(x)).join('')}</div>`, { description: 'Articles from Agent Parrot, built on real AI agent test results.', ogImage: pageOgImage('articles'),
     jsonLd: () => [breadcrumbLd([['Articles', '/articles']]), itemListLd('Agent Parrot articles', articles.map((x) => ({ name: x.title, path: `/articles/${x.slug}` })))].filter(Boolean) });
 }

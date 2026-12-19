@@ -257,7 +257,7 @@ export function listedPage({ rows, total, query, source, live = false, peeked = 
   const toggle = (href, label, on, title = '') => `<a class="toggle${on ? ' on' : ''}" href="${esc(href)}"${title ? ` title="${esc(title)}"` : ''}>${on ? '✓ ' : ''}${label}</a>`;
   const filtered = Boolean(query || live || peeked);
   return layout(peeked ? 'Peeked Strong MCP servers' : 'All agents', `
-    <section class="page-head">
+    <section class="page-head with-art"><div>
       <p class="eyebrow">All agents</p>
       ${peeked ? `<h1>${peekedCount ? `${peekedCount.toLocaleString('en-GB')} ` : ''}Peeked Strong MCP servers</h1>
       <p class="lead">These MCP servers did well on Polly's quick check of three real calls. <a href="/methodology#batch-peeks">How a Peek works</a>. <a href="/mcp-servers">Browse them by category</a>.
@@ -265,6 +265,7 @@ export function listedPage({ rows, total, query, source, live = false, peeked = 
       <p><a class="btn ghost" href="/peeked-strong-badge">Built one of these? Get your free README badge</a></p>` : `<h1>${all ? `${all.toLocaleString('en-GB')} agents` : 'Agents'} from public registries</h1>
       <p class="lead">Find one, <a href="/compare">compare two side by side</a>, or <a href="/request">get yours graded</a>.
         Graded agents are ranked in the <a href="/agents">Pecking Order</a>.</p>`}
+    </div><img src="/polly/directory.jpg" class="page-art" width="180" height="180" alt="">
     </section>
     <form method="get" action="${peeked ? '/listed/peeked-strong' : '/listed'}" class="listed-search" role="search">
       ${source ? `<input type="hidden" name="source" value="${esc(source)}">` : ''}

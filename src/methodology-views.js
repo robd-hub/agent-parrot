@@ -143,6 +143,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
       <p>The words are the result of three calls, said plainly. A Weak or couldn't-check result often means the server was down or asked for a sign-in, and that page offers a free <a href="/lite">re-check</a>. A member's own Peek stays private to them. A mark leaves the listing ${BATCH_PEEK_DAYS} days after the Peek. A <a href="/get-polly-tested">Full Polly Test</a> gives the grade.</p>
 
       <h3 id="deep-peek">Deep Peek</h3>
+      <img src="/polly/deep-peek.jpg" class="page-art section-art" width="140" height="140" alt="">
       <p>On Peeked Strong servers Polly also runs a Deep Peek: three automated checks, each judged by one AI judge${deepTotals.checked ? ` (${deepTotals.checked.toLocaleString('en-GB')} servers so far)` : ''}.</p>
       <ul>
         <li><b>Core job.</b> Polly picks a read-only tool and asks for a real piece of work in the server's own field. A judge scores the answer and it passes at ${DEEP_PASS}.</li>

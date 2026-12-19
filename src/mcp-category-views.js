@@ -7,11 +7,12 @@ const n = (x) => Number(x).toLocaleString('en-GB');
 
 export function mcpHubIndexPage({ hubs }) {
   return layout('MCP servers by category, tested', `
-    <section class="page-head">
+    <section class="page-head with-art"><div>
       <p class="eyebrow">MCP servers</p>
       <h1>MCP servers by category</h1>
       <p class="lead">Pick a field to see the MCP servers Polly has graded, then the ones that did well on Polly's quick check of three real calls.
         <a href="/methodology">How we grade</a>.</p>
+    </div><img src="/polly/directory.jpg" class="page-art" width="180" height="180" alt="">
     </section>
     <div class="article-grid">${hubs.map((h) => `<a class="article-card" href="/mcp-servers/${esc(h.slug)}"><span class="tag">${n(h.total)} servers</span>
       <h3>${esc(h.title)}</h3><p>${esc(h.intro)}</p></a>`).join('')}</div>

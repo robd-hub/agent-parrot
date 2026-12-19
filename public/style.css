@@ -131,10 +131,11 @@ code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
 .page-art { width: 180px; height: 180px; border-radius: 50%; object-fit: cover; box-shadow: var(--shadow); }
 .page-art.art-float { float: right; width: 160px; height: 160px; margin: 0 0 16px 24px; }
 /* Home: Polly fills the space to the right of the search box (Rob, 18 Dec 2026) */
+.page-art.section-art { float: right; width: 140px; height: 140px; margin: 4px 0 12px 20px; }
 .page-art.home-art { float: right; width: 200px; height: 200px; margin: 6px 4% 12px 24px; }
 @media (max-width: 640px) {
   .page-head.with-art { gap: 14px; }
-  .page-art, .page-art.art-float, .page-art.home-art { width: 88px; height: 88px; }
+  .page-art, .page-art.art-float, .page-art.home-art, .page-art.section-art { width: 88px; height: 88px; }
   .page-art.home-art { margin: 4px 0 8px 14px; }
   .page-head.with-art .page-art { align-self: start; }
 }

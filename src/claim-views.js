@@ -171,10 +171,11 @@ export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreL
     ? `<p>Sign in with GitHub and Polly looks for listings under your name. <a href="/signin">Sign in</a> or <a href="/signup">sign up free</a>.</p>`
     : joined ? '' : '<p><a class="btn" href="/join">Finish joining</a> to claim a listing. It\'s free.</p>';
   return layout('Claim your listing', `
-    <section class="page-head">
+    <section class="page-head with-art"><div>
       <p class="eyebrow">For builders · Claim your listing</p>
       <h1>Claim your agent</h1>
       <p class="lead">Built one of the agents on Agent Parrot? Put your name on it. It's free, and you don't need a grade to start.</p>
+    </div><img src="/polly/claim.jpg" class="page-art" width="180" height="180" alt="">
     </section>
     <div class="steps claim-gains">
       <div class="step"><h3>The listing is yours</h3><p>Prove you built it and the page shows "Claimed by its maker". One owner per agent, so visitors know who built it.</p></div>

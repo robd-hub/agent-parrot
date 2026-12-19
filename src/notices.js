@@ -79,6 +79,9 @@ export async function buildDrafts({ db, config, now = new Date(), peekedOn = () 
   return { drafts, left: ready.length - drafts.length, sentToday, cap: NOTICE_LIMITS.perDay, xOnly: contacts.filter((c) => !c.email && c.x_handle && !done.has(c.source_id)) };
 }
 
+// The contact finder skips a server it looked at in the last 30 days.
+export const RECHECK_DAYS = 30;
+
 export function noticeRoutes({ db, config, adminOnly, now = () => new Date(), peekedOn = () => null }) {
   const app = express.Router();
   const secretOk = (req) => {
@@ -96,7 +99,19 @@ export function noticeRoutes({ db, config, adminOnly, now = () => new Date(), pe
     if (!secretOk(req)) return res.status(401).json({ error: 'Wrong secret.' });
     const list = Array.isArray(req.body?.contacts) ? req.body.contacts.slice(0, 200) : [];
     const rows = list.map(cleanContact).filter(Boolean);
-    res.json({ saved: await db.notices.saveContacts(rows), skipped: list.length - rows.length });
+    const checked = (Array.isArray(req.body?.checked) ? req.body.checked : [])
+      .filter((id) => typeof id === 'string' && /^[\w.-]+\/[\w./-]+$/.test(id) && id.length <= 200).slice(0, 500);
+    await db.notices.markChecked(checked);
+    res.json({ saved: await db.notices.saveContacts(rows), skipped: list.length - rows.length, checked: checked.length });
+  });
+
+  // Which servers the finder already looked at in the last RECHECK_DAYS, so a new run starts with the rest.
+  app.get('/api/notice-contacts/checked', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!config.peekBatchSecret) return res.status(503).json({ error: 'Owner notices are not switched on here.' });
+    if (!secretOk(req)) return res.status(401).json({ error: 'Wrong secret.' });
+    const since = new Date(now().getTime() - RECHECK_DAYS * 864e5);
+    res.json({ days: RECHECK_DAYS, ids: await db.notices.checkedSince(since) });
   });
 
   app.get('/admin/notices', adminOnly, async (req, res) => {

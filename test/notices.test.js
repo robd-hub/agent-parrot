@@ -49,7 +49,12 @@ test('contact finder needs the secret; queue drafts, approve needs a postal addr
   try {
     assert.equal((await s.call('/api/notice-contacts', { method: 'POST', json: { contacts: [] }, headers: { Authorization: 'Bearer wrong' } })).status, 401);
     const saved = await (await s.call('/api/notice-contacts', { method: 'POST', json: { contacts: [{ name: ID, email: 'hello@amigurumi.ai', foundOn: 'https://amigurumi.ai/contact' }, { name: ID, email: 'bob@x.com' }] }, headers: { Authorization: `Bearer ${SECRET}` } })).json();
-    assert.deepEqual(saved, { saved: 1, skipped: 1 });
+    assert.deepEqual(saved, { saved: 1, skipped: 1, checked: 0 });
+    assert.equal((await s.call('/api/notice-contacts/checked')).status, 401);
+    const marked = await (await s.call('/api/notice-contacts', { method: 'POST', json: { contacts: [], checked: ['ai.nothing/here', 'bad id', 5] }, headers: { Authorization: `Bearer ${SECRET}` } })).json();
+    assert.equal(marked.checked, 1, 'only registry names are kept');
+    const checked = await (await s.call('/api/notice-contacts/checked', { headers: { Authorization: `Bearer ${SECRET}` } })).json();
+    assert.deepEqual(checked.ids.sort(), [ID, 'ai.nothing/here'].sort(), 'servers with a contact count as checked too');
 
     assert.equal((await s.call('/admin/notices')).status, 401);
     const page = await (await s.call('/admin/notices', { headers: admin })).text();

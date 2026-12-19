@@ -12,6 +12,10 @@ on:
         description: Dry run (print counts, save nothing)
         type: boolean
         default: true
+      all:
+        description: Check again servers already checked in the last 30 days
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,7 +23,7 @@ permissions:
 jobs:
   find:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,8 +31,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: node scripts/find-contacts.mjs --max "$MAX" $([ "$DRY" = "true" ] && echo --dry)
+      - run: node scripts/find-contacts.mjs --max "$MAX" $([ "$DRY" = "true" ] && echo --dry) $([ "$ALL" = "true" ] && echo --all)
         env:
           MAX: ${{ inputs.max }}
           DRY: ${{ inputs.dry }}
+          ALL: ${{ inputs.all }}
           PEEK_BATCH_SECRET: ${{ secrets.PEEK_BATCH_SECRET }}

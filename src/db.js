@@ -350,6 +350,11 @@ const SCHEMA = `
     found_on    TEXT,
     found_at    TIMESTAMPTZ NOT NULL DEFAULT now()
   );
+  -- Every server the contact finder has looked at, found or not, so the next run skips it for a while.
+  CREATE TABLE IF NOT EXISTS notice_checked (
+    source_id   TEXT PRIMARY KEY,
+    checked_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
   CREATE TABLE IF NOT EXISTS notices (
     id          BIGSERIAL PRIMARY KEY,
     source_id   TEXT NOT NULL,
@@ -1319,6 +1324,17 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
         }
         return rows.length;
       },
+      async markChecked(ids) {
+        for (const id of ids) {
+          await q(`INSERT INTO notice_checked (source_id) VALUES ($1)
+                   ON CONFLICT (source_id) DO UPDATE SET checked_at = now()`, [id]);
+        }
+        return ids.length;
+      },
+      // Servers looked at since a date: every one the finder reported, plus any with a saved contact.
+      checkedSince: async (since) => (await q(`SELECT source_id FROM notice_checked WHERE checked_at >= $1
+                                               UNION SELECT source_id FROM notice_contacts WHERE found_at >= $1`, [since]))
+        .map((r) => r.source_id),
       contactsFor: (ids) => q('SELECT * FROM notice_contacts WHERE source_id = ANY($1)', [ids]),
       names: (ids) => q("SELECT source_id, name FROM listed_agents WHERE source = 'mcp' AND source_id = ANY($1)", [ids]),
       // Every notice row for these servers (any status), newest first.

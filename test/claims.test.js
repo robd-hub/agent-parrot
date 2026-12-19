@@ -84,7 +84,7 @@ test('a code on a private address is never fetched', async () => {
 
 test('badges only say what was measured', () => {
   const now = new Date('2026-11-22T12:00:00Z');
-  assert.deepEqual(badgeFor({ tested: { grade: 'A', score: 98 } }, now), { message: 'Polly Tested · A · Squawk 98', colour: 'green', grade: 'A', score: 98 });
+  assert.deepEqual(badgeFor({ tested: { grade: 'A', score: 98 } }, now), { message: 'Polly Tested · A · Squawk 98', colour: 'green', grade: 'A', score: 98, aside: 'Requested' });
   assert.deepEqual(badgeFor({ row: { checked_at: '2026-11-21T09:00:00Z', up: true, health: {} } }, now), { message: 'Claimed · Up · checked 21 Nov', colour: 'green' });
   assert.equal(badgeFor({ row: { checked_at: '2026-11-21T09:00:00Z', up: false, health: {} } }, now).colour, 'red');
   assert.deepEqual(badgeFor({ row: { checked_at: '2026-10-01T09:00:00Z', up: true } }, now), { message: 'Claimed', colour: 'blue' }, 'an old check is not shown');
@@ -476,6 +476,20 @@ test('wallet signatures are checked the way Ethereum wallets make them', () => {
   assert.notEqual(recoverSigner('hello!', w.sign('hello')), w.address, 'a different message gives a different signer');
   assert.equal(recoverSigner('hello', 'not a signature'), null);
   assert.equal(recoverSigner('hello', `0x${'00'.repeat(65)}`), null);
+});
+
+test('a signed-out ERC-8004 claim page explains the owner-wallet proof', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  await s.db.listed.save(prepare([fromErc8004({ agentId: '7', owner: '0x1111111111111111111111111111111111111111', registrationFile: { name: 'Swapper', description: 'Swaps tokens', a2aEndpoint: 'https://swap.example/a2a', active: true } }, ERC8004_CHAINS.base)]));
+  const visitor = s.client();
+  const chain = await visitor.req('/claim?ref=erc8004:8453:7');
+  assert.equal(chain.status, 200);
+  assert.match(chain.text, /On-chain \(ERC-8004\) agents are claimed by signing in and signing with the owner wallet/);
+  assert.doesNotMatch(chain.text, /MCP Registry under your GitHub name/);
+  const mcp = await visitor.req('/claim?ref=mcp:io.github.ada/weather');
+  assert.match(mcp.text, /if your agent is in the MCP Registry under your GitHub name, signing in with GitHub is all it takes/);
+  assert.doesNotMatch(mcp.text, /owner wallet/);
 });
 
 test('the owner wallet claims an ERC-8004 agent by signing; other wallets and replays fail', async (t) => {

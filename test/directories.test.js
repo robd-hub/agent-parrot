@@ -143,6 +143,8 @@ test('ERC-8004 is read when a Graph key is set; a run that hits its time limit c
   const one = await s.req(href);
   assert.equal(one.status, 200);
   assert.equal(one.headers.get('x-robots-tag'), 'noindex, follow');
+  assert.match(one.text, /<meta name="robots" content="noindex, follow">/);
+  assert.match(one.text, /<link rel="canonical" href="http:\/\/localhost\/listed\/erc8004\//);
   assert.equal((await s.req('/listed/mcp/com.example/weather')).headers.get('x-robots-tag'), null, 'MCP listings stay indexable');
   const maps = await Promise.all(['/sitemap-pages.xml', '/sitemap-peeked-strong.xml', '/sitemap-listed-1.xml'].map(async (p) => (await s.req(p)).text));
   assert.ok(maps.every((m) => !m.includes('/listed/erc8004/')), 'no ERC-8004 listing in any sitemap');

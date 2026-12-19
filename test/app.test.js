@@ -85,6 +85,19 @@ test('the menu moves to its own row before it runs out of room (no cut-off items
   assert.match(css, /@media \(max-width: 1000px\) \{\s*\.topbar-inner \{ flex-wrap: wrap;/);
 });
 
+test('/login and /register redirect to the real sign-in pages and keep the query', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  for (const [from, to] of [['/login', '/signin'], ['/register', '/signup']]) {
+    const plain = await s.req(from);
+    assert.equal(plain.status, 301, from);
+    assert.equal(plain.location, to, from);
+    const next = await s.req(`${from}?next=%2Fagents%2Fdeepwiki-mcp`);
+    assert.equal(next.status, 301, from);
+    assert.equal(next.location, `${to}?next=%2Fagents%2Fdeepwiki-mcp`, from);
+  }
+});
+
 test('signed out, the top bar has Sign in and Sign up; each page links to the other', async (t) => {
   const { req, close } = await start();
   t.after(close);

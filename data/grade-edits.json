@@ -1,0 +1,4 @@
+{
+  "about": "Hand edits to published grade data. Entries are added, never edited or removed. Copied by npm run sync-grades when the grader has this file. The admin password on Agent Parrot cannot change a letter or a score; a correction recorded there is stored in the database and shown with these.",
+  "edits": []
+}

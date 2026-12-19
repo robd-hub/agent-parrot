@@ -83,7 +83,7 @@ export function peekBotPage({ contactEmail }) {
       <p>A Polly Peek is a quick, free check of public MCP servers listed in the Official MCP Registry. It connects without a key, lists your tools, makes one call with no arguments to see how errors are handled, and makes one real read-only call that an AI picked to suit what your server says it does. It never calls a tool that changes, sends or pays for anything.</p>
       <p>That is all: a handful of requests, once in a while. It is not a grade and it does not move anything in our rankings.</p>
       <h2>What happens with the result</h2>
-      <p>If your server did well, its listing shows <b>Peeked Strong</b> for 60 days. Any other result stays private. If you run the server, <a href="/claim">claim your listing</a> for free to see the full notes: what we called, what came back and anything worth fixing.</p>
+      <p>The listing shows the band and the date for 60 days: Strong, Mixed, Weak or Couldn't check. If you run the server, <a href="/claim">claim your listing</a> for free to see the notes: what we called, what came back and anything worth fixing.</p>
       <h2>Opting out</h2>
       <p>${optOut}</p>
       <p class="muted small">The Polly Peek is separate from the paid Polly Test, which only runs when someone orders one. <a href="/methodology#batch-peeks">How Polly grades</a></p>
@@ -101,7 +101,7 @@ export function ownerPeekNoteBlock({ note, ref }) {
   const findings = (n.findings ?? []).map((f) => `<li>${esc(f.text)}</li>`).join('');
   return `<section class="card section" id="peek-notes">
     <h2>Polly's quick check of your server</h2>
-    <p>Peeked ${esc(dateLabel(note.peeked_on))}: <b class="${b.cls}">${esc(b.label)}</b>. ${esc(b.meaning)}. ${note.band === 'strong' ? 'It shows as Peeked Strong on your listing for 60 days.' : 'Only you can see this result.'}</p>
+    <p>Peeked ${esc(dateLabel(note.peeked_on))}: <b class="${b.cls}">${esc(b.label)}</b>. ${esc(b.meaning)}. The band and the date are on your listing. These notes stay with you.</p>
     ${note.reason ? `<p class="muted">${esc(note.reason)}</p>` : ''}
     ${findings ? `<h3>${(n.findings ?? []).length === 1 ? 'One thing' : 'Things'} to fix</h3><ul>${findings}</ul>` : ''}
     ${checks ? `<h3>Checks</h3><ul class="plain">${checks}</ul>` : ''}

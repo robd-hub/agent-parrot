@@ -2,12 +2,13 @@
 // (the grader's "Peek batch" workflow, 10-11 Dec 2026). The results live in data/batch-peeks.json, a static file
 // made by scripts/make-batch-peeks.mjs, so showing them costs no database reads.
 //
-// Honesty rules (Rob, 11 Dec 2026):
-// - Only Strong is named. A Peek is one quick check of three calls, and servers that need real inputs (data APIs,
-//   for example) can come out Mixed or Weak without anything being wrong, so those bands are never published:
-//   the file doesn't even hold them. Since 15 Dec 2026 (Rob: put all 2,509 on the site) every other server Peeked
-//   is in `checked` with its date only, and its listed page says when Polly Peeked it and that the result is
-//   kept for the maker (peekedNote). No card tag, no filter, nothing about how it went.
+// Honesty rules:
+// - Every band is named on the server's own page, with the date, in plain words (Strong, Mixed, Weak, Couldn't check).
+//   `servers` is Strong. `checked` is every other server, with the date. `bands` is that server's band.
+//   The /listed cards and the Peeked Strong filter still name Strong only, so a directory of cards stays a list of
+//   what did well. A Weak or couldn't-check page offers a free Re-peek.
+// - It is labelled as a quick check, never a grade: no letter, no Squawk Score, no place in the Pecking Order, and
+//   it links to /methodology#batch-peeks. It never touches grades, rankings, the digest or reputation.
 // - It is labelled as a quick check, never a grade: no letter, no Squawk Score, no place in the Pecking Order, and
 //   it links to /methodology#batch-peeks. It never touches grades, rankings, the digest or reputation.
 // - It goes out of date like a shared Peek badge: after BATCH_PEEK_DAYS the mark leaves the listing.
@@ -23,6 +24,14 @@ export const BATCH_PEEK_DAYS = PEEK_BADGE_DAYS;
 const DATA = JSON.parse(readFileSync(new URL('../data/batch-peeks.json', import.meta.url), 'utf8'));
 const SERVERS = new Map(Object.entries(DATA.servers ?? {}));
 const CHECKED = new Map(Object.entries(DATA.checked ?? {}));
+const BANDS = new Map(Object.entries(DATA.bands ?? {}));
+const BAND_LABEL = { strong: 'Strong', mixed: 'Mixed', weak: 'Weak', 'couldnt-check': "Couldn't check" };
+// Factual, not a telling-off. A quick check of three calls can miss a server that needs a real input or a sign-in.
+const BAND_LINE = {
+  mixed: 'Some of the three calls went well and some did not.',
+  weak: 'The three calls did not go well.',
+  'couldnt-check': 'The check did not finish. A server that is down, or one that asks for a sign-in, often comes out this way.',
+};
 
 // How many servers Polly has Peeked in batches, and how many came back Strong (all time, for the home page).
 export const batchTotals = { peeked: Number(DATA.peeked) || 0, strong: Number(DATA.strong) || 0 };
@@ -36,8 +45,26 @@ export function batchPeek(r, now = new Date()) {
   return current(date, now) ? date : null;
 }
 
+// The current batch Peek for a listed MCP server: { date, band } or null. band is null only for an older file
+// that recorded the date and not the band.
+export function batchResult(r, now = new Date()) {
+  if (r?.source !== 'mcp') return null;
+  const strong = SERVERS.get(r.source_id);
+  const date = strong || CHECKED.get(r.source_id);
+  if (!current(date, now)) return null;
+  return { date, band: strong ? 'strong' : (BANDS.get(r.source_id) || null) };
+}
+
+// A Peek from the grader's daily run of new registry servers (peek_notes, src/peek-notes.js), as { date, band },
+// while current. Only the band and the date are public; the notes stay with the verified owner.
+export function noteResult(note, now = new Date()) {
+  if (!note?.band || !BAND_LABEL[note.band]) return null;
+  const on = note.peeked_on instanceof Date ? note.peeked_on.toISOString() : String(note.peeked_on ?? '');
+  const date = on.slice(0, 10);
+  return current(date, now) ? { date, band: note.band } : null;
+}
+
 // The date a listed agent was Peeked in a batch without coming back Strong, while current; otherwise null.
-// Says nothing about the band.
 export function batchChecked(r, now = new Date()) {
   if (r?.source !== 'mcp' || SERVERS.has(r.source_id)) return null;
   const date = CHECKED.get(r.source_id);
@@ -63,14 +90,17 @@ export const peekedStrongNote = (date, mcp = null) => (date
       ${tailorBlock({ path: '/peeked-strong.svg', key: 'mcp', value: mcp, link: siteUrl(`/listed/mcp/${String(mcp).split('/').map(encodeURIComponent).join('/')}?from=badge`),
         alt: 'Peeked Strong by Polly, Agent Parrot', idp: 'peeked-strong-badge', title: 'Peeked Strong badge',
         intro: `Free, no sign-in needed. It shows the Peek date and turns grey after ${BATCH_PEEK_DAYS} days. It is a quick check, not a grade, so it never shows a letter or a score.`,
-        note: '<a href="/claim">Claim the listing</a> to see what Polly called and what came back, or get a full grade with a <a href="/get-polly-tested">Polly Test</a> (${usd(GRADE_PRICE_USD)}).' })}
+        note: `<a href="/claim">Claim the listing</a> to see what Polly called and what came back, or get a full grade with a <a href="/get-polly-tested">Polly Test</a> (${usd(GRADE_PRICE_USD)}).` })}
     </details>` : ''}`
   : '');
 
-// The neutral line on the page of a server Polly Peeked that didn't come back Strong: the date and what a Peek is,
-// never the band. Only Strong results are named in public.
-export const peekedNote = (date) => (date
-  ? `<p class="peeked-note peek-row"><span class="tag tag-short">Peeked</span> <span>Polly ran a quick check of three calls on ${esc(day(date))}.
-      It isn't a grade, and only Strong results are shown in public, so this one is kept for its maker.
-      Built it? <a href="/lite">Run a free Polly Peek</a> or get a <a href="/get-polly-tested">Polly Test</a>. <a href="/methodology#batch-peeks">What a Peek checks</a></span></p>`
-  : '');
+// The line for a batch Peek that was not Strong: the band, the date, and a free Re-peek. `mcp` prefills /lite.
+export function peekedResultNote(result, mcp = null) {
+  if (!result || result.band === 'strong') return '';
+  const label = BAND_LABEL[result.band] || 'Peeked';
+  const line = BAND_LINE[result.band] || 'The result is recorded with the date.';
+  const href = mcp ? `/lite?ref=${encodeURIComponent(`mcp:${mcp}`)}` : '/lite';
+  return `<p class="peeked-note peek-row"><span class="tag tag-short">${esc(label)}</span> <span>Polly ran a quick check of three calls on ${esc(day(result.date))}.
+      ${esc(line)} It isn't a grade. <a href="/methodology#batch-peeks">What a Peek checks</a></span></p>
+    <p class="peek-row"><a class="btn" href="${esc(href)}">Re-peek</a> <span class="muted small">Free. The form opens with this server filled in.</span></p>`;
+}

@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-18T16:08:20.049Z",
+ "syncedAt": "2026-12-18T19:01:44.583Z",
  "agents": [
   {
    "id": "compass",
@@ -13,6 +13,7 @@
    "model": null,
    "ownAgent": false,
    "concordiumBadge": null,
+   "provenance": "requested",
    "history": [
     {
      "date": "2026-12-18T05:31:56.638Z",
@@ -20,7 +21,8 @@
      "grade": "A",
      "provisional": true,
      "rulebook": "3.7",
-     "taskCount": 8
+     "taskCount": 8,
+     "provenance": "requested"
     }
    ],
    "gradedAt": "2026-12-18T05:31:56.638Z",
@@ -194,13 +196,15 @@
    "model": null,
    "ownAgent": false,
    "concordiumBadge": null,
+   "provenance": "unsolicited",
    "history": [
     {
      "date": "2026-12-07T19:12:47.796Z",
      "score": 99,
      "grade": "A",
      "provisional": false,
-     "taskCount": 8
+     "taskCount": 8,
+     "provenance": "unsolicited"
     }
    ],
    "gradedAt": "2026-12-07T19:12:47.796Z",
@@ -387,13 +391,15 @@
    "model": null,
    "ownAgent": false,
    "concordiumBadge": null,
+   "provenance": "unsolicited",
    "history": [
     {
      "date": "2026-12-07T20:43:06.895Z",
      "score": 99,
      "grade": "A",
      "provisional": false,
-     "taskCount": 8
+     "taskCount": 8,
+     "provenance": "unsolicited"
     }
    ],
    "gradedAt": "2026-12-07T20:43:06.895Z",
@@ -580,41 +586,47 @@
    "model": null,
    "ownAgent": true,
    "concordiumBadge": "JyP9YGLug2S48Zqp7H82e",
+   "provenance": "unsolicited",
    "history": [
     {
      "date": "2026-11-16T16:06:31.288Z",
      "score": 98,
      "grade": "A",
      "provisional": false,
-     "taskCount": 3
+     "taskCount": 3,
+     "provenance": "unsolicited"
     },
     {
      "date": "2026-11-18T12:35:18.458Z",
      "score": 98,
      "grade": "A",
      "provisional": false,
-     "taskCount": 3
+     "taskCount": 3,
+     "provenance": "unsolicited"
     },
     {
      "date": "2026-11-23T08:34:14.376Z",
      "score": 100,
      "grade": "A",
      "provisional": false,
-     "taskCount": 3
+     "taskCount": 3,
+     "provenance": "unsolicited"
     },
     {
      "date": "2026-11-30T09:26:05.319Z",
      "score": 99,
      "grade": "A",
      "provisional": false,
-     "taskCount": 3
+     "taskCount": 3,
+     "provenance": "unsolicited"
     },
     {
      "date": "2026-12-01T20:35:10.792Z",
      "score": 96,
      "grade": "A",
      "provisional": false,
-     "taskCount": 3
+     "taskCount": 3,
+     "provenance": "unsolicited"
     },
     {
      "date": "2026-12-11T15:23:51.676Z",
@@ -622,7 +634,8 @@
      "grade": "A",
      "provisional": false,
      "rulebook": "3.2",
-     "taskCount": 10
+     "taskCount": 10,
+     "provenance": "unsolicited"
     },
     {
      "date": "2026-12-15T11:45:49.601Z",
@@ -630,7 +643,8 @@
      "grade": "A",
      "provisional": false,
      "rulebook": "3.4",
-     "taskCount": 10
+     "taskCount": 10,
+     "provenance": "unsolicited"
     },
     {
      "date": "2026-12-15T13:12:24.301Z",
@@ -638,7 +652,8 @@
      "grade": "A",
      "provisional": false,
      "rulebook": "3.4",
-     "taskCount": 10
+     "taskCount": 10,
+     "provenance": "unsolicited"
     }
    ],
    "gradedAt": "2026-12-15T13:12:24.301Z",
@@ -887,13 +902,15 @@
    "model": "gpt-5.4-mini",
    "ownAgent": false,
    "concordiumBadge": null,
+   "provenance": "unsolicited",
    "history": [
     {
      "date": "2026-11-04T12:18:24.113Z",
      "score": 86,
      "grade": "B",
      "provisional": false,
-     "taskCount": 3
+     "taskCount": 3,
+     "provenance": "unsolicited"
     }
    ],
    "gradedAt": "2026-11-04T12:18:24.113Z",
@@ -980,13 +997,15 @@
    "model": null,
    "ownAgent": false,
    "concordiumBadge": null,
+   "provenance": "unsolicited",
    "history": [
     {
      "date": "2026-12-07T20:23:53.533Z",
      "score": 83,
      "grade": "B",
      "provisional": false,
-     "taskCount": 8
+     "taskCount": 8,
+     "provenance": "unsolicited"
     }
    ],
    "gradedAt": "2026-12-07T20:23:53.533Z",
@@ -1173,13 +1192,15 @@
    "model": null,
    "ownAgent": false,
    "concordiumBadge": null,
+   "provenance": "unsolicited",
    "history": [
     {
      "date": "2026-12-07T20:54:45.668Z",
      "score": 78,
      "grade": "C",
      "provisional": false,
-     "taskCount": 8
+     "taskCount": 8,
+     "provenance": "unsolicited"
     }
    ],
    "gradedAt": "2026-12-07T20:54:45.668Z",
@@ -1366,13 +1387,15 @@
    "model": null,
    "ownAgent": false,
    "concordiumBadge": null,
+   "provenance": "unsolicited",
    "history": [
     {
      "date": "2026-12-07T20:34:44.778Z",
      "score": 72,
      "grade": "C",
      "provisional": false,
-     "taskCount": 8
+     "taskCount": 8,
+     "provenance": "unsolicited"
     }
    ],
    "gradedAt": "2026-12-07T20:34:44.778Z",

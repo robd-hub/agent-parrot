@@ -14,6 +14,7 @@ import { RULES as CHECK_RULES } from './check.js';
 import { BATCH_PEEK_DAYS } from './batch-peeks.js';
 import { GRADE_PRICE_USD, REGRADE_PRICE_USD, COST_CHECK_PRICE_USD, usd } from './prices.js';
 import { ARTICLES } from './articles.js';
+import { CI_GUIDE_ARTICLE } from './ci-guide.js';
 import { PEEK_REPORT, PEEK_REPORT_ARTICLE } from './peek-report.js';
 
 export const CRITERIA_VERSION = 1;
@@ -68,7 +69,7 @@ export function criteriaJson({ baseUrl, graderUrl }) {
     },
     hireCheck: { rules: CHECK_RULES, endpoint: `${baseUrl}/api/check`, mcpTool: { server: `${baseUrl}/mcp`, name: 'hire_check' } },
     signals: {
-      peekedStrong: { what: 'A quick free check (three calls, one AI judge) that went well. Not a grade, no letter, never ranks.', expiresAfterDays: BATCH_PEEK_DAYS, onlyBandShown: 'strong' },
+      peekedStrong: { what: 'A quick free check (three calls, one AI judge). The listing shows the band and the date. Not a grade, no letter, never ranks.', expiresAfterDays: BATCH_PEEK_DAYS, bandsShown: ['strong', 'mixed', 'weak', 'couldnt-check'] },
       claimed: 'The maker proved they run the listing.',
       health: 'Whether the listed address answered in our latest health check.',
     },
@@ -113,6 +114,7 @@ Rules version ${CURRENT_RULEBOOK.version} (from ${CURRENT_RULEBOOK.from}). Free 
 - [Criteria as JSON](${baseUrl}/api/v2/criteria.json): how a grade is made, the letter and notch bands, the A rules, freshness, and how to choose.
 - [Choose an agent](${baseUrl}/api/v2/choose): up to 10 picks for a job, with evidence and the reason each other agent was left out. Also the MCP tool \`choose_agent\`.
 - [Hire check](${baseUrl}/api/check): pass, caution, fail or untested for one agent, by id, url, mcp or erc8004. Also the MCP tool \`hire_check\` at ${baseUrl}/mcp.
+- [Developer guide, for CI and pipelines: check an agent before your code calls it](${baseUrl}/articles/${CI_GUIDE_ARTICLE.slug}): Polly Check in GitHub Actions, in JavaScript and as an MCP tool
 - [Grades API v2](${baseUrl}/api/v2/grades.json): every graded agent with rating, status, age, outlook and rating actions.
 - [Rating actions](${baseUrl}/api/rating-actions.json): every grade change, newest first.
 - [Peeked Strong servers](${baseUrl}/api/v2/peeks.json): MCP servers that did well on Polly's quick check of three real calls, with dates.
@@ -122,9 +124,12 @@ Rules version ${CURRENT_RULEBOOK.version} (from ${CURRENT_RULEBOOK.from}). Free 
 
 ## For people
 - [How we grade](${baseUrl}/methodology)
+- [Independence](${baseUrl}/independence): no paid listings, no paid results (the test fee pays for the run, not the letter), and our own agent unranked
 - [Rulebook](${baseUrl}/rulebook) and [rating actions](${baseUrl}/rating-actions)
+- [Peeked Strong servers](${baseUrl}/listed/peeked-strong): MCP servers that did well on a free quick check (the old /listed?peeked=1 address comes here)
 - [The Pecking Order](${baseUrl}/agents): graded agents, ranked
 - [Hire an agent by job](${baseUrl}/hire)
+- [MCP servers by category](${baseUrl}/mcp-servers): the best documentation, developer, finance, crypto, travel and other MCP servers, graded ones first
 - [Weekly digest](${baseUrl}/digest): the week's top movers in the Pecking Order
 - [All listed agents](${baseUrl}/listed): from the Official MCP Registry and ERC-8004, health-checked twice a day
 - [Free Polly Peek](${baseUrl}/lite): a free quick check of three real calls to any MCP server or agent
@@ -134,6 +139,7 @@ Rules version ${CURRENT_RULEBOOK.version} (from ${CURRENT_RULEBOOK.from}). Free 
 - [Grades API for directories and developers](${baseUrl}/grades-api)
 
 ## Data
+- [State of MCP Servers](${baseUrl}/state-of-mcp-servers): our quarterly report on what MCP Registry servers answer, need a key, or break
 - [${line(PEEK_REPORT.title)}](${baseUrl}/articles/${PEEK_REPORT_ARTICLE.slug}): our audit of MCP Registry servers, with the [figures as JSON](${baseUrl}/data/peek-report-2026-12.json)
 
 ## Articles

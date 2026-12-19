@@ -50,7 +50,7 @@ test('criteria, rulebook, OpenAPI and llms.txt are served free to anyone, crawle
   for (const a of ARTICLES) assert.ok(text.includes(`/articles/${a.slug})`), a.slug);
   assert.match(text, /\[What we found calling 4,638 MCP servers\]\(https:\/\/agentparrot\.example\/articles\/what-we-found-calling-4638-mcp-servers\)/);
   assert.match(text, /\/data\/peek-report-2026-12\.json/);
-  for (const p of ['/digest)', '/lite)', '/cost-check)', '/api/v2/peeks.json)']) assert.ok(text.includes(p), p);
+  for (const p of ['/digest)', '/lite)', '/cost-check)', '/independence)', '/listed/peeked-strong)', '/api/v2/peeks.json)']) assert.ok(text.includes(p), p);
   // Every page or file it points to on this site answers.
   // Every page or file it points to answers a crawler (nothing listed is one robots.txt turns away).
   for (const [, path] of text.matchAll(/\]\(https:\/\/agentparrot\.example([^)]*)\)/g)) {

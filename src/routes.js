@@ -5,6 +5,8 @@ import { shareCardRoutes } from './share-cards.js';
 import express from 'express';
 import { cleanUrls, seoRoutes } from './seo.js';
 import { lookupRoutes, weeklyLookups } from './lookups.js';
+import { hubs } from './mcp-categories.js';
+import { mcpHubIndexPage, mcpHubPage } from './mcp-category-views.js';
 import { randomBytes, timingSafeEqual, createHash, createHmac } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { readSession, writeSession, renewSession, clearSession, parseCookies, MEMBER_MARK, setMemberMark } from './session.js';
@@ -17,6 +19,7 @@ import { peekNoteRoutes, peekBotRoutes } from './peek-notes.js';
 import { adminHome, adminNewsPage, adminListingsPage } from './admin-views.js';
 import { allAgents, agentById, peckingOrder, rankedCount, stats, CATEGORIES, SYNCED_AT } from './agents.js';
 import { PEEK_REPORT } from './peek-report.js';
+import { stateOfMcpPage, stateLastmod } from './mcp-data-posts.js';
 
 // The agent most recently graded for the first time, for the home page's "Newest grade" card. Our own agents are left
 // out so the card never doubles as an advert for them.
@@ -27,6 +30,8 @@ import { ARTICLES, articleBySlug } from './articles.js';
 import { methodologyPage } from './methodology-views.js';
 import { gradesUsedPage } from './grades-use-views.js';
 import { rulebookPage, ratingActionsPage, ratingActionsJson } from './rulebook-views.js';
+import { independencePage } from './independence-views.js';
+import { publicGradeEdits, cleanGradeEdit, adminGradeEditsPage } from './grade-edits.js';
 import { deliveredPage } from './mystery-shop-views.js';
 import { loadShops } from './mystery-shop.js';
 import { workCheckRulesPage } from './work-check-views.js';
@@ -363,16 +368,40 @@ export function createRoutes({
     res.send(views.articlePage({ article, more: ARTICLES.filter((x) => x !== article).slice(0, 3), contactEmail: config.contactEmail }));
   });
 
+  // MCP server category hubs (src/mcp-categories.js): static files only, no database, kept at the edge a day.
+  app.get('/mcp-servers', (req, res) => {
+    res.set('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400');
+    res.send(mcpHubIndexPage({ hubs: hubs(now()) }));
+  });
+  app.get('/mcp-servers/:slug', (req, res) => {
+    const all = hubs(now());
+    const found = all.find((h) => h.slug === req.params.slug);
+    if (!found) return res.status(404).send(views.pageNotFound());
+    res.set('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400');
+    res.send(mcpHubPage({ hub: found, others: all.filter((h) => h !== found) }));
+  });
+  // The State of MCP Servers: the newest quarterly edition of the Peek batch report (src/mcp-data-posts.js). No database.
+  app.get('/state-of-mcp-servers', (req, res) => {
+    res.set('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400');
+    res.send(stateOfMcpPage());
+  });
   app.get('/methodology', (req, res) => res.send(methodologyPage({ agents: allAgents(), contactEmail: config.contactEmail })));
+  app.get('/independence', (req, res) => {
+    res.set('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+    res.send(independencePage());
+  });
   // What the AgentParrotPeek visitor is (src/peek-notes.js).
   app.use(peekBotRoutes({ config }));
   // The rulebook (dated versions of the grading rules, independence rules, appeals) and the public rating actions log.
   app.get('/rulebook', (req, res) => res.send(rulebookPage({ agents: allAgents(), contactEmail: config.contactEmail })));
   app.get('/delivered', (req, res) => res.send(deliveredPage({ shops: loadShops(), contactEmail: config.contactEmail })));
-  app.get('/rating-actions', (req, res) => res.send(ratingActionsPage({ agents: allAgents(), kind: String(req.query.kind ?? '') })));
+  app.get('/rating-actions', async (req, res) => res.send(ratingActionsPage({ agents: allAgents(), kind: String(req.query.kind ?? ''), edits: await publicGradeEdits(db) })));
   // Agent-readable criteria, rulebook JSON, llms.txt and OpenAPI (src/criteria.js).
   app.use(criteriaRoutes({ config }));
-  app.get('/api/rating-actions.json', (req, res) => { res.set('Access-Control-Allow-Origin', '*'); res.json(ratingActionsJson({ agents: allAgents() })); });
+  app.get('/api/rating-actions.json', async (req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.json(ratingActionsJson({ agents: allAgents(), edits: await publicGradeEdits(db) }));
+  });
   app.get('/work-checks', (req, res) => res.send(workCheckRulesPage({ contactEmail: config.contactEmail })));
   // Polly Trust Chains (working name): the public draft spec (src/chains.js has the rule).
   app.get('/trust-chains', async (req, res) => {
@@ -411,6 +440,11 @@ export function createRoutes({
     res.clearCookie(NEXT_COOKIE, { path: '/' });
     return next;
   };
+
+  // Addresses people still type. The query (for example ?next=) comes along.
+  for (const [from, to] of [['/login', '/signin'], ['/register', '/signup']]) {
+    app.get(from, (req, res) => res.redirect(301, to + req.url.slice(from.length)));
+  }
 
   for (const [path, mode] of [['/signin', 'signin'], ['/signup', 'signup']]) {
     app.get(path, async (req, res) => {
@@ -471,7 +505,8 @@ export function createRoutes({
 
   app.post('/auth/email', async (req, res) => {
     if (!sendEmail) return res.redirect(303, '/signin');
-    const email = String(req.body.email ?? '').trim().toLowerCase().slice(0, 254);
+    const body = req.body || {};
+    const email = String(body.email ?? '').trim().toLowerCase().slice(0, 254);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return emailPage(res, { email, error: 'Please enter a valid email address.' }, 400);
     // Stop the form being used to flood someone's inbox, or to run up the email bill.
     if ((await db.logins.recentCount(email, 15 * 60)) >= 3 || (await db.logins.recentCount(null, 60 * 60)) >= 200) {
@@ -660,6 +695,13 @@ export function createRoutes({
     }
   });
 
+  app.get('/admin/grade-edits', adminOnly, (req, res) => res.send(adminGradeEditsPage({ error: String(req.query.error ?? '') })));
+  app.post('/admin/grade-edits', adminOnly, async (req, res) => {
+    const out = cleanGradeEdit(req.body);
+    if (out.error) return res.redirect(303, '/admin/grade-edits?error=' + encodeURIComponent(out.error));
+    await db.gradeEdits.add(out.edit);
+    res.redirect(303, '/rating-actions#manual-edits');
+  });
   app.get('/admin/listings', adminOnly, async (req, res) => res.send(adminListingsPage({ listings: await db.listings.all() })));
   app.post('/admin/listings', adminOnly, async (req, res) => {
     const clean = (k, max) => String(req.body[k] ?? '').trim().slice(0, max);
@@ -718,11 +760,13 @@ export function createRoutes({
   });
 
   app.get('/sitemap-pages.xml', async (req, res) => {
-    const urls = ['/', '/agents', '/hire', '/listed', '/listed/peeked-strong', '/peeked-strong-badge', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/lite', '/cost-check', '/methodology', '/how-grades-are-used', '/rulebook', '/rating-actions', '/watch', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', '/terms', '/refunds', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/hire', '/listed', '/listed/peeked-strong', '/mcp-servers', '/peeked-strong-badge', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/lite', '/cost-check', '/methodology', '/independence', '/how-grades-are-used', '/rulebook', '/rating-actions', '/watch', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', '/terms', '/refunds', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
+    for (const h of hubs(now())) urls.push({ loc: `/mcp-servers/${h.slug}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
     // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.
     for (const path of new Set(allAgents().map((a) => makerPath(factsFor(a.id).maker?.key)).filter(Boolean))) urls.push({ loc: path });
+    urls.push({ loc: '/state-of-mcp-servers', lastmod: stateLastmod() });
     for (const x of ARTICLES) urls.push({ loc: `/articles/${x.slug}`, lastmod: x.date });
     for (const w of await db.digest.weeks()) urls.push({ loc: `/digest/${w}`, lastmod: day(w) });
     for (const s of (await db.stories.recent(60)).filter((s) => !s.hidden)) urls.push({ loc: `/news/${Number(s.id)}`, lastmod: s.day });

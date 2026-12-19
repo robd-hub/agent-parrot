@@ -94,8 +94,14 @@ function nudgeBlock({ agent }) {
 function proveBlock({ agent, member, joined, byGithub, token, walletMessage }) {
   const { logins, hosts, repos, wallets = [] } = agent.targets;
   if (!member) {
+    const onChain = String(agent.ref ?? '').startsWith('erc8004:') || agent.row?.source === 'erc8004';
+    // MCP listings are proved by the GitHub account the registry already checked. On-chain agents are proved
+    // by a signature from the owner wallet, the same way the /claim landing page says.
+    const line = onChain
+      ? "Sign in to claim it. It's free. On-chain (ERC-8004) agents are claimed by signing in and signing with the owner wallet."
+      : "Sign in to claim it. It's free, and if your agent is in the MCP Registry under your GitHub name, signing in with GitHub is all it takes.";
     return `<section class="card section"><h2>Is this yours?</h2>
-      <p>Sign in to claim it. It's free, and if your agent is in the MCP Registry under your GitHub name, signing in with GitHub is all it takes.</p>
+      <p>${line}</p>
       <p><a class="btn" href="/signin">Sign in to claim</a></p></section>`;
   }
   if (!joined) return `<section class="card section"><h2>Is this yours?</h2><p>Finish joining first, then come back to claim it.</p><p><a class="btn" href="/join">Finish joining</a></p></section>`;
@@ -348,21 +354,25 @@ export function badgeStyle(q = {}) {
   return { style, accent };
 }
 // `tint` lets the maker's colour stand in for a neutral (blue) badge too, such as "Peeked by Polly".
-export function badgeSvg({ label = 'Agent Parrot', message, colour = 'grey', grade, score, style = 'flat', accent = null, tint = false, title: fullTitle = null }) {
-  if (style === 'rosette') return badgeRosette({ label, message, colour, grade, score, accent, tint, fullTitle });
-  if (style === 'dark' || style === 'light') return badgeCard({ label, message, colour, grade, score, theme: THEMES[style], accent, tint, fullTitle });
+export function badgeSvg({ label = 'Agent Parrot', message, colour = 'grey', grade, score, style = 'flat', accent = null, tint = false, title: fullTitle = null, aside = '' }) {
+  // The flat shield grows with its text, so Requested/Unsolicited and the date fit there. The card and rosette
+  // keep their size and carry the same words in the title, where a reader and a screen reader still get them.
+  const titled = [fullTitle || `${label}: ${message}`, aside].filter(Boolean).join(' · ');
+  const flatMessage = aside ? `${message} · ${aside}` : message;
+  if (style === 'rosette') return badgeRosette({ label, message, colour, grade, score, accent, tint, fullTitle: titled });
+  if (style === 'dark' || style === 'light') return badgeCard({ label, message, colour, grade, score, theme: THEMES[style], accent, tint, fullTitle: titled });
+  const shown = flatMessage;
   const lw = Math.round(textWidth(label) + 30); // room for the parrot dot
-  const mw = Math.round(textWidth(message) + 14);
+  const mw = Math.round(textWidth(shown) + 14);
   const w = lw + mw;
   const fill = ((colour === 'green' || tint) && accent) || (COLOURS[colour] ?? COLOURS.grey);
-  const title = fullTitle || `${label}: ${message}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="20" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title>
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="20" role="img" aria-label="${esc(titled)}"><title>${esc(titled)}</title>
 <linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>
 <clipPath id="r"><rect width="${w}" height="20" rx="3" fill="#fff"/></clipPath>
 <g clip-path="url(#r)"><rect width="${lw}" height="20" fill="#333"/><rect x="${lw}" width="${mw}" height="20" fill="${fill}"/><rect width="${w}" height="20" fill="url(#s)"/></g>
 <circle cx="11" cy="10" r="5" fill="#2f9e44"/><circle cx="13" cy="8.5" r="1.3" fill="#ffd43b"/><path d="M15.5 9.5l2.5 1-2.5 1z" fill="#ffd43b"/>
 <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
-<text x="${(lw + 18) / 2}" y="14">${esc(label)}</text><text x="${lw + mw / 2}" y="14">${esc(message)}</text></g></svg>`;
+<text x="${(lw + 18) / 2}" y="14">${esc(label)}</text><text x="${lw + mw / 2}" y="14">${esc(shown)}</text></g></svg>`;
 }
 
 // Polly (public/parrot.svg) drawn at 120x120, scaled down by the caller.

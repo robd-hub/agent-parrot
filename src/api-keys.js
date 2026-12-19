@@ -11,6 +11,7 @@ import express from 'express';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { allAgents, agentById } from './agents.js';
+import { provenanceOf, runProvenance, testCount } from './provenance.js';
 import { publicUrl } from './health.js';
 import { apiKeysPage, adminApiPage } from './api-key-views.js';
 import { cronGuard } from './cron-auth.js';
@@ -218,8 +219,8 @@ export function historyHandler({ db, config, fetchFn = fetch, source }) {
     if (!agent) return res.status(404).json({ error: 'No graded agent with that id.' });
     const answer = () => ({
       version: 1, source: source(),
-      agent: { id: agent.id, name: agent.name, grade: agent.grade, score: agent.score, gradedAt: agent.gradedAt, report: `${config.graderUrl}/agents/${encodeURIComponent(agent.id)}/` },
-      history: (agent.history ?? []).map((h) => ({ date: h.date, grade: h.grade, score: h.score, provisional: Boolean(h.provisional) })),
+      agent: { id: agent.id, name: agent.name, grade: agent.grade, score: agent.score, gradedAt: agent.gradedAt, provenance: provenanceOf(agent), tests: testCount(agent), report: `${config.graderUrl}/agents/${encodeURIComponent(agent.id)}/` },
+      history: (agent.history ?? []).map((h) => ({ date: h.date, grade: h.grade, score: h.score, provisional: Boolean(h.provisional), provenance: runProvenance(agent, h) })),
     });
     res.set('Cache-Control', 'private, no-store');
     if (PLANS[req.apiPlan]?.history) return res.json(answer());

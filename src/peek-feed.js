@@ -3,11 +3,12 @@
 //   GET /api/v2/peeks/lookup?mcp=<name>    one server: { peeked: true, ... } or { peeked: false }
 //   GET /peeked-strong.svg?mcp=<name>      the badge for a README or website (dark/light/rosette/flat, &accent=<hex>)
 //   GET /peeked-strong-badge[?mcp=<name>]  self-serve page: find your server, see the badge, copy the code
-// Same honesty rules as src/batch-peeks.js: only Strong is ever named, it is "a quick check, not a grade", it carries
-// no letter or score, and it goes out of date after BATCH_PEEK_DAYS. Anyone can show it, because the mark is already
-// public on /listed; the badge only repeats it. Free, no key, open CORS, no database reads (static file).
+// Same honesty rules as src/batch-peeks.js: a Peek is a quick check, not a grade, it carries no letter or score, and
+// it goes out of date after BATCH_PEEK_DAYS. The feed lists current Strong marks. The badge also names a current
+// Mixed, Weak or Couldn't check result (already on that server's page) and says "Not Peeked yet" only when there is
+// no Peek on record. Anyone can show it. Free, no key, open CORS, no database reads (static file).
 import express from 'express';
-import { batchPeek, strongIds, batchTotals, BATCH_PEEK_DAYS } from './batch-peeks.js';
+import { batchPeek, batchResult, strongIds, batchTotals, BATCH_PEEK_DAYS } from './batch-peeks.js';
 import { badgeSvg, badgeStyle } from './claim-views.js';
 import { listedPath } from './directory-views.js';
 import { tailorBlock } from './claim-views.js';
@@ -15,7 +16,7 @@ import { esc, layout, siteUrl } from './views.js';
 
 export const PEEKS_VERSION = 1;
 export const PEEK_CREDIT = 'Peeked Strong by Polly, Agent Parrot';
-export const PEEK_WHAT = 'A Polly Peek is a free quick check: three real calls to the server, one AI judge. Strong means it answered them well. It is not a grade: no letter, no score, no ranking. Other results are never published, so no mark means nothing, good or bad.';
+export const PEEK_WHAT = 'A Polly Peek is a free quick check: three real calls to the server, one AI judge. Strong means it answered them well. It is not a grade: no letter, no score, no ranking. This feed lists current Strong marks. The badge also names a current Mixed, Weak or Couldn\'t check result, and says Not Peeked yet only when there is no Peek on record.';
 
 const day = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const plusDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
@@ -33,17 +34,28 @@ export function peekRecord(mcp, { baseUrl }, now = new Date()) {
   };
 }
 
-// The badge picture: current, out of date, or not Peeked Strong.
+const OTHER_BAND = { mixed: 'Mixed', weak: 'Weak', 'couldnt-check': "Couldn't check" };
+
+// The badge picture: current Strong, a current other band, out of date, or never Peeked.
 export function peekedStrongSvg(mcp, look, now = new Date()) {
-  const date = batchPeek({ source: 'mcp', source_id: mcp }, now);
+  const row = { source: 'mcp', source_id: mcp };
+  const date = batchPeek(row, now);
   if (date) {
     return badgeSvg({ message: look.style === 'flat' ? `Peeked Strong · ${day(date)}` : `Peeked Strong by Polly · ${day(date)}`, colour: 'blue', tint: true, ...look,
       title: `Agent Parrot: Peeked Strong by Polly on ${day(date)}. A free quick check of three calls, not a grade.` });
   }
-  // Was it Peeked Strong once? Then say it is out of date rather than pretend it never happened.
-  const old = batchPeek({ source: 'mcp', source_id: mcp }, new Date(0));
+  const result = batchResult(row, now);
+  if (result && result.band !== 'strong') {
+    const label = OTHER_BAND[result.band];
+    return badgeSvg({
+      message: label ? `Peeked · ${label}` : 'Peeked', colour: 'grey', ...look,
+      title: `Agent Parrot: Polly Peeked this server on ${day(result.date)}${label ? ` (${label})` : ''}. A free quick check of three calls, not a grade.`,
+    });
+  }
+  // Peeked once, and that result is past BATCH_PEEK_DAYS: say so, rather than pretend it never happened.
+  const old = batchPeek(row, new Date(0)) || batchResult(row, new Date(0));
   return badgeSvg({ message: old ? 'Peek out of date' : 'Not Peeked yet', colour: 'grey', ...look,
-    title: old ? `Agent Parrot: the Polly Peek is more than ${BATCH_PEEK_DAYS} days old, so it is out of date.` : 'Agent Parrot: no current Polly Peek result.' });
+    title: old ? `Agent Parrot: the Polly Peek is more than ${BATCH_PEEK_DAYS} days old, so it is out of date.` : 'Agent Parrot: no Polly Peek on record.' });
 }
 
 // What a maker might paste into the badge finder: a registry name, "mcp:<name>" or the address of its listing page.

@@ -88,7 +88,7 @@ export function requestPage({ form = {}, agentRef = '', draftId = '', from = nul
     </form>
     ${myRequestsBlock(mine)}
     ${nextSteps()}
-    <script src="/request.js" defer></script>`, { description: 'Request a Full Polly Test for your AI agent: real tasks, two independent judges and a public grade. ${usd(GRADE_PRICE_USD)}, retests too.' });
+    <script src="/request.js" defer></script>`, { description: `Request a Full Polly Test for your AI agent: real tasks, two independent judges and a public grade. ${usd(GRADE_PRICE_USD)}, retests too.` });
 }
 
 function nextSteps() {

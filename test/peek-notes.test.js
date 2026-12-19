@@ -92,7 +92,11 @@ test('only the verified owner sees the notes, with the test offer', async (t) =>
   const ref = 'mcp:io.github.ada/weather';
   const visitor = s.client();
   assert.doesNotMatch((await visitor(`/claim?ref=${encodeURIComponent(ref)}`)).text, /quick check of your server/);
-  assert.doesNotMatch((await visitor('/listed/mcp/io.github.ada/weather')).text, /Mixed|empty call/, 'a Mixed band is never public');
+  // The daily Peek's band and date are public on the listed page (Rob, 19 Dec 2026: name every band); the notes are not.
+  const listed = (await visitor('/listed/mcp/io.github.ada/weather')).text;
+  assert.match(listed, /tag-short">Mixed</, 'the band from the daily Peek shows');
+  assert.match(listed, /Re-peek/);
+  assert.doesNotMatch(listed, /empty call|Return a clear error/, 'the notes stay private');
   const ada = await s.member('ada');
   assert.doesNotMatch((await ada(`/claim?ref=${encodeURIComponent(ref)}`)).text, /quick check of your server/, 'not before the claim');
   const r = await ada('/claim', { method: 'POST', form: { ref, method: 'github' } });
@@ -100,7 +104,7 @@ test('only the verified owner sees the notes, with the test offer', async (t) =>
   assert.match(page.text, /Polly&#39;s quick check of your server|Polly's quick check of your server/);
   assert.match(page.text, /Mixed/);
   assert.match(page.text, /Return a clear error when a required field is missing/);
-  assert.match(page.text, /Only you can see this result/);
+  assert.match(page.text, /These notes stay with you/);
   assert.match(page.text, /Get the Full Polly Test, \$2\.50/);
   // Someone else signed in still sees nothing.
   const bob = await s.member('bob');
@@ -120,5 +124,7 @@ test('the /peek-bot page explains the visitor and the opt-out', async (t) => {
   assert.match(page.text, /<link rel="canonical" href="http:\/\/localhost\/peek-bot">/);
   assert.match(page.text, /<meta property="og:url" content="http:\/\/localhost\/peek-bot">/);
   assert.match(page.text, /<meta property="og:image" content="http:\/\/localhost\/[^"]+\.png/);
+  assert.match(page.text, /<meta name="twitter:title" content="The Polly Peek visitor">/);
+  assert.match(page.text, /<meta name="twitter:description" content="What the AgentParrotPeek visitor/);
   assert.match(peekBotPage({}), /Contact us/);
 });

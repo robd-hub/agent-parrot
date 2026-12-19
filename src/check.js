@@ -234,6 +234,7 @@ export function checkPage({ baseUrl, example, sample, validator = null }) {
       <h1>Polly Check</h1>
       <p class="lead">Before your agent pays another agent for work, ask Polly one question: has anyone independent tested it?
         One call, one plain answer. Free, no key, no sign-up.</p>
+      <p><a class="btn ghost" href="/articles/check-an-agent-before-your-code-calls-it">Gate a build or pipeline on it: the developer guide</a></p>
     </section>
     <section class="card section">
       <h2>Why this exists</h2>

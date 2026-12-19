@@ -91,8 +91,9 @@ Plans and docs worth knowing:
 - SEO plan (15 Dec 2026): https://claude.ai/artifact/KRqUTm214Me1mEF8Y61hXE. Search Console verified; Bing import is Rob's step.
 - Site review, "say it once" wording rule (15 Dec 2026): https://claude.ai/artifact/PzHSgP2jZ5AyuVH3dKYZMz.
 - Demand plan (18 Dec 2026): one MCP directory showing Polly badges by 31 Jan 2027; directory pitches sent by Rob.
-- Batch Peeks: 3,310 MCP servers Peeked, 1,396 Strong (waves 1 to 5, 10 to 18 Dec 2026). Remake
+- Batch Peeks: 3,310 MCP servers Peeked, 1,396 Strong (waves 1 to 5, 10 to 18 Dec 2026). The listing page names every band (Strong, Mixed, Weak, Couldn't check) with the date. Remake
   `data/batch-peeks.json` with `node scripts/make-batch-peeks.mjs` from all wave files. Peeked Strong marks expire after 60 days.
+- Independence: `/independence` (no paid listings, no paid results, own agents unranked). Grades say Requested or Unsolicited, and a retest count when there is more than one run. Hand edits to grade data are logged at `/rating-actions#manual-edits`.
 - Cost Check runs by hand with the Cheap First pilot: runbook `docs/cost-check.md` (always `--dry-run` first).
 
 ## The domain (done 30 Nov 2026)

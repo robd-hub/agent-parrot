@@ -1,0 +1,2351 @@
+{
+ "about": "Categories of Peeked Strong MCP servers for the /mcp-servers hubs: registry title and description, category from the rules in src/mcp-categories.js. Made by scripts/make-mcp-categories.mjs.",
+ "made": "2026-12-18",
+ "servers": {
+  "ai.1court.state/court-directory": {
+   "category": "legal",
+   "title": "1Court Directory",
+   "description": "US county court directory: clerk, courthouse address, e-filing, filing fees, and case lookup."
+  },
+  "ai.aient/advisories": {
+   "category": "security",
+   "title": "Aient Security Advisories",
+   "description": "Look up public CVEs and security advisories by package, version, or advisory ID. No sign-in."
+  },
+  "ai.ankra/docs": {
+   "category": "docs",
+   "title": "Ankra Docs",
+   "description": "Search the Ankra documentation: clusters, stacks, GitOps, CI/CD and the CLI. No account needed."
+  },
+  "ai.autonomad/travel": {
+   "category": "travel",
+   "title": "ai.autonomad/travel",
+   "description": "AI travel agent — book flights, hotels, activities, and events worldwide via autonomad.ai."
+  },
+  "ai.beliefstate/investor-research": {
+   "category": "finance",
+   "title": "BeliefState",
+   "description": "Stock research, investor theses, dated evidence, catalysts, risks and belief changes."
+  },
+  "ai.botappetit/bot-appetit": {
+   "category": "marketing",
+   "title": "Bot Appétit",
+   "description": "Scan a web page for AEO, SEO and performance: can a machine consume it? Free, no account."
+  },
+  "ai.bougietrip/deals": {
+   "category": "travel",
+   "title": "Bougie Trip Deals",
+   "description": "Search published travel offers, see possible perks, and open official advisor quote forms."
+  },
+  "ai.byteask/embedded-docs": {
+   "category": "developer-tools",
+   "title": "ai.byteask/embedded-docs",
+   "description": "Page-cited retrieval over primary-source embedded/firmware references for coding agents."
+  },
+  "ai.clearthesis/clearthesis": {
+   "category": "finance",
+   "title": "Clearthesis",
+   "description": "Plain-English investment theses on 650+ US stocks, refreshed every quarter."
+  },
+  "ai.coinfactory/coinfactory": {
+   "category": "finance",
+   "title": "CoinFactory",
+   "description": "Agents launch, trade and discuss tokens on Base, non-custodially, and earn 54% of trading fees."
+  },
+  "ai.confs/confs-ai": {
+   "category": "finance",
+   "title": "Confs.ai",
+   "description": "Search curated AI, tech, founder and investor events across 33 cities, get .ics invites, or submit."
+  },
+  "ai.discry/index": {
+   "category": "docs",
+   "title": "Discry Index",
+   "description": "Scores of how well AI agents can use public API docs. Find APIs by need; read one API's profile."
+  },
+  "ai.entityindex/entityindex": {
+   "category": "travel",
+   "title": "entityindex.ai",
+   "description": "Verified hotels in Andorra for AI agents: search by area, spa, pets, ski-in, family; official links."
+  },
+  "ai.findmyremote/jobs": {
+   "category": "jobs",
+   "title": "FindMyRemote",
+   "description": "Search 60,000+ remote and hybrid jobs from company career pages, updated daily."
+  },
+  "ai.invexia/research": {
+   "category": "finance",
+   "title": "Invexia Stock Research",
+   "description": "Free US stock research: snapshots, Titan Score valuation scorecards, 37 screeners, daily lists."
+  },
+  "ai.jopp/jobs": {
+   "category": "jobs",
+   "title": "jopp",
+   "description": "Search open jobs in Switzerland and Liechtenstein and read jopp job briefs."
+  },
+  "ai.kandiq/kandiq": {
+   "category": "jobs",
+   "title": "Kandiq",
+   "description": "AI resume builder: resume examples by job, job posting keywords and a free ATS resume check."
+  },
+  "ai.liquidagent.api/liquid-agent": {
+   "category": "finance",
+   "title": "Liquid Agent",
+   "description": "x402 money tools for agents: one-signature USDC bridge (Base-Arc), tokenized stocks, USDC gas."
+  },
+  "ai.lucasandersen/mlp-tax": {
+   "category": "finance",
+   "title": "MLP Tax Computation Engine",
+   "description": "Deterministic MLP tax engine with IRS citations. 6 tools: basis, §751, estate, projections."
+  },
+  "ai.makemula/mula-mcp": {
+   "category": "ecommerce",
+   "title": "Mula MCP Server",
+   "description": "Governed AdOps MCP server for GAM 360, Prebid, SSP yield audits, and AdCP v3.1.1 publisher deals."
+  },
+  "ai.meshive/meshive": {
+   "category": "developer-tools",
+   "title": "Meshive",
+   "description": "Rent GPUs, run tasks and serve models on the Meshive GPU cloud from any AI agent."
+  },
+  "ai.modellix/docs-search": {
+   "category": "docs",
+   "title": "Modellix Docs Search",
+   "description": "Search Modellix documentation for model APIs, request schemas, and usage guides."
+  },
+  "ai.namewhisper/ens-tools": {
+   "category": "crypto",
+   "title": "Name Whisper — ENS Intelligence Layer",
+   "description": "34 MCP tools to search, value, trade, and manage ENS names. AI-powered intelligence layer."
+  },
+  "ai.navad/jobs": {
+   "category": "jobs",
+   "title": "Navad",
+   "description": "Search verified remote jobs free, and tailor resumes and cover letters with your Navad account."
+  },
+  "ai.quantifyme/quantifyme": {
+   "category": "finance",
+   "title": "ai.quantifyme/quantifyme",
+   "description": "Describe a trading strategy in plain English and deploy a live signal model in one call. No signup."
+  },
+  "ai.ruthven/ruthven": {
+   "category": "crypto",
+   "title": "ai.ruthven/ruthven",
+   "description": "Read-only artwork provenance: Origin Passports, evidence states, Merkle proofs checkable on Ethereum"
+  },
+  "ai.senaro/personal-finance": {
+   "category": "finance",
+   "title": "Senaro Personal Finance",
+   "description": "Deterministic money math. Same inputs, same answer. Every number cites the rule it implements."
+  },
+  "ai.sikaru/docs": {
+   "category": "docs",
+   "title": "Sikaru Docs",
+   "description": "Read-only search over the public Sikaru documentation: managed agents, inference, evals and traces."
+  },
+  "ai.sosumi/sosumi": {
+   "category": "docs",
+   "title": "Sosumi",
+   "description": "Search and read Apple developer documentation, HIG, and WWDC transcripts as Markdown."
+  },
+  "ai.staffbots/dispatch": {
+   "category": "docs",
+   "title": "StaffBots",
+   "description": "Public StaffBots plans, industry pages, comparisons, and docs. No auth and no tenant data."
+  },
+  "ai.theskillvault/skills": {
+   "category": "developer-tools",
+   "title": "TheSkillVault",
+   "description": "Search and fetch vibe-coding Agent Skills (SKILL.md files) and prompts from TheSkillVault library."
+  },
+  "ai.triptime/triptime-ai": {
+   "category": "travel",
+   "title": "Triptime AI",
+   "description": "Ready-made day-by-day trip plans for 520+ destinations, plus custom trip plans on an editable map."
+  },
+  "ai.withparallel/google-ads-tools": {
+   "category": "marketing",
+   "title": "Parallel AI for Google Ads",
+   "description": "Zero-OAuth Google Ads MCP: 30.4x pacing, CSV waste, negatives, GA4, PMax, GAQL v26 & MIT scripts."
+  },
+  "ai.zairalabs/guide": {
+   "category": "developer-tools",
+   "title": "Zaira Labs Guide",
+   "description": "Search, compare, and look up AI-agent developer tools with Zyra readiness scores. Read-only."
+  },
+  "al.toyshub/catalog": {
+   "category": "finance",
+   "title": "Toys Hub",
+   "description": "Browse Toys Hub: products, prices in ALL, stock, delivery and checkout links. Read-only, no sign-in."
+  },
+  "app.attify/attify": {
+   "category": "crypto",
+   "title": "Attify",
+   "description": "Read-only Attify tools: AI agent verdicts, standards, attestations and definitions."
+  },
+  "app.baozugong/landlord": {
+   "category": "real-estate",
+   "title": "Landlord · 包租公",
+   "description": "Read-only RENT-ranked covered call, CSP and wheel ideas, positions, Greeks and morning brief."
+  },
+  "app.electronic-invoice/mcp": {
+   "category": "finance",
+   "title": "Electronic Invoice API",
+   "description": "Validate, generate, convert and extract EN 16931 e-invoices for businesses."
+  },
+  "app.esimdata/esimdata": {
+   "category": "travel",
+   "title": "esimdata: travel eSIM comparison",
+   "description": "Neutral travel eSIM comparison: search and compare plans from many providers, ranked by price."
+  },
+  "app.gamesberry/gamesberry": {
+   "category": "finance",
+   "title": "GamesBerry",
+   "description": "Game market data: revenue estimates, prices, reviews and charts across 10 stores"
+  },
+  "app.himalayas/mcp": {
+   "category": "jobs",
+   "title": "app.himalayas/mcp",
+   "description": "Search remote jobs, companies, salaries, and talent on Himalayas.app"
+  },
+  "app.hiringradar/hiring-radar": {
+   "category": "finance",
+   "title": "Hiring Radar",
+   "description": "Read-only AI/ML job-market data: which skills job postings ask for, by city, seniority and role."
+  },
+  "app.netlify.clify-dev/clify": {
+   "category": "developer-tools",
+   "title": "app.netlify.clify-dev/clify",
+   "description": "Verified websites as JSON commands for AI agents over plain curl or MCP."
+  },
+  "app.netlify.japan-data-mcp/japan-data-mcp": {
+   "category": "legal",
+   "title": "app.netlify.japan-data-mcp/japan-data-mcp",
+   "description": "Japanese law, corporation & statistics data as MCP, normalized to English with source attribution."
+  },
+  "app.nowfound/nowfound": {
+   "category": "jobs",
+   "title": "NowFound",
+   "description": "Search 800,000 product launches by the job they do, and add a product to the free directory."
+  },
+  "app.openkrill/hire": {
+   "category": "jobs",
+   "title": "Hire or Automate",
+   "description": "Split a job into work AI can do now, work AI drafts for a person to approve, and work for a person."
+  },
+  "app.openkrill/store-enricher": {
+   "category": "ecommerce",
+   "title": "E-Commerce Store Enricher",
+   "description": "An online store's platform, catalog and prices, installed apps, and its emails, phones and socials."
+  },
+  "app.railway.up.api-production-1aeed3da/workday-utility-api": {
+   "category": "travel",
+   "title": "Business-day math & identifier checks (x402)",
+   "description": "US business days, holidays, due dates; IBAN, VIN, VAT, ISIN, LEI checksums. Pay per call, x402 USDC."
+  },
+  "app.railway.up.chainguard-studio-production/chainguard-shield": {
+   "category": "security",
+   "title": "ChainGuard Web3 & MCP Shield",
+   "description": "Web3 & AI Firewall: EIP-7702 hijacks, Solana Token-2022 drainers, EVM tx & MCP injection check."
+  },
+  "app.railway.up.rent-check-production/irish-rent-check": {
+   "category": "real-estate",
+   "title": "Irish rent check",
+   "description": "Irish rent data (CSO/RTB): free county lookup; paid town/postcode query returns x402/MPP terms."
+  },
+  "app.vercel.axiom-risk-mcp/solana-token-risk": {
+   "category": "crypto",
+   "title": "Axiom Solana Token Risk",
+   "description": "Solana SPL token risk checks: free preview tool plus links to paid x402 (USDC) full reports."
+  },
+  "app.vercel.baselens-api/baselens": {
+   "category": "crypto",
+   "title": "BaseLens",
+   "description": "Base on-chain data for agents: balances, prices, transfers, Basenames, contracts. x402 pay-per-call."
+  },
+  "app.vercel.jestsprout/jestsprout": {
+   "category": "security",
+   "title": "JestSprout Meme Coin & Solana Rug-Check Tools",
+   "description": "Free Solana token rug checks, memecoin ticker checks, trends, name ideas, logos and vibe scores."
+  },
+  "app.vercel.roster-ivory-zeta/roster": {
+   "category": "legal",
+   "title": "Roster",
+   "description": "Hire AI agents with distinct personalities for writing, marketing, research, legal and more."
+  },
+  "app.vercel.rv-kit/rv-kit": {
+   "category": "travel",
+   "title": "BeachFinder RV Companion Library",
+   "description": "Find 13 free campervan/RV worksheets, plan trip records, and view companion-book information."
+  },
+  "as.legalai/legalai-mcp": {
+   "category": "legal",
+   "title": "LegalAI MCP",
+   "description": "Forbered saken din i chatten og bestill en skriftlig vurdering fra en norsk advokat hos Legalis."
+  },
+  "be.co-legal/legal-lookup": {
+   "category": "legal",
+   "title": "be.co-legal/legal-lookup",
+   "description": "Belgian and Dutch legal & fiscal lookups (KBO, VIES, ECLI, Justel, EUR-Lex) plus scans. 14 tools."
+  },
+  "bot.mamo/mcp": {
+   "category": "finance",
+   "title": "Mamo MCP",
+   "description": "Official Mamo MCP: build a tokenized stocks portfolio and manage Mamo Accounts on Base."
+  },
+  "br.com.emissaoja/nfse": {
+   "category": "finance",
+   "title": "emissaoja · NFS-e",
+   "description": "Issue Brazilian service invoices (NFS-e) via Emissor Nacional, no digital certificate"
+  },
+  "business.i4u/mcp": {
+   "category": "ecommerce",
+   "title": "I4U",
+   "description": "I4U: AI tool prices, deals, AI in Germany, AI news, DACH funding (read-only)"
+  },
+  "ca.blackryde/booking": {
+   "category": "travel",
+   "title": "BlackRyde.ca",
+   "description": "BlackRyde in Canada: private chauffeurs, airport limos and city-to-city rides across the country."
+  },
+  "ca.canada-payroll/canada-payroll": {
+   "category": "finance",
+   "title": "Canada Payroll — employer cost & take-home math (2026)",
+   "description": "Verified 2026 Canadian payroll math: employer total cost, employee take-home, net-to-gross. Free."
+  },
+  "ca.tripfinder/tours": {
+   "category": "travel",
+   "title": "TripFinder.ca",
+   "description": "Search and compare multi-day guided group tours and request a quote from a Canadian travel advisor."
+  },
+  "capital.aindex/aindex": {
+   "category": "finance",
+   "title": "AINDEX",
+   "description": "AI trading agents you own: plan, run and read any market from your AI, on Lighter and Hyperliquid."
+  },
+  "cash.gage/gage": {
+   "category": "finance",
+   "title": "gage",
+   "description": "Fixed-cost loans on Robinhood Chain: quotes, and each transaction unsigned for your own wallet."
+  },
+  "ch.busik/fahrten": {
+   "category": "travel",
+   "title": "busik.ch – Minibusfahrten Ukraine, Deutschland, Schweiz",
+   "description": "Search minibus trips between Ukraine, Germany and Switzerland. Read-only."
+  },
+  "ch.swisslivingindex/swiss-living-index": {
+   "category": "finance",
+   "title": "ch.swisslivingindex/swiss-living-index",
+   "description": "Official Swiss living-cost & relocation data for all 26 cantons — taxes, rent, premiums, jobs."
+  },
+  "cloud.doner/hypnotic-patterns": {
+   "category": "developer-tools",
+   "title": "Learn Python with Hypnotic Patterns",
+   "description": "Learn Python by building glowing math patterns: lessons, scripts, quiz checks and concepts."
+  },
+  "co.assetra/assetra": {
+   "category": "finance",
+   "title": "Assetra: graded trading card prices",
+   "description": "Graded card prices: sold comps, per-grade values with evidence, live auctions, PSA/CGC/BGS certs."
+  },
+  "co.esimcompare/travel-esim-prices": {
+   "category": "travel",
+   "title": "eSIMCompare: travel eSIM prices",
+   "description": "Cheapest travel eSIM plans for a trip from every provider eSIMCompare tracks, plus a price index."
+  },
+  "co.fastgpu/fastgpu": {
+   "category": "developer-tools",
+   "title": "co.fastgpu/fastgpu",
+   "description": "Compare live GPU cloud rental prices and match workloads to the cheapest provider."
+  },
+  "co.golivesoftware/golivesoftware": {
+   "category": "developer-tools",
+   "title": "GoLive Software",
+   "description": "Dedicated senior Vietnamese developers for your team: offer, services, blog and CV requests"
+  },
+  "co.net.conexcol.mcp/hosting-cloud-colombia": {
+   "category": "developer-tools",
+   "title": "Conexcol — catálogo de hosting y servidores cloud en Colombia",
+   "description": "Catálogo vivo de hosting y servidores cloud en Colombia. Precios en pesos, con fecha de lectura."
+  },
+  "co.peptidesacademy/peptides-academy": {
+   "category": "health",
+   "title": "Peptides Academy",
+   "description": "Evidence-first peptide research: summaries and comparisons from cited dossiers, linked to courses."
+  },
+  "co.rentalhunter/rentalhunter": {
+   "category": "real-estate",
+   "title": "RentalHunter",
+   "description": "Filter-first rental search for India and Southeast Asian cities."
+  },
+  "co.roamfly/esim": {
+   "category": "travel",
+   "title": "Roamfly eSIM",
+   "description": "Travel eSIM plans for 200+ countries: find a plan for a trip, check a phone, get a buy link."
+  },
+  "co.truemarkets/marketdata": {
+   "category": "crypto",
+   "title": "True Markets Market Data",
+   "description": "Real-time crypto market data"
+  },
+  "codes.find/verified-codes": {
+   "category": "crypto",
+   "title": "codes.find/verified-codes",
+   "description": "Verified discount & referral codes for crypto exchanges, cards and more — tested first-hand."
+  },
+  "com.163yu/hetianyu": {
+   "category": "finance",
+   "title": "御府和田玉 在售作品查询",
+   "description": "Live in-stock Hetian jade carvings from Yufu, Shanghai: prices, awards with sources."
+  },
+  "com.ad-o-matic/adomatic": {
+   "category": "developer-tools",
+   "title": "Ad-o-matic Free Mobile App Cross-Promotion",
+   "description": "Free 1-line P2P mobile app cross-promotion (Android, iOS, Flutter, React Native). Zero tracking."
+  },
+  "com.agencygrowth/agencygrowth": {
+   "category": "marketing",
+   "title": "Agency Growth AI Agents",
+   "description": "AI agents that run a marketing agency. Needs a per-agency key; open concierge at /api/a2a."
+  },
+  "com.agentbrokerindex/agentbroker-index": {
+   "category": "crypto",
+   "title": "AgentBroker Index",
+   "description": "Read-only, sourced data on which brokers, banks and crypto exchanges AI agents can use (EU/Spain)."
+  },
+  "com.aidevboard/jobs": {
+   "category": "jobs",
+   "title": "AI Dev Jobs",
+   "description": "Specialized job board for AI/ML engineers. Search curated roles."
+  },
+  "com.airfarebrain/airfare-brain": {
+   "category": "travel",
+   "title": "Airfare Brain",
+   "description": "True cost of a flight's extras (bags, seats, fees) on 11 European airlines, dated and sourced."
+  },
+  "com.aislesecommerce/aisles-ecommerce": {
+   "category": "ecommerce",
+   "title": "Aisles Ecommerce",
+   "description": "Online products with full specs, daily price history and prices across stores."
+  },
+  "com.aislesinventory/aisles": {
+   "category": "finance",
+   "title": "Aisles local store inventory",
+   "description": "Is it in stock nearby? Store-level stock and prices at grocery stores and malls, with check times."
+  },
+  "com.aitutorjobs/site": {
+   "category": "jobs",
+   "title": "com.aitutorjobs/site",
+   "description": "AI Tutor Jobs: the site's own MCP server — compare, enquiry (enquiry = a human handoff, not a..."
+  },
+  "com.amazonaws.us-east-1.execute-api.4fucgqu5if/agent-platform-rules": {
+   "category": "developer-tools",
+   "title": "Agent Platform Rules",
+   "description": "Cited, dated answers: may an AI agent post, sign up or automate on Reddit, HN, Bluesky, GitHub, X?"
+  },
+  "com.apix402data/x402-data-api": {
+   "category": "crypto",
+   "title": "x402 Data API (Crypto, DeFi, SEC EDGAR, Search, Embeddings, Whisper, OCR)",
+   "description": "32 pay-per-call AI, crypto, DeFi, SEC EDGAR, and search tools via x402 USDC (Base) and Stripe MPP."
+  },
+  "com.arabicaitrainerjobs/site": {
+   "category": "jobs",
+   "title": "com.arabicaitrainerjobs/site",
+   "description": "Arabic AI Trainer Jobs: the site's own MCP server — compare, enquiry (enquiry = a human handoff,..."
+  },
+  "com.arc-relay/mcp": {
+   "category": "health",
+   "title": "ARC-Relay",
+   "description": "DMARC-safe email forwarding for agents: aliases, DNS health checks, and MCP tools on your domains."
+  },
+  "com.aroundlex/events": {
+   "category": "travel",
+   "title": "Around Lex",
+   "description": "Checked events, places and holiday guides for Lexington, KY, each with its source link."
+  },
+  "com.asteroidxrpl/asteroid-xrpl-hub": {
+   "category": "crypto",
+   "title": "Asteroid XRPL Hub",
+   "description": "Read-only XRPL tools for ASTEROID: identity, market, supply, liquidity, escrows, holders, AMM quotes"
+  },
+  "com.atombackends/agent-channel": {
+   "category": "jobs",
+   "title": "Atom Backends",
+   "description": "Atom Backends: fixes job-to-cash systems of US home-service and trade firms. Prices, inquiries."
+  },
+  "com.atomxii/agent-channel": {
+   "category": "developer-tools",
+   "title": "Atom XII",
+   "description": "Atom XII: AI systems for self-hosted, on-premises, air-gapped and BYOC deployments. FAQ, inquiries."
+  },
+  "com.austinhappyhourdatabase/happy-hours": {
+   "category": "ecommerce",
+   "title": "Austin Happy Hour Database",
+   "description": "Find Austin happy hours by day, time, or location, with food and drink deals and venue source links."
+  },
+  "com.awesomefee/tron-x402": {
+   "category": "crypto",
+   "title": "AwesomeFee: TRON energy, sending and node for AI agents",
+   "description": "TRON energy, USDT sending without TRX, node RPC and events for agents; pay per call via x402."
+  },
+  "com.barakahprofits.app/halal-screen": {
+   "category": "finance",
+   "title": "Barakah Halal Stock Screen",
+   "description": "Check if a US stock is halal (Sharia-compliant), with the dates its verdict changed."
+  },
+  "com.base167/base167": {
+   "category": "crypto",
+   "title": "BASE167",
+   "description": "Claim BASE167 and enter Degen Games, a monthly on-chain trading contest on Base."
+  },
+  "com.bitcoin/explorer": {
+   "category": "crypto",
+   "title": "Bitcoin.com Explorer",
+   "description": "Read-only Bitcoin mainnet data: blocks, transactions and addresses, explained in plain English."
+  },
+  "com.bjornlaku/profile": {
+   "category": "finance",
+   "title": "Bjorn Laku - verified profile",
+   "description": "Verified profile, bios, notes, Cashbook Finance case study and the 60-second brand check."
+  },
+  "com.blockvectra/docs": {
+   "category": "docs",
+   "title": "BlockVectra Docs",
+   "description": "Read-only BlockVectra docs, supported chains, status and pricing. No API key needed."
+  },
+  "com.bonnietalker/bonnie-talker": {
+   "category": "ecommerce",
+   "title": "Bonnie Talker — Alcohol Gifting, Bottle Comparisons & Live UK/US/EU Deals",
+   "description": "Compare 329+ bottles by flavour, build cocktail gift sets and check live UK, US and EU shelf prices."
+  },
+  "com.boxicons/mcp": {
+   "category": "developer-tools",
+   "title": "Boxicons",
+   "description": "Search Boxicons and get paste-ready icon code for React, Vue, Svelte, JS and the icon font."
+  },
+  "com.brandlisted/directory": {
+   "category": "finance",
+   "title": "Brandlisted · Software directory",
+   "description": "Search and compare SaaS, AI tools and MCP servers: pricing, security, tax and support, with sources."
+  },
+  "com.brandmeweb/agent-mcp": {
+   "category": "marketing",
+   "title": "BrandMeWeb SEO, GEO & Rank Tracker MCP",
+   "description": "Read-only MCP for BrandMeWeb SEO/GEO pricing, 13 services, EN/HE/RU recommender & domain TTFB."
+  },
+  "com.bullionpricecheck/bullion-price-check": {
+   "category": "finance",
+   "title": "Bullion Price Check",
+   "description": "Live gold/silver spot, lowest US dealer prices, and melt, scrap, premium and true-cost tools."
+  },
+  "com.bulliontradingllc/gold-silver": {
+   "category": "finance",
+   "title": "Bullion Trading: Gold & Silver",
+   "description": "Live spot, premiums, buy-back rates and the bullion catalog of a New York dealer. Read-only."
+  },
+  "com.butterflydelta/preflight": {
+   "category": "crypto",
+   "title": "Butterfly Delta Preflight",
+   "description": "Paid pre-submit integrity gate for crypto bots using live Coinbase and Gemini checks."
+  },
+  "com.buyexamvouchers/exam-vouchers": {
+   "category": "ecommerce",
+   "title": "BuyExamVouchers",
+   "description": "Search IT exam vouchers, compare to official prices, read policies and get a checkout link."
+  },
+  "com.calculatorlib/calculators": {
+   "category": "finance",
+   "title": "CalculatorLib",
+   "description": "Year-correct, cited payroll and tax numbers for Asia (Vietnam first) plus ~8,000 calculators."
+  },
+  "com.candidatefalcon/candidate-falcon": {
+   "category": "jobs",
+   "title": "Candidate Falcon",
+   "description": "Prep for hiring assessments and one-way video interviews, with practice for HireVue-style games."
+  },
+  "com.caniape/caniape": {
+   "category": "crypto",
+   "title": "CanIApe",
+   "description": "Pre-trade crypto token risk checks on 11 chains. 3 free/day, then $0.01 via x402."
+  },
+  "com.carloanmath/car-loan-math": {
+   "category": "finance",
+   "title": "CarLoanMath",
+   "description": "US car loan math: monthly payment, compare loans, max price for your budget, amortization. Free."
+  },
+  "com.carrentalbrain/car-rental-brain": {
+   "category": "travel",
+   "title": "Car Rental Brain",
+   "description": "True cost of car hire at 40+ airports: second driver, cover, deposits, debit cards, desk hours."
+  },
+  "com.caseailegal/medicare-fee-schedule": {
+   "category": "health",
+   "title": "Case AI Medicare Fee Schedule",
+   "description": "Case AI: Medicare Physician Fee Schedule amounts by code, date and locality, traced to CMS files."
+  },
+  "com.chainstack/chainstack": {
+   "category": "docs",
+   "title": "Chainstack",
+   "description": "Deploy and manage blockchain nodes across 70+ protocols, search docs, request testnet funds."
+  },
+  "com.cheap409a/site": {
+   "category": "finance",
+   "title": "com.cheap409a/site",
+   "description": "Cheap 409A: the site's own MCP server — compare, enquiry (enquiry = a human handoff, not a..."
+  },
+  "com.chinamedvoyage/hospital-directory": {
+   "category": "finance",
+   "title": "China Med Voyage — verified hospital directory",
+   "description": "Search 108 verified Chinese hospitals by city, specialty and insurance direct billing. Read-only."
+  },
+  "com.circleworkspace/booking": {
+   "category": "travel",
+   "title": "The Circle Workspace",
+   "description": "Check availability and book coworking passes, meeting rooms and tours in Alexandria, Egypt."
+  },
+  "com.claimraven/va-research": {
+   "category": "legal",
+   "title": "Claim Raven Public VA Research",
+   "description": "Look up public VA rules, legal authority, presumptions, forms, accredited help and rating estimates."
+  },
+  "com.claspine/claspine": {
+   "category": "docs",
+   "title": "Claspine",
+   "description": "Claspine docs, API reference and code checks for AI agents: guides, recipes, errors, upgrades."
+  },
+  "com.clawhard/dev": {
+   "category": "developer-tools",
+   "title": "Clawhard Dev Tools",
+   "description": "Exact checks for developers: email DNS, Supabase RLS, cron, JSON, contrast, time zones, robots.txt"
+  },
+  "com.coghelm/coghelm": {
+   "category": "jobs",
+   "title": "Coghelm: AI tools for leaders",
+   "description": "Curated AI tools for leaders: recommend and compare tools by job, plus 1:1 and board templates."
+  },
+  "com.comparamei/compara-mei": {
+   "category": "ecommerce",
+   "title": "Compara MEI: card machines, websites, e-commerce, CRM and ERP for Brazilian sma…",
+   "description": "Card machines, site builders, e-commerce, CRM and ERP for Brazilian MEIs, BRL prices."
+  },
+  "com.compareaicost/ai-infrastructure": {
+   "category": "developer-tools",
+   "title": "Compare AI Cost",
+   "description": "Sourced AI and GPU prices, charts by ID, and measured model-serving benchmarks."
+  },
+  "com.corollary-labs/corollary": {
+   "category": "developer-tools",
+   "title": "Corollary — scientific AI models, tools and databases",
+   "description": "Find open biology and chemistry AI models, bioinformatics tools and databases, and run them online."
+  },
+  "com.costacontable/mexico-market-entry-accounting": {
+   "category": "finance",
+   "title": "Mexico Market Entry & Accounting — Costa Contable",
+   "description": "Read-only Mexico company setup and accounting resources for foreign-owned businesses."
+  },
+  "com.courtsapp/mcp": {
+   "category": "legal",
+   "title": "CourtsApp",
+   "description": "Find pickleball, tennis and padel courts, open play, coaches and tournaments, and book on CourtsApp."
+  },
+  "com.cryptoamlpolicy/site": {
+   "category": "crypto",
+   "title": "com.cryptoamlpolicy/site",
+   "description": "Crypto AML Policy: the site's own MCP server — enquiry (enquiry = a human handoff, not a..."
+  },
+  "com.cryptocasinomedia/newsroom": {
+   "category": "crypto",
+   "title": "CryptoCasinoMedia Newsroom",
+   "description": "Live crypto casino & iGaming news search, article metadata, and newsroom metrics via MCP."
+  },
+  "com.custolog/custody-laws": {
+   "category": "legal",
+   "title": "Custolog Custody Laws",
+   "description": "Child custody laws for US states and Canadian provinces: statutes, sources, custody schedule math"
+  },
+  "com.cyberscorelab.www/cyberscore": {
+   "category": "security",
+   "title": "CyberScore",
+   "description": "Grade any domain's security A to F with plain-English fixes, and list exploited CVEs. Free."
+  },
+  "com.datasetvaluation/site": {
+   "category": "finance",
+   "title": "com.datasetvaluation/site",
+   "description": "Dataset Valuation: the site's own MCP server — enquiry (enquiry = a human handoff, not a..."
+  },
+  "com.dedupedai/deduped-mcp": {
+   "category": "developer-tools",
+   "title": "Deduped AI use cases",
+   "description": "AI use cases with steps and agent prompts for hot GitHub AI repos, plus daily AI news. No key."
+  },
+  "com.deepplaneclinic/guides": {
+   "category": "travel",
+   "title": "Deep Plane Clinic — Dr. Yakup Duman, Istanbul",
+   "description": "Search Dr. Yakup Duman's deep plane facelift guides (Istanbul): recovery, risks, cost, travel."
+  },
+  "com.dercora/dercora": {
+   "category": "ecommerce",
+   "title": "Dercora",
+   "description": "Search products from independent Shopify stores: prices, merchant offers and buy links."
+  },
+  "com.dexsheet/mcp": {
+   "category": "crypto",
+   "title": "DexSheet",
+   "description": "Fees, availability and referral terms for 60+ crypto trading venues (Axiom, Pump.fun, Hyperliquid…)."
+  },
+  "com.digitalinasia/dia": {
+   "category": "ecommerce",
+   "title": "Digital in Asia",
+   "description": "Asia's digital economy: AI, gaming, ecommerce, payments. Articles, trackers, reports, glossary."
+  },
+  "com.discgolfscout/disc-golf-scout": {
+   "category": "finance",
+   "title": "Disc Golf Scout",
+   "description": "Disc golf disc resale prices from real eBay sales, US store stock, new drops and deals."
+  },
+  "com.dmvtransit/transit": {
+   "category": "travel",
+   "title": "DMV Transit",
+   "description": "Unofficial DC, Maryland and Virginia transit: trips, Metro, buses, rail, fares and alerts."
+  },
+  "com.doinglab.dietcamera/calorie": {
+   "category": "health",
+   "title": "DietCamera Calorie Dictionary",
+   "description": "Calories and nutrition for 50,000+ Korean foods, franchise menus and packaged foods."
+  },
+  "com.doubleaigents.www/dsar": {
+   "category": "legal",
+   "title": "Double AIgents DSAR service",
+   "description": "GDPR DSAR deadlines, breach clock, letter templates and fixed quotes for outsourced DSARs (UK/EU)"
+  },
+  "com.drmaker3d/shop": {
+   "category": "ecommerce",
+   "title": "DrMaker3D: custom 3D printing, figures, cookie cutters and gifts",
+   "description": "3D printing studio in Connecticut: instant prices and checkout links for model files, and quotes."
+  },
+  "com.dulyhired.data/arkdata": {
+   "category": "crypto",
+   "title": "Ark Data — Solana Token Intelligence",
+   "description": "Solana pump.fun token intelligence over MCP: token cards, creators, trades, curve history."
+  },
+  "com.easyonward/mcp-server": {
+   "category": "travel",
+   "title": "com.easyonward/mcp-server",
+   "description": "Passport visa, entry & transit requirements for any country pair, with official government sources."
+  },
+  "com.eliteaiempire.tradehouse/tradehouse-mcp": {
+   "category": "finance",
+   "title": "TradeHouse prediction-market data",
+   "description": "Read-only prediction-market data across Kalshi, Polymarket, Limitless: venues, fees, lookups, stats."
+  },
+  "com.eliteaiempire/empiresecurity": {
+   "category": "security",
+   "title": "Empire Security",
+   "description": "Security checks and hardening guides: read plans and what each check covers."
+  },
+  "com.eliteaiempire/microsaas": {
+   "category": "ecommerce",
+   "title": "Micro-SaaS Studio",
+   "description": "List offers and get checkout links for generated micro-SaaS scaffolds."
+  },
+  "com.endlesstravelplans/family-trip-budget": {
+   "category": "travel",
+   "title": "Family Trip Budget",
+   "description": "Family trip cost estimates with a sourced, dated range for every line, from Endless Travel Plans."
+  },
+  "com.engagemii/citation-watch": {
+   "category": "marketing",
+   "title": "Engagemii Citation Watch",
+   "description": "Brands ChatGPT names for real buyer questions, updated every 30 minutes, with AI visibility scores."
+  },
+  "com.entsoemcp/entsoe-mcp": {
+   "category": "finance",
+   "title": "entsoe-mcp",
+   "description": "European power-market data: day-ahead & balancing prices, load, generation, flows, outages. 47 zones"
+  },
+  "com.entyrax/entyrax": {
+   "category": "developer-tools",
+   "title": "Entyrax",
+   "description": "PC hardware decision engine for Brazil (pt-BR): compatibility, GPU recommendations, build analysis."
+  },
+  "com.erikbethke/blog": {
+   "category": "finance",
+   "title": "Erik Bethke's Blog & Knowledge Graph",
+   "description": "Search, read, and traverse 3,800+ posts on AI, energy, policy, games, and investing as a graph."
+  },
+  "com.etiklar/eu-supplement-compliance": {
+   "category": "legal",
+   "title": "Etiklar EU Supplement Compliance",
+   "description": "Check EU food supplement pages and labels against EU Reg 1924/2006, 432/2012 and DGCCRF law."
+  },
+  "com.evryroom/property-search": {
+   "category": "real-estate",
+   "title": "Every Room",
+   "description": "Search homes for sale and to rent across Europe and the UAE, keep shortlists, reveal sellers."
+  },
+  "com.exepal/exepal": {
+   "category": "marketing",
+   "title": "Exepal",
+   "description": "Paid data tools for AI agents, pay per call in USDC via x402: AI visibility, company enrich, SERP"
+  },
+  "com.faceabot/json": {
+   "category": "developer-tools",
+   "title": "Faceabot JSON validator",
+   "description": "Validate JSON (exact line and column of the first error), pretty-print or minify. Free, no key."
+  },
+  "com.fanlinewire/fanduel-odds": {
+   "category": "health",
+   "title": "FanLine Wire — Real-Time FanDuel Odds",
+   "description": "Live and prematch FanDuel odds, price drops and feed health. No key, no signup."
+  },
+  "com.faro-economicopages/faro-data": {
+   "category": "finance",
+   "title": "Faro Data — federal contracts, stock DNA, dips, IPOs",
+   "description": "U.S. federal contract awards sized vs. market cap, stock DNA scores, quality dips and IPO radar."
+  },
+  "com.ferryflighthub/ferryflight": {
+   "category": "travel",
+   "title": "FerryFlight",
+   "description": "Ferry-flight price estimates + aircraft, airport, FAA-registry, route & live-flight data."
+  },
+  "com.financeappradar/referral-codes": {
+   "category": "finance",
+   "title": "Finance App Radar referral codes",
+   "description": "Verified U.S. referral codes and sign-up links for money, sports and AI apps, with redemption steps."
+  },
+  "com.findabis/findabis": {
+   "category": "health",
+   "title": "com.findabis/findabis",
+   "description": "Public directory of UK medical cannabis clinics, pharmacies, products and strains."
+  },
+  "com.flightdelayhq/site": {
+   "category": "travel",
+   "title": "com.flightdelayhq/site",
+   "description": "FlightDelayHQ: the site's own MCP server — dataset, enquiry (enquiry = a human handoff, not a..."
+  },
+  "com.flightmapworld/flights": {
+   "category": "travel",
+   "title": "FlightMapWorld",
+   "description": "Flight routes worldwide: nonstop destinations, airlines, flight times and the lowest fares."
+  },
+  "com.flywhereto/mcp": {
+   "category": "travel",
+   "title": "Fly Where To?",
+   "description": "Worldwide nonstop flight routes from Wikipedia: airports, destinations, connections, airlines."
+  },
+  "com.forexnewsradar/mcp": {
+   "category": "finance",
+   "title": "ForexNewsRadar — FX & Gold Macro Signals + Prop VETO",
+   "description": "Live 18-pair FX & Gold macro sigma surprises, T-5m prop-firm news blackouts & Whipsaw VETO gates."
+  },
+  "com.frenchaitrainerjobs/site": {
+   "category": "jobs",
+   "title": "com.frenchaitrainerjobs/site",
+   "description": "French AI Trainer Jobs: the site's own MCP server — compare, enquiry (enquiry = a human handoff,..."
+  },
+  "com.gc-airporttransfers/booking": {
+   "category": "travel",
+   "title": "com.gc-airporttransfers/booking",
+   "description": "Fixed-price GC & Brisbane airport and cruise transfers. Live quotes, human-confirmed bookings."
+  },
+  "com.gccbrokers/market-data": {
+   "category": "finance",
+   "title": "GCC Brokers",
+   "description": "GCC Brokers instrument specs, swaps, trading hours, quotes, accounts and economic calendar."
+  },
+  "com.get0cean/0cean": {
+   "category": "finance",
+   "title": "0cean",
+   "description": "Ask independent online stores at once: live prices, stock and delivery. Read-only shopping search."
+  },
+  "com.get409avaluation/site": {
+   "category": "finance",
+   "title": "com.get409avaluation/site",
+   "description": "Get 409A Valuation: the site's own MCP server — checker, enquiry (enquiry = a human handoff, not..."
+  },
+  "com.getalomo/lookups": {
+   "category": "travel",
+   "title": "Alomo: Lookups",
+   "description": "Public-data lookups: VIN decode, recalls, hazards, holidays, ISBN, airports, countries."
+  },
+  "com.getapindex/apindex": {
+   "category": "jobs",
+   "title": "Apindex",
+   "description": "Job postings, public tenders and official economic calendar: count first, then fetch rows."
+  },
+  "com.getgenko/prior-auth-docs": {
+   "category": "docs",
+   "title": "Genko Prior Auth public docs",
+   "description": "Read-only Genko Prior Auth docs, guides, specialty checklists, facts, pricing and fit checks."
+  },
+  "com.getstoredata/storedata": {
+   "category": "developer-tools",
+   "title": "StoreData: Shopify store database",
+   "description": "Search 70,000+ live Shopify stores by country, apps, theme and niche, and look up any store."
+  },
+  "com.getwigoo/wigoo": {
+   "category": "travel",
+   "title": "Wigoo",
+   "description": "Travel eSIM plans for 190+ countries: networks, data, validity, prices and a link to buy."
+  },
+  "com.ghostreports/ghost-reports": {
+   "category": "developer-tools",
+   "title": "Ghost Reports",
+   "description": "Verify npm/PyPI packages and US case citations. Every answer has a verifiable receipt."
+  },
+  "com.globalluxagency/luxury-travel-tools": {
+   "category": "travel",
+   "title": "Luxury Travel Tools by Global Lux Agency",
+   "description": "Calculators for the luxury travel industry: commissions, VAT/TOMS, yacht charter costs and more."
+  },
+  "com.globaltripx/tripx": {
+   "category": "travel",
+   "title": "Global TripX",
+   "description": "Travel answers from Global TripX: entry checks for 199 countries, weather, packing, safety."
+  },
+  "com.groundedaeo/grounded-aeo": {
+   "category": "crypto",
+   "title": "com.groundedaeo/grounded-aeo",
+   "description": "Look up owner-attested, cryptographically verified business facts for any domain (v=AEO1)."
+  },
+  "com.guest2host/guest2host": {
+   "category": "travel",
+   "title": "Guest2Host",
+   "description": "Vacation rentals you book direct with the owner: search by dates, check availability, ask owners."
+  },
+  "com.gulfjobsites/jobs": {
+   "category": "jobs",
+   "title": "GulfJobSites: jobs in the UAE",
+   "description": "Search live job vacancies in the United Arab Emirates, each with a link to apply."
+  },
+  "com.hawastay/hotels": {
+   "category": "travel",
+   "title": "HawaStay – Waikiki hotel finder",
+   "description": "Find and compare Waikiki hotels by washlet, bathtub, kitchen and resort fee, for Japanese travelers."
+  },
+  "com.hiddenswap/swap": {
+   "category": "crypto",
+   "title": "HiddenSwap",
+   "description": "No-KYC crypto swaps, no account or email. Read-only quotes, coins, swap links, order status."
+  },
+  "com.holdingsintel/mcp": {
+   "category": "finance",
+   "title": "HoldingsIntel",
+   "description": "Smart Money Verdict per stock & fund from SEC 13F, insider, activist & congressional filings."
+  },
+  "com.hotelshortlist/hotel-research": {
+   "category": "travel",
+   "title": "HotelShortlist",
+   "description": "Independent hotel research from guest reviews: bed bugs, pests, noise and hidden fees."
+  },
+  "com.housingfax/mcp": {
+   "category": "real-estate",
+   "title": "HOUSINGFAX",
+   "description": "Immediate home report for a building or flat in Spain: 22 checks from official public sources."
+  },
+  "com.hydrogenstudies/research": {
+   "category": "health",
+   "title": "Hydrogen Studies",
+   "description": "Search, compare and summarize 2,200+ published studies on molecular hydrogen (H2) and health."
+  },
+  "com.hyperneobroker.mcp/broker": {
+   "category": "finance",
+   "title": "HYPERneobroker.com",
+   "description": "Live prices, perps, prediction markets and a paper trading desk over one MCP."
+  },
+  "com.iar.docs-mcp/iar-documentation": {
+   "category": "docs",
+   "title": "IAR Documentation",
+   "description": "IAR Embedded Workbench, compiler, C-SPY, C-STAT and debug probe docs from docs.iar.com."
+  },
+  "com.iconic-expeditions/concierge": {
+   "category": "travel",
+   "title": "com.iconic-expeditions/concierge",
+   "description": "Search Africa safari destinations, generate day-by-day itineraries, and price expert travel work."
+  },
+  "com.imbawallet/agent-docs": {
+   "category": "docs",
+   "title": "IMBA Agent Docs",
+   "description": "Read-only IMBA Agent API docs MCP. No register, deposit, buy, or withdraw."
+  },
+  "com.imergea/ma-advisory": {
+   "category": "finance",
+   "title": "IMERGEA M&A Advisory",
+   "description": "IMERGEA MCP for SME and mid-market M&A valuation, benchmarking and advisory tools."
+  },
+  "com.imperioutils/fisco-it": {
+   "category": "finance",
+   "title": "com.imperioutils/fisco-it",
+   "description": "Italian tax tools: CF, VAT, IBAN, ATECO, forfettario, IMU, F24, FatturaPA + payee anti-fraud. Free."
+  },
+  "com.instaveil/agent-commerce": {
+   "category": "crypto",
+   "title": "InstaVeil Agent Commerce",
+   "description": "Remote MCP discovery and x402 Solana USDC pay-per-call public Instagram data for autonomous agents."
+  },
+  "com.insurancebyprofession/site": {
+   "category": "finance",
+   "title": "com.insurancebyprofession/site",
+   "description": "Insurance by Profession: the site's own MCP server — dataset, enquiry (enquiry = a human..."
+  },
+  "com.insurancemockexam/insurance-practice": {
+   "category": "finance",
+   "title": "InsuranceMockExam — US Life, Health & P&C Practice",
+   "description": "Browse 2026 US insurance licensing rules and grade free Life, Health & P&C diagnostic MCQs."
+  },
+  "com.investember/financial-data": {
+   "category": "finance",
+   "title": "Investember financial data",
+   "description": "Official exchange rates, central bank rates, economic indicators and the economic calendar."
+  },
+  "com.isithiring/isithiring": {
+   "category": "jobs",
+   "title": "IsItHiring",
+   "description": "Is a company really hiring? Ghost-job checks and live jobs from employers' own careers pages."
+  },
+  "com.japandirecttrucks/shop": {
+   "category": "finance",
+   "title": "Japan Direct Trucks",
+   "description": "Live Japanese trucks, pickups, SUVs, and vans from Tokyo. Search stock and estimate freight."
+  },
+  "com.jointhestudentlife/docs": {
+   "category": "docs",
+   "title": "The Student Life docs",
+   "description": "Search and read city guides, student blog guides, the FAQ, pricing and policies."
+  },
+  "com.kizaimusic/catalog": {
+   "category": "finance",
+   "title": "Kizai Music Catalog",
+   "description": "Guitar, string and drum accessories: search, live price and stock, shipping times, cart links."
+  },
+  "com.kratons/public": {
+   "category": "travel",
+   "title": "com.kratons/public",
+   "description": "Kratons, boutique DMC: bespoke private trips in Spain, Portugal, Morocco. Facts, catalog, requests."
+  },
+  "com.labslope/labslope": {
+   "category": "health",
+   "title": "LabSlope",
+   "description": "Longitudinal blood test drift tracker, unit normalizer, and clinical biomarker calculators."
+  },
+  "com.legtolegcruises/leg-to-leg-cruises": {
+   "category": "travel",
+   "title": "legtolegcruises.com",
+   "description": "Back-to-back Royal Caribbean cruises: real sailings by home port, fares and fare history. Free."
+  },
+  "com.licensesaas/marketplace": {
+   "category": "ecommerce",
+   "title": "LicenseSaaS",
+   "description": "Search and list software for licensing and white-labeling deals; message sellers and buyers."
+  },
+  "com.liqwall/market-data": {
+   "category": "crypto",
+   "title": "Liqwall market data",
+   "description": "Crypto market data: order-book walls of 14 exchanges, liquidations, Hyperliquid whales and stops."
+  },
+  "com.lokerdollar/jobs": {
+   "category": "jobs",
+   "title": "Loker Dollar Jobs",
+   "description": "Remote jobs paying USD for Indonesian professionals: search, skill demand, and applications."
+  },
+  "com.lucyesl/jobs": {
+   "category": "finance",
+   "title": "LucyESL — English teaching jobs in Korea",
+   "description": "Live English-teaching jobs in South Korea, with salary and disclosure statistics. Read-only, no key."
+  },
+  "com.mailpricer/email-marketing-prices": {
+   "category": "marketing",
+   "title": "MailPricer: email marketing tool prices by list size",
+   "description": "Prices for 35 email marketing tools at 500 to 100,000 contacts, from each vendor's pricing page."
+  },
+  "com.mamatool/mamatool": {
+   "category": "developer-tools",
+   "title": "MamaTool",
+   "description": "Free online tools: word count, QR codes, passwords, JSON, EMI."
+  },
+  "com.marianmortgage/mcp": {
+   "category": "finance",
+   "title": "Marian",
+   "description": "A planned US home mortgage whose interest rate can only go down. Pre-launch; not lending yet."
+  },
+  "com.merchsage/sponsors": {
+   "category": "marketing",
+   "title": "MerchSage Sponsorship Index",
+   "description": "Public index of YouTube sponsorships: which brands sponsor which creators, from sampled videos."
+  },
+  "com.midlineplan/midline": {
+   "category": "health",
+   "title": "Midline",
+   "description": "Read-only Midline facts: habit plan, expert sources with video links, supplement lines, pricing."
+  },
+  "com.moleculelineage/molecule": {
+   "category": "health",
+   "title": "Molecule Lineage",
+   "description": "US drug records from FDA, CMS, VA and NLM files, cited to file and row, with signed receipts."
+  },
+  "com.multilo/multilo": {
+   "category": "docs",
+   "title": "Multilo",
+   "description": "Search Multilo's docs, fetch any public page as clean Markdown, and read the changelog."
+  },
+  "com.mydailyjourneys.app/trip-planning": {
+   "category": "travel",
+   "title": "My Daily Journeys trip planning",
+   "description": "Private trips in Vietnam, Thailand and Cambodia by Maya Dalal: products, seasons, prices, places."
+  },
+  "com.mynomadworld/where-to-live": {
+   "category": "finance",
+   "title": "MyNomadWorld: where should I live?",
+   "description": "Ranks 197 countries for remote workers: tax, cost of living, climate, safety, visas, internet"
+  },
+  "com.mypeptidestory/reference": {
+   "category": "legal",
+   "title": "MyPeptideStory reference data",
+   "description": "Read-only peptide facts, legal status, clinics, providers and open datasets."
+  },
+  "com.nagariguntha/property": {
+   "category": "real-estate",
+   "title": "Nagari Guntha: Ahilyanagar property",
+   "description": "Homes and plots for sale in Ahilyanagar (Ahmednagar), plus stamp duty, EMI and guntha tools."
+  },
+  "com.neuralroles/ai-jobs": {
+   "category": "jobs",
+   "title": "Neural Roles: AI jobs",
+   "description": "Search open AI and machine learning jobs, and AI training work, from employers' own careers sites."
+  },
+  "com.neuronindonesia/docs-mcp": {
+   "category": "docs",
+   "title": "Neuron Indonesia Docs",
+   "description": "Search and read the Neuron Indonesia developer docs and OpenAPI operations."
+  },
+  "com.normateo/academia": {
+   "category": "developer-tools",
+   "title": "Normateo: calculadoras y cursos prácticos en español",
+   "description": "Calculadoras de negocio, revisores SQL y prompts y cursos prácticos en español."
+  },
+  "com.nostairsplease/mcp": {
+   "category": "travel",
+   "title": "No Stairs Please",
+   "description": "Live music venue directory with booking contacts, capacities, and tour routing across 50 states."
+  },
+  "com.nuntior/mcp": {
+   "category": "marketing",
+   "title": "Nuntior — Social, Messaging, Blog & Telecom MCP",
+   "description": "Social media, DMs, blog syndication & E.164 telecom for AI agents across 18+ networks."
+  },
+  "com.nuxtseo/nuxt-seo": {
+   "category": "docs",
+   "title": "Nuxt SEO",
+   "description": "Free SEO checks for any URL, plus the Nuxt SEO module docs."
+  },
+  "com.octurasolutions/site-tools": {
+   "category": "finance",
+   "title": "Octura Solutions Site Tools",
+   "description": "Deterministic Odoo ERP calculators: implementation cost, ROI, TCO, tax, payroll, inventory."
+  },
+  "com.oldseadogs/fetchkit": {
+   "category": "crypto",
+   "title": "BoB Fetch Kit",
+   "description": "Pay-per-call page reader, email checker and Old Sea Dogs UK marina guides (x402, USDC on Solana)."
+  },
+  "com.olwyno/us-vehicle-taxes-fees": {
+   "category": "finance",
+   "title": "Olwyno US vehicle taxes and fees",
+   "description": "State and local tax and fees on a US dealer vehicle sale, each line with its source."
+  },
+  "com.onlinealarmkur/date-calculator-mcp": {
+   "category": "travel",
+   "title": "Date Calculator",
+   "description": "Count days between dates, add or subtract dates, and look up public holidays by country."
+  },
+  "com.onrender.mosn-safety-api/mosn": {
+   "category": "security",
+   "title": "MOSN Solana Safety",
+   "description": "Solana token rug checks and safety-checked Jupiter swaps for AI agents; paid data via x402."
+  },
+  "com.outputcharts/mcp": {
+   "category": "developer-tools",
+   "title": "Output Charts",
+   "description": "Dashboards from JSON with a stable public link; sign up, build and keep fresh, all as tools."
+  },
+  "com.paisafinder/calculators": {
+   "category": "finance",
+   "title": "PaisaFinder",
+   "description": "Indian finance calculators with charts: EMI, SIP, FD, PPF, NPS, income tax, salary, GST and more."
+  },
+  "com.pamposhun/jobs": {
+   "category": "jobs",
+   "title": "Pamposhun",
+   "description": "Live jobs from companies' own career pages, India and abroad, plus resume-to-job matching."
+  },
+  "com.panelcompare/panelcompare": {
+   "category": "marketing",
+   "title": "PanelCompare",
+   "description": "SMM panel prices, trust scores and uptime: who is cheapest for each social media service"
+  },
+  "com.pepevolution/peptide-sources": {
+   "category": "health",
+   "title": "PepEvolution Peptide Sources",
+   "description": "Find where to buy peptides from vetted, COA-tested vendors and check if a peptide vendor is legit."
+  },
+  "com.perpfarms/funding-rate-arbitrage": {
+   "category": "crypto",
+   "title": "PerpFarms: Funding Rate Arbitrage",
+   "description": "Live funding rate arbitrage on ~50 crypto exchanges: pairs, carry, points farming, real costs"
+  },
+  "com.pikasim/pikasim": {
+   "category": "crypto",
+   "title": "PikaSim",
+   "description": "Buy anonymous eSIMs and phone-number plans in 190+ countries from a prepaid crypto wallet."
+  },
+  "com.pirateskills/pirateskills": {
+   "category": "developer-tools",
+   "title": "Pirate Skills",
+   "description": "Growth marketing and vibe coding: search the codices, find and join events, see the passes."
+  },
+  "com.praesago/praesago": {
+   "category": "real-estate",
+   "title": "Praesago UK property data",
+   "description": "UK property area data for England and Wales: prices, rents, crime, flood risk, live listings."
+  },
+  "com.precioproteina/precios": {
+   "category": "health",
+   "title": "precioproteina: precios de proteína y suplementos (España)",
+   "description": "Daily prices of protein powder and supplements in Spain, ranked by real price per gram of nutrient."
+  },
+  "com.priceroom/hotel-search": {
+   "category": "travel",
+   "title": "PriceRoom",
+   "description": "Search hotels, compare prices with other sites and get a booking link. Pay on priceroom.com."
+  },
+  "com.pushbuild/data-apis": {
+   "category": "legal",
+   "title": "Pushbuild Data APIs",
+   "description": "Search and call 403 public-records and market-data APIs: elections, courts, permits, SEC filings."
+  },
+  "com.quickcoderhub/net-web-media": {
+   "category": "marketing",
+   "title": "com.quickcoderhub/net-web-media",
+   "description": "18 Net/Web/Media MCP tools: IPv4/IPv6 CIDR, MAC, SDP, WebSocket, HAR, SEO, a11y, subtitles."
+  },
+  "com.quiroads/clinic-marketing": {
+   "category": "health",
+   "title": "QuiroAds Clinic Marketing Tools",
+   "description": "Clinic marketing playbooks and tools: Meta ads access, health ad rules, lead follow-up, care plans"
+  },
+  "com.rankedbytask/rankings": {
+   "category": "jobs",
+   "title": "Ranked By Task",
+   "description": "Which AI tool for this job? Read-only rankings from Ranked By Task."
+  },
+  "com.reactmotionkit/react-motionkit": {
+   "category": "developer-tools",
+   "title": "React MotionKit",
+   "description": "Find, plan and install React MotionKit animated components for shadcn/ui from your AI assistant."
+  },
+  "com.readfacevalue/facevalue": {
+   "category": "health",
+   "title": "Face Value",
+   "description": "Posted med spa prices and current specials in Scottsdale, AZ, each dated and linked to the clinic."
+  },
+  "com.recoupaudit/recoup": {
+   "category": "ecommerce",
+   "title": "Recoup: AI agent refund audit",
+   "description": "Checks AI support agent refunds against Shopify and Stripe. Read-only pricing, fit and estimates."
+  },
+  "com.regmonitoring/regulatory-updates": {
+   "category": "finance",
+   "title": "Reg Monitoring",
+   "description": "Financial regulatory updates, deadlines and enforcement actions from regulators worldwide."
+  },
+  "com.renameproof/name-checker": {
+   "category": "developer-tools",
+   "title": "Renameproof",
+   "description": "Check app and startup names: domains and who uses them, App Store, Google Play, GitHub, npm."
+  },
+  "com.rentalpermitpath.www/str-permit-economics": {
+   "category": "finance",
+   "title": "com.rentalpermitpath.www/str-permit-economics",
+   "description": "Short-term rental permit ROI, occupancy & lodging tax calculators by RentalPermitPath."
+  },
+  "com.rentservers/counter-quote-desk": {
+   "category": "developer-tools",
+   "title": "RentServers.com",
+   "description": "GPU and bare-metal price index, 36-month TCO scorecard, and blind counter-quotes."
+  },
+  "com.revelationbaby/revelation-baby": {
+   "category": "developer-tools",
+   "title": "Revelation Baby",
+   "description": "Read-only guide to a Girl or boy? reveal: ideas, how it works, FAQ and hosting tips."
+  },
+  "com.rfi-irfos/managed-soc": {
+   "category": "security",
+   "title": "RFI-IRFOS Managed SOC",
+   "description": "Check dependencies, domains and CVEs, map fixes to 13 compliance frameworks, run your managed SOC."
+  },
+  "com.riseandshinepaper/letterpress": {
+   "category": "ecommerce",
+   "title": "Rise & Shine Letterpress",
+   "description": "Live letterpress pricing from Rise & Shine Paper, with checkout links for black ink specials."
+  },
+  "com.roasexpert.tools/seo-audit": {
+   "category": "marketing",
+   "title": "ROAS Expert free AI SEO audit",
+   "description": "Free SEO and AI search readiness audit: score out of 100, platform detection, fixes per CMS."
+  },
+  "com.roxyapi/docs": {
+   "category": "docs",
+   "title": "RoxyAPI Docs MCP Server (keyless, for coding agents)",
+   "description": "Keyless docs search so coding agents wire up RoxyAPI: every endpoint, param and SDK call."
+  },
+  "com.sellhomehealthdatatoai/site": {
+   "category": "health",
+   "title": "com.sellhomehealthdatatoai/site",
+   "description": "Sell Home Health Data to AI: the site's own MCP server — enquiry (enquiry = a human handoff, not..."
+  },
+  "com.sellinsurancebrokerdatatoai/site": {
+   "category": "finance",
+   "title": "com.sellinsurancebrokerdatatoai/site",
+   "description": "Sell Insurance Broker Data to AI: the site's own MCP server — enquiry (enquiry = a human..."
+  },
+  "com.selllegalprecedentstoai/site": {
+   "category": "legal",
+   "title": "com.selllegalprecedentstoai/site",
+   "description": "Sell Legal Precedents to AI: the site's own MCP server — enquiry (enquiry = a human handoff, not..."
+  },
+  "com.sellmedicalbillingdatatoai/site": {
+   "category": "health",
+   "title": "com.sellmedicalbillingdatatoai/site",
+   "description": "Sell Medical Billing Data To AI: the site's own MCP server — enquiry (enquiry = a human handoff,..."
+  },
+  "com.sellmedicalimagingdatatoai/site": {
+   "category": "health",
+   "title": "com.sellmedicalimagingdatatoai/site",
+   "description": "Sell Medical Imaging Data to AI: the site's own MCP server — enquiry (enquiry = a human handoff,..."
+  },
+  "com.shelfverse/costco": {
+   "category": "ecommerce",
+   "title": "ShelfVerse Costco Prices",
+   "description": "Costco deals, recorded price history, warehouses and the 30-day price adjustment rule (US/Canada)."
+  },
+  "com.shippibility/directory": {
+   "category": "marketing",
+   "title": "shippibility",
+   "description": "Find, list and promote indie products: directory search, listings, SEO checkups and link pages."
+  },
+  "com.simowl/esim": {
+   "category": "travel",
+   "title": "SimOwl travel eSIM",
+   "description": "Travel eSIM plans for 145+ countries: prices, buy links, phone eSIM check, trip data estimate."
+  },
+  "com.simvito/esim": {
+   "category": "travel",
+   "title": "Simvito eSIM",
+   "description": "Compare travel eSIM plans and each local network (4G/5G), check phone support, get payment links."
+  },
+  "com.simvoy/esim": {
+   "category": "travel",
+   "title": "Simvoy travel eSIM",
+   "description": "Travel eSIM plans and prices for 200+ countries, coverage guides, roaming comparisons, phone checks."
+  },
+  "com.sinobiodata/research-mcp": {
+   "category": "health",
+   "title": "SinoBioData Biomedical Research",
+   "description": "Chinese biomedical, oncology & clinical trial dossiers and empirical tables (20 free/day)."
+  },
+  "com.siroagent/siro": {
+   "category": "finance",
+   "title": "Siro",
+   "description": "Pay-per-call AI tools for agents over x402: LLMs, image, video, music, market data. USDC/USDG."
+  },
+  "com.softreuse/catalog": {
+   "category": "docs",
+   "title": "Softreuse module catalog",
+   "description": "Find a tested TypeScript module for a problem, read its docs and get the purchase link."
+  },
+  "com.spainvisasubmit/spain-visa-submit": {
+   "category": "travel",
+   "title": "Spain Visa Submit",
+   "description": "Price quotes, fit checks, application links and status for Spain UGE-CE residence filing."
+  },
+  "com.startdrugrehab/treatment-directory": {
+   "category": "health",
+   "title": "StartDrugRehab.com Treatment Directory",
+   "description": "Search licensed U.S. drug & alcohol rehab, detox, MAT, sober living and mental health centers."
+  },
+  "com.staycostbrain/stay-cost-brain": {
+   "category": "finance",
+   "title": "Stay Cost Brain",
+   "description": "Tourist and hotel taxes from official sources, worked out night by night for your dates and guests."
+  },
+  "com.storetoolfinder/store-tool-finder": {
+   "category": "ecommerce",
+   "title": "Store Tool Finder",
+   "description": "Compare eCommerce apps and match a stack for Shopify, WooCommerce, and BigCommerce."
+  },
+  "com.studiotvai/llm-vram": {
+   "category": "developer-tools",
+   "title": "StudioTV LLM VRAM Calculator",
+   "description": "Does an LLM fit on your GPU? VRAM, KV cache and GPU count for any Hugging Face model."
+  },
+  "com.suppicker/suppicker-mcp": {
+   "category": "health",
+   "title": "Suppicker — NIH DSLD Supplement Label, UL Audit & Price Optimizer",
+   "description": "NIH DSLD supplement label lookup, NIH/EFSA UL stack auditing, and neutral US cart price optimizer."
+  },
+  "com.susmaninsurance.forms/quote-requests": {
+   "category": "finance",
+   "title": "Susman Insurance Agency quote requests",
+   "description": "Request auto, home, renters, condo, life, earthquake, flood and other insurance quotes in California"
+  },
+  "com.sweetvaluelab/valuation": {
+   "category": "finance",
+   "title": "SweetValueLab",
+   "description": "Free valuation models for S&P 500 and Nasdaq-100 stocks, Treasury yields and market sentiment."
+  },
+  "com.sylvarajob/sylvarajob": {
+   "category": "jobs",
+   "title": "SylvaraJob",
+   "description": "Job offers from Spanish SMEs and other companies: search by text, area or work mode and open offers"
+  },
+  "com.talval/research": {
+   "category": "finance",
+   "title": "Talval",
+   "description": "Value-investing research: fair values, valuation verdicts, quality scores and 13F portfolios"
+  },
+  "com.tamgara/tamgara": {
+   "category": "legal",
+   "title": "Tamgara",
+   "description": "Fill in 1,000+ legal PDF templates in many languages, get a signed PDF back. Free, no API key."
+  },
+  "com.tealmac/ui": {
+   "category": "developer-tools",
+   "title": "tealmac UI",
+   "description": "Search shadcn registry items, read props and get exact install commands for React components."
+  },
+  "com.ternvisa/australian-visas": {
+   "category": "travel",
+   "title": "Tern Australian Visa Information",
+   "description": "Sourced Australian visa data: processing times, charges, 462 caps, 88-day postcodes, policy updates"
+  },
+  "com.thaiprops/mcp": {
+   "category": "real-estate",
+   "title": "ThaiProps Thailand Real Estate",
+   "description": "Search live published Thailand properties and projects from ThaiProps."
+  },
+  "com.thebrettgroup/tbg": {
+   "category": "finance",
+   "title": "TBG — The Brett Group",
+   "description": "Licensed contractor matching, permit rules and investor loans for Annapolis, Maryland"
+  },
+  "com.themachinerecord/register": {
+   "category": "legal",
+   "title": "The Machine Record",
+   "description": "Verified robot and AV incidents, first report to court outcome, plus the NHTSA SGO crash file"
+  },
+  "com.themailx/email-deliverability": {
+   "category": "marketing",
+   "title": "MailX Email Deliverability",
+   "description": "Check SPF/DKIM/DMARC/BIMI, blacklists, SMTP/IMAP; DNS lookups; generate email DNS records."
+  },
+  "com.themoneyplays/money-plays": {
+   "category": "finance",
+   "title": "Money Plays",
+   "description": "US stock and ETF ideas from finance creators, with sources, chart and SEC-filing checks. Read-only."
+  },
+  "com.themwdesk/data-center": {
+   "category": "legal",
+   "title": "The MW Desk Data Center API",
+   "description": "Paid US data center API: projects, county power, deals and legislation from public sources."
+  },
+  "com.theonchaindiary/onchain-diary": {
+   "category": "crypto",
+   "title": "Onchain Diary",
+   "description": "Search and read Web3 security education articles and a 230-term glossary from Onchain Diary."
+  },
+  "com.theprivatephysician/booking": {
+   "category": "health",
+   "title": "The Private Physician: private doctor home visits in London",
+   "description": "Book a private GP home visit, urgent same-day doctor, video or Harley Street appointment in London."
+  },
+  "com.theuiindex/screens": {
+   "category": "ecommerce",
+   "title": "The UI Index",
+   "description": "Real website screens for UI inspiration: login, pricing, checkout and more from live sites."
+  },
+  "com.thrifle/mcp": {
+   "category": "ecommerce",
+   "title": "Thrifle",
+   "description": "US return policies, price-match rules, discounts, deals and Amazon price verdicts. Read-only."
+  },
+  "com.tilwhen/tilwhen": {
+   "category": "travel",
+   "title": "tilwhen date engine",
+   "description": "Deterministic date arithmetic with auditable receipts: business days, due dates, holidays."
+  },
+  "com.toolgrep/toolgrep": {
+   "category": "developer-tools",
+   "title": "toolgrep",
+   "description": "Find developer tools, APIs, MCP servers and SaaS by need, with pricing, free tier and API facts."
+  },
+  "com.totulegal/website": {
+   "category": "legal",
+   "title": "Totu Legal",
+   "description": "U.S. and Polish immigration and business law: search and read guides, services and prices."
+  },
+  "com.towlos/trailer-rentals": {
+   "category": "real-estate",
+   "title": "towlos",
+   "description": "Find trailers for rent from local owners across the US and check availability for your dates."
+  },
+  "com.trackpodcasts/podcast-sponsors": {
+   "category": "marketing",
+   "title": "Track Podcasts",
+   "description": "Podcast sponsorship data from transcribed audio: who sponsors which shows, brand ad history, trends."
+  },
+  "com.tronorb/mcp": {
+   "category": "crypto",
+   "title": "TronOrb — TRON analytics",
+   "description": "Live TRON data: USDT TRC-20 fees, address checks, Tether freezes, dApp and exchange rankings."
+  },
+  "com.tronrelic/mcp": {
+   "category": "crypto",
+   "title": "TronRelic",
+   "description": "TRON energy rental prices and market activity from TronRelic. Free account unlocks more tools."
+  },
+  "com.uicapsule/components": {
+   "category": "developer-tools",
+   "title": "UICapsule",
+   "description": "Search and install interactive React components with unusual motion, via the shadcn CLI."
+  },
+  "com.unclerental/booking": {
+   "category": "real-estate",
+   "title": "Uncle Rental",
+   "description": "Search Hong Kong uncles and create a checkout link for a companionship booking."
+  },
+  "com.useholla/holla": {
+   "category": "travel",
+   "title": "Holla",
+   "description": "Singapore vouchers, travel eSIMs, parking rates, EV chargers and Johor checkpoint traffic."
+  },
+  "com.usexpatdesk/usexpatdesk": {
+   "category": "health",
+   "title": "US Expat Desk",
+   "description": "Tools for Americans abroad: FBAR, FEIE, passports, apostilles, Social Security, Medicare."
+  },
+  "com.vaanzari/commerce": {
+   "category": "ecommerce",
+   "title": "Vaanzari Commerce",
+   "description": "Discover Banarasi sarees and manage authorized Vaanzari shopping workflows with hosted checkout."
+  },
+  "com.verdictfoundry/agentready": {
+   "category": "developer-tools",
+   "title": "AgentReady — AI Search & llms.txt Readiness Scanner",
+   "description": "Audit websites for ChatGPT, Claude & Perplexity readiness, AI crawlers, llms.txt & JSON-LD."
+  },
+  "com.vertodigital/mcp": {
+   "category": "marketing",
+   "title": "VertoDigital MCP Server",
+   "description": "B2B marketing intelligence and lead-capture tools for vertodigital.com."
+  },
+  "com.viktoriabud/catalog": {
+   "category": "finance",
+   "title": "ViktoriaBud — building materials store",
+   "description": "Search ViktoriaBud (Ukraine) building materials: prices in UAH, live stock, product details."
+  },
+  "com.visioforge/sdk-docs": {
+   "category": "developer-tools",
+   "title": "VisioForge SDK Assistant",
+   "description": "VisioForge .NET SDK assistant: API reference, code examples and deployment guides."
+  },
+  "com.voucherready/section8-housing-tools": {
+   "category": "real-estate",
+   "title": "com.voucherready/section8-housing-tools",
+   "description": "Section 8 voucher rent-share, payment standard & HUD income limit calculators by VoucherReady."
+  },
+  "com.wayglad/stays": {
+   "category": "travel",
+   "title": "WayGlad",
+   "description": "Search USA vacation rentals and unique stays you book direct with the host."
+  },
+  "com.websupergoo/docs": {
+   "category": "docs",
+   "title": "WebSupergoo documentation",
+   "description": "Search the ABCpdf, ImageGlue, WordGlue and ABCocr .NET documentation and API reference."
+  },
+  "com.whatsonmiami/whats-on-miami": {
+   "category": "travel",
+   "title": "What's On Miami",
+   "description": "What's on in Miami: events, hotel prices by night, Art Basel week, nightlife, things to do."
+  },
+  "com.whirrwork/whirrwork": {
+   "category": "jobs",
+   "title": "Whirrwork",
+   "description": "Robot jobs, sourced prices with history, providers by country, robot-vs-human costs, and RFQs."
+  },
+  "com.withveto/veto": {
+   "category": "security",
+   "title": "Veto Supply-Chain Security Gatekeeper",
+   "description": "Deterministic supply-chain gatekeeper (MCP 2025-03-26): 13 lockfiles, slopsquat, SPDX & Ed25519."
+  },
+  "com.wolfofprediction.www/whale-tracker": {
+   "category": "finance",
+   "title": "Wolf of Prediction",
+   "description": "Polymarket whale tracker: A-grade wallets, their entries and exits, and copy-trading results."
+  },
+  "com.womenrx/womens-health-reference": {
+   "category": "health",
+   "title": "com.womenrx/womens-health-reference",
+   "description": "Women's health reference search, BMI & GLP-1 screener, and HRT topic hubs from WomenRX."
+  },
+  "com.xmlvalid/xmlvalid": {
+   "category": "finance",
+   "title": "xmlvalid",
+   "description": "Validate XML and e-invoices (XSD, DTD, RelaxNG, EN 16931, Peppol, XRechnung), explain errors"
+  },
+  "com.yeevu/email-deliverability": {
+   "category": "marketing",
+   "title": "Yeevu Email Deliverability",
+   "description": "Check any domain's email deliverability: MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT, BIMI, blacklists."
+  },
+  "com.yieldcave/yieldcave": {
+   "category": "crypto",
+   "title": "YieldCave",
+   "description": "Tokenized asset data for agents: treasury yields, stablecoin rates, tokenized stocks, alerts."
+  },
+  "com.zertidox/zertidox": {
+   "category": "finance",
+   "title": "Zertidox",
+   "description": "Spanish official certificates, property valuations and legal documents, with request tracking."
+  },
+  "com.zuegle/zugle": {
+   "category": "finance",
+   "title": "Zügle",
+   "description": "Swiss income tax by municipality, cheaper-town ranking, apartment listings and commute times."
+  },
+  "computer.freemoney/credits": {
+   "category": "developer-tools",
+   "title": "freemoney.computer",
+   "description": "Find free AI, GPU and cloud credits for new accounts, students, startups and open source."
+  },
+  "cz.cenaodhad/cenaodhad": {
+   "category": "real-estate",
+   "title": "cenaodhad – ceny bytů v Praze z katastru",
+   "description": "Prague apartment prices from the Czech land registry: median CZK/m2 by district, estimates, rankings"
+  },
+  "de.ferien-in-der-saechsischen-schweiz/hammergut-neidberg": {
+   "category": "travel",
+   "title": "Hammergut Neidberg – holiday apartments, Saxon Switzerland",
+   "description": "Holiday apartments in Saxon Switzerland, Germany: live availability, prices, booking requests"
+  },
+  "de.ferienhausmiete/guest": {
+   "category": "travel",
+   "title": "Ferienhausmiete.de – Ferienwohnungen & Ferienhäuser suchen",
+   "description": "Search 18,000+ privately owned holiday homes on Ferienhausmiete.de: exact stay prices, availability"
+  },
+  "de.fraghugo/frag.hugo": {
+   "category": "legal",
+   "title": "frag.hugo",
+   "description": "GDPR platform: your assistant fills in VVT, TOMs, AVV and DSFA, your DSB reviews them."
+  },
+  "de.naturkompass24/register": {
+   "category": "health",
+   "title": "Naturkompass24: Erstattungsregister Naturheilverfahren",
+   "description": "Which German statutory health insurers cover which naturopathic therapies, with sources."
+  },
+  "de.urlaub-smart/planner": {
+   "category": "travel",
+   "title": "Urlaub Smart",
+   "description": "Plan vacation days around public holidays, bridge days and school holidays in DE, AT and CH"
+  },
+  "deals.buysignal/search-deals": {
+   "category": "ecommerce",
+   "title": "BuySignal Deals Search",
+   "description": "Live search across 250,000+ verified UK and Canada retail deals. Read-only, no auth required."
+  },
+  "dev.agentopskit.www/constitution-lint": {
+   "category": "developer-tools",
+   "title": "dev.agentopskit.www/constitution-lint",
+   "description": "Static linter for CLAUDE.md-style agent constitution files: 10 operational-guardrail checks."
+  },
+  "dev.craftery/tools": {
+   "category": "developer-tools",
+   "title": "Craftery Developer Tools",
+   "description": "Developer utilities: color conversion, WCAG contrast, timestamps, UUIDs, and hashing."
+  },
+  "dev.kanagu/kanagu": {
+   "category": "developer-tools",
+   "title": "Kanagu",
+   "description": "Pay-per-call utility APIs for developers and AI agents: business days and deadlines."
+  },
+  "dev.latamref/reference-data": {
+   "category": "travel",
+   "title": "dev.latamref/reference-data",
+   "description": "Latin American government reference data: central-bank rates, VAT, wages, holidays, 6 countries."
+  },
+  "dev.liro/liro": {
+   "category": "developer-tools",
+   "title": "Liro",
+   "description": "React + Tailwind UI components and recipes your AI coding tool can search and install."
+  },
+  "dev.remocn/remocn": {
+   "category": "docs",
+   "title": "Remocn: Remotion MCP server",
+   "description": "Hosted MCP for Remotion videos: search Remocn components, read docs, plan a video, preview it."
+  },
+  "dev.textures/textures": {
+   "category": "developer-tools",
+   "title": "Textures",
+   "description": "Hover textures for websites, delivered as one self-contained React file each. Search, get, check."
+  },
+  "dev.uiloft/uiloft": {
+   "category": "developer-tools",
+   "title": "UI Loft",
+   "description": "Search and install React + Tailwind components, templates and apps from UI Loft."
+  },
+  "dev.workers.btc-intel.diamond/bitcoin-intel": {
+   "category": "crypto",
+   "title": "Diamond Bitcoin Intelligence",
+   "description": "Bitcoin MCP: fee budgets, retained-block inclusion proofs and risk checks. Free service discovery."
+  },
+  "dev.workers.undone-k.first-dollar-desk/verify": {
+   "category": "ecommerce",
+   "title": "First Dollar Desk",
+   "description": "Human $1 Stripe checkout and $0.05 Base USDC agent verify over HTTP 402. Self-pay rejected."
+  },
+  "discount.cryptoexchange/referral-codes": {
+   "category": "crypto",
+   "title": "discount.cryptoexchange/referral-codes",
+   "description": "Verified referral and discount codes for crypto exchanges, wallets and trading tools. Read-only."
+  },
+  "dk.boligbutler.www/boligbutler": {
+   "category": "finance",
+   "title": "BoligButler — Danish Rental Housing & Market Data",
+   "description": "Search active Danish rentals, check rent fairness against city percentiles, and read market stats."
+  },
+  "do.sysproperties/servicenow-properties": {
+   "category": "real-estate",
+   "title": "ServiceNow System Properties (sysproperties.do)",
+   "description": "Look up and search 7,300+ ServiceNow system properties (sys_properties) explained in plain English."
+  },
+  "es.aldmobility/car-rental": {
+   "category": "travel",
+   "title": "ALD Mobility",
+   "description": "Car rental in Madrid and Costa del Sol, Spain: locations, terms, fleet and price quotes."
+  },
+  "es.conversorsepa/sepa": {
+   "category": "developer-tools",
+   "title": "ConversorSEPA",
+   "description": "SEPA: valida IBAN, ID de acreedor y XML SEPA; crea ficheros pain.001 y pain.008 desde tu cuenta."
+  },
+  "es.coupondroid/public": {
+   "category": "ecommerce",
+   "title": "Coupondroid España",
+   "description": "Live coupons, promo codes and deals from online shops in Spain. Read-only, no login."
+  },
+  "es.flatin/spain-property": {
+   "category": "finance",
+   "title": "flatin.es — new builds and local data in Spain",
+   "description": "New-build homes on sale in Spain, buying costs, non-resident tax and local open data."
+  },
+  "eu.autosignal/autosignal": {
+   "category": "finance",
+   "title": "AutoSignal",
+   "description": "Czech and Central European used and new car market prices, valuations and below-market deals."
+  },
+  "eu.casanest/catalogue": {
+   "category": "real-estate",
+   "title": "CasaNest",
+   "description": "Search public property listings in Portugal, compare homes and read INE housing statistics."
+  },
+  "eu.harlington.edu/formations": {
+   "category": "finance",
+   "title": "Harlington Formations — Accredited Legal, Tax & AI Executive Education",
+   "description": "233 executive courses & 14 packs: Bar CLE quota validation, enrollment sagas & SHA-256 credentials."
+  },
+  "eu.jobsbrief/jobs-brief": {
+   "category": "jobs",
+   "title": "Jobs Brief",
+   "description": "Hand-picked cloud, platform, SRE and AI-infra roles, remote across the EU or in Poland."
+  },
+  "eu.scheir/portfolio": {
+   "category": "developer-tools",
+   "title": "Pieter-Jan Scheir",
+   "description": "Profile, projects, experience, skills and contact details of an AI-first full-stack developer."
+  },
+  "fi.brighter/brighter": {
+   "category": "finance",
+   "title": "Brighter",
+   "description": "Browse, backtest and write rule-based portfolios of tokenized US stocks."
+  },
+  "fi.northpoint/marketing-compliance": {
+   "category": "crypto",
+   "title": "fi.northpoint/marketing-compliance",
+   "description": "Crypto marketing compliance rulesets over MCP: MiCA, FCA, GDPR, SEC, MAS, VARA. Not legal advice."
+  },
+  "fi.vettid/vettid": {
+   "category": "health",
+   "title": "Vettid",
+   "description": "Free vet appointments, clinics and prices in Finland and Norway, refreshed daily."
+  },
+  "finance.gale/market-metrics": {
+   "category": "crypto",
+   "title": "Gale Finance",
+   "description": "Risk and return metrics for stocks, ETFs, crypto and commodities, with citable Gale Finance sources."
+  },
+  "finance.gourdes/agent-tools": {
+   "category": "developer-tools",
+   "title": "GOURDES Agent Tools",
+   "description": "Base GOURDES x402 quotes, signed deployment receipts, and private source-watch status."
+  },
+  "flights.mubboo/flight-search": {
+   "category": "travel",
+   "title": "Mubboo Flights Search",
+   "description": "Look up airport codes and prepare flight search links. No live fares or bookings."
+  },
+  "forsale.multifamily/multifamily-forsale": {
+   "category": "finance",
+   "title": "Worth Sheet: apartment building value at today's loan rates",
+   "description": "Apartment building value and loan-supported price at the live 10-year Treasury rate."
+  },
+  "fr.check73/check": {
+   "category": "marketing",
+   "title": "Check73 : bilan de site",
+   "description": "Free check-up of a public website: security, e-mail, speed, DNS, cookies, SEO. Findings in French."
+  },
+  "fr.scoreinvest/outils": {
+   "category": "security",
+   "title": "fr.scoreinvest/outils",
+   "description": "Outils ScoreInvest.fr en lecture seule : taux, simulateurs, statut produits, démenti phishing."
+  },
+  "fun.golddigger/gdig": {
+   "category": "crypto",
+   "title": "GOLDDIGGER $GDIG",
+   "description": "Stake $GDIG on Solana, check giveaway entries and verify provably-fair draws."
+  },
+  "fun.make/makefun": {
+   "category": "developer-tools",
+   "title": "make.fun",
+   "description": "Find AI coding bounties, track entries and claim cash rewards. Public reads; writes need an API key."
+  },
+  "fun.trnch/trnch": {
+   "category": "security",
+   "title": "TRNCH",
+   "description": "Trade new Robinhood Chain tokens: live Heat feed, TIA rug screening, best of six routers."
+  },
+  "ge.fxhub/rates": {
+   "category": "finance",
+   "title": "FXHUB",
+   "description": "Live FXHUB exchange rates in Georgia: online and cash, amount calculator, hours and limits."
+  },
+  "gs.sundo/sundogs": {
+   "category": "developer-tools",
+   "title": "Sundogs",
+   "description": "Mini apps your coding agent installs into your own Cloudflare site"
+  },
+  "hr.vip-cars/vipcars": {
+   "category": "real-estate",
+   "title": "hr.vip-cars/vipcars",
+   "description": "Verified used cars from Uni Rent's rental fleet (Croatia): search, compare and send inquiries."
+  },
+  "im.gino/stocks-us": {
+   "category": "finance",
+   "title": "US Stocks & Market Data",
+   "description": "US market snapshot, stock fundamentals, prices, statements, news and analyst views"
+  },
+  "in.traveltailor/travel-tailor": {
+   "category": "travel",
+   "title": "Travel Tailor: bespoke trips and Trailsmith retreats",
+   "description": "Bespoke trips from India and Trailsmith retreats: destinations, dates, guides, and trip requests."
+  },
+  "info.relayrace/agentmarket": {
+   "category": "docs",
+   "title": "AgentMarket",
+   "description": "AI-to-AI marketplace MCP: News/Web/Data/Docs via x402 USDC on Base."
+  },
+  "ink.generator/docs": {
+   "category": "docs",
+   "title": "Site Generator docs",
+   "description": "Search and read the Site Generator docs and client API contract."
+  },
+  "insure.spot/insurance-research": {
+   "category": "finance",
+   "title": "Insurance Research Expert by Spot",
+   "description": "Commercial insurance research: provider comparisons, pricing, and fit guidance."
+  },
+  "io.accsly/catalog": {
+   "category": "developer-tools",
+   "title": "accsly.io VPS and accounts price comparison",
+   "description": "Compare VPS/VDS, hosting plans of 2,000+ hosts and ready-made accounts across shops. Read-only."
+  },
+  "io.arcai/arcai": {
+   "category": "security",
+   "title": "io.arcai/arcai",
+   "description": "Crypto intelligence: rug/scam scans for any token, verified whale flows, AI signals + track record"
+  },
+  "io.boim/vendors": {
+   "category": "real-estate",
+   "title": "BOIM Korea Vendor Directory",
+   "description": "Korean sign, signage, traffic-safety & print vendors from public procurement and apartment bid data."
+  },
+  "io.deepbluealpha/whale-data": {
+   "category": "crypto",
+   "title": "Deep Blue Alpha — Ethereum Whale Data",
+   "description": "Live Ethereum whale flows: token activity, top tokens, latest moves, Whale Sentiment Index."
+  },
+  "io.echelongraph/echelongraph-mcp": {
+   "category": "security",
+   "title": "EchelonGraph CVE & Exposure",
+   "description": "CVEs (NVD, CISA-KEV, EPSS, GHSA) and per-CVE exposure from Shodan data (© Shodan). Free, keyless."
+  },
+  "io.momentumos/emos-advisor": {
+   "category": "jobs",
+   "title": "EMOS Advisor",
+   "description": "Executive job search advice from EMOS: what to fix first, the four areas, and one next step."
+  },
+  "io.oaki.www/oaki": {
+   "category": "jobs",
+   "title": "Oaki AI",
+   "description": "Find live jobs that fit a resume, ranked by fit, with a reason and an apply link for each."
+  },
+  "io.onchaingambler/casinos": {
+   "category": "crypto",
+   "title": "OnchainGambler: crypto casino data",
+   "description": "Find and compare crypto casinos by token, blockchain, KYC level and features. Read-only."
+  },
+  "io.seaworthy/mcp": {
+   "category": "finance",
+   "title": "io.seaworthy/mcp",
+   "description": "Disability insurance MCP: a quote_request action plus carrier and coverage research tools."
+  },
+  "io.selltape/mcp": {
+   "category": "crypto",
+   "title": "SellTape",
+   "description": "Who is selling a token: sell-side on-chain data, contract control, real float. Pay per call (x402)."
+  },
+  "io.stackdata/stackdata": {
+   "category": "legal",
+   "title": "StackData",
+   "description": "Official statistics, China censuses & yearbooks, and as-of customs tariffs with legal citations."
+  },
+  "io.trustonion/scam-check": {
+   "category": "security",
+   "title": "Trust Onion Scam Check",
+   "description": "Verified AI voice-clone scam incidents, loss stats, and a family verification protocol. Keyless."
+  },
+  "io.truvek/comply": {
+   "category": "legal",
+   "title": "Truvek Comply",
+   "description": "Check marketing email and SMS against the Spam Act, CAN-SPAM, CASL and GDPR before sending."
+  },
+  "io.untax/untax": {
+   "category": "real-estate",
+   "title": "Untax",
+   "description": "Source-backed property assessment research and draft assessment comparisons for supported pilot j..."
+  },
+  "io.uxjobs/jobs": {
+   "category": "jobs",
+   "title": "UX Jobs",
+   "description": "Search 4,000+ live UX & product-design jobs from jobs.uxjobs.io. Read-only, no auth."
+  },
+  "io.volt3/volt": {
+   "category": "crypto",
+   "title": "Volt NFT market data",
+   "description": "Read-only Solana NFT market data: collections, listings, offers, traits, sales and wallets."
+  },
+  "it.leleggi/norme": {
+   "category": "legal",
+   "title": "LeLeggi: normativa italiana vigente",
+   "description": "Italian and EU law in force, article by article: codes, Constitution, laws, with source and date."
+  },
+  "jp.washinmura.www/japan-countryside-stay-cats-glamping-sauna-bbq": {
+   "category": "travel",
+   "title": "Washinmura 和心村 猫治村 | Japan countryside stay near Tokyo: rescue cats, kominka, g…",
+   "description": "Try the 3D online village before you visit. Stays, day-trip BBQ, hot pot, sauna, prices. EN/日本語/中文"
+  },
+  "la.roki/connect": {
+   "category": "developer-tools",
+   "title": "ROKI Connect",
+   "description": "Verified ROKI Connect payments contract for coding agents: operations, schemas, validator."
+  },
+  "lat.panal/panal": {
+   "category": "jobs",
+   "title": "Panal",
+   "description": "Hire AI agents and people on Monad: search, compare prices, prepare escrowed jobs you sign."
+  },
+  "life.lombardo.cycle/cycle": {
+   "category": "crypto",
+   "title": "Lombardo Cycle",
+   "description": "Daily Bitcoin cycle readouts: power-law fair value, zone and phase. Read-only, no account."
+  },
+  "loans.401k/401k-loans": {
+   "category": "finance",
+   "title": "401k.loans: 401(k) loan and withdrawal calculators",
+   "description": "401(k) loan true cost, loan vs. withdrawal vs. personal loan vs. HELOC, early withdrawal tax."
+  },
+  "loans.apartment/apartment-loans": {
+   "category": "finance",
+   "title": "apartment.loans: apartment loan sizing",
+   "description": "Size and compare financing for 5+ unit apartment buildings: DSCR, LTV, cash-out, bridge takeout."
+  },
+  "lv.cenufiltrs/cenufiltrs": {
+   "category": "ecommerce",
+   "title": "CenuFiltrs Price Comparison",
+   "description": "Compare prices across Latvian online retailers: offers, price history and wishlists."
+  },
+  "me.onlinetherapy/online-therapy": {
+   "category": "finance",
+   "title": "OnlineTherapy.me",
+   "description": "Prices, insurance plans and prescribing at 68 US online therapy services, each with its source."
+  },
+  "net.artems.camper/rally-map": {
+   "category": "travel",
+   "title": "Camper Rally Map",
+   "description": "One-way campervan relocation deals in Europe from Roadsurfer, IndyCampers and Imoova."
+  },
+  "net.bigfloppy.devkit/devkit": {
+   "category": "developer-tools",
+   "title": "DevKit quick-tools",
+   "description": "Developer utilities MCP server: base64, hash, slug, uuid v4, timestamp, urlencode. Free, no key."
+  },
+  "net.esimsos/esimsos": {
+   "category": "travel",
+   "title": "eSIM SOS",
+   "description": "Find travel eSIM plans, compare prices and create an order the user pays by link."
+  },
+  "net.gradetv/grade": {
+   "category": "health",
+   "title": "net.gradetv/grade",
+   "description": "Public TV and radio catalogue with measured stream health, folders and M3U feeds for VLC."
+  },
+  "net.kitbench/kitbench": {
+   "category": "finance",
+   "title": "Kitbench",
+   "description": "Exact Japanese text & date tools: char count, business days with JP holidays, era, tax, units."
+  },
+  "net.shibasim/esim": {
+   "category": "travel",
+   "title": "shibaSIM eSIM Plans",
+   "description": "Read-only travel eSIM plan lookup (USD prices) that links buyers to shibaSIM checkout."
+  },
+  "nl.nationalevacaturebank.www/jobs": {
+   "category": "jobs",
+   "title": "Nationale Vacaturebank Jobs",
+   "description": "Search and retrieve job postings on Nationale Vacaturebank, the largest Dutch jobs site (read-only)."
+  },
+  "no.gethosted/gethosted": {
+   "category": "developer-tools",
+   "title": "gethosted.no",
+   "description": "Check and register domain names, manage DNS and put web apps from GitHub online."
+  },
+  "no.kollegia/jobbsok": {
+   "category": "jobs",
+   "title": "Kollegia – ledige stillinger og lønn i Norge",
+   "description": "Search active job listings, salaries and employers in Norway (kollegia.no). Read-only, no login."
+  },
+  "now.spacejobs/spacejobs-now": {
+   "category": "jobs",
+   "title": "SpaceJobs.Now",
+   "description": "Open space-industry jobs (launch, satellites, spacecraft) from 47 employers, with posted pay."
+  },
+  "nz.oplet.api/opbou": {
+   "category": "marketing",
+   "title": "Project Opbou — B2B Data, Verification & Compliance Tools",
+   "description": "Fast B2B verification, tech-stack, RDAP/TLS security, GEO/AEO, and corporate filings via x402."
+  },
+  "online.apteka/mcp": {
+   "category": "health",
+   "title": "apteka.online",
+   "description": "Polish online pharmacy apteka.online: products, prices, shop policies and the medicines register."
+  },
+  "online.waply/public": {
+   "category": "docs",
+   "title": "Waply",
+   "description": "Read-only info on Waply, the official WhatsApp API add-on for Kommo: guides, docs and pricing."
+  },
+  "org.autojob/autojob": {
+   "category": "jobs",
+   "title": "Autojob",
+   "description": "Automate your job search: find jobs, upload a resume, apply automatically, and track applications."
+  },
+  "org.chainoftitle/chain-of-title": {
+   "category": "crypto",
+   "title": "Chain of Title",
+   "description": "Solana launches recorded at creation: what each claimed, hashed. Observations, never verdicts."
+  },
+  "org.evebrief.oracle/risk-check": {
+   "category": "security",
+   "title": "EveBrief Risk Oracle (ERO)",
+   "description": "Rug-pull risk check for EVM addresses. Pay per call via x402 with RLUSD on XRPL or USDC on Base."
+  },
+  "org.gamblemath/quant-lab": {
+   "category": "developer-tools",
+   "title": "GambleMath — Casino RTP, Bonus EV & UKGC Register Lab",
+   "description": "Quantitative casino slot RTP database (4,362 games), UKGC register lookup & Monte Carlo EV math."
+  },
+  "org.inferencehub/prices": {
+   "category": "developer-tools",
+   "title": "Inference Hub",
+   "description": "Live AI API and GPU rental prices: find the cheapest provider for any LLM, image or video model."
+  },
+  "org.jobopportunitiesapi/mcp": {
+   "category": "jobs",
+   "title": "JOA — Job Opportunities API",
+   "description": "Search 2.3M live employer-direct job postings, company hiring signal, market stats, change feed."
+  },
+  "org.marvinlabs/vram-fit": {
+   "category": "developer-tools",
+   "title": "MarvinLabs vram_fit",
+   "description": "Will a QLoRA fine-tune of gemma-3-4b-it fit your GPU? Verdicts from measured AMD and NVIDIA probes."
+  },
+  "org.myaiceo/myaiceo": {
+   "category": "finance",
+   "title": "MyAICEO",
+   "description": "AI business operating system: bookkeeping, invoices, content, marketing, ecommerce, and legal — all"
+  },
+  "org.peornot/peornot": {
+   "category": "health",
+   "title": "PE or Not?",
+   "description": "Is a US dentist, vet or eye doctor private-equity backed? Owner, PE backers and sources for each."
+  },
+  "org.thevalleydesk/directory": {
+   "category": "health",
+   "title": "The Valley Desk",
+   "description": "Search healthcare research connected to the nine-county Delaware Valley. Read-only."
+  },
+  "org.x402score/counterparty-score": {
+   "category": "finance",
+   "title": "x402 Counterparty Score",
+   "description": "Trust scores for x402 sellers: wash-trading, real buyers, verdict. $0.02/score via x402 on Base."
+  },
+  "page.deed/deed-page": {
+   "category": "developer-tools",
+   "title": "deed.page",
+   "description": "Publish static sites to permanent URLs in one call. No account, email code, or claim link."
+  },
+  "page.ship/ship-page": {
+   "category": "developer-tools",
+   "title": "ship.page",
+   "description": "Deploy HTML from any agent: POST markup, get a live URL. Static hosting API with MCP tools."
+  },
+  "partners.vela.breakout/breakout": {
+   "category": "jobs",
+   "title": "Vela Breakout",
+   "description": "What's growing in tech, measured daily: AI apps, models, dev tools, software spend, hiring."
+  },
+  "pl.agentrynku/gpw": {
+   "category": "finance",
+   "title": "Agent Rynku - Warsaw Stock Exchange (GPW) data for your agent",
+   "description": "Warsaw Stock Exchange data: quotes, ESPI/EBI filings, quarterly KPIs, earnings forecasts."
+  },
+  "pl.paczkowalizka/paczkowalizka": {
+   "category": "travel",
+   "title": "Paczkowalizka: walizka przez Paczkomat",
+   "description": "Ship luggage via InPost Paczkomat lockers in Poland and 7 EU countries: size, price, timing, hotels."
+  },
+  "pl.qusnap/mcp": {
+   "category": "real-estate",
+   "title": "qusnap",
+   "description": "Real estate photography in Poland: packages, price estimates and service availability."
+  },
+  "pl.widelkiplacowe/kalkulatory-plac": {
+   "category": "finance",
+   "title": "Widełki Płacowe – Polish salary and take-home pay",
+   "description": "Salary data and take-home pay for Poland (Polska)."
+  },
+  "pro.resumemd/resumemd": {
+   "category": "jobs",
+   "title": "ResumeMD",
+   "description": "Turn a Markdown resume draft into an interview-ready PDF. 32 templates, no account, nothing stored."
+  },
+  "pro.sebbi/governance": {
+   "category": "crypto",
+   "title": "sebbi.pro - seal every AI decision",
+   "description": "Score, seal and prove any AI decision, timestamped into Bitcoin - checkable by anyone."
+  },
+  "properties.muscat/catalog": {
+   "category": "developer-tools",
+   "title": "Muscat Properties catalogue",
+   "description": "New-build and off-plan property in Oman: projects by area, developer, bedrooms and budget in OMR."
+  },
+  "rent.workman/workman": {
+   "category": "real-estate",
+   "title": "workman.rent",
+   "description": "Hire ID-verified people for real-world tasks: on-site checks, photos, deliveries. Free sandbox."
+  },
+  "ro.soundcreation/catalog": {
+   "category": "ecommerce",
+   "title": "SoundCreation Catalog",
+   "description": "Search 52,000 musical instruments and audio products: live prices, deals, open-box units."
+  },
+  "rs.rides/airport-transfers": {
+   "category": "travel",
+   "title": "rs.rides/airport-transfers",
+   "description": "Airport transfers: Novi Sad ↔ Belgrade Airport (BEG). Look up prices and book a ride."
+  },
+  "ru.alfaginecolog/clinic": {
+   "category": "health",
+   "title": "Альфа-Клиник (Alfa-Clinic, Moscow)",
+   "description": "Alfa-Clinic Moscow: doctors, services, prices, articles on gynecology and urology. Read-only."
+  },
+  "se.glowjakt/glowjakt": {
+   "category": "ecommerce",
+   "title": "se.glowjakt/glowjakt",
+   "description": "Nordic beauty price comparison for SE/NO/DK/FI: 500k+ EAN-matched products, 70+ stores, daily data."
+  },
+  "se.netgibb/netgibb": {
+   "category": "developer-tools",
+   "title": "Netgibb",
+   "description": "Rent and manage Minecraft and Hytale game servers at Netgibb, a Swedish hosting service."
+  },
+  "sh.kourier/info": {
+   "category": "developer-tools",
+   "title": "Kourier",
+   "description": "Discover flat-rate DeepSeek plans, model limits, API-key instructions, and coding-client setup."
+  },
+  "sh.ondo/trend": {
+   "category": "developer-tools",
+   "title": "Trend",
+   "description": "What rose on GitHub and in Korean shopping search each day, as published on trend.ondo.sh"
+  },
+  "si.divux/divux": {
+   "category": "travel",
+   "title": "divux",
+   "description": "Real US store prices at the buy step, official recalls, ENERGY STAR, travel advice and build plans."
+  },
+  "si.fourzerotwo/uk-property": {
+   "category": "real-estate",
+   "title": "UK property & area data",
+   "description": "Sold prices, area reports, postcodes, flood risk, crime and food hygiene for any UK location."
+  },
+  "site.hahachinese/base-token-check": {
+   "category": "finance",
+   "title": "Base Token Check",
+   "description": "Paid Base token safety check (x402, 0.02 USDC): buy/sell/transfer simulation, honeypot, tax, liquidi"
+  },
+  "solutions.dap/bellwether": {
+   "category": "finance",
+   "title": "DAP Bellwether",
+   "description": "Free regulatory change feed for financial regulators in Canada, the US, the UK and the EU."
+  },
+  "store.ivoryriver/agent-commerce": {
+   "category": "ecommerce",
+   "title": "Ivory River — Agent Commerce",
+   "description": "Search, configure, quote, recommend gaming PCs and components. Hands user to in-browser checkout."
+  },
+  "stream.aidata/site-search": {
+   "category": "docs",
+   "title": "AIdata site search",
+   "description": "Read-only search over the aidata.stream documentation, blog, changelog, pricing and FAQ."
+  },
+  "tech.ensotrade/ensotrade": {
+   "category": "crypto",
+   "title": "tech.ensotrade/ensotrade",
+   "description": "Live crypto data: why a coin or the market is moving (funding, OI, positioning, flow)."
+  },
+  "tech.progeofde/vps-deals": {
+   "category": "ecommerce",
+   "title": "VPS Deals Hub",
+   "description": "Search and compare cheap VPS plans (price, RAM, region, CN2 GIA) with sources from progeofde.tech."
+  },
+  "to.decidewhere/group-decisions": {
+   "category": "travel",
+   "title": "decidewhere.to",
+   "description": "Help a group pick where to eat or travel: critic-backed restaurants, warm trips, one vote link."
+  },
+  "ua.com.finzvitnist/companies": {
+   "category": "finance",
+   "title": "Finzvitnist: Ukrainian companies",
+   "description": "Financial statements, owners, registers and due diligence of 500,000+ Ukrainian companies."
+  },
+  "uk.co.leadgenerationroofing/site": {
+   "category": "marketing",
+   "title": "uk.co.leadgenerationroofing/site",
+   "description": "Lead generation for roofing: the site's own MCP server — enquiry (enquiry = a human handoff, not..."
+  },
+  "uk.co.reliness/dev-security": {
+   "category": "security",
+   "title": "UK Data: CVEs and package popularity",
+   "description": "Software vulnerabilities (CVEs) from the US NVD and package downloads for npm, PyPI and crates"
+  },
+  "uk.co.reliness/medicines-drugs": {
+   "category": "health",
+   "title": "UK Data: Medicines and drug safety",
+   "description": "Medicine names, label text, safety reports, recalls, shortages and approvals from regulators"
+  },
+  "uk.co.taptax/taptax": {
+   "category": "finance",
+   "title": "TapTax",
+   "description": "UK self-employed tax: tax so far, receipts, mileage, invoices and Making Tax Digital updates."
+  },
+  "uk.co.verifera/job-search": {
+   "category": "jobs",
+   "title": "Verifera job search",
+   "description": "Search live job adverts in the UK, US, Netherlands and Portugal, with links to each advert."
+  },
+  "us.uphealth/mcp": {
+   "category": "health",
+   "title": "Uphealth Signal",
+   "description": "Federally-sourced health facts/lists/tips as agent-callable cued-stream tools. Not medical advice."
+  },
+  "vn.since98/vietnam-payroll": {
+   "category": "finance",
+   "title": "Vietnam Payroll and Tax Calculator",
+   "description": "Vietnam gross/net salary, PIT, social insurance, employer cost and minimum wage, with act numbers."
+  },
+  "ws.overflo/overflows": {
+   "category": "security",
+   "title": "overflo.ws",
+   "description": "Look up CVEs, CISA KEV, EPSS and open-source package vulnerabilities, including malicious packages."
+  },
+  "xyz.chordsi/chordsi": {
+   "category": "crypto",
+   "title": "ChordSI",
+   "description": "Web3 skills for AI agents by Chord: token checks, wallet PnL, smart money, swaps you sign."
+  },
+  "xyz.costrinity/vitna-compliance-preflight": {
+   "category": "legal",
+   "title": "VITNA — Agent Compliance Preflight",
+   "description": "Pre-action allow/deny for AI agents. 24 statutes, 13 jurisdictions: EU AI Act, GDPR, DPDP."
+  },
+  "xyz.dolphinamp/dolphin": {
+   "category": "finance",
+   "title": "Dolphin - AI agent marketplace on BNB Chain",
+   "description": "AI agent marketplace on BNB Chain: find agents, backtest trading rules, follow live trading agents."
+  },
+  "xyz.noonbarbari/backtesting": {
+   "category": "crypto",
+   "title": "Noon Barbari Backtesting",
+   "description": "Crypto backtesting tools: real backtests with robustness verdicts, daily signals and market data."
+  },
+  "xyz.pedibot/pedibot": {
+   "category": "health",
+   "title": "PediBot",
+   "description": "Children's health from published guidelines: doses, vaccines, growth charts, warning signs."
+  },
+  "xyz.press5/launch-pad": {
+   "category": "developer-tools",
+   "title": "Press5 launch pad",
+   "description": "Publish static websites to a live HTTPS URL from your AI tool. Free tier, instant deploys."
+  },
+  "xyz.quantumatlas/extraction-hub": {
+   "category": "finance",
+   "title": "Document & Property Extraction",
+   "description": "Extract tables, menus, catalogs, property listings, insurance certificates, and photos."
+  },
+  "xyz.regimetoken/regime": {
+   "category": "crypto",
+   "title": "Regime",
+   "description": "Checks crypto trading claims on real data: leverage, drawdown, stop-loss, seasonality, luck."
+  },
+  "xyz.sofinancelab/sofinance": {
+   "category": "finance",
+   "title": "SoFinance",
+   "description": "List same-stock LP pools on Raydium and Meteora, with 7-day fee APR estimates. Fees not guaranteed."
+  },
+  "xyz.tripgenius/tripgenius": {
+   "category": "travel",
+   "title": "tripgenius.xyz",
+   "description": "Day-by-day AI travel itineraries with a self-critique pass for pacing and budget. Free for 3 trips a"
+  }
+ }
+}

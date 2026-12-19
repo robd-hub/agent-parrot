@@ -67,6 +67,18 @@ test('checkForm allows MCP servers and stops bad links and missing payments befo
   assert.equal(testedFor(mcp.endpoint)?.id, mcp.id);
 });
 
+test('the /request meta description shows the live Polly Test price', async () => {
+  const s = await start();
+  try {
+    const page = await s.req('/request');
+    const desc = 'Request a Full Polly Test for your AI agent: real tasks, two independent judges and a public grade. $2.50, retests too.';
+    for (const tag of ['name="description"', 'property="og:description"', 'name="twitter:description"']) {
+      assert.ok(page.text.includes(`<meta ${tag} content="${desc}">`), tag);
+    }
+    assert.doesNotMatch(page.text, /\$\{usd\(/);
+  } finally { s.close(); }
+});
+
 test('the form is prefilled from a listing, MCP servers included', async () => {
   const s = await start();
   try {

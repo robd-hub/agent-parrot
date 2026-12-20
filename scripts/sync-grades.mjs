@@ -6,7 +6,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { answerSizeOf, answerMsOf } from '../src/answer-size.js';
+
 import { runProvenance } from '../src/provenance.js';
+import { marketOf } from '../src/markets.js';
 
 const dir = path.resolve(process.argv[2] || '../agent-report-card/data');
 const out = path.resolve(process.argv[3] || 'data/agents.json');
@@ -131,6 +133,9 @@ for (const a of agents) {
     adapter: a.adapter || null, marketplaceId: a.marketplaceId ?? null, model: a.model || null,
     // A Virtuals ACP agent's wallet, so a lookup by wallet (?acp=) finds it.
     ...(a.acpWallet ? { acpWallet: String(a.acpWallet).toLowerCase() } : {}),
+    // Which market it is hired on, and how (grader adapters near-a2a and x402, 20 Dec 2026), so the picker can
+    // filter by market and tell a buyer where to hire it. The buyer pays the agent directly; we never hold the money.
+    ...marketOf(a),
     ownAgent: Boolean(a.selfGraded), concordiumBadge: a.concordiumBadge || null,
     provenance: runProvenance({ id: a.id, selfGraded: Boolean(a.selfGraded) }, run),
     history,

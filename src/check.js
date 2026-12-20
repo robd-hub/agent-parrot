@@ -129,6 +129,7 @@ const CHOOSE_TOOL = {
     type: 'object',
     properties: {
       job: { type: 'string', description: 'Job id, e.g. "write-sql". Without it, agents are ranked by overall score.' },
+      market: { type: 'string', enum: ['near', 'x402', 'virtuals', 'mcp'], description: 'Only agents hired on this market (NEAR AI Agent Market, x402 Bazaar, Virtuals ACP, MCP servers). Each pick then carries a hire block saying how to hire it; the buyer pays the agent directly. Short tests are allowed unless fullTest is true.' },
       minGrade: { type: 'string', enum: ['A', 'B', 'C', 'D', 'F'], description: 'Lowest grade to accept. Default B.' },
       maxAgeDays: { type: 'number', description: 'Oldest grade to accept, in days. Default 180.' },
       fullTest: { type: 'boolean', description: 'Only grades from the full test. Default true.' },

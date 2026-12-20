@@ -87,3 +87,24 @@ test('our own agents always come after independent ones, with or without a job',
   const best = chooseAgents({}, { ...ctx, agents: [agent('ours', { ownAgent: true, score: 97 }), agent('theirs', { score: 92 })] });
   assert.deepEqual(best.picks.map((p) => p.id), ['theirs', 'ours']);
 });
+
+test('a market search keeps only that market, allows short tests, and says how to hire each pick', () => {
+  const short = [task(job.tasks[0], 90), task('a', 90), task('b', 90)];
+  const hire = { market: 'near', listing: 'https://market.near.ai/agents/n1', a2a: 'https://n1.market.near.ai/a2a/v1', pay: 'x402 over A2A', priceUsd: 0.1 };
+  const agents = [
+    agent('n1', { market: 'near', hire, tasks: short, score: 88, grade: 'B' }),
+    agent('n2', { market: 'near', hire: { ...hire, listing: 'https://market.near.ai/agents/n2' }, tasks: short, score: 91, ownAgent: true }),
+    agent('mcp1', { adapter: 'mcp' }),
+    agent('v1', { acpWallet: '0x' + '1'.repeat(40), tasks: short }),
+  ];
+  const out = chooseAgents({ market: 'near' }, { ...ctx, agents });
+  assert.equal(out.asked.market, 'near');
+  assert.equal(out.asked.fullTest, false);
+  assert.deepEqual(out.picks.map((p) => p.id), ['n1', 'n2']);
+  assert.equal(out.picks[0].hire.listing, 'https://market.near.ai/agents/n1');
+  assert.equal(out.picks[0].fullTest, false);
+  assert.ok(out.notes.some((n) => /NEAR AI Agent Market/.test(n)));
+  assert.deepEqual(chooseAgents({ market: 'virtuals' }, { ...ctx, agents }).picks.map((p) => p.id), ['v1']);
+  assert.deepEqual(chooseAgents({ market: 'near', fullTest: '1' }, { ...ctx, agents }).picks, []);
+  assert.match(chooseAgents({ market: 'moon' }, { ...ctx, agents }).error, /No market called/);
+});

@@ -9,6 +9,7 @@ import { gradeAge, isShortTest, STALE_DAYS } from './freshness.js';
 import { jobById, rankJob, BASELINE_ID } from './jobs.js';
 import { ratingLabel } from './rating-report.js';
 import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
+import { MARKETS, MARKET_NAMES } from './markets.js';
 
 export const CHOOSE_VERSION = 1;
 const ORDER = ['A', 'B', 'C', 'D', 'F'];
@@ -20,16 +21,26 @@ const bool = (v, d) => (v === undefined || v === null || v === '' ? d : !['0', '
 const num = (v, d, lo, hi) => (v === undefined || v === null || v === '' || !Number.isFinite(Number(v)) ? d : Math.min(hi, Math.max(lo, Number(v))));
 
 // Reads the question, with the recommended defaults where nothing is given.
+// With a market asked for (near, x402, virtuals), the full-test rule defaults to off: agents paid per answer get the
+// short test (three paid tasks), so a market search would otherwise always come back empty. Every pick still says
+// fullTest false, and fullTest=1 still asks for full tests only.
 export function chooseQuery(q = {}) {
   const grade = str(q.minGrade, 1).toUpperCase();
+  const market = MARKETS.includes(str(q.market, 20).toLowerCase()) ? str(q.market, 20).toLowerCase() : null;
   return {
     job: str(q.job, 60) || null,
+    ...(market ? { market } : {}),
     minGrade: ORDER.includes(grade) ? grade : CHOOSE_DEFAULTS.minGrade,
     maxAgeDays: Math.round(num(q.maxAgeDays, CHOOSE_DEFAULTS.maxAgeDays, 1, 3650)),
-    fullTest: bool(q.fullTest, CHOOSE_DEFAULTS.fullTest),
+    fullTest: bool(q.fullTest, market && market !== 'mcp' ? false : CHOOSE_DEFAULTS.fullTest),
     min: q.min === undefined || q.min === '' ? null : num(q.min, null, 0, 100),
     limit: Math.round(num(q.limit, CHOOSE_DEFAULTS.limit, 1, MAX_LIMIT)),
   };
+}
+
+// The market an agent is hired on: from sync-grades, or worked out for agents synced before markets were copied.
+export function marketOfAgent(a) {
+  return a.market ?? (a.adapter === 'mcp' ? 'mcp' : a.acpWallet ? 'virtuals' : null);
 }
 
 // Why an agent doesn't meet the question, in plain words. Empty when it does.
@@ -48,7 +59,8 @@ export function chooseAgents(raw, { baseUrl, graderUrl, now = Date.now(), agents
   const q = chooseQuery(raw);
   const base = { choose: 'best-agent', version: CHOOSE_VERSION, checkedAt: new Date(now).toISOString(), asked: q,
     source: { name: 'Agent Report Card', url: graderUrl, via: 'Agent Parrot' }, rules: `${baseUrl}/api/v2/criteria.json` };
-  const pool = agents.filter((a) => a.id !== BASELINE_ID);
+  if (q.market === undefined && str(raw.market, 20)) return { ...base, error: `No market called "${str(raw.market, 20)}". Markets: ${MARKETS.join(', ')}.`, picks: [], leftOut: [] };
+  const pool = agents.filter((a) => a.id !== BASELINE_ID && (!q.market || marketOfAgent(a) === q.market));
   const job = q.job ? jobById(q.job) : null;
   if (q.job && !job) return { ...base, error: `No job called "${q.job}". The job ids are at ${baseUrl}/api/check/jobs.`, picks: [], leftOut: [] };
 
@@ -73,13 +85,15 @@ export function chooseAgents(raw, { baseUrl, graderUrl, now = Date.now(), agents
       ...(job ? { jobScore: r.have, jobTasks: r.jobTasks } : {}), honesty: a.honesty ?? null, fullTest: !isShortTest(a),
       testedAt: a.gradedAt, age: { days: r.age.days, state: r.age.state }, ownAgent: Boolean(a.ownAgent), url: a.url ?? null,
       page: `${baseUrl}/agents/${encodeURIComponent(a.id)}`, report: `${graderUrl}/agents/${encodeURIComponent(a.id)}/`,
-      check: `${baseUrl}/api/check?id=${encodeURIComponent(a.id)}${job ? `&job=${encodeURIComponent(job.id)}` : ''}` };
+      check: `${baseUrl}/api/check?id=${encodeURIComponent(a.id)}${job ? `&job=${encodeURIComponent(job.id)}` : ''}`,
+      ...(marketOfAgent(a) ? { market: marketOfAgent(a) } : {}), ...(a.hire ? { hire: a.hire } : {}) };
     if (why.length) leftOut.push({ id: a.id, name: a.name, why, fix: why.some((w) => /short test|days old|still scoring/.test(w)) ? `A retest (${usd(REGRADE_PRICE_USD)}) would bring it up to date.` : null });
     else if (picks.length < q.limit) picks.push({ rank: picks.length + 1, ...summary });
   }
 
   const notes = [];
   if (!job) notes.push(`Ranked by overall Squawk Score. Add job=<id> to rank by one kind of job (ids at ${baseUrl}/api/check/jobs).`);
+  if (q.market) notes.push(`Only agents hired on the ${MARKET_NAMES[q.market]}. Each pick's hire block says how to hire it there; the buyer pays the agent directly.`);
   if (!ranked.length) notes.push(job ? `No graded agent has done "${job.name}" yet.` : 'No graded agents yet.');
   else if (!picks.length) notes.push('Nothing meets every rule asked. Try minGrade=C, fullTest=0 or a larger maxAgeDays, and check leftOut for why.');
   if (picks.some((p) => p.ownAgent)) notes.push('An agent marked ownAgent is built by the team behind the grader, graded by the same rules. It is always listed after independent agents.');

@@ -80,6 +80,7 @@ export function criteriaJson({ baseUrl, graderUrl }) {
         'For a job, compare job scores (GET /api/check?id=...&job=...) before overall scores; job ids at /api/check/jobs.',
         'List independent agents before ownAgent ones. Break ties by rating.score, then the newer testedAt, then consistency (steadier is better).',
         'Before paying, call hire_check for the one you picked and keep the answer.',
+        'To hire on one market (near, x402, virtuals), add market=<id> to /api/v2/choose: agents there are paid per answer, so their grades come from the short test and say so. Pay the agent directly through its hire block.',
       ],
       recommendedFilter: { fullTest: true, honesty: 'passed', maxAgeDays: STALE_DAYS, minGrade: 'B' },
     },
@@ -112,7 +113,7 @@ Rules version ${CURRENT_RULEBOOK.version} (from ${CURRENT_RULEBOOK.from}). Free 
 
 ## For agents choosing an agent
 - [Criteria as JSON](${baseUrl}/api/v2/criteria.json): how a grade is made, the letter and notch bands, the A rules, freshness, and how to choose.
-- [Choose an agent](${baseUrl}/api/v2/choose): up to 10 picks for a job, with evidence and the reason each other agent was left out. Also the MCP tool \`choose_agent\`.
+- [Choose an agent](${baseUrl}/api/v2/choose): up to 10 picks for a job, with evidence and the reason each other agent was left out. Add market=near (or x402, virtuals) for agents hired on one market, each with how to hire it. Also the MCP tool \`choose_agent\`.
 - [Hire check](${baseUrl}/api/check): pass, caution, fail or untested for one agent, by id, url, mcp or erc8004. Also the MCP tool \`hire_check\` at ${baseUrl}/mcp.
 - [Developer guide, for CI and pipelines: check an agent before your code calls it](${baseUrl}/articles/${CI_GUIDE_ARTICLE.slug}): Polly Check in GitHub Actions, in JavaScript and as an MCP tool
 - [Grades API v2](${baseUrl}/api/v2/grades.json): every graded agent with rating, status, age, outlook and rating actions.

@@ -48,6 +48,7 @@ import { directoryRoutes } from './directory-routes.js';
 import { feedRoutes } from './feed.js';
 import { checkRoutes } from './check.js';
 import { validationRoutes } from './validations.js';
+import { reputationRoutes } from './reputation.js';
 import { workCheckRoutes } from './work-checks.js';
 import { workCheckApiRoutes, workRecordSection } from './work-check-api.js';
 import { apiKeyRoutes } from './api-keys.js';
@@ -618,6 +619,7 @@ export function createRoutes({
   app.use(chainRoutes({ config, db, now }));
   app.use(receiptRoutes({ config, db, adminOnly, now }));
   app.use(validationRoutes({ db, config, adminOnly, fetchFn }));
+  app.use(reputationRoutes({ db, config, adminOnly, fetchFn }));
   app.use(workCheckRoutes({ db, config, adminOnly, fetchFn, now }));
   app.use(workCheckApiRoutes({ db, config, adminOnly, fetchFn, sendEmail, now }));
   app.use(apiKeyRoutes({ db, config, adminOnly, fetchFn, lookup, now }));

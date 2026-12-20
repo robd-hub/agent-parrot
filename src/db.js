@@ -242,6 +242,20 @@ const SCHEMA = `
   ALTER TABLE work_checks ADD COLUMN IF NOT EXISTS payment_tx TEXT;
   ALTER TABLE work_checks ADD COLUMN IF NOT EXISTS paid_usd NUMERIC;
   CREATE INDEX IF NOT EXISTS work_checks_worker ON work_checks (worker_key);
+  -- Polly grades posted as ERC-8004 reviews (Reputation Registry giveFeedback, src/reputation.js), one row per post.
+  -- Sent only by the organiser's button; never changes a grade.
+  CREATE TABLE IF NOT EXISTS reputation_posts (
+    id          BIGSERIAL PRIMARY KEY,
+    chain_id    INTEGER NOT NULL,
+    agent_id    TEXT NOT NULL,
+    tested_id   TEXT NOT NULL,
+    score       INTEGER NOT NULL,
+    graded_at   TEXT NOT NULL,
+    evidence    JSONB NOT NULL,
+    tx          TEXT NOT NULL,
+    posted_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS reputation_posts_agent ON reputation_posts (chain_id, agent_id, posted_at DESC);
   -- Grades we sent to the ERC-8004 Validation Registry (src/validations.js), one row per request we answered, with the
   -- evidence whose hash went on-chain. Sent only by the organiser's button; never changes a grade.
   CREATE TABLE IF NOT EXISTS validations (
@@ -776,6 +790,13 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       list: () => q('SELECT request_hash, chain_id, agent_id, tested_id, score, tx, written_at FROM validations ORDER BY written_at DESC LIMIT 200'),
     },
 
+    // Polly grades posted as ERC-8004 reviews (see src/reputation.js).
+    reputation: {
+      save: ({ chainId, agentId, testedId, score, gradedAt, evidence, tx }) => q(`INSERT INTO reputation_posts (chain_id, agent_id, tested_id, score, graded_at, evidence, tx)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)`, [chainId, agentId, testedId, score, gradedAt, JSON.stringify(evidence), tx]),
+      list: () => q('SELECT chain_id, agent_id, tested_id, score, graded_at, tx, posted_at FROM reputation_posts ORDER BY posted_at DESC LIMIT 200'),
+    },
+
     // The weekly digest (see src/digest.js).
     digest: {
       save: (week, content) => q(`INSERT INTO digests (week, content) VALUES ($1, $2)
@@ -942,6 +963,8 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
         return { rows, total: total?.n ?? null, more };
       },
       forTested: (id) => q('SELECT * FROM listed_agents WHERE tested_id = $1 ORDER BY source, source_id', [id]),
+      // ERC-8004 listings matched to a tested agent (src/reputation.js).
+      erc8004Tested: () => q(`SELECT source_id, tested_id, name FROM listed_agents WHERE source = 'erc8004' AND tested_id IS NOT NULL ORDER BY source_id LIMIT 500`),
       // Agents due a health check: Polly Tested and claimed agents first (there are tens of thousands of others),
       // then never checked, then the longest ago. Each is checked at most once a day.
       // was_up is the last result, so a run can tell when an agent goes down or comes back.

@@ -356,6 +356,31 @@ test('signing in from an agent page brings you back to it, after joining if you 
   assert.equal((await s.req('/signin?next=%2F%2Fevil.example')).location, '/me');
 });
 
+test('?next= is kept through sign-up and refused when it is not a path on this site', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const claim = '/claim?ref=mcp:io.github.ada/weather';
+  const signup = await s.req(`/signup?next=${encodeURIComponent(claim)}`);
+  assert.equal(signup.status, 200);
+  assert.match(signup.text, new RegExp(`href="/auth/github\\?next=${encodeURIComponent(claim).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+  const go = await s.req(`/auth/github?next=${encodeURIComponent(claim)}`);
+  const state = new URL(go.location).searchParams.get('state');
+  assert.equal((await s.req(`/auth/github/callback?code=abc&state=${state}`)).location, '/join');
+  assert.equal((await s.req('/join', { method: 'POST', form: { consent: 'yes' } })).location, claim);
+
+  const fresh = await start();
+  t.after(fresh.close);
+  for (const bad of ['https://evil.example/', '//evil.example', '/\\evil.example', '/signin', 'claim']) {
+    const page = await fresh.req(`/signin?next=${encodeURIComponent(bad)}`);
+    assert.equal(page.status, 200, bad);
+    assert.doesNotMatch(page.text, /next=/, bad);
+  }
+  const goBad = await fresh.req('/auth/github?next=%2F%2Fevil.example');
+  const badState = new URL(goBad.location).searchParams.get('state');
+  assert.equal((await fresh.req(`/auth/github/callback?code=abc&state=${badState}`)).location, '/join');
+  assert.equal((await fresh.req('/join', { method: 'POST', form: { consent: 'yes' } })).location, '/me');
+});
+
 test('one person signing in two ways gets one account', async () => {
   const db = await connect();
   const a = await db.recordLogin({ id: 'github:1', name: 'Ada', email: 'ada@example.com', email_verified: true });
@@ -383,6 +408,19 @@ test('sign in by email: link, confirm, name required for email members', async (
   assert.equal((await s.req('/join', { method: 'POST', form: { consent: 'yes' } })).status, 400);
   assert.equal((await s.req('/join', { method: 'POST', form: { name: 'Bob Smith', consent: 'yes' } })).location, '/me');
   assert.equal((await s.db.get('email:bob@example.com')).first_name, 'Bob');
+});
+
+test('email sign-in keeps ?next= and returns to the claim page', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const claim = '/claim?ref=deepwiki-mcp';
+  await s.req(`/signin?next=${encodeURIComponent(claim)}`);
+  const email = await s.req(`/auth/email?next=${encodeURIComponent(claim)}`);
+  assert.match(email.text, new RegExp(`href="/signin\\?next=${encodeURIComponent(claim).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+  await s.req('/auth/email', { method: 'POST', form: { email: 'pat@example.com' } });
+  const token = new URL(s.sent[0].text.match(/https?:\/\/\S+/)[0]).searchParams.get('token');
+  assert.equal((await s.req('/auth/email/verify', { method: 'POST', form: { token } })).location, '/join');
+  assert.equal((await s.req('/join', { method: 'POST', form: { name: 'Pat Lee', consent: 'yes' } })).location, claim);
 });
 
 test('suggesting an agent needs a member, then the organiser lists it', async (t) => {

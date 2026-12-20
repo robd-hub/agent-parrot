@@ -9,7 +9,7 @@ import { hubs } from './mcp-categories.js';
 import { mcpHubIndexPage, mcpHubPage } from './mcp-category-views.js';
 import { randomBytes, timingSafeEqual, createHash, createHmac } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { readSession, writeSession, renewSession, clearSession, parseCookies, MEMBER_MARK, setMemberMark } from './session.js';
+import { readSession, writeSession, renewSession, clearSession, parseCookies, MEMBER_MARK, setMemberMark, safeNext } from './session.js';
 import * as linkedin from './linkedin.js';
 import * as oauth from './oauth.js';
 import * as views from './views.js';
@@ -431,11 +431,10 @@ export function createRoutes({
   // Where to go after signing in: the page that sent you (?next=, or the page you came from on this site),
   // so "Sign in to claim" or "Sign in to review" brings you back to that agent instead of your perch.
   const NEXT_COOKIE = 'ap_next';
-  const safeNext = (v) => {
-    const s = String(v ?? '');
-    if (!s.startsWith('/') || s.startsWith('//') || /[\\\s]/.test(s) || s.length > 300) return null;
-    return /^\/(signin|signup|join|auth|logout|remove|me)\b/.test(s) ? null : s;
+  const rememberNext = (res, next) => {
+    if (next) res.cookie(NEXT_COOKIE, next, { httpOnly: true, sameSite: 'lax', secure, maxAge: 30 * 60000, path: '/' });
   };
+  const cookieNext = (req) => safeNext(parseCookies(req.headers.cookie)[NEXT_COOKIE]);
   const refererPath = (req) => {
     try {
       const u = new URL(req.get('referer') ?? '');
@@ -445,7 +444,7 @@ export function createRoutes({
     }
   };
   const takeNext = (req, res) => {
-    const next = safeNext(parseCookies(req.headers.cookie)[NEXT_COOKIE]);
+    const next = cookieNext(req);
     res.clearCookie(NEXT_COOKIE, { path: '/' });
     return next;
   };
@@ -460,8 +459,8 @@ export function createRoutes({
       const member = await memberOf(req);
       const next = safeNext(req.query.next) ?? safeNext(refererPath(req));
       if (member) return res.redirect(member.consent_at ? (next ?? '/me') : '/join');
-      if (next) res.cookie(NEXT_COOKIE, next, { httpOnly: true, sameSite: 'lax', secure, maxAge: 30 * 60000, path: '/' });
-      res.send(views.signInPage({ providers: signInOptions(), emailLogin: Boolean(sendEmail), mode }));
+      rememberNext(res, next);
+      res.send(views.signInPage({ providers: signInOptions(), emailLogin: Boolean(sendEmail), mode, next }));
     });
   }
 
@@ -475,6 +474,7 @@ export function createRoutes({
   app.get('/auth/:provider', async (req, res, next) => {
     const { provider } = req.params;
     if (!['linkedin', 'google', 'github'].includes(provider)) return next();
+    rememberNext(res, safeNext(req.query.next));
     if (config.devFakeLogin) {
       const uid = await db.recordLogin({ id: 'github:dev', name: 'Test Member', given_name: 'Test', family_name: 'Member', email: 'test@example.com', email_verified: true, github_login: 'test' });
       return afterLogin(req, res, uid);
@@ -508,18 +508,22 @@ export function createRoutes({
 
   // Sign in by email. We email a one-time link; only its hash is stored.
   const hashToken = (token) => createHash('sha256').update(String(token)).digest('hex');
-  const emailPage = (res, opts = {}, status = 200) => res.status(status).send(views.emailSignInPage(opts));
+  const emailPage = (req, res, opts = {}, status = 200) => {
+    const next = safeNext(req.query.next) ?? cookieNext(req);
+    rememberNext(res, next);
+    return res.status(status).send(views.emailSignInPage({ ...opts, next }));
+  };
 
-  app.get('/auth/email', (req, res) => (sendEmail ? emailPage(res) : res.redirect('/signin')));
+  app.get('/auth/email', (req, res) => (sendEmail ? emailPage(req, res) : res.redirect('/signin')));
 
   app.post('/auth/email', async (req, res) => {
     if (!sendEmail) return res.redirect(303, '/signin');
     const body = req.body || {};
     const email = String(body.email ?? '').trim().toLowerCase().slice(0, 254);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return emailPage(res, { email, error: 'Please enter a valid email address.' }, 400);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return emailPage(req, res, { email, error: 'Please enter a valid email address.' }, 400);
     // Stop the form being used to flood someone's inbox, or to run up the email bill.
     if ((await db.logins.recentCount(email, 15 * 60)) >= 3 || (await db.logins.recentCount(null, 60 * 60)) >= 200) {
-      return emailPage(res, { email, error: "We've already sent a few links to that address. Please check your inbox and spam folder, or try again in 15 minutes." }, 429);
+      return emailPage(req, res, { email, error: "We've already sent a few links to that address. Please check your inbox and spam folder, or try again in 15 minutes." }, 429);
     }
     const token = randomBytes(32).toString('base64url');
     await db.logins.create(hashToken(token), email, views.LINK_MINUTES);
@@ -527,22 +531,22 @@ export function createRoutes({
       await sendEmail(views.signInEmail({ to: email, link: `${config.baseUrl}/auth/email/verify?token=${token}` }));
     } catch (err) {
       console.error(err);
-      return emailPage(res, { email, error: "We couldn't send the email just now. Please try again in a minute." }, 502);
+      return emailPage(req, res, { email, error: "We couldn't send the email just now. Please try again in a minute." }, 502);
     }
-    emailPage(res, { email, sent: true });
+    emailPage(req, res, { email, sent: true });
   });
 
   // Opening the link shows a button rather than signing in straight away, so email scanners can't use it up.
   app.get('/auth/email/verify', async (req, res) => {
     const token = String(req.query.token ?? '');
     const email = token && (await db.logins.peek(hashToken(token)));
-    if (!email) return emailPage(res, { expired: true }, 400);
+    if (!email) return emailPage(req, res, { expired: true }, 400);
     res.send(views.emailConfirmPage({ email, token }));
   });
 
   app.post('/auth/email/verify', async (req, res) => {
     const email = await db.logins.use(hashToken(req.body.token ?? ''));
-    if (!email) return emailPage(res, { expired: true }, 400);
+    if (!email) return emailPage(req, res, { expired: true }, 400);
     await afterLogin(req, res, await db.memberForEmail(email));
   });
 

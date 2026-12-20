@@ -1,5 +1,6 @@
 // HTML for claiming a listing (see src/claims.js), the "Claimed by its maker" tick and the badge image.
 import { esc, layout, dateLabel, siteUrl, gradeBadge, noGradeBadge, BRAND, pageOgImage } from './views.js';
+import { signInHref } from './session.js';
 import { displayName } from './review-views.js';
 import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
 
@@ -100,9 +101,10 @@ function proveBlock({ agent, member, joined, byGithub, token, walletMessage }) {
     const line = onChain
       ? "Sign in to claim it. It's free. On-chain (ERC-8004) agents are claimed by signing in and signing with the owner wallet."
       : "Sign in to claim it. It's free, and if your agent is in the MCP Registry under your GitHub name, signing in with GitHub is all it takes.";
+    const next = `/claim?ref=${encodeURIComponent(agent.ref)}`;
     return `<section class="card section"><h2>Is this yours?</h2>
       <p>${line}</p>
-      <p><a class="btn" href="/signin">Sign in to claim</a></p></section>`;
+      <p><a class="btn" href="${esc(signInHref(next))}">Sign in to claim</a></p></section>`;
   }
   if (!joined) return `<section class="card section"><h2>Is this yours?</h2><p>Finish joining first, then come back to claim it.</p><p><a class="btn" href="/join">Finish joining</a></p></section>`;
   const ref = `<input type="hidden" name="ref" value="${esc(agent.ref)}">`;
@@ -111,7 +113,7 @@ function proveBlock({ agent, member, joined, byGithub, token, walletMessage }) {
        ${byGithub
         ? `<p>You signed in as <b>${esc(member.github_login)}</b>, the account the registry checked for this listing.</p>
            <form method="post" action="/claim">${ref}<input type="hidden" name="method" value="github"><button type="submit">Claim it now</button></form>`
-        : `<p>This listing belongs to the GitHub account <b>${esc(logins.join(', '))}</b>. ${member.github_login ? `You signed in as ${esc(member.github_login)}.` : "You didn't sign in with GitHub."} <a href="/auth/github">Sign in with GitHub</a> as that account to claim it in one click.</p>`}</div>`
+        : `<p>This listing belongs to the GitHub account <b>${esc(logins.join(', '))}</b>. ${member.github_login ? `You signed in as ${esc(member.github_login)}.` : "You didn't sign in with GitHub."} <a href="${esc(`/auth/github?next=${encodeURIComponent(`/claim?ref=${encodeURIComponent(agent.ref)}`)}`)}">Sign in with GitHub</a> as that account to claim it in one click.</p>`}</div>`
     : '';
   // On-chain agents: sign a message with the owner wallet (public/claim-wallet.js asks the browser wallet to sign).
   const wallet = wallets.length
@@ -167,8 +169,9 @@ export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreL
          <p class="muted small">${moreListed ? `<a href="/listed?q=${esc(encodeURIComponent(query))}">See all ${Number(listedTotal).toLocaleString('en-GB')} untested matches</a>` : `Not there? <a href="/listed?q=${esc(encodeURIComponent(query))}">See every match in All agents</a>`}.</p>`
       : `<p class="muted">No agents match "${esc(query)}". We copy the Official MCP Registry and ERC-8004 every day, so a new listing can take a day to show up. You can also <a href="/request">request a Full Polly Test</a>.</p>`)
     : '<p class="muted small">Search by name or what it does. Polly keeps the Official MCP Registry, the ERC-8004 registry, and every agent she has already tested.</p>';
+  const next = query ? `/claim?q=${encodeURIComponent(query)}` : '/claim';
   const signIn = !member
-    ? `<p>Sign in with GitHub and Polly looks for listings under your name. <a href="/signin">Sign in</a> or <a href="/signup">sign up free</a>.</p>`
+    ? `<p>Sign in with GitHub and Polly looks for listings under your name. <a href="${esc(signInHref(next))}">Sign in</a> or <a href="${esc(signInHref(next, 'signup'))}">sign up free</a>.</p>`
     : joined ? '' : '<p><a class="btn" href="/join">Finish joining</a> to claim a listing. It\'s free.</p>';
   return layout('Claim your listing', `
     <section class="page-head with-art"><div>
@@ -211,7 +214,7 @@ export function claimLandingPage({ query = '', hits = [], listedTotal = 0, moreL
     ${member ? '' : `<section class="card cta-card section"><img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>Polly wants a name on it</h2>
         <p>Sign in, find your agent and claim it. Then the badge is yours, and a Full Polly Test can put you in the Pecking Order.</p>
-        <p class="cta-actions"><a class="btn" href="/signin">Sign in to claim</a> <a class="btn ghost" href="/signup">Sign up free</a></p></div></section>`}
+        <p class="cta-actions"><a class="btn" href="${esc(signInHref(next))}">Sign in to claim</a> <a class="btn ghost" href="${esc(signInHref(next, 'signup'))}">Sign up free</a></p></div></section>`}
     `, { description: CLAIM_DESCRIPTION, ogImage: pageOgImage('claim') });
 }
 

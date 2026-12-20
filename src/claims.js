@@ -339,7 +339,11 @@ export function claimRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = d
   const memberOf = async (req) => (req.session.uid && (await db.get(req.session.uid))) || null;
   const member = async (req, res, next) => {
     req.member = await memberOf(req);
-    if (!req.member) return res.redirect(303, '/signin');
+    if (!req.member) {
+      const ref = String(req.body?.ref ?? '').trim();
+      const dest = ref ? `/claim?ref=${encodeURIComponent(ref)}` : '/claim';
+      return res.redirect(303, `/signin?next=${encodeURIComponent(dest)}`);
+    }
     if (!req.member.consent_at) return res.redirect(303, '/join');
     next();
   };

@@ -131,6 +131,7 @@ test('builders claim with GitHub or a code, get a tick, a badge and a basic chec
   assert.match(page.text, /Is this yours\? Claim it/);
   page = await visitor.req(`/claim?ref=${encodeURIComponent(ref)}`);
   assert.match(page.text, /Sign in to claim/);
+  assert.ok(page.text.includes(`href="/signin?next=${encodeURIComponent(`/claim?ref=${encodeURIComponent(ref)}`)}"`), 'sign-in returns to this listing');
   assert.equal((await visitor.req(`/badge.svg?ref=${encodeURIComponent(ref)}`)).status, 404, 'no badge before a claim');
   const missing = await visitor.req('/claim?ref=mcp:nope');
   assert.equal(missing.status, 200, 'an unknown ref shows the landing page');
@@ -142,7 +143,7 @@ test('builders claim with GitHub or a code, get a tick, a badge and a basic chec
   assert.match(page.text, /Sign in to claim/);
   page = await visitor.req('/claim?q=weather');
   assert.ok(page.text.includes(`/claim?ref=${encodeURIComponent(ref)}`), 'search links straight to the claim page');
-  assert.equal((await visitor.req('/claim', { method: 'POST', form: { ref, method: 'github' } })).location, '/signin');
+  assert.equal((await visitor.req('/claim', { method: 'POST', form: { ref, method: 'github' } })).location, `/signin?next=${encodeURIComponent(`/claim?ref=${encodeURIComponent(ref)}`)}`);
 
   // Sign-in matching: Ada's GitHub login is the one the registry checked.
   const ada = await s.member('ada');
@@ -252,13 +253,15 @@ test('GET /claim with no listing is a public landing page, and search leads into
   assert.match(page.text, /href="\/peek"/);
   assert.match(page.text, /Polly Peek/);
   assert.match(page.text, /Get Polly Tested/);
-  assert.match(page.text, /href="\/signin">Sign in to claim</);
+  assert.match(page.text, /href="\/signin\?next=%2Fclaim">Sign in to claim</);
+  assert.match(page.text, /href="\/signup\?next=%2Fclaim">Sign up free</);
   assert.match(page.text, /<form method="get" action="\/claim" class="listed-search"/);
   assert.doesNotMatch(page.text, /Prove it&#39;s yours|Prove it's yours/, 'the per-listing proof form stays on ?ref=');
 
   const weather = await visitor.req('/claim?q=weather');
   assert.equal(weather.status, 200);
   assert.match(weather.text, /href="\/claim\?ref=mcp%3Aio\.github\.ada%2Fweather"/);
+  assert.ok(weather.text.includes(`href="/signin?next=${encodeURIComponent('/claim?q=weather')}"`));
   assert.match(weather.text, /Claim it/);
   assert.match(weather.text, /<link rel="canonical" href="http:\/\/localhost\/claim">/, 'a search keeps the landing page as the canonical address');
 
@@ -273,6 +276,7 @@ test('GET /claim with no listing is a public landing page, and search leads into
 
   const known = await visitor.req('/claim?ref=mcp:io.github.ada/weather');
   assert.match(known.text, /Sign in to claim/);
+  assert.ok(known.text.includes(`href="/signin?next=${encodeURIComponent('/claim?ref=mcp%3Aio.github.ada%2Fweather')}"`));
   assert.doesNotMatch(known.text, /Find your listing/, 'a real ref still opens that agent');
   assert.match(known.cache, /no-store/);
 
@@ -487,9 +491,38 @@ test('a signed-out ERC-8004 claim page explains the owner-wallet proof', async (
   assert.equal(chain.status, 200);
   assert.match(chain.text, /On-chain \(ERC-8004\) agents are claimed by signing in and signing with the owner wallet/);
   assert.doesNotMatch(chain.text, /MCP Registry under your GitHub name/);
+  assert.ok(chain.text.includes(`href="/signin?next=${encodeURIComponent('/claim?ref=erc8004%3A8453%3A7')}"`));
   const mcp = await visitor.req('/claim?ref=mcp:io.github.ada/weather');
   assert.match(mcp.text, /if your agent is in the MCP Registry under your GitHub name, signing in with GitHub is all it takes/);
   assert.doesNotMatch(mcp.text, /owner wallet/);
+  assert.ok(mcp.text.includes(`href="/signin?next=${encodeURIComponent('/claim?ref=mcp%3Aio.github.ada%2Fweather')}"`));
+});
+
+test('signing in from a claim page returns the maker to that listing', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  await s.db.listed.save(prepare([fromErc8004({ agentId: '7', owner: '0x1111111111111111111111111111111111111111', registrationFile: { name: 'Swapper', description: 'Swaps tokens', a2aEndpoint: 'https://swap.example/a2a', active: true } }, ERC8004_CHAINS.base)]));
+
+  const signInAndJoin = async (client, who, claimPath) => {
+    const page = await client.req(claimPath);
+    const href = page.text.match(/href="(\/signin\?next=[^"]+)">Sign in to claim</)[1].replace(/&amp;/g, '&');
+    await client.req(href);
+    const go = await client.req('/auth/github');
+    const back = await client.req(`/auth/github/callback?code=${who}&state=${new URL(go.location).searchParams.get('state')}`);
+    assert.equal(back.location, '/join');
+    assert.equal((await client.req('/join', { method: 'POST', form: { consent: 'yes', role: 'builder' } })).location, claimPath);
+    const claimed = await client.req(claimPath);
+    assert.doesNotMatch(claimed.text, /Sign in to claim/);
+    return claimed;
+  };
+
+  const mcpPath = `/claim?ref=${encodeURIComponent('mcp:io.github.ada/weather')}`;
+  const mcp = await signInAndJoin(s.client(), 'ada', mcpPath);
+  assert.match(mcp.text, /Claim it now/);
+
+  const chainPath = `/claim?ref=${encodeURIComponent('erc8004:8453:7')}`;
+  const chain = await signInAndJoin(s.client(), 'bob', chainPath);
+  assert.match(chain.text, /Sign with my wallet/);
 });
 
 test('the owner wallet claims an ERC-8004 agent by signing; other wallets and replays fail', async (t) => {

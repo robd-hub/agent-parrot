@@ -68,3 +68,18 @@ export function parseCookies(header = '') {
   }
   return out;
 }
+
+// After sign-in, only a path on this site is followed. Protocol-relative //..., backslashes, spaces and
+// sign-in pages themselves are refused so ?next= cannot send someone off-site or into a loop.
+export function safeNext(v) {
+  if (typeof v !== 'string' || !v) return null;
+  if (!v.startsWith('/') || v.startsWith('//') || /[\\\s]/.test(v) || v.length > 300) return null;
+  return /^\/(signin|signup|join|auth|logout|remove|me|login|register)(?:$|[/?#])/.test(v) ? null : v;
+}
+
+// Sign-in or sign-up address that brings the visitor back to `next` afterwards.
+export function signInHref(next, mode = 'signin') {
+  const path = mode === 'signup' ? '/signup' : '/signin';
+  const safe = safeNext(next);
+  return safe ? `${path}?next=${encodeURIComponent(safe)}` : path;
+}

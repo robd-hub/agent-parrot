@@ -221,8 +221,9 @@ function categoryTabs(base, current, view = '') {
 
 // Sign-in buttons for every provider that is set up.
 // With email on, "Continue with email" is one more button that opens the short email page.
-export function signInButtons(providers, { compact = false, email = false } = {}) {
-  const btn = (id, label, icon) => `<a class="btn-provider btn-${id}" href="/auth/${id}">${icon}<span>${compact ? label : `Continue with ${label}`}</span></a>`;
+export function signInButtons(providers, { compact = false, email = false, next = null } = {}) {
+  const q = next ? `?next=${encodeURIComponent(next)}` : '';
+  const btn = (id, label, icon) => `<a class="btn-provider btn-${id}" href="/auth/${id}${q}">${icon}<span>${compact ? label : `Continue with ${label}`}</span></a>`;
   const icons = {
     linkedin: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4.98 3.5A2.5 2.5 0 1 1 5 8.5a2.5 2.5 0 0 1 0-5zM3 9.75h4V21H3zM9.5 9.75h3.8v1.6h.06c.53-1 1.84-2.06 3.79-2.06 4.05 0 4.8 2.67 4.8 6.13V21h-4v-4.9c0-1.17-.02-2.67-1.63-2.67-1.63 0-1.88 1.27-1.88 2.59V21h-4z"/></svg>',
     google: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h5.9a5.05 5.05 0 0 1-2.2 3.3v2.75h3.55c2.08-1.92 3.25-4.74 3.25-8.08z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.55-2.75c-.98.66-2.24 1.05-3.73 1.05-2.87 0-5.3-1.94-6.16-4.54H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.78.43 3.46 1.18 4.94z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.2 1.64l3.15-3.15A11 11 0 0 0 2.18 7.06l3.66 2.84C6.7 7.32 9.13 5.38 12 5.38z"/></svg>',
@@ -922,7 +923,7 @@ export function articlePage({ article, more, contactEmail }) {
 
 // ----- Joining and members -----
 
-export function signInPage({ providers, emailLogin, error, mode = 'signin' }) {
+export function signInPage({ providers, emailLogin, error, mode = 'signin', next = null }) {
   const signup = mode === 'signup';
   const title = signup ? 'Join the flock' : `Sign in to ${BRAND}`;
   return layout(signup ? 'Sign up' : 'Sign in', `
@@ -933,7 +934,7 @@ export function signInPage({ providers, emailLogin, error, mode = 'signin' }) {
         ? 'Free. <a href="/claim">Claim your own agent and get its badge</a>, review the agents you use, keep a game streak and get The Squawk, our weekly email.'
         : 'Welcome back. New here? Any of these also creates your free account.'}</p>
       ${error ? `<p class="error">${esc(error)}</p>` : ''}
-      ${providers.length || emailLogin ? signInButtons(providers, { email: emailLogin }) : ''}
+      ${providers.length || emailLogin ? signInButtons(providers, { email: emailLogin, next }) : ''}
       ${!providers.length && !emailLogin ? '<p class="error">Sign-in is not set up yet.</p>' : ''}
       <p class="fine">We only receive your name, email and photo. We never post for you, and you can remove yourself at any time. <a href="/privacy">Privacy</a></p>
     </section>`, { description: signup ? 'Join Agent Parrot, the AI agent directory where agents get tested.' : 'Sign in to Agent Parrot.' });
@@ -941,7 +942,8 @@ export function signInPage({ providers, emailLogin, error, mode = 'signin' }) {
 
 export const LINK_MINUTES = 30;
 
-export function emailSignInPage({ email = '', sent = false, expired = false, error }) {
+export function emailSignInPage({ email = '', sent = false, expired = false, error, next = null }) {
+  const back = next ? `/signin?next=${encodeURIComponent(next)}` : '/signin';
   const body = sent
     ? `<h1>Check your email</h1><p>We've sent a sign-in link to <strong>${esc(email)}</strong>. It works once, for ${LINK_MINUTES} minutes.</p>
        <p class="muted">Nothing there? Check your spam or junk folder, and mark it "not spam" so the next one arrives.</p>`
@@ -949,7 +951,7 @@ export function emailSignInPage({ email = '', sent = false, expired = false, err
        ${expired ? '<p>Sign-in links work once, for a short time. Ask for a new one below.</p>' : "<p>We'll email you a link that signs you in. No password needed.</p>"}
        ${error ? `<p class="error">${esc(error)}</p>` : ''}
        ${emailLoginForm({ email, label: 'Your email address' })}
-       <p class="switch-mode"><a href="/signin">Other ways to sign in</a></p>`;
+       <p class="switch-mode"><a href="${esc(back)}">Other ways to sign in</a></p>`;
   return layout('Sign in by email', `<section class="card narrow">${body}</section>`);
 }
 

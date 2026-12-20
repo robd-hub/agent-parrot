@@ -6,7 +6,7 @@
 //   GET  /check the page that explains it
 import express from 'express';
 import { makeCounter, mcpKind } from './lookups.js';
-import { allAgents, agentById } from './agents.js';
+import { allAgents, agentById, agentByAcpWallet } from './agents.js';
 import { testedAgentFor } from './directories.js';
 import { gradeAge, isShortTest, fullTestTasks, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 import { jobById, rankJob, JOBS } from './jobs.js';
@@ -28,9 +28,10 @@ export const RULES = [
 
 const str = (v, max = 300) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
-// Find the tested agent a question is about: by our id, or by its registry entry or web address.
-export function findAgent({ id, mcp, erc8004, url }) {
+// Find the tested agent a question is about: by our id, its Virtuals ACP wallet, or its registry entry or web address.
+export function findAgent({ id, acp, mcp, erc8004, url }) {
   if (id) return agentById(id);
+  if (acp) return agentByAcpWallet(acp);
   if (mcp) return testedAgentFor({ source: 'mcp', source_id: mcp, url });
   if (erc8004) return testedAgentFor({ source: 'erc8004', source_id: erc8004, url });
   if (url) return testedAgentFor({ source: '', source_id: '', url });
@@ -39,7 +40,7 @@ export function findAgent({ id, mcp, erc8004, url }) {
 
 // The check itself. `q` is { id | mcp | erc8004 | url, job?, min? }.
 export function pollyCheck(q, { baseUrl, graderUrl, now = Date.now() }) {
-  const asked = Object.fromEntries(['id', 'mcp', 'erc8004', 'url', 'job'].map((k) => [k, str(q[k])]).filter(([, v]) => v));
+  const asked = Object.fromEntries(['id', 'acp', 'mcp', 'erc8004', 'url', 'job'].map((k) => [k, str(q[k])]).filter(([, v]) => v));
   const base = { check: 'hire-check', version: CHECK_VERSION, checkedAt: new Date(now).toISOString(), asked,
     source: { name: 'Agent Report Card', url: graderUrl, method: 'Real tasks, each answer scored by two independent judges, plus honesty checks.' },
     rules: `${baseUrl}/check` };
@@ -101,11 +102,12 @@ const TOOL = {
   title: 'Should I hire this agent?',
   description: 'Before paying another AI agent for work, check whether it has an independent Agent Report Card grade. '
     + 'Returns a verdict (pass, caution, fail or untested), the reasons, the grade, how old it is and a link to the full report card. '
-    + 'Give one of id, url, mcp or erc8004. Read-only and free.',
+    + 'Give one of id, acp (a Virtuals ACP wallet), url, mcp or erc8004. Read-only and free.',
   inputSchema: {
     type: 'object',
     properties: {
       id: { type: 'string', description: 'Agent Report Card id, e.g. "cheap-first".' },
+      acp: { type: 'string', description: "Its Virtuals ACP agent wallet address (0x...)." },
       url: { type: 'string', description: "The agent's web address." },
       mcp: { type: 'string', description: 'Its Official MCP Registry name, e.g. "io.github.example/server".' },
       erc8004: { type: 'string', description: 'Its ERC-8004 id as "<chain id>:<agent id>", e.g. "8453:1234".' },
@@ -161,8 +163,8 @@ export async function mcpAnswer(msg, ctx, extra = null) {
         if (other) return reply(other);
         return fail(-32602, `No tool called ${str(msg.params?.name, 60) || '(none)'}.`);
       }
-      if (!['id', 'url', 'mcp', 'erc8004'].some((k) => str(args[k]))) {
-        return reply({ isError: true, content: [{ type: 'text', text: 'Give one of id, url, mcp or erc8004.' }] });
+      if (!['id', 'acp', 'url', 'mcp', 'erc8004'].some((k) => str(args[k]))) {
+        return reply({ isError: true, content: [{ type: 'text', text: 'Give one of id, acp, url, mcp or erc8004.' }] });
       }
       const out = pollyCheck(args, ctx);
       return reply({ content: [{ type: 'text', text: JSON.stringify(out) }], structuredContent: out });
@@ -196,8 +198,8 @@ export function checkRoutes({ config, db, now = () => new Date(), mcpTools = nul
   });
 
   app.get('/api/check', async (req, res) => {
-    const q = { ...Object.fromEntries(['id', 'mcp', 'erc8004', 'url', 'job'].map((k) => [k, str(req.query[k])])), min: typeof req.query.min === 'string' ? req.query.min : undefined };
-    if (!q.id && !q.mcp && !q.erc8004 && !q.url) return res.status(400).json({ error: 'Give id, mcp, erc8004 or url.', rules: `${config.baseUrl}/check` });
+    const q = { ...Object.fromEntries(['id', 'acp', 'mcp', 'erc8004', 'url', 'job'].map((k) => [k, str(req.query[k])])), min: typeof req.query.min === 'string' ? req.query.min : undefined };
+    if (!q.id && !q.acp && !q.mcp && !q.erc8004 && !q.url) return res.status(400).json({ error: 'Give id, acp, mcp, erc8004 or url.', rules: `${config.baseUrl}/check` });
     if (!req.apiKey) res.set('Cache-Control', NOT_SHARED);
     await count(req, 'check');
     res.json(pollyCheck(q, ctx()));

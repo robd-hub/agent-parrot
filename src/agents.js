@@ -49,6 +49,11 @@ const AGENTS = [...DATA.agents].sort(byPlace).map((a, i) => {
 
 export const allAgents = () => AGENTS;
 export const agentById = (id) => AGENTS.find((a) => a.id === id) ?? null;
+// A Virtuals ACP agent by its wallet address (the grader's acpWallet, copied by sync-grades). Any letter case.
+export const agentByAcpWallet = (wallet) => {
+  const w = typeof wallet === 'string' ? wallet.trim().toLowerCase() : '';
+  return /^0x[0-9a-f]{40}$/.test(w) ? AGENTS.find((a) => a.acpWallet && a.acpWallet.toLowerCase() === w) ?? null : null;
+};
 
 // The Pecking Order: every tested agent, best first, optionally in one category.
 // Ties share a place, so two agents on 100 are both number 1; within a tie, the earlier test is listed first (byPlace).

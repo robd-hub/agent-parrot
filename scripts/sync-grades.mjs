@@ -129,6 +129,8 @@ for (const a of agents) {
     endpoint: a.marketplaceId ? null : a.endpoint || null,
     // How Agent Report Card reached it, and the AI model when the grader knows it. Shown in the agent's key details.
     adapter: a.adapter || null, marketplaceId: a.marketplaceId ?? null, model: a.model || null,
+    // A Virtuals ACP agent's wallet, so a lookup by wallet (?acp=) finds it.
+    ...(a.acpWallet ? { acpWallet: String(a.acpWallet).toLowerCase() } : {}),
     ownAgent: Boolean(a.selfGraded), concordiumBadge: a.concordiumBadge || null,
     provenance: runProvenance({ id: a.id, selfGraded: Boolean(a.selfGraded) }, run),
     history,

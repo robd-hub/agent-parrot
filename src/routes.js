@@ -50,6 +50,7 @@ import { checkRoutes } from './check.js';
 import { validationRoutes } from './validations.js';
 import { reputationRoutes } from './reputation.js';
 import { workCheckRoutes } from './work-checks.js';
+import { frontDoor, frontDoorRoutes, frontDoorAdminRoutes } from './front-door.js';
 import { workCheckApiRoutes, workRecordSection } from './work-check-api.js';
 import { apiKeyRoutes } from './api-keys.js';
 import { listedOn } from './directories.js';
@@ -115,6 +116,7 @@ export function createRoutes({
   sendEmail = emailSender({ brevoKey: config.brevoApiKey, resendKey: config.resendApiKey, from: config.emailFrom, log: config.logEmails }),
   now = () => new Date(),
   fetchFn = fetch,
+  briefPick, // tests only: the agents a front-door brief may go to
 }) {
   const app = express.Router();
   const secure = config.baseUrl.startsWith('https://');
@@ -124,6 +126,12 @@ export function createRoutes({
   const agentFor = (id) => (id ? agentById(id) : null);
 
   app.use(serverTiming);
+  // The front-door pilot (src/front-door.js) answers on its own host only, with its own pages; nothing of the main site
+  // is served there. The card payment and its webhook go through the checkout below.
+  let pay = null;
+  const briefs = frontDoor({ db, config, fetchFn, sendEmail, now, refund: (pi, why) => pay.refund(pi, why), ...(briefPick ? { pick: briefPick } : {}) });
+  const briefPages = frontDoorRoutes({ db, config, service: briefs, checkout: { start: (o) => pay.start(o), cameBack: (...a) => pay.cameBack(...a) }, now });
+  app.use((req, res, next) => (String(req.hostname ?? '').toLowerCase() === config.frontDoorHost ? briefPages(req, res, next) : next()));
   // Crawlers that ignore robots.txt are turned away from its disallowed pages before any database work (src/crawlers.js).
   app.use(keepCrawlersOut);
   // Compare pages need a browser that runs JavaScript, so scripts can't walk the pairs (src/crawlers.js).
@@ -145,7 +153,7 @@ export function createRoutes({
   });
   // Automatic card checkout (src/checkout.js). Stripe's webhook needs the raw body for its signature, so it comes
   // before the body parsers.
-  const pay = makeCheckout({ db, config, fetchFn, sendEmail, sendToGrader: (body) => sendToGrader({ graderUrl: config.graderUrl, fetchFn, secret: config.parrotGraderSecret }, body) });
+  pay = makeCheckout({ db, config, fetchFn, sendEmail, onBrief: briefs.paid, sendToGrader: (body) => sendToGrader({ graderUrl: config.graderUrl, fetchFn, secret: config.parrotGraderSecret }, body) });
   app.post('/api/stripe/webhook', express.raw({ type: '*/*', limit: '200kb' }), async (req, res) => {
     res.set('Cache-Control', 'no-store');
     if (!config.stripeWebhookSecret) return res.status(503).json({ error: 'Card checkout is not switched on here.' });
@@ -621,6 +629,7 @@ export function createRoutes({
   app.use(validationRoutes({ db, config, adminOnly, fetchFn }));
   app.use(reputationRoutes({ db, config, adminOnly, fetchFn }));
   app.use(workCheckRoutes({ db, config, adminOnly, fetchFn, now }));
+  app.use(frontDoorAdminRoutes({ db, config, service: briefs, adminOnly, now }));
   app.use(workCheckApiRoutes({ db, config, adminOnly, fetchFn, sendEmail, now }));
   app.use(apiKeyRoutes({ db, config, adminOnly, fetchFn, lookup, now }));
   app.use(compareRoutes({ db }));

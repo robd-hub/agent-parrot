@@ -62,7 +62,7 @@ export function verifyWebhook(rawBody, header, secret, now = Date.now()) {
 // Builds a valid signature header, for tests.
 export const signWebhook = (rawBody, secret, t = Math.floor(Date.now() / 1000)) => `t=${t},v1=${createHmac('sha256', secret).update(`${t}.${rawBody}`).digest('hex')}`;
 
-export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendToGrader }) {
+export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendToGrader, onBrief = null }) {
   const base = config.baseUrl;
   const stripe = async (path, { method = 'GET', body } = {}) => {
     const res = await fetchFn(`${STRIPE}${path}`, {
@@ -81,9 +81,11 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
 
   // Starts a checkout. kind is test (a test_requests row) or costcheck (a cost_checks row, alone or the bundle).
   // Returns Stripe's page address, or null if Stripe couldn't be reached (the caller falls back to the Payment Link).
-  async function start({ kind, id, amountUsd, name, email, back }) {
+  // site is the address to come back to (the front door's own host); back may already carry a query.
+  async function start({ kind, id, amountUsd, name, email, back, site = base }) {
     if (!checkoutOn(config) || !(amountUsd > 0)) return null;
     const meta = { source: SOURCE, kind, id };
+    const join = back.includes('?') ? '&' : '?';
     try {
       const s = await stripe('/checkout/sessions', {
         method: 'POST',
@@ -91,8 +93,8 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
           mode: 'payment',
           client_reference_id: id,
           customer_email: email || undefined,
-          success_url: `${base}${back}?paid={CHECKOUT_SESSION_ID}`,
-          cancel_url: `${base}${back}`,
+          success_url: `${site}${back}${join}paid={CHECKOUT_SESSION_ID}`,
+          cancel_url: `${site}${back}`,
           line_items: { 0: { quantity: 1, price_data: { currency: 'usd', unit_amount: Math.round(amountUsd * 100), product_data: { name } } } },
           metadata: meta,
           payment_intent_data: { metadata: meta, description: name },
@@ -194,7 +196,23 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
       }
       return { kind: 'costcheck', id: row.id, request: test?.request_url ?? null, first: Boolean(first) };
     }
+    // A front-door research brief (src/front-door.js): that module keeps its own record.
+    if (meta.kind === 'brief') {
+      if (!onBrief) return { ignored: 'front door is off' };
+      return onBrief({ session, paidUsd, paymentIntent: pi, buyer });
+    }
     return { ignored: 'unknown kind' };
+  }
+
+  // Gives a card payment back in full (the front door's refund rule). Needs Refunds write on the Stripe key.
+  async function refund(paymentIntent, why) {
+    if (!checkoutOn(config) || !paymentIntent) return { ok: false, error: 'No card payment to refund.' };
+    try {
+      const r = await stripe('/refunds', { method: 'POST', body: { payment_intent: paymentIntent, metadata: { source: SOURCE, why: String(why ?? '').slice(0, 200) } } });
+      return r?.id ? { ok: true, id: r.id } : { ok: false, error: 'Stripe gave no refund id.' };
+    } catch (err) {
+      return { ok: false, error: String(err?.message ?? err).slice(0, 300) };
+    }
   }
 
   // A refund made in Stripe (by hand). The charge carries its payment intent, which we saved when it was paid.
@@ -251,5 +269,5 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
     }
   }
 
-  return { on: checkoutOn(config), start, fulfil, refunded, cameBack, retry, webhook };
+  return { on: checkoutOn(config), start, fulfil, refunded, cameBack, retry, webhook, refund };
 }

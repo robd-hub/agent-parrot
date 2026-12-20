@@ -69,6 +69,14 @@ const config = {
   // Automatic card checkout (src/checkout.js): a restricted Stripe key that can write Checkout Sessions, the signing
   // secret of the webhook https://agentparrot.app/api/stripe/webhook, and the secret shared with the grader
   // (PARROT_GRADER_SECRET on both) so it accepts card-paid requests from us. Without the key the Payment Links above stay.
+  // The front-door pilot (src/front-door.js): cited research briefs for invited buyers at FRONT_DOOR_HOST (default
+  // jobs.designimp.com), $2 by card through the checkout above. HIRE_SECRET is the same value as on the grader; without it
+  // nothing is hired. FRONT_DOOR_EMAIL_FROM (an address on a domain verified in Resend) emails buyers; without it they
+  // follow their private link. FRONT_DOOR_MARKETS picks the markets it may buy from (default x402 and MCP).
+  frontDoorHost: (env.FRONT_DOOR_HOST || 'jobs.designimp.com').toLowerCase(),
+  hireSecret: env.HIRE_SECRET,
+  frontDoorEmailFrom: env.FRONT_DOOR_EMAIL_FROM,
+  frontDoorMarkets: env.FRONT_DOOR_MARKETS,
   stripeSecretKey: env.STRIPE_SECRET_KEY,
   stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET,
   parrotGraderSecret: env.PARROT_GRADER_SECRET,

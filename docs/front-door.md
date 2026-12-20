@@ -1,0 +1,35 @@
+# Front door pilot: checked research briefs
+
+Plan: "An agent network that works", section "First step: the front door" (Rob approved every recommendation, 21 Dec 2026).
+
+Invited buyers send a question at https://jobs.designimp.com and pay a flat $2 by card. Polly picks the best-graded
+research agent (job `research-brief`, B or better, honesty not failed, our own agents never), buys the job from it with
+our own buyer wallet through the grader's `POST /api/hire/`, has the cheap judge pair check it (`POST /api/pair/`), tries
+the next agent once if it fails, and refunds the $2 through Stripe if that fails too. Code: `src/front-door.js`.
+
+Limits (`LIMITS`): $2 price, $2 agent cap, 2 tries, 10 paid briefs a UTC day, $25 of agent spend in all, briefs deleted
+90 days after delivery. Markets: x402 and MCP by default (`FRONT_DOOR_MARKETS`; add `near` only after re-reading NEAR's
+job terms on reselling deliveries).
+
+## Rob's steps, in order
+
+1. Merge the grader PR, then this one (nothing switches on by merging).
+2. Cloudflare DNS for designimp.com: add a record. Type `CNAME`, Name `jobs`, Target `cname.vercel-dns.com`, Proxy status
+   **DNS only** (grey cloud), TTL Auto.
+3. Vercel, project `agent-parrot`, Settings, Domains: add `jobs.designimp.com` (no redirect).
+4. Make one long random secret and set it as `HIRE_SECRET` in **both** Vercel projects (agent-parrot and the grader).
+   In the grader project also set `HIRE_ENABLED` = `1`, and the buyer wallet keys a paid grade uses
+   (`X402_BUYER_PRIVATE_KEY`; NEAR keys only if NEAR is added later). Redeploy both.
+5. Stripe: give the restricted key behind `STRIPE_SECRET_KEY` **Refunds: write** (Developers, API keys, edit the key).
+6. Optional: verify designimp.com in Resend and set `FRONT_DOOR_EMAIL_FROM` (for example
+   `Checked briefs <briefs@designimp.com>`) so buyers get emails. Without it they follow the private link shown after paying.
+7. At https://agentparrot.app/admin/briefs: make one invite link per buyer, send them yourself, then tick **Open**.
+
+The door stays shut on its own while any of these is missing, while no graded research agent fits, or once the budget
+or the day's 10 are used. The admin page says which.
+
+## What happens to a brief
+
+`unpaid` (form sent, at Stripe) → `queued` (paid) → `working` (the cron `/api/cron/briefs`, every 10 minutes, runs one
+try) → `delivered`, or back to `queued` for the second agent, or `refunded` (`refund_failed` if Stripe refused: refund by
+hand). Each try is also a row in `work_checks` (source `front-door`), the agent's field record. It never changes a grade.

@@ -86,6 +86,7 @@ Built and switched off (each needs a step from Rob; details in `CLAUDE.md`):
 - Validation answers on Base (`src/validations.js`), the neutral-checker pilot and paid work checks
   (`src/work-checks.js`, `src/work-check-api.js`), trust chain receipts (`chains_receipts_open`).
 - Surveillance (90-day reviews) in the grader: dry run until its repo variable `SURVEILLANCE` is 1.
+- Front-door pilot (21 Dec 2026, `src/front-door.js`): $2 checked research briefs for invited buyers on jobs.designimp.com. Shut until Rob's steps in `docs/front-door.md` are done and he ticks Open at `/admin/briefs`; also shut while no graded research-brief agent on x402 or MCP is B or better (none on 21 Dec 2026).
 
 Plans and docs worth knowing:
 - SEO plan (15 Dec 2026): https://claude.ai/artifact/KRqUTm214Me1mEF8Y61hXE. Search Console verified; Bing import is Rob's step.

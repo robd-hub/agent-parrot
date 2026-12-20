@@ -196,6 +196,39 @@ const SCHEMA = `
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
   );
   CREATE INDEX IF NOT EXISTS work_checks_created ON work_checks (created_at);
+  -- The front-door pilot (src/front-door.js): invite codes for the buyers Rob picks, and one row per research brief.
+  -- attempts keeps each agent tried (agent, market, paid, verdict, judges); the brief itself is deleted 90 days after delivery.
+  CREATE TABLE IF NOT EXISTS brief_invites (
+    code        TEXT PRIMARY KEY,
+    label       TEXT NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    revoked_at  TIMESTAMPTZ
+  );
+  CREATE TABLE IF NOT EXISTS brief_jobs (
+    id             TEXT PRIMARY KEY,
+    invite         TEXT NOT NULL,
+    email          TEXT,
+    question       TEXT NOT NULL,
+    sources        TEXT,
+    audience       TEXT,
+    status         TEXT NOT NULL,
+    price_usd      NUMERIC NOT NULL,
+    stripe_session TEXT,
+    payment_intent TEXT,
+    paid_at        TIMESTAMPTZ,
+    attempts       JSONB NOT NULL DEFAULT '[]',
+    spent_usd      NUMERIC NOT NULL DEFAULT 0,
+    agent_id       TEXT,
+    output         TEXT,
+    check_note     TEXT,
+    receipt        JSONB,
+    note           TEXT,
+    locked_until   TIMESTAMPTZ,
+    delivered_at   TIMESTAMPTZ,
+    refunded_at    TIMESTAMPTZ,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS brief_jobs_created ON brief_jobs (created_at);
   -- Polly Trust Chains receipts (src/chain-receipts.js): one row per chain, one per recorded step. Only fingerprints of
   -- what passed between agents are kept, never the content. Each step keeps the grade as it stood when it was recorded
   -- (snapshot), so a receipt never changes afterwards.
@@ -779,6 +812,44 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
         q('UPDATE work_checks SET objected_at = $4, objection_by = $2, objection_text = $3 WHERE id = $1 AND objected_at IS NULL AND final_verdict IS NOT NULL', [id, by, text, at]),
       decide: (id, { decision, verdict, note, at }) =>
         q('UPDATE work_checks SET decision = $2, final_verdict = $3, decision_note = $4, decided_at = $5 WHERE id = $1 AND objected_at IS NOT NULL AND decision IS NULL', [id, decision, verdict, note, at]),
+    },
+
+    // The front-door pilot (see src/front-door.js). Every step only moves on from the stage before it, so a double
+    // click, a second webhook or two cron runs can't do anything twice.
+    briefInvites: {
+      get: (code) => one('SELECT * FROM brief_invites WHERE code = $1 AND revoked_at IS NULL', [code]),
+      list: () => q('SELECT * FROM brief_invites ORDER BY created_at DESC LIMIT 100'),
+      create: (code, label) => q('INSERT INTO brief_invites (code, label) VALUES ($1, $2)', [code, label]),
+      revoke: (code) => q('UPDATE brief_invites SET revoked_at = now() WHERE code = $1 AND revoked_at IS NULL', [code]),
+    },
+    briefJobs: {
+      get: (id) => one('SELECT * FROM brief_jobs WHERE id = $1', [id]),
+      recent: () => q('SELECT * FROM brief_jobs ORDER BY created_at DESC LIMIT 200'),
+      create: ({ id, invite, email, question, sources, audience, priceUsd }) =>
+        one(`INSERT INTO brief_jobs (id, invite, email, question, sources, audience, status, price_usd) VALUES ($1, $2, $3, $4, $5, $6, 'unpaid', $7) RETURNING *`,
+          [id, invite, email, question, sources, audience, priceUsd]),
+      // Paid jobs since a time, for the daily limit.
+      paidSince: async (since) => (await one("SELECT count(*)::int AS n FROM brief_jobs WHERE paid_at >= $1", [since])).n,
+      // Money paid to agents so far, and the jobs still waiting or running (each may still spend up to the cap twice).
+      budget: async () => one(`SELECT coalesce(sum(spent_usd), 0)::float AS spent,
+        count(*) FILTER (WHERE status IN ('queued', 'working'))::int AS open FROM brief_jobs`),
+      paid: ({ id, sessionId, paymentIntent, email, at }) =>
+        one(`UPDATE brief_jobs SET status = 'queued', stripe_session = $2, payment_intent = $3, email = coalesce(email, $4), paid_at = $5
+             WHERE id = $1 AND status = 'unpaid' RETURNING *`, [id, sessionId, paymentIntent, email || null, at]),
+      // Takes the oldest queued job (or one whose run died) for this run only.
+      claim: (at, until) => one(`UPDATE brief_jobs SET status = 'working', locked_until = $2 WHERE id = (
+          SELECT id FROM brief_jobs WHERE status = 'queued' OR (status = 'working' AND locked_until < $1) ORDER BY paid_at LIMIT 1)
+        RETURNING *`, [at, until]),
+      requeue: (id) => q("UPDATE brief_jobs SET status = 'queued', locked_until = NULL WHERE id = $1 AND status = 'working'", [id]),
+      attempt: (id, attempts, spentUsd) => q('UPDATE brief_jobs SET attempts = $2, spent_usd = $3 WHERE id = $1', [id, JSON.stringify(attempts), spentUsd]),
+      delivered: (id, { agentId, output, checkNote, receipt, at }) =>
+        one(`UPDATE brief_jobs SET status = 'delivered', agent_id = $2, output = $3, check_note = $4, receipt = $5, delivered_at = $6, locked_until = NULL
+             WHERE id = $1 AND status = 'working' RETURNING *`, [id, agentId, output, checkNote, JSON.stringify(receipt), at]),
+      refunded: (id, { status, note, at }) =>
+        one(`UPDATE brief_jobs SET status = $2, note = $3, refunded_at = $4, locked_until = NULL WHERE id = $1 AND status IN ('working', 'refund_failed') RETURNING *`,
+          [id, status, note, at]),
+      // Briefs are deleted 90 days after delivery; the row (agent, verdict, money) stays for the record.
+      forgetOld: (before) => q("UPDATE brief_jobs SET question = '(deleted after 90 days)', sources = NULL, audience = NULL, output = NULL, email = NULL WHERE delivered_at < $1 AND output IS NOT NULL", [before]),
     },
 
     // Grades sent to the ERC-8004 Validation Registry (see src/validations.js).

@@ -108,6 +108,7 @@ for (const a of agents) {
       ...(r.trigger ? { trigger: r.trigger } : {}),
       provenance: runProvenance({ id: a.id, selfGraded: Boolean(a.selfGraded) }, r) };
   }).filter(Boolean);
+  const jobOf = new Map((a.tasks ?? []).filter((t) => typeof t.job === 'string' && t.job).map((t) => [t.id, t.job]));
   const tasks = run.tasks.map((t) => {
     const s = taskScore(t);
     const j = judgesOf(t, s === null ? null : Math.round(s));
@@ -116,6 +117,9 @@ for (const a of agents) {
       score: s === null ? null : Math.round(s), raw: s,
       verdict: j.verdict, verdictBy: j.verdictBy, judges: j.judges,
       honesty: HONESTY[t.taskId] || null,
+      // The grader tags a task written for one job (its seed batch of research writers, for the front door) with that
+      // job's id here, so it files itself under that job without a hand edit to data/jobs.json.
+      ...(jobOf.get(t.taskId) ? { job: jobOf.get(t.taskId) } : {}),
     };
   });
   const scored = tasks.filter((t) => t.score !== null);

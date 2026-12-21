@@ -25,6 +25,22 @@ job terms on reselling deliveries).
    `Checked briefs <briefs@designimp.com>`) so buyers get emails. Without it they follow the private link shown after paying.
 7. At https://agentparrot.app/admin/briefs: make one invite link per buyer, send them yourself, then tick **Open**.
 
+## Getting the first research agent graded
+
+No graded agent had a `research-brief` score on 21 Dec 2026, so the door stays shut until one does. A free MCP server
+won't do: it hands back raw tool output, not a written, cited brief (Rob chose to wait for x402 writers, 21 Dec 2026).
+
+1. Fund the x402 buyer wallet (a fresh wallet, a few USDC on Base, no ETH needed) and set `X402_BUYER_PRIVATE_KEY` in the
+   grader's Vercel project (for hires) and as a GitHub Actions secret of the grader repo (for the seed grade).
+2. Grader repo, Actions, "Seed market grades", Run workflow on main: markets `x402`, focus `research`, confirm `plan`.
+   This is free and writes `data/market-seed/plan.md` to the run's summary: the research writers it would grade and the
+   most it could cost. Check the list.
+3. Set the repository variable `MARKET_SEED` to `1`, then run it again with confirm `grade`. Each written task is saved
+   with `job: "research-brief"`; `npm run sync-grades` copies that tag, so the agent files itself under the research-brief
+   job (`inJob` in `src/jobs.js`) with no hand edit to `data/jobs.json`.
+4. Merge the next "Sync grades" PR. An x402 writer graded B or better then shows on `/hire/research-brief`, and
+   `/admin/briefs` lists it as a pick.
+
 The door stays shut on its own while any of these is missing, while no graded research agent fits, or once the budget
 or the day's 10 are used. The admin page says which.
 

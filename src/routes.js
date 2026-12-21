@@ -16,6 +16,7 @@ import * as views from './views.js';
 import { batchPeek, batchTotals, strongIds } from './batch-peeks.js';
 import { criteriaRoutes } from './criteria.js';
 import { peekNoteRoutes, peekBotRoutes } from './peek-notes.js';
+import { deepPeekNoteRoutes } from './deep-peek-notes.js';
 import { adminHome, adminNewsPage, adminListingsPage } from './admin-views.js';
 import { allAgents, agentById, peckingOrder, rankedCount, stats, CATEGORIES, SYNCED_AT } from './agents.js';
 import { PEEK_REPORT } from './peek-report.js';
@@ -171,6 +172,8 @@ export function createRoutes({
   app.use('/api/chains', express.json({ limit: '32kb' }));
   // The contact finder sends up to 200 contacts at once.
   app.use('/api/notice-contacts', express.json({ limit: '256kb' }));
+  // Deep Peek results are loaded in parts of up to 100 servers.
+  app.use('/admin/deep-peeks', express.json({ limit: '1mb' }));
   app.use(express.json({ limit: '2kb' }));
   app.use((req, res, next) => {
     req.session = readSession(req, config.sessionSecret);
@@ -623,6 +626,7 @@ export function createRoutes({
   };
 
   app.use(lookupRoutes({ db, adminOnly, now }));
+  app.use(deepPeekNoteRoutes({ db, adminOnly, now }));
   app.use(noticeRoutes({ db, config, adminOnly, now, peekedOn: (id) => batchPeek({ source: 'mcp', source_id: id }, now()) }));
   app.use(squawkRoutes({ db, config, adminOnly, sendEmail, now }));
   app.use(directoryRoutes({ db, config, adminOnly, fetchFn, lookup, sendEmail, now }));
@@ -639,7 +643,7 @@ export function createRoutes({
   app.use(compareRoutes({ db }));
   app.use(reviewRoutes({ db, adminOnly }));
   app.use(agentReportRoutes({ db, adminOnly }));
-  app.use(claimRoutes({ db, config, adminOnly, fetchFn, lookup }));
+  app.use(claimRoutes({ db, config, adminOnly, fetchFn, lookup, now }));
   app.use(findingsRoutes({ db, adminOnly }));
   app.use(digestRoutes({ db, config, adminOnly, now }));
   app.use(testRequestRoutes({ db, config, adminOnly, fetchFn, now, checkout: pay }));

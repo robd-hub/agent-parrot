@@ -435,6 +435,19 @@ const SCHEMA = `
     PRIMARY KEY (source_id, peeked_on)
   );
 
+  -- Full Deep Peek results (src/deep-peek-notes.js), loaded at /admin/deep-peeks. Private: only a verified owner of the
+  -- server sees their own, including checks that didn't pass. One row per server per day.
+  CREATE TABLE IF NOT EXISTS deep_peek_notes (
+    source_id   TEXT NOT NULL,
+    checked_on  DATE NOT NULL,
+    endpoint    TEXT,
+    passed      INTEGER NOT NULL,
+    total       INTEGER NOT NULL,
+    checks      JSONB NOT NULL DEFAULT '[]'::jsonb,
+    received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (source_id, checked_on)
+  );
+
   -- Polly's watch log (src/watch.js): when a watched agent (Polly Tested, claimed, or Peeked Strong) was first seen down
   -- by our health check, and when it came back. Public. Nothing is ever edited or removed.
   CREATE TABLE IF NOT EXISTS watch_events (
@@ -1487,6 +1500,20 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       },
       latest: (sourceId) => one('SELECT * FROM peek_notes WHERE source_id = $1 ORDER BY peeked_on DESC LIMIT 1', [sourceId]),
       count: async () => Number((await one('SELECT count(*)::int AS n FROM peek_notes'))?.n ?? 0),
+    },
+
+    deepPeekNotes: {
+      async save(rows) {
+        for (const r of rows) {
+          await q(`INSERT INTO deep_peek_notes (source_id, checked_on, endpoint, passed, total, checks) VALUES ($1, $2, $3, $4, $5, $6)
+                   ON CONFLICT (source_id, checked_on) DO UPDATE SET endpoint = $3, passed = $4, total = $5, checks = $6, received_at = now()`,
+          [r.sourceId, r.date, r.endpoint, r.passed, r.total, JSON.stringify(r.checks)]);
+        }
+        return rows.length;
+      },
+      latest: (sourceId) => one('SELECT * FROM deep_peek_notes WHERE source_id = $1 ORDER BY checked_on DESC LIMIT 1', [sourceId]),
+      counts: () => one(`SELECT count(DISTINCT source_id)::int AS servers, max(checked_on) AS latest,
+        (count(DISTINCT source_id) FILTER (WHERE EXISTS (SELECT 1 FROM claims c WHERE c.agent_ref = 'mcp:' || source_id)))::int AS claimed FROM deep_peek_notes`),
     },
 
     // Free Polly Peeks (see src/lite-checks.js).

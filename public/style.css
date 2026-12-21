@@ -132,6 +132,11 @@ code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
 .page-art.art-float { float: right; width: 160px; height: 160px; margin: 0 0 16px 24px; }
 /* Home: Polly fills the space to the right of the search box (Rob, 18 Dec 2026) */
 .page-art.section-art { float: right; width: 140px; height: 140px; margin: 4px 0 12px 20px; }
+/* Polly's note on /state-of-mcp-servers: lines up with the page title and the figures below it */
+.card.polly-note { max-width: none; margin: 0; }
+.card.polly-note h2 { margin-top: 0; }
+.card.polly-note p { max-width: 70ch; }
+.card.polly-note p:last-child { margin-bottom: 0; }
 .page-art.home-art { float: right; width: 200px; height: 200px; margin: 6px 4% 12px 24px; }
 @media (max-width: 640px) {
   .page-head.with-art { gap: 14px; }

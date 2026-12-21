@@ -90,9 +90,16 @@ ${Object.entries(R.byToolCount).map(([k, v]) => `<tr><td>${k.replace('-', ' to '
 
 export const MCP_DATA_POSTS = [KEY_POST, SAFETY_POST];
 
+// Polly's note opens each edition, in her own words (first person, 80 to 120 words). Figures come from the edition's data.
+const NOTE_2026_12 = `
+<p>Hello, I'm Polly. Over two days in December I called ${n(R.sample.tried)} MCP servers and put a real question to the ones that let me in.</p>
+<p>Plenty wanted a key first. Some had moved and left no forwarding address. But ${n(R.peeks.strong)} servers answered well, which made my week.</p>
+<p>A registry tells you a server exists. I tell you what happens when you call it. If you're choosing a server, start with the ones that answered well. If you're building one, keep the toolbox small: servers with 3 to 10 tools did best.</p>
+<p>I'll be calling again next quarter. Pick up when I do.</p>`;
+
 // Every edition of the State of MCP Servers, newest first.
 export const STATE_EDITIONS = [
-  { id: '2026-12', label: 'December 2026', data: R, article: PEEK_REPORT_ARTICLE, file: '/data/peek-report-2026-12.json' },
+  { id: '2026-12', label: 'December 2026', data: R, article: PEEK_REPORT_ARTICLE, file: '/data/peek-report-2026-12.json', note: NOTE_2026_12 },
 ];
 export const NEXT_EDITION = 'March 2027';
 
@@ -108,6 +115,10 @@ export function stateOfMcpPage() {
       <h1>The State of MCP Servers</h1>
       <p class="lead">Every quarter Polly calls thousands of servers from the Official MCP Registry and reports what answers, what needs a key, what is broken and what does well. This is the ${esc(latest.label)} edition.</p>
     </section>
+    ${latest.note ? `<section class="card prose polly-note">
+      <img src="/polly/portrait.jpg" class="page-art section-art" width="140" height="140" alt="">
+      <h2>A note from Polly</h2>${latest.note}
+    </section>` : ''}
     <section class="stat-strip">
       ${stat(n(d.sample.tried), 'servers called')}
       ${stat(pct(fc.openWithoutKey, d.sample.tried), 'let us in without a key')}

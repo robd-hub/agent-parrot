@@ -39,3 +39,10 @@ test('the two pieces link to each other and the who\'s who discloses our own age
   assert.ok(who.body.includes(`/articles/${state.slug}`));
   assert.match(who.body, /Cheap First[^<]*always marked as ours/);
 });
+
+test('x402 totals are the TRM Labs figures, the same as the launch story', () => {
+  const state = articleBySlug('state-of-ai-agents-winter-2026');
+  assert.match(state.body, /TRM Labs counts about 199 million payments on x402[^<]*\$52\.7 million/);
+  assert.ok(ARTICLES[0].body.includes('199 million settlements worth $52.7 million'));
+  for (const a of ARTICLES) assert.doesNotMatch(a.body, /196 million|\$42 million/, a.slug);
+});

@@ -1098,3 +1098,10 @@ a.tag-peek:hover { background: color-mix(in srgb, var(--green) 10%, transparent)
 }
 /* Every judge's score under the judges' note (15 Dec 2026). */
 .judge .judge-scores { display: block; margin-top: 6px; font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* The owner's private Deep Peek results on the claim page (src/deep-peek-notes.js) */
+#deep-peek ul.plain { list-style: none; padding: 0; margin: 0; }
+#deep-peek ul.plain > li { padding: 12px 0; border-top: 1px solid var(--line); }
+#deep-peek li p { margin: 0 0 8px; }
+#deep-peek .good { color: var(--green-ink); }
+#deep-peek .bad { color: var(--red); }

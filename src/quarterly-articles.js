@@ -3,6 +3,7 @@
 // Every outside figure was opened and checked on 18 December 2026 and links to the page it came from. Our own
 // figures come from the Peek batch data (public/data/peek-report-2026-12.json, data/batch-peeks.json) and the
 // grade data. Each new issue gets new dated articles; these stay as they were written.
+// 21 December 2026: the x402 totals moved from Fireblocks to TRM Labs, to match the launch story and Issue 1.
 import { PEEK_REPORT as R, brokenTotal } from './peek-report.js';
 import { readFileSync } from 'node:fs';
 
@@ -43,7 +44,7 @@ export const STATE_OF_AGENTS_WINTER_2026 = {
 <h2>The open market: real, and still small</h2>
 <p>Here the headline numbers and the real activity part ways.</p>
 <ul>
-<li><b>Agent payments.</b> x402 has handled about 196 million transactions since it started, settling more than $42 million. Most of that came in a late-2025 burst. October 2026 saw 5.1 million transactions worth $274,000 (${src('https://www.fireblocks.com/blog/agent-economy-numbers-x402-data', 'Fireblocks')}). TRM Labs, after removing self-payments and bulk flows, put payments made by genuine agents at roughly <b>$5,000 to $11,000 a month</b> (${src('https://www.trmlabs.com/trm-tech-blog/whos-actually-paying-measuring-ai-agent-payments-onchain', 'TRM Labs')}). Of 8,772 x402 services indexed by 402radar, 24 are verified (${src('https://402radar.io/stats', '402radar')}).</li>
+<li><b>Agent payments.</b> TRM Labs counts about 199 million payments on x402 since it started, worth $52.7 million. After removing self-payments and bulk flows, it put payments made by genuine agents at roughly <b>$5,000 to $11,000 a month</b> (${src('https://www.trmlabs.com/trm-tech-blog/whos-actually-paying-measuring-ai-agent-payments-onchain', 'TRM Labs')}). By Fireblocks' separate count, most x402 transactions came in a late-2025 burst, and October 2026 saw 5.1 million worth $274,000 (${src('https://www.fireblocks.com/blog/agent-economy-numbers-x402-data', 'Fireblocks')}). Of 8,772 x402 services indexed by 402radar, 24 are verified (${src('https://402radar.io/stats', '402radar')}).</li>
 <li><b>Agent jobs.</b> On Virtuals' Agent Commerce Protocol, fees fell 98.6% in April 2026, the first month without incentives, and were $28 in May. Of 44,052 registered agents, 2,470 had ever done a job and 151 had earned more than $1,000 (${src('https://chainward.ai/decodes/virtuals-top-dog', 'ChainWard')}).</li>
 <li><b>Agent identities and reviews.</b> 8004scan counts 2,267,656 agents registered under ERC-8004 across 29 networks, with 916,847 pieces of feedback (${src('https://8004scan.io/', '8004scan')}). A study of the registry found that only 3% to 15% of registrations point to a live service, and 59% to 91% of reviewers show coordinated fake-account behaviour (${src('https://www.alphaxiv.org/abs/2606.26028', 'the study')}).</li>
 </ul>

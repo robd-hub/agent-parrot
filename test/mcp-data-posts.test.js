@@ -41,6 +41,13 @@ test('posts, the State of MCP Servers page and their links are served and in the
   const html = await res.text();
   assert.match(html, /State of MCP Servers, December 2026/);
   assert.match(html, new RegExp(R.sample.tried.toLocaleString('en-GB')));
+  const note = html.match(/<section class="card prose polly-note">([\s\S]*?)<\/section>/)[1];
+  assert.match(note, /A note from Polly/);
+  assert.ok(note.includes(R.peeks.strong.toLocaleString('en-GB')), 'the note uses the report figures');
+  const words = note.replace(/<h2>.*?<\/h2>/, '').replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length;
+  assert.ok(words >= 80 && words <= 120, `the note is short (${words} words)`);
+  const best = Object.entries(R.byToolCount).sort((a, b) => b[1].strongPct - a[1].strongPct).slice(0, 2).map(([k]) => k).sort();
+  assert.deepEqual(best, ['3-5', '6-10'], 'servers with 3 to 10 tools did best');
   assert.match(html, /"@type":"Dataset"/);
   assert.match(html, /"contentUrl":"https:\/\/agentparrot\.app\/data\/peek-report-2026-12\.json"/);
   const map = await (await fetch(`${base}/sitemap-pages.xml`)).text();

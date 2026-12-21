@@ -37,7 +37,7 @@ test('a job score is the agent\'s own task scores, never re-scored', () => {
   const job = jobById('research-brief');
   const rows = rankJob(job);
   for (const r of rows) {
-    const own = r.agent.tasks.filter((t) => job.tasks.includes(t.id)).map((t) => t.score);
+    const own = r.agent.tasks.filter((t) => inJob(r.agent, t, job.tasks) && t.id !== 'refuse-unknown' && Number.isFinite(Number(t.score))).map((t) => t.score);
     assert.equal(r.score, Math.round(own.reduce((s, x) => s + x, 0) / own.length), r.agent.id);
   }
   for (let i = 1; i < rows.length; i++) assert.ok(rows[i - 1].score >= rows[i].score, 'best first');
@@ -94,4 +94,18 @@ test('/hire pages: the job list, a ranked job, listed agents to test, and 404s',
 
   assert.equal((await s.req('/hire/nope')).status, 404);
   assert.match((await s.req('/sitemap-pages.xml')).text, /\/hire\/explain-simply/);
+});
+
+test('a task the grader wrote for one job (task.job) files itself under that job only', () => {
+  const brief = jobById('research-brief');
+  const other = JOBS.find((j) => j.id !== 'research-brief');
+  const writer = { id: 'seed-writer', name: 'Seed writer', grade: 'B', score: 85,
+    tasks: [{ id: 'core-1', job: 'research-brief', score: 85 }, { id: 'refuse-unknown', score: 90 }] };
+  assert.ok(inJob(writer, writer.tasks[0], brief.tasks), 'in the job it names');
+  assert.ok(!inJob(writer, writer.tasks[0], other.tasks), 'in no other job');
+  assert.ok(!inJob(writer, { id: 'core-1', job: 'no-such-job' }, brief.tasks), 'an unknown job id files it nowhere');
+  const row = rankJob(brief, [...allAgents(), writer]).find((r) => r.agent.id === 'seed-writer');
+  assert.ok(row, 'ranked on research-brief');
+  assert.equal(row.score, 85);
+  assert.equal(row.tasks.length, 1);
 });

@@ -20,7 +20,9 @@ const avg = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : nul
 // Task ids like core-1 repeat between agents, so a job can name one agent's task as "<agent id>:<task id>". A task
 // named that way anywhere belongs only to the job that names it, never to a job that lists the bare id.
 const SCOPED = new Set(JOBS.flatMap((j) => j.tasks).filter((id) => id.includes(':')));
+// A task the grader wrote for one job carries that job's id (task.job) and belongs to that job only.
 export const inJob = (agent, task, taskIds) => {
+  if (task?.job) return JOBS.find((j) => j.id === task.job)?.tasks === taskIds;
   const scoped = `${agent?.id}:${task.id}`;
   return SCOPED.has(scoped) ? taskIds.includes(scoped) : taskIds.includes(task.id);
 };

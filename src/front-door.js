@@ -100,7 +100,7 @@ export const BLOG_CRITERIA = 'A blog post on the topic asked, for the stated rea
 // blog posts only, because the one blog writer that passed a mystery shop sells there (nothing sent names us, 9.2(k)).
 export const KINDS = {
   'research-brief': { noun: 'research brief', title: 'Checked research brief', ask: 'Your question', markets: DEFAULT_MARKETS, prompt: briefPrompt, criteria: CRITERIA,
-    sourceJobs: ['look-up-facts', 'search-web'],
+    sourceJobs: ['search-web', 'look-up-facts'],
     gets: 'A 300 to 700 word brief with a summary first, a numbered citation for every claim and full links to the sources' },
   'blog-post': { noun: 'blog post', title: 'Checked blog post', ask: 'Your topic', markets: [...DEFAULT_MARKETS, 'near'], prompt: blogPrompt, criteria: BLOG_CRITERIA,
     gets: 'A 500 to 900 word blog post with a title and subheadings, with nothing made up' },

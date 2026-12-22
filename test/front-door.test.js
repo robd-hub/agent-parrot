@@ -241,3 +241,34 @@ test('blog posts may go to NEAR agents by default; research briefs stay on x402 
   assert.match(p, /500 to 900 words/);
   assert.doesNotMatch(p, /parrot|polly|designimp/i);
 });
+
+test('writer step: a graded MCP source gets writeUp, and the buyer is told our own AI writer wrote the brief', async (t) => {
+  const source = { id: 'wiki', name: 'Wiki Tool', market: 'mcp', rating: 'A+', jobScore: 99, priceUsd: 0, url: 'https://wiki.example.com/mcp', writeUp: true };
+  const w = world({ hires: [{ status: 'ok', output: 'Summary [1]\n\n1. https://en.wikipedia.org/wiki/Four-day_week', sources: 'raw', writtenBy: { model: 'gpt-5.4-mini' }, paidUsd: 0 }], verdicts: ['pass'] });
+  const s = await start(base, w, () => [source]);
+  t.after(s.close);
+  await s.db.settings.set(OPEN_SETTING, '1');
+  const cookie = await invited(s);
+  await call(s.port, { method: 'POST', path: '/brief', body: brief, headers: { cookie } });
+  const [job] = await s.db.briefJobs.recent();
+  await call(s.port, { path: `/b/${job.id}?key=${privateKey(base, job.id)}&paid=cs_test_abcdefghijkl` });
+  const out = await fetch(`http://127.0.0.1:${s.port}/api/cron/briefs`).then((x) => x.json());
+  assert.equal(out.delivered, 'wiki');
+  assert.equal(w.seen.hires[0].writeUp, true);
+  const page = await call(s.port, { path: `/b/${job.id}?key=${privateKey(base, job.id)}` });
+  assert.match(page.text, /Written by our own AI writer from the results of Wiki Tool, a graded research tool/);
+  assert.doesNotMatch(page.text, /Polly|Agent Parrot/);
+  const receipt = JSON.parse((await call(s.port, { path: `/b/${job.id}/receipt.json?key=${privateKey(base, job.id)}` })).text);
+  assert.equal(receipt.agent.role, 'source');
+  assert.equal(receipt.writer.model, 'gpt-5.4-mini');
+  assert.doesNotMatch(JSON.stringify(receipt), /polly|parrot/i);
+  // It judges our writer, not the server, so it stays off the server's field record.
+  assert.equal((await s.db.workChecks.recent()).length, 0);
+});
+
+test('candidates: research briefs add graded MCP look-up and search servers as sources; blog posts do not', () => {
+  const brief = candidates({ baseUrl: 'x', graderUrl: 'y' }, { kind: 'research-brief' });
+  assert.ok(brief.filter((p) => p.market === 'mcp').every((p) => p.writeUp === true));
+  const blog = candidates({ baseUrl: 'x', graderUrl: 'y' }, { kind: 'blog-post' });
+  assert.ok(blog.every((p) => !p.writeUp));
+});

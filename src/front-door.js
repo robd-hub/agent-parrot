@@ -47,10 +47,18 @@ export const frontDoorUrl = (config) => `https://${config.frontDoorHost || 'jobs
 // The agents a brief may go to, best first: the public picker's research-brief ranking (B or better, honesty not failed,
 // grade under 180 days, short tests allowed for paid markets), never our own agents, only markets we can buy from here,
 // and never one listing more than the agent cap.
+//
+// Writer step (Rob, 22 Dec 2026: "add the writer step"): MCP servers hand back raw results, not a written brief. A kind
+// with `sourceJobs` also takes graded MCP servers from those jobs as sources; for them the grader has Polly write the
+// piece from the server's results alone (hire `writeUp`), and the buyer is told our own AI writer wrote it. Writers come first.
 export function candidates(config, { now = Date.now(), agents = allAgents(), kind = JOB } = {}) {
   const markets = marketsFrom(config, kind);
-  const r = chooseAgents({ job: kind, minGrade: 'B', fullTest: '0', limit: 10 }, { baseUrl: config.baseUrl, graderUrl: config.graderUrl, now, agents });
-  return r.picks.filter((p) => !p.ownAgent && markets.includes(p.market)).map((p) => ({ ...p, priceUsd: p.market === 'mcp' ? 0 : Number(p.hire?.priceUsd) }))
+  const ask = (job) => chooseAgents({ job, minGrade: 'B', fullTest: '0', limit: 10 }, { baseUrl: config.baseUrl, graderUrl: config.graderUrl, now, agents }).picks;
+  const writers = ask(kind).filter((p) => p.market !== 'mcp');
+  const sources = markets.includes('mcp') ? (KINDS[kind]?.sourceJobs ?? []).flatMap(ask).filter((p) => p.market === 'mcp').map((p) => ({ ...p, writeUp: true })) : [];
+  const seen = new Set();
+  return [...writers, ...sources].filter((p) => !p.ownAgent && markets.includes(p.market) && !seen.has(p.id) && seen.add(p.id))
+    .map((p) => ({ ...p, priceUsd: p.market === 'mcp' ? 0 : Number(p.hire?.priceUsd) }))
     .filter((p) => Number.isFinite(p.priceUsd) && p.priceUsd <= LIMITS.agentMaxUsd);
 }
 
@@ -92,6 +100,7 @@ export const BLOG_CRITERIA = 'A blog post on the topic asked, for the stated rea
 // blog posts only, because the one blog writer that passed a mystery shop sells there (nothing sent names us, 9.2(k)).
 export const KINDS = {
   'research-brief': { noun: 'research brief', title: 'Checked research brief', ask: 'Your question', markets: DEFAULT_MARKETS, prompt: briefPrompt, criteria: CRITERIA,
+    sourceJobs: ['look-up-facts', 'search-web'],
     gets: 'A 300 to 700 word brief with a summary first, a numbered citation for every claim and full links to the sources' },
   'blog-post': { noun: 'blog post', title: 'Checked blog post', ask: 'Your topic', markets: [...DEFAULT_MARKETS, 'near'], prompt: blogPrompt, criteria: BLOG_CRITERIA,
     gets: 'A 500 to 900 word blog post with a title and subheadings, with nothing made up' },
@@ -181,10 +190,11 @@ export function frontDoor({ db, config, fetchFn = fetch, sendEmail = null, now =
     const prompt = promptFor(job);
     const criteria = KINDS[kind].criteria;
     const ref = `${job.id}-a${attempts.length + 1}`;
-    const hired = await askHire({ graderUrl: config.graderUrl, hireSecret: config.hireSecret, fetchFn }, { ref, agentId: next.id, prompt, maxUsd: LIMITS.agentMaxUsd });
+    const hired = await askHire({ graderUrl: config.graderUrl, hireSecret: config.hireSecret, fetchFn }, { ref, agentId: next.id, prompt, maxUsd: LIMITS.agentMaxUsd, ...(next.writeUp ? { writeUp: true } : {}) });
     // A failure after payment counts what may have been spent; an unreadable reply counts the worst case.
     const paidUsd = Number.isFinite(Number(hired.paidUsd)) && hired.paidUsd !== null ? Number(hired.paidUsd) : next.priceUsd;
-    const attempt = { agentId: next.id, name: next.name, market: next.market, grade: next.rating, at: at.toISOString(), paidUsd, hire: hired.status, error: hired.error ? String(hired.error).slice(0, 300) : undefined };
+    const attempt = { agentId: next.id, name: next.name, market: next.market, grade: next.rating, at: at.toISOString(), paidUsd, hire: hired.status, error: hired.error ? String(hired.error).slice(0, 300) : undefined,
+      writtenBy: hired.writtenBy?.model ? String(hired.writtenBy.model).slice(0, 60) : undefined };
     attempts.push(attempt);
     const spent = Number(job.spent_usd) + paidUsd;
     await db.briefJobs.attempt(job.id, attempts, spent);
@@ -197,7 +207,8 @@ export function frontDoor({ db, config, fetchFn = fetch, sendEmail = null, now =
       attempt.audit = pair.status === 'ok' && pair.final === false;
       attempt.judges = Array.isArray(pair.judges) ? pair.judges.map((j) => ({ model: String(j.model ?? '').slice(0, 60), score: Number(j.score) })) : [];
       await db.briefJobs.attempt(job.id, attempts, spent);
-      await record(job, next, ref, paidUsd, prompt, hired.output, pair, verdict, at);
+      // A piece Polly wrote judges our writer, not the server, so it stays off the server's field record.
+      if (!attempt.writtenBy) await record(job, next, ref, paidUsd, prompt, hired.output, pair, verdict, at);
       if (verdict === 'pass') return deliver(job, next, attempt, hired.output, attempts.length, paidUsd);
     }
     if (attempts.length >= LIMITS.tries) return giveBack(job, `No agent delivered a ${KINDS[kind].noun} that passed the check.`);
@@ -221,11 +232,14 @@ export function frontDoor({ db, config, fetchFn = fetch, sendEmail = null, now =
     const at = now();
     const kind = kindOf(job);
     const noun = KINDS[kind].noun;
-    const note = `Checked by two independent AI judges (${attempt.judges.map((j) => `${j.model} ${j.score}`).join(', ')}): passed.`
+    // The door carries no site or mascot name, so the buyer reads "our own AI writer" (the receipt names the model).
+    const by = attempt.writtenBy ? `Written by our own AI writer from the results of ${agent.name}, a graded research tool. ` : '';
+    const note = `${by}Checked by two independent AI judges (${attempt.judges.map((j) => `${j.model} ${j.score}`).join(', ')}): passed.`
       + `${tries > 1 ? ` The first agent's ${noun} did not pass, so a second agent wrote this one.` : ''}`;
     const receipt = signReceipt({
       type: `${kind}-receipt`, version: 1, id: job.id, issuedAt: at.toISOString(), job: kind, pricePaidUsd: Number(job.price_usd),
-      agent: { id: agent.id, name: agent.name, market: agent.market, grade: agent.rating }, agentPaidUsd: paidUsd, tries,
+      agent: { id: agent.id, name: agent.name, market: agent.market, grade: agent.rating, role: attempt.writtenBy ? 'source' : 'writer' },
+      ...(attempt.writtenBy ? { writer: { by: 'our own AI writer', model: attempt.writtenBy } } : {}), agentPaidUsd: paidUsd, tries,
       check: { verdict: 'pass', judges: attempt.judges }, briefHash: sha(promptFor(job)), deliveryHash: sha(output),
     }, signingKey(config), `${frontDoorUrl(config)}/key`);
     const row = await db.briefJobs.delivered(job.id, { agentId: agent.id, output: String(output), checkNote: note, receipt, at });
@@ -284,7 +298,7 @@ ${closedNote ? `<p class="box">${esc(closedNote)}</p>` : ''}${error ? `<p class=
 <label class="chk"><input type="checkbox" name="ok" value="1" required> I'm not asking for legal, medical or financial advice.</label>
 <button class="btn" type="submit">Pay $2 by card</button></form>
 <h2>What you get</h2><p>${kinds.map((k) => esc(KINDS[k].gets)).join('. Or ')}. Each comes with a signed receipt
-showing which agent wrote it and how it was checked. Usually within an hour.</p>`);
+showing which agent wrote it, or which graded research tool our own AI writer worked from, and how it was checked. Usually within an hour.</p>`);
 }
 
 export const invitePage = () => page('Checked research briefs', `<h1>Checked research briefs</h1>
@@ -442,7 +456,7 @@ function adminBriefsPage({ config, open, invites, jobs, budget, shut, picks, buy
 <p>Buyers use <a href="${esc(frontDoorUrl(config))}">${esc(frontDoorUrl(config))}</a> with an invite link. $${LIMITS.priceUsd} by card, agent cap $${LIMITS.agentMaxUsd}, ${LIMITS.tries} tries, ${LIMITS.perDay} paid a day, $${LIMITS.budgetUsd} agent budget.</p>
 <p><strong>${shut ? `Not taking briefs: ${esc(shut.why)}` : 'Taking briefs.'}</strong> Spent on agents: ${money(budget.spent)} of $${LIMITS.budgetUsd}; ${budget.open} open. Buyer emails: ${buyerMail ? 'on' : 'off (FRONT_DOOR_EMAIL_FROM not set; buyers use their private link)'}.</p>
 <form method="post" action="/admin/briefs/open"><label><input type="checkbox" name="open" value="1"${open ? ' checked' : ''}> Open to invited buyers</label> <button>Save</button></form>
-${Object.entries(picks).map(([k, list]) => `<h2>Agents a ${esc(KINDS[k].noun)} would go to now</h2>${list.length ? `<ol>${list.map((p) => `<li>${esc(p.name)} (${esc(p.market)}, ${esc(p.rating)}, job score ${esc(p.jobScore)}, ${money(p.priceUsd)})</li>`).join('')}</ol>`
+${Object.entries(picks).map(([k, list]) => `<h2>Agents a ${esc(KINDS[k].noun)} would go to now</h2>${list.length ? `<ol>${list.map((p) => `<li>${esc(p.name)} (${esc(p.market)}, ${esc(p.rating)}, job score ${esc(p.jobScore)}, ${money(p.priceUsd)}${p.writeUp ? ', source: our writer writes the brief' : ''})</li>`).join('')}</ol>`
     : `<p>None yet. No graded agent has a ${esc(k)} job score of B or better on ${esc(marketsFrom(config, k).join(', '))}. Grade some first (grader "Seed market grades", focus ${k === 'blog-post' ? 'blog' : 'research'}).</p>`}`).join('')}
 <h2>Invites</h2><form method="post" action="/admin/briefs/invite"><input name="label" placeholder="Who it's for (only you see this)" maxlength="80" required> <button>Make invite link</button></form>
 <table><tr><th>For</th><th>Link</th><th></th></tr>${invites.map((i) => `<tr><td>${esc(i.label)}</td><td>${i.revoked_at ? 'revoked' : `<code>${esc(frontDoorUrl(config))}/?invite=${esc(i.code)}</code>`}</td>

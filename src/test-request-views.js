@@ -20,7 +20,7 @@ export function myRequestsBlock(rows = []) {
       <span class="muted small">${r.request_url ? `sent ${esc(dateLabel(r.sent_at || r.created_at))} · ${r.issue_state === 'closed' ? 'graded' : 'being tested'}` : `started ${esc(dateLabel(r.created_at))} · waiting for payment`}</span></li>`).join('')}</ul></section>`;
 }
 
-const MCP_NOTE = 'Polly connects to it, picks the tools it can safely use (read-only ones), and runs real tasks through them. MCP servers get the core tasks only, with no honesty checks.';
+const MCP_NOTE = 'Polly connects to it, picks the tools it can safely use (read-only ones), and runs real tasks through them. MCP servers get job tasks only (including two hard cases and one bad-input task), with no honesty checks.';
 
 function checkBlock(check, tested = null) {
   if (!check) return '';

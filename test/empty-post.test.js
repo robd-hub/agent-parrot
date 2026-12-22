@@ -51,10 +51,14 @@ test('an empty POST body is a validation error, not a 500', async (t) => {
   assert.equal(email.status, 400);
   assert.match(await email.text(), /Please enter a valid email address/);
 
+  const squawk = await s.post('/squawk/subscribe');
+  assert.equal(squawk.status, 400);
+  assert.match(await squawk.text(), /Please enter a valid email address/);
+
   assert.equal(s.graderCalls(), 0, 'a blank form is not sent to the grader');
 
   // JSON null is a body the parser accepts, and it used to crash the same way.
-  for (const path of ['/request', '/request/quote', '/lite', '/auth/email']) {
+  for (const path of ['/request', '/request/quote', '/lite', '/auth/email', '/squawk/subscribe']) {
     const res = await s.post(path, { json: true });
     assert.equal(res.status, 400, path);
     await res.text();

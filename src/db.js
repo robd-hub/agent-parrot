@@ -36,6 +36,15 @@ const SCHEMA = `
     expires_at TIMESTAMPTZ NOT NULL,
     used_at    TIMESTAMPTZ
   );
+  -- One-time "confirm your Squawk subscription" links. Same idea as login_tokens, kept apart so a
+  -- confirm link can never sign anyone in.
+  CREATE TABLE IF NOT EXISTS squawk_confirms (
+    token_hash TEXT PRIMARY KEY,
+    email      TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at    TIMESTAMPTZ
+  );
   -- The Daily Hallucination: five satirical stories a day, each linked to the real article it's based on,
   -- and optionally to one tested agent in a plain "Polly Tested" box.
   CREATE TABLE IF NOT EXISTS stories (
@@ -768,6 +777,33 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
     count: async () => (await one('SELECT count(*)::int AS n FROM members WHERE consent_at IS NOT NULL')).n,
     remove: (id) => q('DELETE FROM members WHERE id = $1', [id]),
     setSquawk: (id, on) => q('UPDATE members SET squawk_optin = $2, updated_at = now() WHERE id = $1', [id, Boolean(on)]),
+    // The member row for this address, if any. Prefer a verified, joined account so a later sign-in lands on the same person.
+    byEmail: (email) => one(
+      `SELECT * FROM members WHERE lower(email) = $1
+       ORDER BY email_verified DESC, (consent_at IS NOT NULL) DESC, created_at LIMIT 1`,
+      [email],
+    ),
+    // Inbox subscribe from /squawk: reuse the member row for this address, or make an email-only one.
+    // Email-only rows have no consent_at, so they stay off the members list until the person joins.
+    async subscribeSquawkEmail(email) {
+      const found = await one(
+        `SELECT id FROM members WHERE lower(email) = $1
+         ORDER BY email_verified DESC, (consent_at IS NOT NULL) DESC, created_at LIMIT 1`,
+        [email],
+      );
+      if (found) {
+        await q('UPDATE members SET squawk_optin = true, email_verified = true, updated_at = now() WHERE id = $1', [found.id]);
+        return found.id;
+      }
+      const id = `email:${email}`;
+      await q(
+        `INSERT INTO members (id, name, email, email_verified, squawk_optin)
+         VALUES ($1, '', $2, true, true)
+         ON CONFLICT (id) DO UPDATE SET email = excluded.email, email_verified = true, squawk_optin = true, updated_at = now()`,
+        [id, email],
+      );
+      return id;
+    },
 
     logins: {
       async create(tokenHash, email, minutes) {
@@ -780,6 +816,17 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       peek: async (tokenHash) => (await one('SELECT email FROM login_tokens WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()', [tokenHash]))?.email,
       // Uses the link up and returns its address. Only one caller can ever get it.
       use: async (tokenHash) => (await one('UPDATE login_tokens SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING email', [tokenHash]))?.email,
+    },
+
+    squawkConfirms: {
+      async create(tokenHash, email, minutes) {
+        await q("DELETE FROM squawk_confirms WHERE created_at < now() - interval '2 days'");
+        await q('INSERT INTO squawk_confirms (token_hash, email, expires_at) VALUES ($1, $2, now() + make_interval(mins => $3))', [tokenHash, email, minutes]);
+      },
+      recentCount: async (email, seconds) =>
+        (await one('SELECT count(*)::int AS n FROM squawk_confirms WHERE ($1::text IS NULL OR email = $1) AND created_at > now() - make_interval(secs => $2)', [email, seconds])).n,
+      peek: async (tokenHash) => (await one('SELECT email FROM squawk_confirms WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()', [tokenHash]))?.email,
+      use: async (tokenHash) => (await one('UPDATE squawk_confirms SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING email', [tokenHash]))?.email,
     },
 
     invites: {
@@ -1581,7 +1628,7 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
     },
 
     squawk: {
-      optinCount: async () => (await one('SELECT count(*)::int AS n FROM members WHERE consent_at IS NOT NULL AND squawk_optin AND email IS NOT NULL')).n,
+      optinCount: async () => (await one('SELECT count(*)::int AS n FROM members WHERE squawk_optin AND email IS NOT NULL')).n,
       create: async (i) => (await one('INSERT INTO squawk_issues (subject, intro, content) VALUES ($1, $2, $3) RETURNING id', [i.subject, i.intro ?? '', JSON.stringify(i.content ?? {})])).id,
       get: (id) => one('SELECT * FROM squawk_issues WHERE id = $1', [id]),
       list: () => q('SELECT * FROM squawk_issues ORDER BY id DESC'),
@@ -1594,7 +1641,7 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       delete: (id) => q('DELETE FROM squawk_issues WHERE id = $1 AND sent_at IS NULL', [id]),
       toSend: (id, limit) =>
         q(`SELECT m.id, m.name, m.first_name, m.email FROM members m
-           WHERE m.consent_at IS NOT NULL AND m.squawk_optin AND m.email IS NOT NULL
+           WHERE m.squawk_optin AND m.email IS NOT NULL
              AND NOT EXISTS (SELECT 1 FROM squawk_sends s WHERE s.issue_id = $1 AND s.member_id = m.id)
            ORDER BY m.created_at LIMIT $2`, [id, limit]),
       recordSend: (id, memberId) => q('INSERT INTO squawk_sends (issue_id, member_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, memberId]),
@@ -1608,7 +1655,7 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
         one(`SELECT count(*) FILTER (WHERE ${joined})::int AS joined,
                     count(*) FILTER (WHERE NOT (${joined}))::int AS started,
                     count(*) FILTER (WHERE ${joined} AND consent_at >= now() - interval '7 days')::int AS joined_7d,
-                    count(*) FILTER (WHERE ${joined} AND squawk_optin AND email IS NOT NULL)::int AS squawk
+                    count(*) FILTER (WHERE squawk_optin AND email IS NOT NULL)::int AS squawk
              FROM members`),
         q(`SELECT COALESCE(joined_from, '') AS source, count(*)::int AS n FROM members WHERE ${joined} GROUP BY 1 ORDER BY n DESC LIMIT 20`),
         q(`SELECT i.name, count(*)::int AS n FROM members m JOIN members i ON i.id = m.referred_by

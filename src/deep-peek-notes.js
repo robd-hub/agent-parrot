@@ -8,7 +8,7 @@ import express from 'express';
 import { esc, layout, dateLabel } from './views.js';
 import { MARK } from './lite-check-views.js';
 import { deepLine, deepPeek } from './deep-peeks.js';
-import { rescore } from './deep-peek-rules.js';
+import { blockedReply, rescore } from './deep-peek-rules.js';
 
 export const MAX_PER_UPLOAD = 100;
 const CHECKS = {
@@ -28,6 +28,8 @@ const RULE_NOTE = {
   'core:not-run': "The values we sent didn't fit the tool. That was our call, so it isn't counted.",
 };
 
+const BLOCKED_NOTE = 'This tool asked for a key, a sign-in or a payment, or was limiting calls, so the check isn\'t counted.';
+
 // One server from a Deep Peek results file, cleaned and scored by the same rules as the public line. null if unusable.
 export function cleanDeepPeek(x) {
   if (!x || typeof x !== 'object') return null;
@@ -42,7 +44,7 @@ export function cleanDeepPeek(x) {
       id: c.id, status, request: str(c.request, 500), tool: str(c.tool, 200),
       args: c.tool && c.arguments && typeof c.arguments === 'object' ? JSON.stringify(c.arguments).slice(0, 1000) : '',
       reply: str(c.reply, 1000),
-      note: status === c.status ? str(c.summary, 1000) : RULE_NOTE[`${c.id}:${status}`] ?? '',
+      note: c.status !== 'not-run' && blockedReply(c) ? BLOCKED_NOTE : status === c.status ? str(c.summary, 1000) : RULE_NOTE[`${c.id}:${status}`] ?? '',
     };
   });
   return { sourceId, date, endpoint: str(x.endpoint, 500) || null, passed: scored?.passed ?? 0, total: scored?.total ?? 0, checks };

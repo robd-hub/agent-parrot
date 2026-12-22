@@ -5,7 +5,7 @@
 // (or Squawk Score), then independent agents before our own on a tie, then the newer test, then steadier answers. Every agent left out says why, so a builder can see
 // what would bring their agent back in (a full test, a retest). Reads grades only; never changes a grade or a ranking.
 import { allAgents } from './agents.js';
-import { gradeAge, lastCheck, isShortTest, STALE_DAYS } from './freshness.js';
+import { gradeAge, lastCheck, toolsChanged, isShortTest, STALE_DAYS } from './freshness.js';
 import { jobById, rankJob, BASELINE_ID } from './jobs.js';
 import { ratingLabel } from './rating-report.js';
 import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
@@ -83,7 +83,7 @@ export function chooseAgents(raw, { baseUrl, graderUrl, now = Date.now(), agents
     const a = r.agent;
     const summary = { id: a.id, name: a.name, rating: ratingLabel(a).replace('−', '-'), grade: a.grade, score: Number(a.score),
       ...(job ? { jobScore: r.have, jobTasks: r.jobTasks } : {}), honesty: a.honesty ?? null, fullTest: !isShortTest(a),
-      testedAt: a.gradedAt, age: { days: r.age.days, state: r.age.state }, ...lastCheck(a.gradedAt, now), ownAgent: Boolean(a.ownAgent), url: a.url ?? null,
+      testedAt: a.gradedAt, age: { days: r.age.days, state: r.age.state }, ...lastCheck(a.gradedAt, now), toolsChanged: toolsChanged(a), ownAgent: Boolean(a.ownAgent), url: a.url ?? null,
       page: `${baseUrl}/agents/${encodeURIComponent(a.id)}`, report: `${graderUrl}/agents/${encodeURIComponent(a.id)}/`,
       check: `${baseUrl}/api/check?id=${encodeURIComponent(a.id)}${job ? `&job=${encodeURIComponent(job.id)}` : ''}`,
       ...(marketOfAgent(a) ? { market: marketOfAgent(a) } : {}), ...(a.hire ? { hire: a.hire } : {}) };

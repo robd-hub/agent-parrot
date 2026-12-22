@@ -8,7 +8,7 @@ import express from 'express';
 import { makeCounter, mcpKind } from './lookups.js';
 import { allAgents, agentById, agentByAcpWallet } from './agents.js';
 import { testedAgentFor } from './directories.js';
-import { gradeAge, lastCheck, isShortTest, fullTestTasks, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
+import { gradeAge, lastCheck, toolsChanged, toolsChangedCounts, isShortTest, fullTestTasks, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 import { jobById, rankJob, JOBS } from './jobs.js';
 import { feedAgent } from './feed.js';
 import { apiAccess } from './api-keys.js';
@@ -67,6 +67,8 @@ export function pollyCheck(q, { baseUrl, graderUrl, now = Date.now() }) {
   if (agent.provisional) { worse('caution'); reasons.push('The grade is provisional.'); }
   if (age.state === 'stale') { worse('caution'); reasons.push(`The grade is ${age.days} days old (stale after ${STALE_DAYS}). The agent may have changed.`); }
   else if (age.state === 'due') notes.push(`The grade is ${age.days} days old and due a retest (after ${DUE_DAYS} days).`);
+  const tools = toolsChanged(agent);
+  if (tools) notes.push(`Its tools were updated after this test (${toolsChangedCounts(tools)}, first seen ${tools.since.slice(0, 10)}). The grade is for the earlier version.`);
   if (isShortTest(agent)) notes.push(`Provisional rating: graded on ${agent.tasks.length} tasks. A full test has ${fullTestTasks(agent)}.`);
   if (agent.ownAgent) notes.push('Disclosure: this agent is built by the team behind Agent Report Card, which graded it.');
 
@@ -89,6 +91,7 @@ export function pollyCheck(q, { baseUrl, graderUrl, now = Date.now() }) {
     agent: feedAgent(agent, { baseUrl, graderUrl }),
     age: { days: age.days, state: age.state },
     ...lastCheck(agent.gradedAt, now),
+    toolsChanged: tools,
     ...(job ? { job } : {}),
     proof: { report: `${graderUrl}/agents/${encodeURIComponent(agent.id)}/`, ...(agent.concordiumBadge ? { concordiumBadge: agent.concordiumBadge } : {}) } };
 }

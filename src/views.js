@@ -2,7 +2,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { agentById, allAgents, CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_MEANING, verdict, stats as gradeStats } from './agents.js';
 import { ratingTag, makerRatingTag } from './review-views.js';
-import { gradeAge, isShortTest, fullTestTasks, provisionalWhy, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
+import { gradeAge, isShortTest, fullTestTasks, provisionalWhy, toolsChanged, toolsChangedCounts, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 import { PINNED_ARTICLE } from './articles.js';
 const PEEK_REPORT_SLUG = 'what-we-found-calling-4638-mcp-servers';
 import { SET_JS_MARK } from './crawlers.js';
@@ -287,6 +287,8 @@ function gradeContext(agent) {
   const notes = [];
   if (age.state === 'stale') notes.push(`<b>This grade is stale.</b> It is over six months old, and agents change. Treat it as history until ${esc(agent.name)} is retested.`);
   else if (age.state === 'due') notes.push(`<b>Due a retest.</b> This grade is over three months old, so the agent may have changed since.`);
+  const tools = toolsChanged(agent);
+  if (tools) notes.push(`<b>Tools updated since this test:</b> ${toolsChangedCounts(tools)}, first seen ${esc(dateLabel(tools.since))}. <a href="/request?ref=${encodeURIComponent(agent.id)}">Get the new version graded for ${usd(REGRADE_PRICE_USD)}</a>.`);
   if (agent.aWithheld?.length) notes.push(`<b>Held at B.</b> Its Squawk Score of ${Number(agent.score)} is high enough for an A, but ${esc(agent.aWithheld.join(', and '))}.`);
   if (isShortTest(agent)) notes.push(`<b>Provisional rating.</b> This grade comes from the older, shorter Polly Test (${Number(agent.tasks.length)} tasks). It stays provisional until ${esc(agent.name)} takes the full ${fullTestTasks(agent)}-task test, which is harder to ace.`);
   return `<p class="grade-context muted small">${notes.join(' ')}${notes.length ? ' ' : ''}<a href="/methodology">How Polly grades work</a></p>`;

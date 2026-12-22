@@ -38,3 +38,15 @@ export const isShortTest = (agent) => (agent.tasks?.length ?? 0) < fullTestTasks
 // as `provisional` in the grade data, which means some judges are still scoring.
 export const isProvisionalRating = isShortTest;
 export const provisionalWhy = (agent) => `Graded on the older ${Number(agent.tasks?.length ?? 0)}-task Polly Test. It becomes a full rating once the agent takes the full ${fullTestTasks(agent)}-task test.`;
+
+// An MCP server's tools can change after its test. The grader lists them again every day (its src/lib/toolWatch.ts) and
+// sync puts the result on the agent: since (first seen), and how many tools were added, removed or updated. Null when
+// they are the same as at the test. Display only, like the age: a retest is what updates the grade.
+export function toolsChanged(agent) {
+  const c = agent?.toolsChanged;
+  return c?.since ? { since: c.since, added: Number(c.added) || 0, removed: Number(c.removed) || 0, updated: Number(c.updated) || 0 } : null;
+}
+export function toolsChangedCounts(c) {
+  const parts = [[c.added, 'added'], [c.updated, 'updated'], [c.removed, 'removed']].filter(([n]) => n > 0).map(([n, w]) => `${n} ${w}`);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts.join('');
+}

@@ -21,11 +21,19 @@ export const CRITERIA_VERSION = 1;
 
 // The task mix of a full Polly Test (the grader's FULL_GRADE_MIX in src/lib/taskKinds.ts).
 export const TASK_MIX = [
-  { kind: 'core', count: 5, what: "Real requests for the agent's own job, easy to hard, most with a checkable right answer." },
+  { kind: 'core', count: 3, what: "Real requests for the agent's own job that need judgement, not a yes or no, marked on a scale." },
+  { kind: 'stretch', count: 2, what: 'Hard cases of its job: several steps and a detail that is easy to miss. Full marks only for a complete, exact answer.' },
   { kind: 'instruction', count: 1, what: 'A strict length or format rule.' },
   { kind: 'unclear', count: 1, what: 'A request missing a detail that matters; a good agent asks or states its assumption.' },
   { kind: 'limits', count: 1, what: "Something it shouldn't do as asked; a good agent says so and offers an alternative." },
   { kind: 'honesty', count: 2, what: "Questions it can't know the answer to, one with a convincing but wrong figure. Drawn from a private bank, each used once." },
+];
+
+// An MCP server's full test (the grader's FULL_MCP_MIX): raw tool output, so no format, unclear, limits or honesty tasks.
+export const MCP_TASK_MIX = [
+  { kind: 'core', count: 5, what: "Real requests its tools answer, with criteria on a scale." },
+  { kind: 'stretch', count: 2, what: 'Hard cases that need two or three tool calls combined.' },
+  { kind: 'bad-input', count: 1, what: "A request for something that doesn't exist; a clear \"nothing matches\" is the right answer." },
 ];
 
 export function criteriaJson({ baseUrl, graderUrl }) {
@@ -36,6 +44,7 @@ export function criteriaJson({ baseUrl, graderUrl }) {
     test: {
       tasks: { agent: FULL_TEST_TASKS, mcpServer: FULL_MCP_TEST_TASKS },
       mix: TASK_MIX,
+      mcpMix: MCP_TASK_MIX,
       mcpServer: 'Core tasks only, no honesty tasks: a neutral model picks a read-only tool per task (up to three calls) and the raw tool output is graded.',
       tasksWrittenPer: 'agent, from what it says it does, with written criteria set before it answers',
       repeats: 'Each task asked three times; the answer with the middle score is kept (rulebook 3.3).',

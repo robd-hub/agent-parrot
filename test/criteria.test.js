@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { ARTICLES } from '../src/articles.js';
 import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
-import { criteriaJson, TASK_MIX } from '../src/criteria.js';
-import { FULL_TEST_TASKS, STALE_DAYS } from '../src/freshness.js';
+import { criteriaJson, MCP_TASK_MIX, TASK_MIX } from '../src/criteria.js';
+import { FULL_MCP_TEST_TASKS, FULL_TEST_TASKS, STALE_DAYS } from '../src/freshness.js';
 import { CURRENT_RULEBOOK } from '../src/rulebook.js';
 import { GRADE_PRICE_USD } from '../src/test-requests.js';
 
@@ -13,6 +13,8 @@ const config = { baseUrl: 'https://agentparrot.example', sessionSecret: 's', gra
 test('the criteria file comes from the code constants', () => {
   const c = criteriaJson(config);
   assert.equal(TASK_MIX.reduce((n, k) => n + k.count, 0), FULL_TEST_TASKS, 'the mix adds up to a full test');
+  assert.equal(MCP_TASK_MIX.reduce((n, k) => n + k.count, 0), FULL_MCP_TEST_TASKS, 'the MCP mix adds up to an MCP full test');
+  assert.ok(TASK_MIX.some((k) => k.kind === 'stretch'), 'full tests carry hard cases');
   assert.equal(c.rulebook.current, CURRENT_RULEBOOK.version);
   assert.equal(c.freshness.staleAfterDays, STALE_DAYS);
   assert.equal(c.getGraded.priceUsd, GRADE_PRICE_USD);

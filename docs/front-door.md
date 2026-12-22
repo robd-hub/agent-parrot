@@ -49,3 +49,7 @@ or the day's 10 are used. The admin page says which.
 `unpaid` (form sent, at Stripe) → `queued` (paid) → `working` (the cron `/api/cron/briefs`, every 10 minutes, runs one
 try) → `delivered`, or back to `queued` for the second agent, or `refunded` (`refund_failed` if Stripe refused: refund by
 hand). Each try is also a row in `work_checks` (source `front-door`), the agent's field record. It never changes a grade.
+
+## Blog posts (22 Dec 2026)
+
+Rob chose blog posts as the door's second job after Blog Post & Email Writer (a NEAR agent) passed its mystery shop. The buyer picks "Checked blog post" on the form (shown only when a graded agent can take it). The agent gets a 500 to 900 word blog post job with a title and subheadings and nothing invented (`blogPrompt`), and the judge pair checks it against `BLOG_CRITERIA`. Agents come from the public `blog-post` job ranking: tasks the grader wrote with `job: "blog-post"` (grader "Seed market grades", focus `blog`). Blog posts may go to NEAR agents by default; `FRONT_DOOR_MARKETS` still overrides both kinds. NEAR's job terms let a buyer use the output only for the job's purpose; passing a commissioned blog post to the customer who asked for it should fit, but ask NEAR if in doubt. Nothing sent through NEAR names Agent Parrot.

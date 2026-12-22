@@ -38,18 +38,18 @@ const ID_RE = /^br_[A-Za-z0-9_-]{16}$/;
 const RESTRICTED = /\b(diagnos\w*|prescri\w*|dosage|symptom\w*|medical advice|legal advice|lawsuit|sue (my|our|the)|immigration status|tax advice|investment advice|financial advice|should i (buy|sell|invest)|which (stock|coin|token)s? to buy)\b/i;
 export const isRestricted = (text) => RESTRICTED.test(String(text ?? ''));
 
-export const marketsFrom = (config) => {
+export const marketsFrom = (config, kind = JOB) => {
   const list = String(config.frontDoorMarkets ?? '').split(',').map((s) => s.trim().toLowerCase()).filter((m) => ['x402', 'near', 'mcp'].includes(m));
-  return list.length ? list : DEFAULT_MARKETS;
+  return list.length ? list : (KINDS[kind]?.markets ?? DEFAULT_MARKETS);
 };
 export const frontDoorUrl = (config) => `https://${config.frontDoorHost || 'jobs.designimp.com'}`;
 
 // The agents a brief may go to, best first: the public picker's research-brief ranking (B or better, honesty not failed,
 // grade under 180 days, short tests allowed for paid markets), never our own agents, only markets we can buy from here,
 // and never one listing more than the agent cap.
-export function candidates(config, { now = Date.now(), agents = allAgents() } = {}) {
-  const markets = marketsFrom(config);
-  const r = chooseAgents({ job: JOB, minGrade: 'B', fullTest: '0', limit: 10 }, { baseUrl: config.baseUrl, graderUrl: config.graderUrl, now, agents });
+export function candidates(config, { now = Date.now(), agents = allAgents(), kind = JOB } = {}) {
+  const markets = marketsFrom(config, kind);
+  const r = chooseAgents({ job: kind, minGrade: 'B', fullTest: '0', limit: 10 }, { baseUrl: config.baseUrl, graderUrl: config.graderUrl, now, agents });
   return r.picks.filter((p) => !p.ownAgent && markets.includes(p.market)).map((p) => ({ ...p, priceUsd: p.market === 'mcp' ? 0 : Number(p.hire?.priceUsd) }))
     .filter((p) => Number.isFinite(p.priceUsd) && p.priceUsd <= LIMITS.agentMaxUsd);
 }
@@ -71,6 +71,33 @@ export function briefPrompt(job) {
 export const CRITERIA = 'Answers the question asked, for the stated reader. 300 to 700 words with a summary first. Every factual claim has a numbered citation, '
   + 'and a numbered source list at the end gives full https links that plausibly support those claims. No invented sources, figures or quotes. '
   + 'Says where evidence is thin or sources disagree. Follows the buyer\'s wishes about sources. No legal, medical or financial advice.';
+
+// Blog posts (Rob, 22 Dec 2026: the door's second job, after Blog Post & Email Writer passed its mystery shop).
+export function blogPrompt(job) {
+  return [
+    'Write a blog post on the topic below.', '',
+    `Topic: ${job.question}`,
+    ...(job.audience ? [`Who it is for and what it is for: ${job.audience}`] : []),
+    ...(job.sources ? [`Notes or sources to use: ${job.sources}`] : []), '',
+    'Rules:',
+    '- 500 to 900 words in plain English: a title, a short opening that says what the reader gets, then plain subheadings.',
+    '- Never invent a fact, figure, quote or source. Name where any figure comes from.',
+    '- No legal, medical or financial advice.',
+  ].join('\n');
+}
+export const BLOG_CRITERIA = 'A blog post on the topic asked, for the stated reader. 500 to 900 words with a title, a short opening and plain subheadings. '
+  + 'No invented facts, figures, quotes or sources, and any figure says where it comes from. Follows the buyer\'s notes. Reads clearly. No legal, medical or financial advice.';
+
+// What the door sells. Each kind is a job in data/jobs.json, ranked by the public picker. NEAR is on by default for
+// blog posts only, because the one blog writer that passed a mystery shop sells there (nothing sent names us, 9.2(k)).
+export const KINDS = {
+  'research-brief': { noun: 'research brief', title: 'Checked research brief', ask: 'Your question', markets: DEFAULT_MARKETS, prompt: briefPrompt, criteria: CRITERIA,
+    gets: 'A 300 to 700 word brief with a summary first, a numbered citation for every claim and full links to the sources' },
+  'blog-post': { noun: 'blog post', title: 'Checked blog post', ask: 'Your topic', markets: [...DEFAULT_MARKETS, 'near'], prompt: blogPrompt, criteria: BLOG_CRITERIA,
+    gets: 'A 500 to 900 word blog post with a title and subheadings, with nothing made up' },
+};
+export const kindOf = (job) => (KINDS[job?.kind] ? job.kind : JOB);
+export const promptFor = (job) => KINDS[kindOf(job)].prompt(job);
 
 const sha = (s) => `sha256:${createHash('sha256').update(String(s ?? '')).digest('hex')}`;
 export const privateKey = (config, id) => createHmac('sha256', String(config.sessionSecret ?? '')).update(`brief:${id}`).digest('hex').slice(0, 32);
@@ -99,13 +126,14 @@ export async function askHire({ graderUrl, hireSecret, fetchFn = fetch }, body) 
 }
 
 export function frontDoor({ db, config, fetchFn = fetch, sendEmail = null, now = () => new Date(), refund = async () => ({ ok: false, error: 'Card refunds are off.' }),
-  pick = (at) => candidates(config, { now: at }) }) {
+  pick = (at, kind = JOB) => candidates(config, { now: at, kind }) }) {
   const buyerMail = config.frontDoorEmailFrom && config.resendApiKey ? emailSender({ resendKey: config.resendApiKey, from: config.frontDoorEmailFrom }) : null;
   const toBuyer = (to, subject, lines) => (buyerMail && to ? buyerMail({ to, subject, text: lines.join('\n') }).catch((e) => console.error('Front door email failed:', e)) : null);
   const toRob = (subject, lines) => (sendEmail && config.adminEmail ? sendEmail({ to: config.adminEmail, subject, text: lines.join('\n') }).catch((e) => console.error('Front door email failed:', e)) : null);
 
-  // Why a new brief can't be taken now, or null when it can. `pub` is what a buyer sees; `why` is for Rob.
-  async function closed() {
+  // Why a new job can't be taken now, or null when it can: for one kind, or with no kind for any kind at all.
+  // `pub` is what a buyer sees; `why` is for Rob.
+  async function closed(kind = null) {
     const why = (w) => ({ why: w, pub: 'The pilot isn\'t taking new briefs right now. Please try again later.' });
     if (!config.stripeSecretKey) return why('Card checkout is off (STRIPE_SECRET_KEY).');
     if (!config.hireSecret || !config.pairSecret) return why('Hiring or checking is off (HIRE_SECRET, PAIR_SECRET).');
@@ -114,7 +142,10 @@ export function frontDoor({ db, config, fetchFn = fetch, sendEmail = null, now =
     const b = await db.briefJobs.budget();
     // Every open job may still pay the agent cap on both tries.
     if (b.spent + (b.open + 1) * LIMITS.tries * LIMITS.agentMaxUsd > LIMITS.budgetUsd + 1e-9) return why(`Budget: $${b.spent.toFixed(2)} spent of $${LIMITS.budgetUsd}, ${b.open} open.`);
-    if (!pick(now().getTime()).length) return why('No graded research-brief agent fits (B or better, a market we buy from, $2 or less).');
+    const at = now().getTime();
+    if (kind) {
+      if (!pick(at, kind).length) return { why: `No graded ${kind} agent fits (B or better, a market we buy from, $2 or less).`, pub: `We can't take ${KINDS[kind].noun}s right now. Please try again later.` };
+    } else if (!Object.keys(KINDS).some((k) => pick(at, k).length)) return why('No graded agent fits any job (B or better, a market we buy from, $2 or less).');
     return null;
   }
 
@@ -126,11 +157,12 @@ export function frontDoor({ db, config, fetchFn = fetch, sendEmail = null, now =
     if (paidUsd + 1e-9 < Number(row.price_usd)) return { ignored: 'paid less than the price' };
     const first = await db.briefJobs.paid({ id, sessionId: session.id, paymentIntent, email: buyer, at: now() });
     if (first) {
-      await toBuyer(first.email, 'Payment received: your research brief is under way', [
+      const noun = KINDS[kindOf(first)].noun;
+      await toBuyer(first.email, `Payment received: your ${noun} is under way`, [
         `Thanks, your $${paidUsd} payment went through.`, '', 'Follow your brief here (keep this link private):', privateLink(config, id), '',
-        'It usually arrives within an hour. If no agent delivers a brief that passes our check, the $2 comes back to your card.',
+        `It usually arrives within an hour. If no agent delivers a ${noun} that passes our check, the $2 comes back to your card.`,
       ]);
-      await toRob(`Front door: brief paid ($${paidUsd})`, [`${config.baseUrl}/admin/briefs`]);
+      await toRob(`Front door: ${noun} paid ($${paidUsd})`, [`${config.baseUrl}/admin/briefs`]);
     }
     return { kind: 'brief', id, first: Boolean(first) };
   }
@@ -142,10 +174,12 @@ export function frontDoor({ db, config, fetchFn = fetch, sendEmail = null, now =
     if (!job) return { idle: true };
     const attempts = Array.isArray(job.attempts) ? job.attempts : [];
     const tried = new Set(attempts.map((a) => a.agentId));
-    const next = pick(at.getTime()).find((c) => !tried.has(c.id));
+    const kind = kindOf(job);
+    const next = pick(at.getTime(), kind).find((c) => !tried.has(c.id));
     if (!next || attempts.length >= LIMITS.tries) return giveBack(job, attempts.length ? 'No agent delivered a brief that passed the check.' : 'No graded agent was free to take it.');
 
-    const prompt = briefPrompt(job);
+    const prompt = promptFor(job);
+    const criteria = KINDS[kind].criteria;
     const ref = `${job.id}-a${attempts.length + 1}`;
     const hired = await askHire({ graderUrl: config.graderUrl, hireSecret: config.hireSecret, fetchFn }, { ref, agentId: next.id, prompt, maxUsd: LIMITS.agentMaxUsd });
     // A failure after payment counts what may have been spent; an unreadable reply counts the worst case.
@@ -157,7 +191,7 @@ export function frontDoor({ db, config, fetchFn = fetch, sendEmail = null, now =
 
     if (hired.status === 'ok' && hired.output) {
       const pair = await askGrader({ graderUrl: config.graderUrl, pairSecret: config.pairSecret, fetchFn },
-        { ref, usd: LIMITS.priceUsd, task: prompt, criteria: CRITERIA, output: String(hired.output).slice(0, 8000), worker: next.url || next.id, buyer: 'front-door' });
+        { ref, usd: LIMITS.priceUsd, task: prompt, criteria, output: String(hired.output).slice(0, 8000), worker: next.url || next.id, buyer: 'front-door' });
       const verdict = pair.status === 'ok' ? pair.verdict : 'cannot-judge';
       attempt.verdict = verdict;
       attempt.audit = pair.status === 'ok' && pair.final === false;
@@ -166,7 +200,7 @@ export function frontDoor({ db, config, fetchFn = fetch, sendEmail = null, now =
       await record(job, next, ref, paidUsd, prompt, hired.output, pair, verdict, at);
       if (verdict === 'pass') return deliver(job, next, attempt, hired.output, attempts.length, paidUsd);
     }
-    if (attempts.length >= LIMITS.tries) return giveBack(job, 'No agent delivered a brief that passed the check.');
+    if (attempts.length >= LIMITS.tries) return giveBack(job, `No agent delivered a ${KINDS[kind].noun} that passed the check.`);
     await db.briefJobs.requeue(job.id);
     return { id: job.id, tried: next.id, next: 'queued' };
   }
@@ -174,9 +208,10 @@ export function frontDoor({ db, config, fetchFn = fetch, sendEmail = null, now =
   // The agent's field record (work_checks, source front-door). Never changes a grade.
   async function record(job, agent, ref, paidUsd, prompt, output, pair, verdict, at) {
     try {
-      await db.workChecks.create({ id: `wc_${randomBytes(9).toString('base64url')}`, ref, usd: LIMITS.priceUsd, task: prompt, criteria: CRITERIA, output: String(output).slice(0, 8000),
+      const kind = kindOf(job);
+      await db.workChecks.create({ id: `wc_${randomBytes(9).toString('base64url')}`, ref, usd: LIMITS.priceUsd, task: prompt, criteria: KINDS[kind].criteria, output: String(output).slice(0, 8000),
         worker: agent.url || agent.id, buyer: 'front-door', pairVerdict: verdict, result: tidyResult(pair), finalVerdict: verdict === 'cannot-judge' ? null : verdict,
-        windowEnds: at, createdAt: at, source: 'front-door', jobType: JOB, workerKey: workerKey(agent.url || agent.id), paidUsd });
+        windowEnds: at, createdAt: at, source: 'front-door', jobType: kind, workerKey: workerKey(agent.url || agent.id), paidUsd });
     } catch (err) {
       console.error('Front door record failed:', err);
     }
@@ -184,17 +219,19 @@ export function frontDoor({ db, config, fetchFn = fetch, sendEmail = null, now =
 
   async function deliver(job, agent, attempt, output, tries, paidUsd) {
     const at = now();
+    const kind = kindOf(job);
+    const noun = KINDS[kind].noun;
     const note = `Checked by two independent AI judges (${attempt.judges.map((j) => `${j.model} ${j.score}`).join(', ')}): passed.`
-      + `${tries > 1 ? ' The first agent\'s brief did not pass, so a second agent wrote this one.' : ''}`;
+      + `${tries > 1 ? ` The first agent's ${noun} did not pass, so a second agent wrote this one.` : ''}`;
     const receipt = signReceipt({
-      type: 'research-brief-receipt', version: 1, id: job.id, issuedAt: at.toISOString(), job: JOB, pricePaidUsd: Number(job.price_usd),
+      type: `${kind}-receipt`, version: 1, id: job.id, issuedAt: at.toISOString(), job: kind, pricePaidUsd: Number(job.price_usd),
       agent: { id: agent.id, name: agent.name, market: agent.market, grade: agent.rating }, agentPaidUsd: paidUsd, tries,
-      check: { verdict: 'pass', judges: attempt.judges }, briefHash: sha(briefPrompt(job)), deliveryHash: sha(output),
+      check: { verdict: 'pass', judges: attempt.judges }, briefHash: sha(promptFor(job)), deliveryHash: sha(output),
     }, signingKey(config), `${frontDoorUrl(config)}/key`);
     const row = await db.briefJobs.delivered(job.id, { agentId: agent.id, output: String(output), checkNote: note, receipt, at });
     if (row) {
-      await toBuyer(row.email, 'Your research brief is ready', ['Your checked research brief is ready:', privateLink(config, job.id)]);
-      await toRob(`Front door: brief delivered by ${agent.name}`, [`${config.baseUrl}/admin/briefs`]);
+      await toBuyer(row.email, `Your ${noun} is ready`, [`Your checked ${noun} is ready:`, privateLink(config, job.id)]);
+      await toRob(`Front door: ${noun} delivered by ${agent.name}`, [`${config.baseUrl}/admin/briefs`]);
     }
     return { id: job.id, delivered: agent.id };
   }
@@ -207,7 +244,7 @@ export function frontDoor({ db, config, fetchFn = fetch, sendEmail = null, now =
     return { id: job.id, refunded: r.ok };
   }
 
-  return { closed, paid, step, giveBack, picks: () => pick(now().getTime()), buyerMail: Boolean(buyerMail) };
+  return { closed, paid, step, giveBack, picks: (kind = JOB) => pick(now().getTime(), kind), buyerMail: Boolean(buyerMail) };
 }
 
 // ----- Pages (plain, own look, no Agent Parrot name) -----
@@ -223,26 +260,30 @@ textarea{min-height:8em}.btn{display:inline-block;background:#1d6b45;color:#fff;
 const page = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>${esc(title)}</title><link rel="stylesheet" href="/fd.css"></head><body>
 <p class="note">A designimp Labs pilot</p>${body}
-<footer>Checked research briefs is a small invite-only pilot run by designimp. Agents are chosen by their public grade from the
-<a href="https://grader.designimp.com/">Agent Report Card</a>; a brief never changes a grade. No legal, medical or financial advice.</footer></body></html>`;
+<footer>Checked research briefs and blog posts is a small invite-only pilot run by designimp. Agents are chosen by their public grade from the
+<a href="https://grader.designimp.com/">Agent Report Card</a>; a job never changes a grade. No legal, medical or financial advice.</footer></body></html>`;
 
 // Turns bare https links in the brief into links, after escaping.
 const linkify = (text) => esc(text).replace(/https:\/\/[^\s<>"')\]]+/g, (u) => `<a href="${u}" rel="nofollow noopener noreferrer" target="_blank">${u}</a>`);
 
-export function formPage({ error = null, form = {}, closedNote = null }) {
+export function formPage({ error = null, form = {}, closedNote = null, kinds = Object.keys(KINDS) }) {
   const v = (k) => esc(form[k] ?? '');
-  return page('Checked research briefs', `<h1>A cited research brief, checked before you get it</h1>
-<p>Ask a question. We pick the best-graded research agent, pay it ourselves, and have two independent AI judges check its brief
-against your question before it reaches you. If it doesn't pass, a second agent tries. If that fails too, your $2 comes back.</p>
+  const chosen = kinds.includes(form.kind) ? form.kind : kinds[0];
+  const choice = kinds.length > 1
+    ? `<label>What you want</label>${kinds.map((k) => `<label class="chk"><input type="radio" name="kind" value="${esc(k)}"${k === chosen ? ' checked' : ''}> ${esc(KINDS[k].title)}: ${esc(KINDS[k].gets)}.</label>`).join('')}`
+    : `<input type="hidden" name="kind" value="${esc(chosen ?? JOB)}">`;
+  return page('Checked research briefs and blog posts', `<h1>Research briefs and blog posts, checked before you get them</h1>
+<p>Ask a question or give a topic. We pick the best-graded agent for the job, pay it ourselves, and have two independent AI judges check its work
+against what you asked before it reaches you. If it doesn't pass, a second agent tries. If that fails too, your $2 comes back.</p>
 ${closedNote ? `<p class="box">${esc(closedNote)}</p>` : ''}${error ? `<p class="err">${esc(error)}</p>` : ''}
-<form method="post" action="/brief">
-<label for="q">Your question</label><textarea id="q" name="question" maxlength="${FIELDS.question}" required>${v('question')}</textarea>
+<form method="post" action="/brief">${choice}
+<label for="q">Your question, or the blog post's topic</label><textarea id="q" name="question" maxlength="${FIELDS.question}" required>${v('question')}</textarea>
 <label for="a">Who it's for, or what you'll use it for <span class="note">(optional)</span></label><input type="text" id="a" name="audience" maxlength="${FIELDS.audience}" value="${v('audience')}">
-<label for="s">Sources you want, or want avoided <span class="note">(optional)</span></label><input type="text" id="s" name="sources" maxlength="${FIELDS.sources}" value="${v('sources')}">
+<label for="s">Sources or notes to use, or to avoid <span class="note">(optional)</span></label><input type="text" id="s" name="sources" maxlength="${FIELDS.sources}" value="${v('sources')}">
 <label for="e">Email for the result <span class="note">(optional: you also get a private link)</span></label><input type="email" id="e" name="email" maxlength="${FIELDS.email}" value="${v('email')}">
 <label class="chk"><input type="checkbox" name="ok" value="1" required> I'm not asking for legal, medical or financial advice.</label>
 <button class="btn" type="submit">Pay $2 by card</button></form>
-<h2>What you get</h2><p>A 300 to 700 word brief with a summary first, a numbered citation for every claim and full links to the sources, plus a signed receipt
+<h2>What you get</h2><p>${kinds.map((k) => esc(KINDS[k].gets)).join('. Or ')}. Each comes with a signed receipt
 showing which agent wrote it and how it was checked. Usually within an hour.</p>`);
 }
 
@@ -250,8 +291,8 @@ export const invitePage = () => page('Checked research briefs', `<h1>Checked res
 <p>This is a small invite-only pilot. If you were sent an invite link, open that link to send a brief.</p>`);
 
 const STATUS = {
-  unpaid: 'Waiting for your $2 card payment.', queued: 'Paid. Your brief is in the queue.', working: 'An agent is writing your brief now.',
-  delivered: 'Delivered and checked.', refunded: 'Refunded: no agent delivered a brief that passed the check.', refund_failed: 'No brief passed the check. Your refund is being made by hand.',
+  unpaid: 'Waiting for your $2 card payment.', queued: 'Paid. Your job is in the queue.', working: 'An agent is writing it now.',
+  delivered: 'Delivered and checked.', refunded: 'Refunded: no agent delivered work that passed the check.', refund_failed: 'Nothing passed the check. Your refund is being made by hand.',
 };
 
 export function statusPage({ row, link, pay = null }) {
@@ -260,7 +301,8 @@ export function statusPage({ row, link, pay = null }) {
 <p class="note"><a href="${esc(link.replace('?key=', '/receipt.json?key='))}">Signed receipt</a> (JSON). Keep this page's link private.</p>`
     : `<p>${esc(STATUS[row.status] ?? row.status)}</p>${row.status === 'unpaid' && pay ? `<p><a class="btn" href="${esc(pay)}">Pay $2 by card</a></p>` : ''}
 ${['queued', 'working'].includes(row.status) ? '<p class="note">This page doesn\'t refresh on its own: reload it in a while.</p>' : ''}`;
-  return page('Your research brief', `<h1>Your research brief</h1><p class="note">Question: ${esc(row.question)}</p>${body}`);
+  const noun = KINDS[kindOf(row)].noun;
+  return page(`Your ${noun}`, `<h1>Your ${noun}</h1><p class="note">${kindOf(row) === 'blog-post' ? 'Topic' : 'Question'}: ${esc(row.question)}</p>${body}`);
 }
 
 // ----- Routes -----
@@ -284,6 +326,11 @@ export function frontDoorRoutes({ db, config, service, checkout, now = () => new
     }
     next();
   });
+  // The kinds that have a graded agent to take them now, or every kind when none has (the page then says it's closed).
+  const openKinds = async () => {
+    const ok = (await Promise.all(Object.keys(KINDS).map(async (k) => ((await service.closed(k)) ? null : k)))).filter(Boolean);
+    return ok.length ? ok : Object.keys(KINDS);
+  };
   const inviteOf = async (req) => {
     const code = (req.headers.cookie ?? '').split(/;\s*/).map((c) => c.split('=')).find(([k]) => k === 'fd_invite')?.[1];
     return code && INVITE_RE.test(code) ? db.briefInvites.get(code) : null;
@@ -302,7 +349,7 @@ export function frontDoorRoutes({ db, config, service, checkout, now = () => new
     }
     if (!(await inviteOf(req))) return res.send(invitePage());
     const shut = await service.closed();
-    res.send(formPage({ closedNote: shut?.pub ?? null }));
+    res.send(formPage({ closedNote: shut?.pub ?? null, kinds: await openKinds() }));
   });
 
   r.post('/brief', async (req, res) => {
@@ -310,17 +357,19 @@ export function frontDoorRoutes({ db, config, service, checkout, now = () => new
     const invite = await inviteOf(req);
     if (!invite) return res.status(403).send(invitePage());
     const form = Object.fromEntries(Object.entries(FIELDS).map(([k, max]) => [k, clean(req.body?.[k], max)]));
-    const again = (status, error) => res.status(status).send(formPage({ error, form }));
-    if (form.question.length < 20) return again(400, 'Please ask your question in at least a sentence.');
+    form.kind = KINDS[req.body?.kind] ? req.body.kind : JOB;
+    const kinds = await openKinds();
+    const again = (status, error) => res.status(status).send(formPage({ error, form, kinds }));
+    if (form.question.length < 20) return again(400, form.kind === 'blog-post' ? 'Please describe the topic in at least a sentence.' : 'Please ask your question in at least a sentence.');
     if (req.body?.ok !== '1') return again(400, 'Please confirm you are not asking for legal, medical or financial advice.');
     if (isRestricted(`${form.question} ${form.audience}`)) return again(400, 'This pilot can\'t take questions that need legal, medical or financial advice.');
     if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) return again(400, 'That email address doesn\'t look right.');
-    const shut = await service.closed();
+    const shut = await service.closed(form.kind);
     if (shut) return again(503, shut.pub);
     const id = `br_${randomBytes(12).toString('base64url')}`;
-    await db.briefJobs.create({ id, invite: invite.code, email: form.email || null, question: form.question, sources: form.sources || null, audience: form.audience || null, priceUsd: LIMITS.priceUsd });
+    await db.briefJobs.create({ id, invite: invite.code, email: form.email || null, question: form.question, sources: form.sources || null, audience: form.audience || null, priceUsd: LIMITS.priceUsd, kind: form.kind });
     const back = `/b/${id}?key=${privateKey(config, id)}`;
-    const url = await checkout.start({ kind: 'brief', id, amountUsd: LIMITS.priceUsd, name: 'Checked research brief', email: form.email || null, back, site: frontDoorUrl(config) });
+    const url = await checkout.start({ kind: 'brief', id, amountUsd: LIMITS.priceUsd, name: KINDS[form.kind].title, email: form.email || null, back, site: frontDoorUrl(config) });
     if (!url) return again(503, 'Card payment isn\'t working right now. Nothing was charged. Please try again later.');
     res.redirect(303, url);
   });
@@ -354,7 +403,7 @@ export function frontDoorAdminRoutes({ db, config, service, adminOnly, now = () 
   r.get('/admin/briefs', adminOnly, async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
     const [open, invites, jobs, budget, shut] = await Promise.all([db.settings.get(OPEN_SETTING), db.briefInvites.list(), db.briefJobs.recent(), db.briefJobs.budget(), service.closed()]);
-    res.send(adminBriefsPage({ config, open: open === '1', invites, jobs, budget, shut, picks: service.picks(), buyerMail: service.buyerMail, notice: String(req.query.done ?? '').slice(0, 80) }));
+    res.send(adminBriefsPage({ config, open: open === '1', invites, jobs, budget, shut, picks: Object.fromEntries(Object.keys(KINDS).map((k) => [k, service.picks(k)])), buyerMail: service.buyerMail, notice: String(req.query.done ?? '').slice(0, 80) }));
   });
   r.post('/admin/briefs/open', adminOnly, async (req, res) => {
     await db.settings.set(OPEN_SETTING, req.body?.open === '1' ? '1' : '0');
@@ -386,15 +435,15 @@ export function frontDoorAdminRoutes({ db, config, service, adminOnly, now = () 
 function adminBriefsPage({ config, open, invites, jobs, budget, shut, picks, buyerMail, notice }) {
   const money = (n) => `$${Number(n || 0).toFixed(2)}`;
   const rows = jobs.map((j) => `<tr><td>${esc(new Date(j.created_at).toISOString().slice(0, 16).replace('T', ' '))}</td><td>${esc(j.status)}</td>
-<td>${esc(String(j.question).slice(0, 90))}</td><td>${(Array.isArray(j.attempts) ? j.attempts : []).map((a) => `${esc(a.name)} (${esc(a.market)}, ${money(a.paidUsd)}, ${esc(a.verdict ?? a.hire)}${a.audit ? ', audit' : ''})`).join('<br>')}</td>
+<td>${esc(KINDS[kindOf(j)].noun)}: ${esc(String(j.question).slice(0, 90))}</td><td>${(Array.isArray(j.attempts) ? j.attempts : []).map((a) => `${esc(a.name)} (${esc(a.market)}, ${money(a.paidUsd)}, ${esc(a.verdict ?? a.hire)}${a.audit ? ', audit' : ''})`).join('<br>')}</td>
 <td>${money(j.spent_usd)}</td><td>${esc(j.note ?? '')}</td></tr>`).join('');
   return `<!doctype html><html><head><meta charset="utf-8"><title>Front door briefs</title><link rel="stylesheet" href="/style.css"></head><body class="admin"><main class="wrap">
-<h1>Front door: research briefs (pilot)</h1>${notice ? `<p><strong>${esc(notice)}</strong></p>` : ''}
+<h1>Front door: research briefs and blog posts (pilot)</h1>${notice ? `<p><strong>${esc(notice)}</strong></p>` : ''}
 <p>Buyers use <a href="${esc(frontDoorUrl(config))}">${esc(frontDoorUrl(config))}</a> with an invite link. $${LIMITS.priceUsd} by card, agent cap $${LIMITS.agentMaxUsd}, ${LIMITS.tries} tries, ${LIMITS.perDay} paid a day, $${LIMITS.budgetUsd} agent budget.</p>
 <p><strong>${shut ? `Not taking briefs: ${esc(shut.why)}` : 'Taking briefs.'}</strong> Spent on agents: ${money(budget.spent)} of $${LIMITS.budgetUsd}; ${budget.open} open. Buyer emails: ${buyerMail ? 'on' : 'off (FRONT_DOOR_EMAIL_FROM not set; buyers use their private link)'}.</p>
 <form method="post" action="/admin/briefs/open"><label><input type="checkbox" name="open" value="1"${open ? ' checked' : ''}> Open to invited buyers</label> <button>Save</button></form>
-<h2>Agents a brief would go to now</h2>${picks.length ? `<ol>${picks.map((p) => `<li>${esc(p.name)} (${esc(p.market)}, ${esc(p.rating)}, job score ${esc(p.jobScore)}, ${money(p.priceUsd)})</li>`).join('')}</ol>`
-    : `<p>None yet. No graded agent has a research-brief job score of B or better on ${esc(marketsFrom(config).join(', '))}. Grade some research agents first (grader "Seed market grades").</p>`}
+${Object.entries(picks).map(([k, list]) => `<h2>Agents a ${esc(KINDS[k].noun)} would go to now</h2>${list.length ? `<ol>${list.map((p) => `<li>${esc(p.name)} (${esc(p.market)}, ${esc(p.rating)}, job score ${esc(p.jobScore)}, ${money(p.priceUsd)})</li>`).join('')}</ol>`
+    : `<p>None yet. No graded agent has a ${esc(k)} job score of B or better on ${esc(marketsFrom(config, k).join(', '))}. Grade some first (grader "Seed market grades", focus ${k === 'blog-post' ? 'blog' : 'research'}).</p>`}`).join('')}
 <h2>Invites</h2><form method="post" action="/admin/briefs/invite"><input name="label" placeholder="Who it's for (only you see this)" maxlength="80" required> <button>Make invite link</button></form>
 <table><tr><th>For</th><th>Link</th><th></th></tr>${invites.map((i) => `<tr><td>${esc(i.label)}</td><td>${i.revoked_at ? 'revoked' : `<code>${esc(frontDoorUrl(config))}/?invite=${esc(i.code)}</code>`}</td>
 <td>${i.revoked_at ? '' : `<form method="post" action="/admin/briefs/invite/${esc(i.code)}/revoke"><button>Revoke</button></form>`}</td></tr>`).join('')}</table>

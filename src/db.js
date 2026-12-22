@@ -228,6 +228,7 @@ const SCHEMA = `
     refunded_at    TIMESTAMPTZ,
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
   );
+  ALTER TABLE brief_jobs ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'research-brief';
   CREATE INDEX IF NOT EXISTS brief_jobs_created ON brief_jobs (created_at);
   -- Polly Trust Chains receipts (src/chain-receipts.js): one row per chain, one per recorded step. Only fingerprints of
   -- what passed between agents are kept, never the content. Each step keeps the grade as it stood when it was recorded
@@ -838,9 +839,9 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
     briefJobs: {
       get: (id) => one('SELECT * FROM brief_jobs WHERE id = $1', [id]),
       recent: () => q('SELECT * FROM brief_jobs ORDER BY created_at DESC LIMIT 200'),
-      create: ({ id, invite, email, question, sources, audience, priceUsd }) =>
-        one(`INSERT INTO brief_jobs (id, invite, email, question, sources, audience, status, price_usd) VALUES ($1, $2, $3, $4, $5, $6, 'unpaid', $7) RETURNING *`,
-          [id, invite, email, question, sources, audience, priceUsd]),
+      create: ({ id, invite, email, question, sources, audience, priceUsd, kind = 'research-brief' }) =>
+        one(`INSERT INTO brief_jobs (id, invite, email, question, sources, audience, status, price_usd, kind) VALUES ($1, $2, $3, $4, $5, $6, 'unpaid', $7, $8) RETURNING *`,
+          [id, invite, email, question, sources, audience, priceUsd, kind]),
       // Paid jobs since a time, for the daily limit.
       paidSince: async (since) => (await one("SELECT count(*)::int AS n FROM brief_jobs WHERE paid_at >= $1", [since])).n,
       // Money paid to agents so far, and the jobs still waiting or running (each may still spend up to the cap twice).

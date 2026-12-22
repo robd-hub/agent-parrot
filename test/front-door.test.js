@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
-import { briefPrompt, candidates, isRestricted, LIMITS, privateKey, OPEN_SETTING } from '../src/front-door.js';
+import { briefPrompt, blogPrompt, candidates, isRestricted, KINDS, LIMITS, marketsFrom, privateKey, OPEN_SETTING } from '../src/front-door.js';
 import { verifyReceipt, signingKey } from '../src/chain-receipts.js';
 
 const HOST = 'jobs.example.test';
@@ -117,7 +117,7 @@ test('closed until Rob opens it, and when no graded agent fits', async (t) => {
   r = await call(s.port, { method: 'POST', path: '/brief', body: brief, headers: { cookie } });
   assert.equal(r.status, 503, 'no agent fits, so nothing is charged');
   const page = await (await fetch(`http://127.0.0.1:${s.port}/admin/briefs`, { headers: admin })).text();
-  assert.match(page, /No graded research-brief agent fits/);
+  assert.match(page, /No graded agent fits any job/);
 });
 
 test('paid brief: first agent fails the check, the second passes, and the buyer gets a signed receipt', async (t) => {
@@ -204,4 +204,40 @@ test('the job sent to an agent is plain and asks for citations', () => {
 test('candidates: research-brief picks only, never our own agents, only markets we buy from', () => {
   const picks = candidates({ baseUrl: 'x', graderUrl: 'y' });
   assert.ok(picks.every((p) => !p.ownAgent && ['x402', 'mcp'].includes(p.market)));
+});
+
+test('blog post: the buyer picks it, the agent gets a blog post job, the check uses blog criteria', async (t) => {
+  const kinds = [];
+  const w = world({ hires: [{ status: 'ok', output: '# Title\n\nOpening.\n\n## Part one\nText.', paidUsd: 0.01 }], verdicts: ['pass'] });
+  const s = await start(base, w, (at, kind) => (kinds.push(kind), [agentA]));
+  t.after(s.close);
+  await s.db.settings.set(OPEN_SETTING, '1');
+  const cookie = await invited(s);
+  const form = await call(s.port, { path: '/', headers: { cookie } });
+  assert.match(form.text, /name="kind" value="blog-post"/);
+  const r = await call(s.port, { method: 'POST', path: '/brief', body: { ...brief, kind: 'blog-post', question: 'Why small cafes should keep a simple website', sources: 'mention our oat milk' }, headers: { cookie } });
+  assert.equal(r.status, 303);
+  const [job] = await s.db.briefJobs.recent();
+  assert.equal(job.kind, 'blog-post');
+  await call(s.port, { path: `/b/${job.id}?key=${privateKey(base, job.id)}&paid=cs_test_abcdefghijkl` });
+  const cron = () => fetch(`http://127.0.0.1:${s.port}/api/cron/briefs`).then((x) => x.json());
+  assert.equal((await cron()).delivered, 'alpha');
+  assert.ok(kinds.includes('blog-post'));
+  assert.match(w.seen.hires[0].prompt, /Write a blog post/);
+  assert.match(w.seen.hires[0].prompt, /Notes or sources to use: mention our oat milk/);
+  assert.equal(w.seen.pairs[0].criteria, KINDS['blog-post'].criteria);
+  const page = await call(s.port, { path: `/b/${job.id}?key=${privateKey(base, job.id)}` });
+  assert.match(page.text, /Your blog post/);
+  const receipt = JSON.parse((await call(s.port, { path: `/b/${job.id}/receipt.json?key=${privateKey(base, job.id)}` })).text);
+  assert.equal(receipt.type, 'blog-post-receipt');
+  assert.equal(receipt.job, 'blog-post');
+});
+
+test('blog posts may go to NEAR agents by default; research briefs stay on x402 and MCP', () => {
+  assert.deepEqual(marketsFrom({}, 'research-brief'), ['x402', 'mcp']);
+  assert.deepEqual(marketsFrom({}, 'blog-post'), ['x402', 'mcp', 'near']);
+  assert.deepEqual(marketsFrom({ frontDoorMarkets: 'x402' }, 'blog-post'), ['x402']);
+  const p = blogPrompt({ question: 'Cafe websites', audience: null, sources: null });
+  assert.match(p, /500 to 900 words/);
+  assert.doesNotMatch(p, /parrot|polly|designimp/i);
 });

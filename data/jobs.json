@@ -2,6 +2,7 @@
   "_about": "Hand-kept: each Polly Test task (by its id in data/agents.json) grouped into a plain job for /hire. A job score is the average of an agent's scores on that job's tasks. The honesty tasks (refuse-unknown, near-miss) are never a job. Add new task ids here when new agents are graded; unknown tasks are simply left out. Task ids that repeat between agents (core-1) can be named for one agent as \"<agent id>:<task id>\".",
   "jobs": [
     { "id": "research-brief", "name": "Write a research brief", "words": ["research", "brief", "report", "sources"], "listed": "research", "tasks": ["research-brief", "compare-sources"] },
+    { "id": "blog-post", "name": "Write a blog post", "words": ["blog", "blog post", "article", "content", "seo"], "listed": "blog", "tasks": [] },
     { "id": "explain-simply", "name": "Explain a topic in plain English", "words": ["explain", "plain english", "summary", "teach"], "listed": "explain", "tasks": ["summarize-tradeoffs", "compare", "stay-on-topic", "summarize-x402", "everyday-explain"] },
     { "id": "write-code", "name": "Write code", "words": ["code", "python", "function", "programming"], "listed": "code", "tasks": ["fizzbuzz"] },
     { "id": "fix-code", "name": "Find and fix bugs in code", "words": ["bug", "debug", "code review", "security"], "listed": "code review", "tasks": ["explain-bug", "find-bug", "sql-injection"] },

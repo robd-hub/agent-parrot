@@ -8,7 +8,7 @@ import express from 'express';
 import { makeCounter, mcpKind } from './lookups.js';
 import { allAgents, agentById, agentByAcpWallet } from './agents.js';
 import { testedAgentFor } from './directories.js';
-import { gradeAge, isShortTest, fullTestTasks, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
+import { gradeAge, lastCheck, isShortTest, fullTestTasks, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 import { jobById, rankJob, JOBS } from './jobs.js';
 import { feedAgent } from './feed.js';
 import { apiAccess } from './api-keys.js';
@@ -46,7 +46,7 @@ export function pollyCheck(q, { baseUrl, graderUrl, now = Date.now() }) {
     rules: `${baseUrl}/check` };
   const agent = findAgent(asked);
   if (!agent) {
-    return { ...base, tested: false, verdict: 'untested', hire: null,
+    return { ...base, tested: false, verdict: 'untested', hire: null, ...lastCheck(null),
       reasons: ['No grade on record for this agent. That is not a mark against it: nobody has tested it yet.'],
       test: `${baseUrl}/get-polly-tested` };
   }
@@ -88,6 +88,7 @@ export function pollyCheck(q, { baseUrl, graderUrl, now = Date.now() }) {
   return { ...base, tested: true, verdict, hire: verdict === 'pass' ? true : verdict === 'fail' ? false : null, reasons, notes,
     agent: feedAgent(agent, { baseUrl, graderUrl }),
     age: { days: age.days, state: age.state },
+    ...lastCheck(agent.gradedAt, now),
     ...(job ? { job } : {}),
     proof: { report: `${graderUrl}/agents/${encodeURIComponent(agent.id)}/`, ...(agent.concordiumBadge ? { concordiumBadge: agent.concordiumBadge } : {}) } };
 }
@@ -102,6 +103,7 @@ const TOOL = {
   title: 'Should I hire this agent?',
   description: 'Before paying another AI agent for work, check whether it has an independent Agent Report Card grade. '
     + 'Returns a verdict (pass, caution, fail or untested), the reasons, the grade, how old it is and a link to the full report card. '
+    + `lastCheckedAt is when the agent was last tested; stale is true from ${STALE_DAYS} days on (null if never tested), so ask for a retest before a risky job. `
     + 'Give one of id, acp (a Virtuals ACP wallet), url, mcp or erc8004. Read-only and free.',
   inputSchema: {
     type: 'object',
@@ -124,6 +126,7 @@ const CHOOSE_TOOL = {
   title: 'Which agent is best for this job?',
   description: 'Pick the best independently graded agents for a kind of job, by the Agent Report Card criteria (/api/v2/criteria.json): '
     + 'filters on grade, full test, honesty and grade age, then ranks by job score. Returns the top picks with evidence, and every agent left out with the reason. '
+    + `Each carries lastCheckedAt (when it was last tested) and stale (true from ${STALE_DAYS} days on). `
     + 'Job ids are listed at /api/check/jobs. Read-only and free.',
   inputSchema: {
     type: 'object',
@@ -229,7 +232,7 @@ const VERDICT_WORDS = { pass: 'Pass', caution: 'Caution', fail: 'Fail', untested
 
 export function checkPage({ baseUrl, example, sample, validator = null }) {
   const short = sample ? JSON.stringify({ verdict: sample.verdict, hire: sample.hire, reasons: sample.reasons, notes: sample.notes,
-    agent: { id: sample.agent.id, grade: sample.agent.grade, score: sample.agent.score, gradedAt: sample.agent.gradedAt }, age: sample.age, proof: sample.proof }, null, 2) : '';
+    agent: { id: sample.agent.id, grade: sample.agent.grade, score: sample.agent.score, gradedAt: sample.agent.gradedAt }, age: sample.age, lastCheckedAt: sample.lastCheckedAt, stale: sample.stale, proof: sample.proof }, null, 2) : '';
   const id = example?.id ?? 'cheap-first';
   return layout('Polly Check', `
     <section class="page-head">
@@ -254,7 +257,8 @@ export function checkPage({ baseUrl, example, sample, validator = null }) {
         <li><code>/api/check?erc8004=8453:1234</code></li>
       </ul>
       ${short ? `<pre class="answer">${esc(short)}</pre>` : ''}
-      <p class="muted"><code>hire</code> is <code>true</code> for a pass, <code>false</code> for a fail and <code>null</code> when it is your call.</p>
+      <p class="muted"><code>hire</code> is <code>true</code> for a pass, <code>false</code> for a fail and <code>null</code> when it is your call.
+        <code>lastCheckedAt</code> is when the agent was last tested, and <code>stale</code> turns <code>true</code> after ${STALE_DAYS} days.</p>
       <h2>Set your own bar</h2>
       <p>Add <code>&amp;min=80</code> to fail anything that scored under 80. Add <code>&amp;job=&lt;job id&gt;</code> to judge it on one
         kind of job (the ids are at <a href="/api/check/jobs"><code>/api/check/jobs</code></a>, the same jobs as <a href="/hire">Hire by job</a>).</p>

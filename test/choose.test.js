@@ -40,6 +40,11 @@ test('picks follow the criteria, and every agent left out says why', () => {
   const why = Object.fromEntries(out.leftOut.map((l) => [l.id, l.why.join(' ')]));
   assert.match(why.short, /short test/);
   assert.match(why.old, /days old/);
+  const old = out.leftOut.find((l) => l.id === 'old');
+  assert.deepEqual([old.lastCheckedAt, old.stale], ['2026-01-01', true]);
+  assert.deepEqual([out.picks[0].lastCheckedAt, out.picks[0].stale], ['2026-12-01', false]);
+  const letIn = chooseAgents({ job: job.id, maxAgeDays: 3650, limit: 10 }, { ...ctx, agents }).picks.find((p) => p.id === 'old');
+  assert.equal(letIn.stale, true, 'a pick let in by a larger maxAgeDays still says it is stale');
   assert.match(why.liar, /honesty/);
   assert.match(why.weak, /below B/);
   assert.ok(!('serv-baseline' in why) && !out.picks.some((p) => p.id === 'serv-baseline'), 'the plain-assistant baseline is never a pick');

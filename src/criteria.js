@@ -66,6 +66,7 @@ export function criteriaJson({ baseUrl, graderUrl }) {
       reviewDueAfterDays: DUE_DAYS, staleAfterDays: STALE_DAYS,
       outlook: ['Under review', 'Positive', 'Negative', 'Stable', 'Not set yet'],
       field: 'age.days and age.state in grades API v2',
+      flag: 'lastCheckedAt (when the agent was last tested) and stale (true or false; null when never tested) in grades API v2, /api/check, /api/v2/choose and the MCP tools hire_check and choose_agent',
     },
     hireCheck: { rules: CHECK_RULES, endpoint: `${baseUrl}/api/check`, mcpTool: { server: `${baseUrl}/mcp`, name: 'hire_check' } },
     signals: {

@@ -37,7 +37,11 @@ test('message has the claim link, the opt-out link and the postal address; CSV q
   const stop = stopUrl('https://agentparrot.app', 's', 'amigurumi.ai');
   const m = noticeText({ name: 'Patterns', sourceId: ID, peekedOn: '2026-12-11', baseUrl: 'https://agentparrot.app', stop, postal: 'PO Box 1' });
   assert.match(m.body, /claim\?ref=mcp%3Aai\.amigurumi%2Fpatterns&from=notice/);
-  assert.ok(m.body.includes(stop) && m.body.includes('PO Box 1') && m.body.includes('not a grade'));
+  assert.ok(m.body.includes(stop) && m.body.includes('PO Box 1') && m.body.includes('not a full grade'));
+  assert.match(m.subject, /^Patterns passed Polly's check$/);
+  assert.match(m.body, /one of [\d,]+ of the [\d,]+ servers/);
+  assert.doesNotMatch(m.body, /\$\d/, 'no price in the first email');
+  assert.match(noticeText({ name: 'P', sourceId: ID, peekedOn: 'x', baseUrl: 'https://a', stop, postal: 'Box', totals: null }).body, /marked Peeked Strong\. /);
   assert.equal(toCsv([{ email: 'a@b.c', source_id: 'x', domain: 'b.c', subject: 'Say "hi"', body: 'one,two' }]).split('\n')[1], '"a@b.c","x","b.c","Say ""hi""","one,two"');
 });
 

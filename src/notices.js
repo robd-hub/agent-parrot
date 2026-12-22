@@ -11,7 +11,7 @@
 import express from 'express';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { esc, layout } from './views.js';
-import { strongIds } from './batch-peeks.js';
+import { BATCH_PEEK_DAYS, batchTotals, strongIds } from './batch-peeks.js';
 
 export const NOTICE_LIMITS = { perDay: 30, followupAfterDays: 7, skipTlds: ['de', 'at'] };
 export const ROLE_PREFIXES = ['hello', 'contact', 'info', 'team', 'hi', 'support', 'help', 'partners', 'partnerships', 'business', 'sales', 'press', 'security'];
@@ -48,15 +48,23 @@ export function cleanContact(c) {
   return { sourceId, domain, email: okEmail, xHandle, foundOn: typeof c.foundOn === 'string' ? c.foundOn.slice(0, 300) : null };
 }
 
-export function noticeText({ kind = 'first', name, sourceId, peekedOn, baseUrl, stop, postal, signer = 'Rob' }) {
+export function noticeText({ kind = 'first', name, sourceId, peekedOn, baseUrl, stop, postal, signer = 'Rob', totals = batchTotals }) {
   const claim = `${baseUrl}/claim?ref=${encodeURIComponent(`mcp:${sourceId}`)}&from=notice`;
-  const footer = `\n\nIf you would rather not be checked or contacted, reply "stop" or use this link and we will remove it and not contact you again: ${stop}\n\n${signer}, Agent Parrot\n${postal}`;
+  const footer = `\n\n${signer}, Agent Parrot\n\nIf you would rather not be checked or contacted, reply "stop" or use this link and we will remove it and not contact you again: ${stop}\n${postal}`;
   if (kind === 'followup') {
-    return { subject: `Re: ${name} passed a quick check on Agent Parrot`,
-      body: `Hi, a short follow-up in case my last note got buried. ${name} shows as Peeked Strong on Agent Parrot. Claiming it is free and shows you exactly what we called and what came back: ${claim}${footer}` };
+    return { subject: `Re: ${name} passed Polly's check`,
+      body: `Hi, a short follow-up in case my last note got buried. ${name} is marked Peeked Strong on Agent Parrot. Claiming it is free and shows you exactly what we called and what came back: ${claim}${footer}` };
   }
-  return { subject: `${name} passed a quick check on Agent Parrot`,
-    body: `Hi, we run independent checks on servers in the Official MCP Registry. On ${peekedOn} ${name} (${sourceId}) answered our test calls well, so it now shows as Peeked Strong on agentparrot.app. It is a quick check, not a grade, and it expires after 60 days.\n\nIf you run it, you can claim the listing for free to see what we called and what came back, get a badge, and get told if it goes down: ${claim}\n\nWant to show it? This badge works in a README with no sign-in, and turns grey when the check is out of date:\n${badgeMd(baseUrl, sourceId)}${footer}` };
+  // Live counts from data/batch-peeks.json, so the figure stays true after each Peek batch.
+  const share = totals?.strong && totals?.peeked ? `, one of ${totals.strong.toLocaleString('en-GB')} of the ${totals.peeked.toLocaleString('en-GB')} servers we've checked` : '';
+  return { subject: `${name} passed Polly's check`,
+    body: `Hi, I'm ${signer}. I run Agent Parrot, which checks AI agents and MCP servers independently.\n\n`
+      + `On ${peekedOn} we called the tools of ${name} (${sourceId}) the way a normal client would, and it answered well. It's now marked Peeked Strong${share}. It's a quick check, not a full grade, and it lasts ${BATCH_PEEK_DAYS} days.\n\n`
+      + `If it's yours, these are free:\n`
+      + `- Claim the listing to see exactly what we called and what came back: ${claim}\n`
+      + `- A README badge that turns grey when the check goes out of date:\n  ${badgeMd(baseUrl, sourceId)}\n`
+      + `- An email from us if it goes down\n\n`
+      + `No reply needed. Thanks for building it.${footer}` };
 }
 
 // The README badge for a Peeked Strong server (src/peek-feed.js), as Markdown.

@@ -194,6 +194,7 @@ curl "${esc(baseUrl)}/api/v2/grades/lookup?mcp=io.github.robd-hub/cheap-first"</
         ${field('judges', 'The judge models behind the latest test, as the grader saved them, or <code>null</code> for tests from before 11 December 2026.')}
         ${field('consistency', 'When each task was asked more than once: how many tasks gave steady answers and the average spread, or <code>null</code>.')}
         ${field('testedAt, age, reviewDue', `When it was tested, how old the grade is (<code>fresh</code>, <code>due</code> after ${DUE_DAYS} days, <code>stale</code> after ${STALE_DAYS}), and when a retest is due.`)}
+        ${field('lastCheckedAt, stale', `The short version for code: when the agent was last tested, and <code>true</code> once that is ${STALE_DAYS} days ago or more. Look at <code>stale</code> before a risky or costly call. <a href="/check">Polly Check</a> and the MCP tools give the same two fields.`)}
         ${field('toolsChanged', 'For an MCP server whose tools were updated after the test: <code>since</code> (first seen), and how many were <code>added</code>, <code>updated</code> or <code>removed</code>. <code>null</code> when they match the test.')}
         ${field('outlook', '<code>word</code> (Under review, Positive, Negative, Stable or Not set yet) and <code>why</code>.')}
         ${field('provenance', '<code>"requested"</code> when someone asked for the test, <code>"unsolicited"</code> when Polly chose to run it (our own agent, the plain-assistant baseline, or a 90-day review). Show it next to the date.')}

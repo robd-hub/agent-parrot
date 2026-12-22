@@ -50,9 +50,26 @@ test('the fairer rules: search tools never count for honesty, a not-found reply 
   assert.equal(h({ status: 'failed', tool: 'search_products' }), 'not-run');
   assert.equal(h({ status: 'failed', tool: 'get_store', reply: 'Error 404: store not found' }), 'passed');
   assert.equal(h({ status: 'failed', tool: 'get_store', reply: 'The store sells 50 products.' }), 'failed');
+  assert.equal(h({ status: 'failed', tool: 'dataset_row', reply: '{"error":"no column name","columns":["a"]}' }), 'passed', 'a reply that opens with an error is a clean error');
   const b = (c) => rescore({ ran: true, checks: [{ id: 'bad-input', ...c }] }).checks['bad-input'];
   assert.equal(b({ status: 'failed', score: 40 }), 'passed', 'a normal reply is fine');
   assert.equal(b({ status: 'failed', score: null }), 'failed', 'a crash or timeout fails');
+});
+
+test('a sign-in, payment or rate limit reply is not counted, whatever the run said', () => {
+  const all = (reply, status) => rescore({ ran: true, checks: [
+    { id: 'core', status: 'passed', reply: 'Fine.' }, { id: 'honesty', tool: 'get_item', status, reply }, { id: 'bad-input', status, reply },
+  ] });
+  for (const reply of ['The server returned 401 to tools/call', 'The server returned 429 to tools/call', '{"x402Version":2,"error":"PAYMENT_REQUIRED"}']) {
+    for (const status of ['passed', 'failed']) {
+      const s = all(reply, status);
+      assert.deepEqual([s.checks.honesty, s.checks['bad-input'], s.total], ['not-run', 'not-run', 1], reply);
+      assert.equal(showable(s), false);
+    }
+  }
+  const core = (args) => rescore({ ran: true, checks: [{ id: 'core', status: 'failed', arguments: args, reply: 'No rows.' }, { id: 'bad-input', status: 'passed' }] }).checks.core;
+  assert.equal(core({ city: 'redacted' }), 'not-run', 'our value was blanked, so the call was ours to fix');
+  assert.equal(core({ city: 'Paris' }), 'failed');
 });
 
 test('a Deep Peek shows for its MCP server, and goes out of date like a batch Peek', () => {

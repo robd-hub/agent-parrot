@@ -5,6 +5,7 @@ import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
 import { allAgents } from '../src/agents.js';
 import { pollyCheck, RULES } from '../src/check.js';
+import { lastCheck } from '../src/freshness.js';
 import { JOBS, rankJob } from '../src/jobs.js';
 
 const config = { baseUrl: 'https://agentparrot.example', sessionSecret: 's', graderUrl: 'https://grader.example', linkedin: {}, google: {}, github: {} };
@@ -44,6 +45,16 @@ test('an old grade is due a retest at 90 days and only a caution at 180', () => 
   const stale = pollyCheck({ id: a.id }, { ...urls, now: at(a, 200) });
   assert.equal(stale.verdict, 'caution');
   assert.equal(stale.hire, null);
+  assert.deepEqual([due.lastCheckedAt, due.stale], [a.gradedAt, false]);
+  assert.deepEqual([stale.lastCheckedAt, stale.stale], [a.gradedAt, true]);
+  assert.notEqual(stale.checkedAt, stale.lastCheckedAt, 'checkedAt is when we answered, lastCheckedAt when we tested');
+});
+
+test('stale flips at exactly 180 days, and is null when there is no test on record', () => {
+  const a = allAgents()[0];
+  assert.equal(lastCheck(a.gradedAt, at(a, 180) - 1).stale, false);
+  assert.equal(lastCheck(a.gradedAt, at(a, 180)).stale, true);
+  for (const none of [null, undefined, '', 'not a date']) assert.deepEqual(lastCheck(none), { lastCheckedAt: null, stale: null });
 });
 
 // Since the old OpenServ agents left (11 Dec 2026) no tested agent has a D, an F or a failed honesty check, so those
@@ -88,6 +99,7 @@ test('our own agent is disclosed, and an unknown agent is untested, not failed',
   assert.equal(out.tested, false);
   assert.equal(out.verdict, 'untested');
   assert.equal(out.hire, null);
+  assert.deepEqual([out.lastCheckedAt, out.stale], [null, null], 'never tested is not the same as fresh');
   assert.equal(out.test, 'https://agentparrot.example/get-polly-tested');
 });
 
@@ -119,6 +131,8 @@ test('the same check works as an MCP tool, from any website', async (t) => {
   assert.deepEqual(list.body.result.tools.map((x) => x.name), ['hire_check', 'choose_agent', 'plan_chain', 'open_chain', 'record_step', 'chain_receipt']);
   const call = await s.post('/mcp', { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'hire_check', arguments: { id: 'cheap-first' } } });
   assert.equal(call.body.result.structuredContent.agent.id, 'cheap-first');
+  assert.equal(call.body.result.structuredContent.lastCheckedAt, pick((x) => x.id === 'cheap-first').gradedAt);
+  assert.equal(typeof call.body.result.structuredContent.stale, 'boolean');
   assert.equal(JSON.parse(call.body.result.content[0].text).verdict, call.body.result.structuredContent.verdict);
   const empty = await s.post('/mcp', { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'hire_check', arguments: {} } });
   assert.equal(empty.body.result.isError, true);

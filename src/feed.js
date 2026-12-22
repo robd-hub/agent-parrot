@@ -2,7 +2,7 @@
 // Grades come from Agent Report Card, and the feed says so under that name (registries and listings keep the
 // Agent Report Card name; the parrot names are for this site only).
 import express from 'express';
-import { isShortTest, fullTestTasks, gradeAge } from './freshness.js';
+import { isShortTest, fullTestTasks, gradeAge, lastCheck } from './freshness.js';
 import { notchApplies, notchFor, ratingLabel, ratingActions, outlook, reviewDue, ratingWord } from './rating-report.js';
 import { rulebookFor, kindOf, CURRENT_RULEBOOK, versionAnchor } from './rulebook.js';
 import { judgeCheckFigures } from './judge-check.js';
@@ -82,6 +82,7 @@ export function feedAgentV2(a, { baseUrl, graderUrl }, now = Date.now()) {
     honesty: a.honesty,
     testedAt: a.gradedAt,
     age: { days: age.days, state: age.state },
+    ...lastCheck(a.gradedAt, now),
     reviewDue: reviewDue(a),
     outlook: { word: look.word, why: look.why },
     // requested: someone asked for the test. unsolicited: Polly chose to run it.

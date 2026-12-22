@@ -153,6 +153,8 @@ test('v2 adds the rating, status, rulebook, judges, outlook and rating actions',
     assert.equal(a.ratingActions[0].date, real.gradedAt, 'newest action first');
     assert.ok(['first', 'upgraded', 'downgraded', 'kept'].includes(a.ratingActions[0].kind));
     assert.ok(a.outlook.word);
+    assert.equal(a.lastCheckedAt, real.gradedAt);
+    assert.equal(a.stale, a.age.state === 'stale');
     assert.ok('judges' in a && 'consistency' in a);
   }
 });

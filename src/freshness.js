@@ -19,6 +19,14 @@ export function gradeAge(gradedAt, now = Date.now()) {
   return { days, state, ago };
 }
 
+// The same answer for software that calls us: when we last tested the agent, and whether that is too long ago to lean
+// on. Used by the grades API v2, hire_check and choose_agent. `lastCheckedAt` is not `checkedAt`, which those answers
+// already use for the moment they were made. Nothing on record gives null for both: never tested is not the same as fresh.
+export function lastCheck(gradedAt, now = Date.now()) {
+  if (!gradedAt || Number.isNaN(new Date(gradedAt).getTime())) return { lastCheckedAt: null, stale: null };
+  return { lastCheckedAt: gradedAt, stale: gradeAge(gradedAt, now).state === 'stale' };
+}
+
 // An MCP server's full test is 8 tasks: it gets no honesty tasks, since it answers with raw tool output
 // (FULL_GRADE_TASKS and the A rules in Agent Report Card's src/lib/grade.ts).
 export const FULL_MCP_TEST_TASKS = 8;

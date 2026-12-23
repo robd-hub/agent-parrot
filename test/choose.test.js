@@ -61,7 +61,7 @@ test('choose works over HTTP and as the choose_agent MCP tool', async (t) => {
     getHeadlines: async () => [], writeStories: null, sendEmail: null }).listen(0);
   t.after(() => server.close());
   const base = `http://127.0.0.1:${server.address().port}`;
-  const r = await fetch(`${base}/api/v2/choose?minGrade=F&fullTest=0&limit=10`, { headers: { 'user-agent': 'GPTBot/1.0' } });
+  const r = await fetch(`${base}/api/v2/choose?minGrade=F&fullTest=0&limit=10`, { headers: { 'user-agent': 'OAI-SearchBot/1.0' } });
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('access-control-allow-origin'), '*');
   const body = await r.json();

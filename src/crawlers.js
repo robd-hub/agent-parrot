@@ -23,6 +23,15 @@ export const ALLOWED = ['/api/check', '/api/grades', '/api/grades.json', '/api/v
 const CRAWLER = /(bot\b|bot\/|crawler|spider|externalagent|webindexer|bytespider|petalbot|ccbot)/i;
 const PERSONAL = /-user\b/i;
 
+// Crawlers that collect pages to train AI models. The same companies use other names for search and for a person's
+// assistant (OAI-SearchBot, Claude-SearchBot, ChatGPT-User), and those are not in this list.
+export const TRAINING_CRAWLERS = ['GPTBot', 'ClaudeBot', 'meta-externalagent', 'CCBot', 'Bytespider'];
+const TRAINING = new RegExp(`(${TRAINING_CRAWLERS.join('|')})\\b`, 'i');
+// Kept from training crawlers only: about 200,000 ERC-8004 listings, most with the same few names and no description,
+// and the wallets behind them. On 22 Dec 2026 GPTBot and Meta's crawler took about 86,000 of these in one day, half
+// of all requests to the site and more than half of the data it sent. Search engines and assistants can still open them.
+export const TRAINING_DISALLOWED = ['/listed/erc8004/', '/makers/wallet/'];
+
 export const isCrawler = (ua = '') => CRAWLER.test(ua) && !PERSONAL.test(ua);
 
 export function isDisallowed(path) {
@@ -30,12 +39,16 @@ export function isDisallowed(path) {
   return DISALLOWED.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p || path.startsWith(`${p}/`)));
 }
 
+export const isKeptOut = (path, ua = '') => (isCrawler(ua) && isDisallowed(path))
+  || (TRAINING.test(ua) && !PERSONAL.test(ua) && TRAINING_DISALLOWED.some((p) => path.toLowerCase().startsWith(p)));
+
 // Express middleware: turn crawlers away from disallowed pages without touching the database.
 export function keepCrawlersOut(req, res, next) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-  if (!isDisallowed(req.path) || !isCrawler(req.get('user-agent'))) return next();
-  // The CDN keeps this answer for a day per address, so a repeat costs no function run at all.
-  res.status(403).set({ 'Cache-Control': 'public, s-maxage=86400', 'X-Robots-Tag': 'noindex, nofollow', Vary: 'User-Agent' })
+  if (!isKeptOut(req.path, req.get('user-agent'))) return next();
+  // The CDN keeps this answer for a day per address, so a repeat costs no function run at all. Not for the pages kept
+  // from training crawlers only: those are open to everyone else, who must never be handed a saved 403.
+  res.status(403).set({ 'Cache-Control': isDisallowed(req.path) ? 'public, s-maxage=86400' : 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow', Vary: 'User-Agent' })
     .type('text/plain').send('This page is disallowed for crawlers in /robots.txt.\n');
 }
 

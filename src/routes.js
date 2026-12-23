@@ -1,6 +1,6 @@
 import { compareRoutes } from './compare.js';
 import { termsPage, refundsPage } from './legal-views.js';
-import { ALLOWED, keepCrawlersOut, compareNeedsBrowser, robotsDisallowLines } from './crawlers.js';
+import { ALLOWED, TRAINING_CRAWLERS, TRAINING_DISALLOWED, keepCrawlersOut, compareNeedsBrowser, robotsDisallowLines } from './crawlers.js';
 import { shareCardRoutes } from './share-cards.js';
 import express from 'express';
 import { cleanUrls, seoRoutes } from './seo.js';
@@ -741,12 +741,14 @@ export function createRoutes({
   app.get('/favicon.ico', (req, res) => res.sendFile(`${publicDir}/favicon-48.png`, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 
   app.get('/robots.txt', (req, res) => {
-    res.type('text/plain').send(['User-agent: *',
-      ...robotsDisallowLines(),
+    const rules = [...robotsDisallowLines(),
       // The public landing page /claim is in the sitemap. Each listing's own claim form is a separate address, so those stay out.
       'Disallow: /claim?',
       // Polly Check and the grades feed are made for other agents, and well-behaved ones read this file before they call anything.
-      ...ALLOWED.map((p) => `Allow: ${p}`),
+      ...ALLOWED.map((p) => `Allow: ${p}`)];
+    res.type('text/plain').send(['User-agent: *', ...rules,
+      // A crawler follows only the group that names it, so this one repeats the rules above and adds its own.
+      '', ...TRAINING_CRAWLERS.map((ua) => `User-agent: ${ua}`), ...rules, ...TRAINING_DISALLOWED.map((p) => `Disallow: ${p}`),
       '', `Sitemap: ${config.baseUrl}/sitemap.xml`, ''].join('\n'));
   });
 

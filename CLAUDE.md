@@ -42,7 +42,9 @@ npm start           # what Vercel runs
 ## Deploying
 
 - Vercel project `agent-parrot` on team designimp-projects (Pro plan), production branch `main`. Every merge to `main`
-  deploys on its own to https://agentparrot.app (main) and https://parrot.designimp.com; every PR gets a preview link.
+  deploys on its own to https://agentparrot.app (main) and https://parrot.designimp.com. Other branches don't build
+  (`git.deploymentEnabled` in `vercel.json`, to save build costs), so a PR has no preview link: check it with `npm test`
+  and a local run.
 - https://agent-parrot.vercel.app is behind Vercel's login (team default), so only team members see it.
 - Neon Postgres is connected through Vercel (`DATABASE_URL`). Env values are set in Vercel by Rob, never in files.
 - Neon lives in Singapore (aws ap-southeast-1), so `vercel.json` runs the site's functions in `sin1` next to it. Each

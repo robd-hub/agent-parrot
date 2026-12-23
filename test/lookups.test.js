@@ -40,7 +40,7 @@ test('check, choose and MCP tool calls are counted; the admin page and home page
     assert.doesNotMatch(check.headers.get('cache-control') ?? '', /s-maxage/, 'not cached at the CDN, so every call is counted');
     await fetch(`${base}/api/v2/choose`);
     await fetch(`${base}/api/v2/choose`, { headers: { accept: 'text/html', 'sec-fetch-mode': 'navigate' } });
-    await fetch(`${base}/api/check?id=cheap-first`, { headers: { 'user-agent': 'GPTBot/1.0' } });
+    await fetch(`${base}/api/check?id=cheap-first`, { headers: { 'user-agent': 'OAI-SearchBot/1.0' } });
     const mcp = (body) => fetch(`${base}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, ...body }) });
     await mcp({ method: 'tools/list' });
     await mcp({ method: 'tools/call', params: { name: 'choose_agent', arguments: {} } });

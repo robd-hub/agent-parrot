@@ -2,7 +2,7 @@
 // robots.txt lists DISALLOWED. Most crawlers obey it, but some don't: in Dec 2026 Meta's crawler
 // (meta-externalagent) still fetched about 28,000 /compare pairs a day, every one a database read, a week after
 // /compare was disallowed. So a known crawler asking for a disallowed page gets a short 403 before any database
-// work. Everything else (agent pages, /listed, the sitemap) stays open, so the site is still findable by AI agents.
+// work. Everything else (agent pages, /listed, the sitemap) stays open to search crawlers, so AI agents can find the site.
 // Agents acting for a person (Claude-User, ChatGPT-User and the like) don't match and are never turned away.
 
 export const DISALLOWED = ['/admin', '/auth', '/api', '/join', '/me', '/signin', '/signup', '/logout', '/remove', '/lite/',
@@ -23,14 +23,13 @@ export const ALLOWED = ['/api/check', '/api/grades', '/api/grades.json', '/api/v
 const CRAWLER = /(bot\b|bot\/|crawler|spider|externalagent|webindexer|bytespider|petalbot|ccbot)/i;
 const PERSONAL = /-user\b/i;
 
-// Crawlers that collect pages to train AI models. The same companies use other names for search and for a person's
-// assistant (OAI-SearchBot, Claude-SearchBot, ChatGPT-User), and those are not in this list.
-export const TRAINING_CRAWLERS = ['GPTBot', 'ClaudeBot', 'meta-externalagent', 'CCBot', 'Bytespider'];
+// Crawlers that collect pages to train AI models are kept off the whole site (Rob, 23 Dec 2026). In the week before,
+// Meta's and OpenAI's made more than half of all requests. The same companies use other names for search and for a
+// person's assistant (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, meta-webindexer): those stay welcome,
+// so people and agents can still find the site. Bots that do both jobs (Applebot, Amazonbot) are left alone too.
+export const TRAINING_CRAWLERS = ['GPTBot', 'ClaudeBot', 'meta-externalagent', 'CCBot', 'Bytespider', 'MistralAI-Training'];
 const TRAINING = new RegExp(`(${TRAINING_CRAWLERS.join('|')})\\b`, 'i');
-// Kept from training crawlers only: about 200,000 ERC-8004 listings, most with the same few names and no description,
-// and the wallets behind them. On 22 Dec 2026 GPTBot and Meta's crawler took about 86,000 of these in one day, half
-// of all requests to the site and more than half of the data it sent. Search engines and assistants can still open them.
-export const TRAINING_DISALLOWED = ['/listed/erc8004/', '/makers/wallet/'];
+export const isTrainingCrawler = (ua = '') => TRAINING.test(ua) && !PERSONAL.test(ua);
 
 export const isCrawler = (ua = '') => CRAWLER.test(ua) && !PERSONAL.test(ua);
 
@@ -39,16 +38,19 @@ export function isDisallowed(path) {
   return DISALLOWED.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p || path.startsWith(`${p}/`)));
 }
 
-export const isKeptOut = (path, ua = '') => (isCrawler(ua) && isDisallowed(path))
-  || (TRAINING.test(ua) && !PERSONAL.test(ua) && TRAINING_DISALLOWED.some((p) => path.toLowerCase().startsWith(p)));
-
-// Express middleware: turn crawlers away from disallowed pages without touching the database.
+// Express middleware: turn crawlers away without touching the database: training crawlers from every page but
+// robots.txt (which tells them so), the others from disallowed pages.
 export function keepCrawlersOut(req, res, next) {
+  const ua = req.get('user-agent');
+  if (isTrainingCrawler(ua) && req.path !== '/robots.txt') {
+    // Never saved by the CDN: the same address is open to everyone else, who must not be handed this answer.
+    return res.status(403).set({ 'Cache-Control': 'private, no-store' }).type('text/plain')
+      .send('AI training crawlers are not allowed on this site. See /robots.txt.\n');
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-  if (!isKeptOut(req.path, req.get('user-agent'))) return next();
-  // The CDN keeps this answer for a day per address, so a repeat costs no function run at all. Not for the pages kept
-  // from training crawlers only: those are open to everyone else, who must never be handed a saved 403.
-  res.status(403).set({ 'Cache-Control': isDisallowed(req.path) ? 'public, s-maxage=86400' : 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow', Vary: 'User-Agent' })
+  if (!isDisallowed(req.path) || !isCrawler(ua)) return next();
+  // The CDN keeps this answer for a day per address, so a repeat costs no function run at all.
+  res.status(403).set({ 'Cache-Control': 'public, s-maxage=86400', 'X-Robots-Tag': 'noindex, nofollow', Vary: 'User-Agent' })
     .type('text/plain').send('This page is disallowed for crawlers in /robots.txt.\n');
 }
 

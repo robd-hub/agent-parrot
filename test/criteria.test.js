@@ -31,7 +31,7 @@ test('criteria, rulebook, OpenAPI and llms.txt are served free to anyone, crawle
   const server = createApp({ db, config, getHeadlines: async () => [], writeStories: null, sendEmail: null }).listen(0);
   t.after(() => server.close());
   const base = `http://127.0.0.1:${server.address().port}`;
-  const bot = { 'user-agent': 'GPTBot/1.0' };
+  const bot = { 'user-agent': 'OAI-SearchBot/1.0' };
   const c = await fetch(`${base}/api/v2/criteria.json`, { headers: bot });
   assert.equal(c.status, 200);
   assert.equal(c.headers.get('access-control-allow-origin'), '*');

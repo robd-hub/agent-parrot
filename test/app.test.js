@@ -613,9 +613,9 @@ test('compare pages need a browser that runs JavaScript, so scripts cannot walk 
 test('crawlers that ignore robots.txt get a 403 on disallowed pages, before any database work', async (t) => {
   const s = await start();
   t.after(s.close);
-  const meta = { 'user-agent': 'meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)' };
+  const google = { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' };
   const claude = { 'user-agent': 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-SearchBot/1.0)' };
-  const blocked = await s.req('/compare?a=deepwiki-mcp&b=writer', { headers: meta });
+  const blocked = await s.req('/compare?a=deepwiki-mcp&b=writer', { headers: google });
   assert.equal(blocked.status, 403);
   assert.match(blocked.headers.get('cache-control'), /s-maxage=86400/);
   assert.equal((await s.req('/compare?a=deepwiki-mcp', { headers: claude })).status, 403);

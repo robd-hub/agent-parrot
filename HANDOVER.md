@@ -28,8 +28,10 @@ Latest full audit of the site, grader and Cheap First (18 Dec 2026): https://cla
   The grader repo runs the "Uptime watch" for all three sites (opens an `uptime` issue there when one is down).
 - Database traffic: /compare (one page per pair of agents) is what crawlers walk. Named crawlers get a 403 on
   robots.txt-disallowed pages (`src/crawlers.js`); /compare pages that read the database also need the `ap_js` cookie.
-  AI training crawlers (GPTBot, ClaudeBot, Meta's and others, `TRAINING_CRAWLERS`) are kept off the whole site by
-  robots.txt and a 403. Search engines and people's assistants still get every page.
+  Which bots get in (`src/crawlers.js`, robots.txt says the same): `WELCOME_BOTS` (search engines, AI search, link
+  previews) and people's assistants (`*-User`) read the pages; `BLOCKED_CRAWLERS` (AI training, and Meta's but its link
+  previews) get only robots.txt; every other bot gets a 403 except on `OPEN_TO_ALL` (MCP, grades API, sitemaps, badges).
+  A good bot turned away? Add its name to `WELCOME_BOTS`.
   On 10 Dec 2026 an unnamed client fetched about 177,000 pairs in a day and used up Neon's quota; watch Neon usage.
 
 ## Sibling repos

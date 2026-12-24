@@ -172,6 +172,8 @@ export function frontDoor({ db, config, fetchFn = fetch, sendEmail = null, now =
         `It usually arrives within an hour. If no agent delivers a ${noun} that passes our check, the $2 comes back to your card.`,
       ]);
       await toRob(`Front door: ${noun} paid ($${paidUsd})`, [`${config.baseUrl}/admin/briefs`]);
+      // Start the work now, after Stripe has its answer; the hourly cron picks up whatever this run doesn't finish.
+      config.background?.(() => step().catch((e) => console.error('Front door step failed:', e)));
     }
     return { kind: 'brief', id, first: Boolean(first) };
   }
@@ -436,7 +438,8 @@ export function frontDoorAdminRoutes({ db, config, service, adminOnly, now = () 
     const out = await service.step();
     res.redirect(303, `/admin/briefs?done=${encodeURIComponent(out.idle ? 'nothing waiting' : out.delivered ? 'delivered' : out.refunded !== undefined ? 'refund' : 'tried one')}`);
   });
-  // Every 10 minutes: one step of the oldest waiting brief, and old briefs forgotten.
+  // Hourly, with the payments cron so the database wakes once for both: one step of the oldest waiting brief (the first
+  // step already ran when it was paid), and old briefs forgotten.
   r.get('/api/cron/briefs', async (req, res) => {
     if (!cronGuard(config, req, res)) return;
     res.set('Cache-Control', 'no-store');

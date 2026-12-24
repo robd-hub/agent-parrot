@@ -35,7 +35,7 @@
     },
     {
       "path": "/api/cron/briefs",
-      "schedule": "*/10 * * * *"
+      "schedule": "15 * * * *"
     },
     {
       "path": "/api/cron/payments",

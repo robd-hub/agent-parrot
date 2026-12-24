@@ -1,4 +1,5 @@
 // Entry point. Vercel imports the default export; `npm start` runs it as a normal server.
+import { waitUntil } from '@vercel/functions';
 import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
@@ -93,6 +94,8 @@ const config = {
   validatorKey: env.VALIDATOR_PRIVATE_KEY,
   baseRpcUrl: env.BASE_RPC_URL || 'https://mainnet.base.org',
   validationMaxWei: env.VALIDATION_MAX_WEI,
+  // Runs a job after the answer is sent (the front door's first step). Off locally and in tests.
+  background: env.VERCEL ? (job) => waitUntil(job()) : null,
   logEmails: !isProd && !env.VERCEL,
   devFakeLogin: !isProd && !env.VERCEL && env.DEV_FAKE_LOGIN === '1',
 };

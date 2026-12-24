@@ -107,13 +107,13 @@ export function compareNeedsBrowser(req, res, next) {
     without: 'You can still see each agent on its own page from <a href="/agents">the Pecking Order</a>.' });
 }
 
-// The same for pages there are tens of thousands of: one listing, one maker, one claim form, a search. On 24 Dec 2026
+// The same for pages there are tens of thousands of: one listing, one maker, a search, or a form opened for one
+// agent (/request?ref=, /claim?ref=, /lite, /cost-check). On 24 Dec 2026
 // scripts posing as browsers read about 3,000 listings a day, nearly every one a new address, so the CDN had no copy and
 // the database never got the 5 quiet minutes it needs to sleep (we pay for the hours it is awake). Only a visitor that
 // calls itself a browser is asked: welcome bots, assistants and honest tools ("python-httpx/0.28") go straight through.
 const isLongTail = (req) => /^\/(listed|makers)\/[^/]+\/./.test(req.path)
-  || (/^\/listed(\/[^/]*)?$/.test(req.path) && Object.keys(req.query ?? {}).length > 0)
-  || (/^\/claim\/?$/.test(req.path) && Boolean(req.query?.ref));
+  || (/^\/(listed(\/[^/]*)?|claim|request|lite|cost-check(\/order)?|get-polly-tested)\/?$/.test(req.path) && Object.keys(req.query ?? {}).length > 0);
 
 export function longTailNeedsBrowser(req, res, next) {
   const ua = req.get('user-agent') ?? '';

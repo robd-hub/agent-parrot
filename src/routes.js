@@ -1,6 +1,6 @@
 import { compareRoutes } from './compare.js';
 import { termsPage, refundsPage } from './legal-views.js';
-import { ALLOWED, TRAINING_CRAWLERS, keepCrawlersOut, compareNeedsBrowser, robotsDisallowLines } from './crawlers.js';
+import { ALLOWED, ASSISTANTS, BLOCKED_CRAWLERS, OPEN_TO_ALL, WELCOME_BOTS, keepCrawlersOut, compareNeedsBrowser, robotsDisallowLines } from './crawlers.js';
 import { shareCardRoutes } from './share-cards.js';
 import express from 'express';
 import { cleanUrls, seoRoutes } from './seo.js';
@@ -741,14 +741,17 @@ export function createRoutes({
   app.get('/favicon.ico', (req, res) => res.sendFile(`${publicDir}/favicon-48.png`, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 
   app.get('/robots.txt', (req, res) => {
-    res.type('text/plain').send(['User-agent: *',
+    // Three groups, as in src/crawlers.js: welcome bots, every other bot, and those kept off the whole site.
+    // Rules are prefixes, so /mcp is written "/mcp$": the /mcp-servers pages are not open to every bot.
+    const named = (list) => list.map((ua) => `User-agent: ${ua}`);
+    res.type('text/plain').send([...named([...WELCOME_BOTS, ...ASSISTANTS]),
       ...robotsDisallowLines(),
       // The public landing page /claim is in the sitemap. Each listing's own claim form is a separate address, so those stay out.
       'Disallow: /claim?',
       // Polly Check and the grades feed are made for other agents, and well-behaved ones read this file before they call anything.
       ...ALLOWED.map((p) => `Allow: ${p}`),
-      // AI training crawlers are kept off the whole site (src/crawlers.js).
-      '', ...TRAINING_CRAWLERS.map((ua) => `User-agent: ${ua}`), 'Disallow: /',
+      '', 'User-agent: *', ...OPEN_TO_ALL.map((p) => `Allow: ${p === '/mcp' ? '/mcp$' : p}`), 'Disallow: /',
+      '', ...named(BLOCKED_CRAWLERS), 'Disallow: /',
       '', `Sitemap: ${config.baseUrl}/sitemap.xml`, ''].join('\n'));
   });
 

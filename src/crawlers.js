@@ -1,9 +1,10 @@
-// Crawlers and the pages they are asked to leave alone.
-// robots.txt lists DISALLOWED. Most crawlers obey it, but some don't: in Dec 2026 Meta's crawler
-// (meta-externalagent) still fetched about 28,000 /compare pairs a day, every one a database read, a week after
-// /compare was disallowed. So a known crawler asking for a disallowed page gets a short 403 before any database
-// work. Everything else (agent pages, /listed, the sitemap) stays open to search crawlers, so AI agents can find the site.
-// Agents acting for a person (Claude-User, ChatGPT-User and the like) don't match and are never turned away.
+// Which bots may read which pages (Rob, 24 Dec 2026: "Block all the bots", because they made nearly all the traffic we pay for).
+//   Welcome bots (WELCOME_BOTS: search engines, AI search, link previews) read every page but the DISALLOWED ones.
+//   Anything acting for a person (Claude-User, ChatGPT-User and the like) and browsers are never turned away.
+//   Every other bot gets only the addresses made for agents (OPEN_TO_ALL: MCP, the grades API, sitemaps, badges).
+//   BLOCKED_CRAWLERS (AI training crawlers and Meta's) get nothing but robots.txt.
+// robots.txt says the same, but some crawlers ignore it (Meta's did, Dec 2026), so keepCrawlersOut answers 403 before
+// any database work. A bot that calls itself an ordinary browser can't be told from a person here.
 
 export const DISALLOWED = ['/admin', '/auth', '/api', '/join', '/me', '/signin', '/signup', '/logout', '/remove', '/lite/',
   '/api-keys', '/compare', '/trust-chains/check', '/r/'];
@@ -19,39 +20,58 @@ export const robotsDisallowLines = () => DISALLOWED.flatMap((p) => (ROBOTS_EXACT
 export const ALLOWED = ['/api/check', '/api/grades', '/api/grades.json', '/api/v2/grades', '/api/v2/grades.json', '/api/rating-actions.json',
   '/api/v2/criteria.json', '/api/rulebook.json', '/api/openapi.json', '/api/v2/choose', '/api/watch.json', '/api/v2/peeks', '/api/v2/peeks.json'];
 
-// Crawlers that index or train, by user agent. "-user" agents (a person's own assistant) are left out on purpose.
-const CRAWLER = /(bot\b|bot\/|crawler|spider|externalagent|webindexer|bytespider|petalbot|ccbot)/i;
+// Open to every bot except BLOCKED_CRAWLERS: what other agents, MCP directories and uptime checks come for.
+// A trailing "/" means everything under it.
+export const OPEN_TO_ALL = ['/robots.txt', '/sitemap', '/llms.txt', '/.well-known/', '/mcp', '/feed.xml', '/key',
+  '/badge.svg', '/peeked.svg', '/peeked-strong.svg', ...ALLOWED];
+
+// Bots by user agent. "-user" agents (a person's own assistant) are left out on purpose, and so are Cubot phones.
+const CRAWLER = /((?<!\bcu)bot\b|bot\/|crawler|spider|externalagent|webindexer|bytespider|petalbot|ccbot)/i;
 const PERSONAL = /-user\b/i;
-
-// Crawlers that collect pages to train AI models are kept off the whole site (Rob, 23 Dec 2026). In the week before,
-// Meta's and OpenAI's made more than half of all requests. The same companies use other names for search and for a
-// person's assistant (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, meta-webindexer): those stay welcome,
-// so people and agents can still find the site. Bots that do both jobs (Applebot, Amazonbot) are left alone too.
-export const TRAINING_CRAWLERS = ['GPTBot', 'ClaudeBot', 'meta-externalagent', 'CCBot', 'Bytespider', 'MistralAI-Training'];
-const TRAINING = new RegExp(`(${TRAINING_CRAWLERS.join('|')})\\b`, 'i');
-export const isTrainingCrawler = (ua = '') => TRAINING.test(ua) && !PERSONAL.test(ua);
-
 export const isCrawler = (ua = '') => CRAWLER.test(ua) && !PERSONAL.test(ua);
+// Bots that don't use the word still give a contact address, which browsers never do: "Tool/1.0 (+https://...)".
+const CONTACT = /https?:\/\/|\bmailto:/i;
+const isBot = (ua = '') => (CRAWLER.test(ua) || CONTACT.test(ua)) && !PERSONAL.test(ua);
+
+// Search engines, the search side of AI assistants (so people and agents can still find the site), and link previews
+// (one read when a person shares a link). Stripebot checks the shop pages of businesses that take cards.
+export const WELCOME_BOTS = ['Googlebot', 'Google-InspectionTool', 'Storebot-Google', 'AdsBot-Google', 'bingbot', 'DuckDuckBot', 'DuckAssistBot',
+  'Applebot', 'OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot', 'ExaSearchBot', 'ShapBot', 'Amzn-SearchBot',
+  'facebookexternalhit', 'Twitterbot', 'Slackbot', 'Slackbot-LinkExpanding', 'Discordbot', 'TelegramBot', 'LinkedInBot', 'redditbot', 'Bluesky', 'WhatsApp', 'Stripebot'];
+// People's assistants, named only so that robots.txt can welcome them; the 403 never applies to any "-User" agent.
+export const ASSISTANTS = ['ChatGPT-User', 'Claude-User', 'Perplexity-User', 'MistralAI-User', 'Amzn-User'];
+const names = (list) => new RegExp(`\\b(${list.join('|')})\\b`, 'i');
+const WELCOME = names(WELCOME_BOTS);
+
+// Kept off the whole site, agent addresses too: AI training crawlers, and all of Meta's but its link previews.
+export const BLOCKED_CRAWLERS = ['GPTBot', 'ClaudeBot', 'CCBot', 'Bytespider', 'MistralAI-Training', 'Reflectionbot', 'ElevenlabsCrawler',
+  'meta-externalagent', 'meta-webindexer', 'meta-externalads', 'meta-externalfetcher'];
+const BLOCKED = names(BLOCKED_CRAWLERS);
+export const isBlockedCrawler = (ua = '') => BLOCKED.test(ua) && !PERSONAL.test(ua);
+
+const under = (path, p) => (p.endsWith('/') ? path.startsWith(p) : path === p || path.startsWith(`${p}/`));
+const isOpenToAll = (path) => /^\/sitemap[\w-]*\.xml$/.test(path) || OPEN_TO_ALL.some((p) => under(path, p));
 
 export function isDisallowed(path) {
-  if (ALLOWED.some((p) => path === p || path.startsWith(`${p}/`))) return false;
-  return DISALLOWED.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p || path.startsWith(`${p}/`)));
+  if (ALLOWED.some((p) => under(path, p))) return false;
+  return DISALLOWED.some((p) => under(path, p));
 }
 
-// Express middleware: turn crawlers away without touching the database: training crawlers from every page but
-// robots.txt (which tells them so), the others from disallowed pages.
+// Express middleware: turn bots away without touching the database.
 export function keepCrawlersOut(req, res, next) {
-  const ua = req.get('user-agent');
-  if (isTrainingCrawler(ua) && req.path !== '/robots.txt') {
-    // Never saved by the CDN: the same address is open to everyone else, who must not be handed this answer.
-    return res.status(403).set({ 'Cache-Control': 'private, no-store' }).type('text/plain')
-      .send('AI training crawlers are not allowed on this site. See /robots.txt.\n');
+  const ua = req.get('user-agent') ?? '';
+  const read = req.method === 'GET' || req.method === 'HEAD';
+  // Never saved by the CDN: the same address is open to everyone else, who must not be handed this answer.
+  const keepOut = () => res.status(403).set({ 'Cache-Control': 'private, no-store' }).type('text/plain')
+    .send('This crawler is not allowed on this page. See /robots.txt for what is open to it.\n');
+  if (isBlockedCrawler(ua)) return req.path === '/robots.txt' ? next() : keepOut();
+  if (!read || !isBot(ua) || isOpenToAll(req.path)) return next();
+  if (isDisallowed(req.path)) {
+    // The CDN keeps this answer for a day per address, so a repeat costs no function run at all.
+    return res.status(403).set({ 'Cache-Control': 'public, s-maxage=86400', 'X-Robots-Tag': 'noindex, nofollow', Vary: 'User-Agent' })
+      .type('text/plain').send('This page is disallowed for crawlers in /robots.txt.\n');
   }
-  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-  if (!isDisallowed(req.path) || !isCrawler(ua)) return next();
-  // The CDN keeps this answer for a day per address, so a repeat costs no function run at all.
-  res.status(403).set({ 'Cache-Control': 'public, s-maxage=86400', 'X-Robots-Tag': 'noindex, nofollow', Vary: 'User-Agent' })
-    .type('text/plain').send('This page is disallowed for crawlers in /robots.txt.\n');
+  return WELCOME.test(ua) ? next() : keepOut();
 }
 
 // Compare pages for scripts that don't say they are crawlers. On 10 Dec 2026 a client with an ordinary browser name

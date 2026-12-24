@@ -32,6 +32,10 @@ Latest full audit of the site, grader and Cheap First (18 Dec 2026): https://cla
   previews) and people's assistants (`*-User`) read the pages; `BLOCKED_CRAWLERS` (AI training, and Meta's but its link
   previews) get only robots.txt; every other bot gets a 403 except on `OPEN_TO_ALL` (MCP, grades API, sitemaps, badges).
   A good bot turned away? Add its name to `WELCOME_BOTS`.
+  Neon bills the hours the database is awake, and it sleeps after 5 minutes without a query. So signed-out pages are kept
+  by the CDN for 1 hour (listings 6), hourly crons share minute 15, and a visitor that calls itself a browser needs the
+  `ap_js` cookie for single listings, makers and searches (`longTailNeedsBrowser`). Before adding a cron or a page that
+  reads the database for everyone, think of that sleep.
   On 10 Dec 2026 an unnamed client fetched about 177,000 pairs in a day and used up Neon's quota; watch Neon usage.
 
 ## Sibling repos

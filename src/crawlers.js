@@ -84,18 +84,40 @@ export const JS_MARK = 'ap_js';
 export const SET_JS_MARK = `document.cookie='${JS_MARK}=1;path=/;max-age=31536000;samesite=lax';`;
 const hasJsMark = (cookie = '') => new RegExp(`(?:^|;\\s*)${JS_MARK}=1(?:;|$)`).test(cookie);
 
+const isRead = (req) => req.method === 'GET' || req.method === 'HEAD';
+
+// A tiny page, read from no database, whose script sets the cookie and loads the real page at the same address.
+function sendStandIn(res, { title, waiting, without }) {
+  res.status(200).set({ 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' }).type('html')
+    .send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Agent Parrot</title>
+<script>${SET_JS_MARK}if(document.cookie.includes('${JS_MARK}=1'))location.reload();</script></head>
+<body style="font-family:system-ui,sans-serif;max-width:36rem;margin:4rem auto;padding:0 1rem">
+<p>${waiting}</p>
+<p>If nothing happens, switch on JavaScript and cookies for this site. ${without}</p></body></html>`);
+}
+
 export function compareNeedsBrowser(req, res, next) {
-  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  if (!isRead(req)) return next();
   if (req.path !== '/compare' && req.path !== '/compare/') return next();
   const q = req.query ?? {};
   if (!q.a && !q.b && !q.q) return next();
   if (hasJsMark(req.headers.cookie) || PERSONAL.test(req.get('user-agent') ?? '')) return next();
-  res.status(200).set({ 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' }).type('html')
-    .send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Comparing agents · Agent Parrot</title>
-<script>${SET_JS_MARK}location.replace(location.href);</script></head>
-<body style="font-family:system-ui,sans-serif;max-width:36rem;margin:4rem auto;padding:0 1rem">
-<p>Loading the comparison…</p>
-<noscript><p>Comparing agents needs JavaScript switched on. You can still see each agent on its own page from
-<a href="/agents">the Pecking Order</a>.</p></noscript></body></html>`);
+  sendStandIn(res, { title: 'Comparing agents', waiting: 'Loading the comparison…',
+    without: 'You can still see each agent on its own page from <a href="/agents">the Pecking Order</a>.' });
+}
+
+// The same for pages there are tens of thousands of: one listing, one maker, one claim form, a search. On 24 Dec 2026
+// scripts posing as browsers read about 3,000 listings a day, nearly every one a new address, so the CDN had no copy and
+// the database never got the 5 quiet minutes it needs to sleep (we pay for the hours it is awake). Only a visitor that
+// calls itself a browser is asked: welcome bots, assistants and honest tools ("python-httpx/0.28") go straight through.
+const isLongTail = (req) => /^\/(listed|makers)\/[^/]+\/./.test(req.path)
+  || (/^\/listed(\/[^/]*)?$/.test(req.path) && Object.keys(req.query ?? {}).length > 0)
+  || (/^\/claim\/?$/.test(req.path) && Boolean(req.query?.ref));
+
+export function longTailNeedsBrowser(req, res, next) {
+  const ua = req.get('user-agent') ?? '';
+  if (!isRead(req) || !isLongTail(req) || hasJsMark(req.headers.cookie)) return next();
+  if (!/^Mozilla\//i.test(ua) || PERSONAL.test(ua) || WELCOME.test(ua)) return next();
+  sendStandIn(res, { title: 'Loading', waiting: 'Loading the page…', without: 'The <a href="/agents">Pecking Order</a> works without them.' });
 }

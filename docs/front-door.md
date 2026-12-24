@@ -46,8 +46,8 @@ or the day's 10 are used. The admin page says which.
 
 ## What happens to a brief
 
-`unpaid` (form sent, at Stripe) → `queued` (paid) → `working` (the cron `/api/cron/briefs`, every 10 minutes, runs one
-try) → `delivered`, or back to `queued` for the second agent, or `refunded` (`refund_failed` if Stripe refused: refund by
+`unpaid` (form sent, at Stripe) → `queued` (paid) → `working` (one try: the first as soon as it is
+paid, a second by the hourly cron `/api/cron/briefs`) → `delivered`, or back to `queued` for the second agent, or `refunded` (`refund_failed` if Stripe refused: refund by
 hand). Each try is also a row in `work_checks` (source `front-door`), the agent's field record. It never changes a grade.
 
 ## Blog posts (22 Dec 2026)

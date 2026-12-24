@@ -610,6 +610,24 @@ test('compare pages need a browser that runs JavaScript, so scripts cannot walk 
   assert.match((await s.req('/compare?a=deepwiki-mcp&b=writer', { headers: { cookie: 'ap_js=1' } })).text, /Squawk Score/);
 });
 
+test('scripts posing as browsers get a page without the database for listings, makers, searches and claim forms', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const ask = (p, ua, cookie = '') => s.req(p, { headers: { cookie, 'user-agent': ua } });
+  const isStandIn = (r) => r.status === 200 && /location\.reload/.test(r.text) && /no-store/.test(r.headers.get('cache-control'));
+  const browser = 'Mozilla/5.0 (Macintosh) Safari/605';
+  for (const p of ['/listed/mcp/no.such/thing', '/makers/github/nobody', '/listed?q=weather', '/claim?ref=mcp:no.such/thing']) {
+    assert.ok(isStandIn(await ask(p, browser)), p);
+    assert.ok(!isStandIn(await ask(p, browser, 'ap_js=1')), `${p} with the cookie`);
+    // Search engines, assistants and tools that say what they are never see it.
+    for (const ua of ['Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'Mozilla/5.0 (compatible; Claude-User/1.0)', 'python-httpx/0.28.1'])
+      assert.ok(!isStandIn(await ask(p, ua)), `${ua} ${p}`);
+  }
+  for (const p of ['/', '/agents', '/listed', '/listed/peeked-strong', '/claim', '/agents/deepwiki-mcp']) assert.ok(!isStandIn(await ask(p, browser)), p);
+  // The rest is kept by the CDN long enough for the database to sleep.
+  assert.match((await ask('/', browser)).headers.get('cache-control'), /s-maxage=3600/);
+});
+
 test('crawlers that ignore robots.txt get a 403 on disallowed pages, before any database work', async (t) => {
   const s = await start();
   t.after(s.close);

@@ -272,3 +272,21 @@ test('candidates: research briefs add graded MCP look-up and search servers as s
   const blog = candidates({ baseUrl: 'x', graderUrl: 'y' }, { kind: 'blog-post' });
   assert.ok(blog.every((p) => !p.writeUp));
 });
+
+test('the first agent starts as soon as the brief is paid, once, without waiting for the hourly cron', async (t) => {
+  const jobs = [];
+  const w = world({ hires: [{ status: 'ok', output: 'Summary... [1]\n\n1. https://example.org/study', paidUsd: 0 }], verdicts: ['pass'] });
+  const s = await start({ ...base, background: (job) => jobs.push(job) }, w);
+  t.after(s.close);
+  await s.db.settings.set(OPEN_SETTING, '1');
+  const cookie = await invited(s);
+  await call(s.port, { method: 'POST', path: '/brief', body: brief, headers: { cookie } });
+  assert.equal(jobs.length, 0, 'nothing starts before the payment');
+  const [job] = await s.db.briefJobs.recent();
+  const back = `/b/${job.id}?key=${privateKey(base, job.id)}&paid=cs_test_abcdefghijkl`;
+  await call(s.port, { path: back });
+  await call(s.port, { path: back });
+  assert.equal(jobs.length, 1);
+  await jobs[0]();
+  assert.equal((await s.db.briefJobs.get(job.id)).status, 'delivered');
+});

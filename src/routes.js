@@ -1,6 +1,6 @@
 import { compareRoutes } from './compare.js';
 import { termsPage, refundsPage } from './legal-views.js';
-import { ALLOWED, ASSISTANTS, BLOCKED_CRAWLERS, OPEN_TO_ALL, WELCOME_BOTS, keepCrawlersOut, compareNeedsBrowser, robotsDisallowLines } from './crawlers.js';
+import { ALLOWED, ASSISTANTS, BLOCKED_CRAWLERS, OPEN_TO_ALL, WELCOME_BOTS, keepCrawlersOut, compareNeedsBrowser, longTailNeedsBrowser, robotsDisallowLines } from './crawlers.js';
 import { shareCardRoutes } from './share-cards.js';
 import express from 'express';
 import { cleanUrls, seoRoutes } from './seo.js';
@@ -137,6 +137,8 @@ export function createRoutes({
   app.use(keepCrawlersOut);
   // Compare pages need a browser that runs JavaScript, so scripts can't walk the pairs (src/crawlers.js).
   app.use(compareNeedsBrowser);
+  // So do single listings, makers and searches, or scripts keep the database awake all day.
+  app.use(longTailNeedsBrowser);
   app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
   // One address per page, an RSS feed and the IndexNow key file (src/seo.js).
   app.use(cleanUrls);
@@ -249,9 +251,9 @@ export function createRoutes({
   // ----- Public pages -----
 
   const pickCategory = (v) => (CATEGORIES.some((c) => c.id === v) ? v : '');
-  // Signed-out visitors all see the same page, so the CDN can serve it for a few minutes without asking the database.
-  const cacheIfSignedOut = (req, res, seconds = 300) =>
-    res.set('Cache-Control', req.session.uid ? 'private, no-store' : `public, s-maxage=${seconds}, stale-while-revalidate=3600`);
+  // Signed-out visitors all see the same page, so the CDN serves it for an hour without waking the database.
+  const cacheIfSignedOut = (req, res, seconds = 3600) =>
+    res.set('Cache-Control', req.session.uid ? 'private, no-store' : `public, s-maxage=${seconds}, stale-while-revalidate=86400`);
 
   app.get('/', async (req, res) => {
     const member = await memberOf(req);
@@ -315,7 +317,7 @@ export function createRoutes({
     const makerRating = maker ? (await db.reviews.makerSummaries([d.makerKey], { [d.makerKey]: maker.tested.map((a) => a.id) }))[d.makerKey] : null;
     const details = testedDetailsBlock(d, { gradedAt: agent.gradedAt, rows, rep: maker?.rep, report, makerRating, agentId: agent.id, endpoint: agent.adapter === 'mcp' ? agent.endpoint : '' });
     // Signed-in members see their own review form, so their copy of the page is never cached for others.
-    res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=600, stale-while-revalidate=3600');
+    res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=3600, stale-while-revalidate=86400');
     res.send(views.agentPage({ agent, place: order.find((a) => a.id === agent.id).place, total: rankedCount(order), listed, details,
       rating: ratingFact(reviews.summary), reviews: reviewsBlock(reviews, { tested: true }), claim: claimTag(claim), costCheck, peeked, workRecord,
       peek: peekOpen && peekFitsTested(agent, now()) }));
@@ -333,7 +335,7 @@ export function createRoutes({
     // The past week of stories, newest day first; the page groups them by day.
     const stories = (await db.stories.recent(7)).filter((s) => !s.hidden);
     if (stories.length) {
-      res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+      res.set('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
       return res.send(views.newsPage({ stories, agentFor }));
     }
     const headlines = await Promise.race([getHeadlines().catch(() => []), new Promise((r) => setTimeout(r, 2500, []))]);
@@ -343,7 +345,7 @@ export function createRoutes({
   app.get('/news/:id', async (req, res) => {
     const story = /^\d+$/.test(req.params.id) ? await db.stories.get(Number(req.params.id)) : null;
     if (!story || story.hidden) return res.status(404).send(views.errorPage("We couldn't find that story."));
-    res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+    res.set('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
     res.send(views.storyPage({ story, agent: agentFor(story.agent_id) }));
   });
 

@@ -114,7 +114,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
       db.agentReports.summaries(rows.map(listedRef)),
       makerRatings(db, makers),
     ]);
-    res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
+    res.set('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
     // Search results are near-copies of /listed: kept out of search engines, but their links are still followed.
     if (query) res.set('X-Robots-Tag', 'noindex, follow');
     // Reading forwards, `more` means an older page exists; reading back (before), it means a newer one does.
@@ -145,7 +145,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
       maker ? db.reviews.makerSummaries([r.maker_key], { [r.maker_key]: maker.tested.map((a) => a.id) }) : {},
     ]);
     // Signed-in members see their own review form, so their copy of the page is never cached for others.
-    res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=600, stale-while-revalidate=3600');
+    res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=21600, stale-while-revalidate=86400');
     // The batch file first, then the newest Peek from the grader's daily run of new registry servers.
     const peekResult = batchResult(r, now())
       ?? (r.source === 'mcp' ? noteResult(await db.peekNotes.latest(r.source_id).catch(() => null), now()) : null);
@@ -171,7 +171,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
       db.reviews.makerSummaries([key], { [key]: testedIds }),
       db.reviews.forMaker(key, testedIds, 10),
     ]);
-    res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
+    res.set('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
     res.send(makerPage({ key, name, url: named?.maker_url, rep: maker.rep, tested: maker.tested, listed, total: maker.stats.agents,
       ratings, memberRating: combined[key] ?? null, recentReviews }));
   });

@@ -712,6 +712,7 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .badge-opt input { width: auto; margin: 0; padding: 0; }
 .badge-colour { display: flex; align-items: center; gap: 10px; margin: 0; flex-wrap: wrap; }
 .badge-colour input[type=color] { width: 44px; height: 32px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; }
+.badge-tailor { scroll-margin-top: 110px; }
 .badge-preview { padding: 20px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: #ffffff; overflow-x: auto; }
 .badge-preview-dark { background: #0b1210; border-color: #24352c; }
 .badge-preview img { display: block; max-width: 100%; height: auto; }

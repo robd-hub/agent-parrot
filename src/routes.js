@@ -72,6 +72,7 @@ import { liteCheckRoutes, myLiteBlock, peekIsOpen, peekFitsTested } from './lite
 import { peekBadgeRoutes, peekedSection } from './peek-badges.js';
 import { watchRoutes } from './watch.js';
 import { peekFeedRoutes } from './peek-feed.js';
+import { gradeBadgeRoutes, gradeBadgeBlock } from './grade-badges.js';
 import { costCheckRoutes, costCheckedSection, myCostChecksBlock } from './cost-checks.js';
 import { checkout as makeCheckout } from './checkout.js';
 import { sendToGrader } from './test-requests.js';
@@ -319,7 +320,7 @@ export function createRoutes({
     // Signed-in members see their own review form, so their copy of the page is never cached for others.
     res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=3600, stale-while-revalidate=86400');
     res.send(views.agentPage({ agent, place: order.find((a) => a.id === agent.id).place, total: rankedCount(order), listed, details,
-      rating: ratingFact(reviews.summary), reviews: reviewsBlock(reviews, { tested: true }), claim: claimTag(claim), costCheck, peeked, workRecord,
+      rating: ratingFact(reviews.summary), reviews: reviewsBlock(reviews, { tested: true }), claim: claimTag(claim), costCheck, peeked, workRecord, badge: gradeBadgeBlock(agent, { claimed: Boolean(claim.claim) }),
       peek: peekOpen && peekFitsTested(agent, now()) }));
   });
 
@@ -653,6 +654,7 @@ export function createRoutes({
   app.use(peekBadgeRoutes({ db, now }));
   app.use(watchRoutes({ db, now }));
   app.use(peekFeedRoutes({ config, now }));
+  app.use(gradeBadgeRoutes());
   app.use(jobRoutes({ db, config }));
   app.use(costCheckRoutes({ db, config, adminOnly, sendEmail, now, checkout: pay }));
   // Hourly: paid Polly Tests the grader couldn't take yet (src/checkout.js).

@@ -514,7 +514,7 @@ export function historyBlock(agent, { eyebrow = '', actions = '' } = {}) {
   </section>`;
 }
 
-export function agentPage({ agent, place, total, listed = '', details = '', rating = '', reviews = '', claim = '', costCheck = '', peek = false, peeked = '', workRecord = '' }) {
+export function agentPage({ agent, place, total, listed = '', details = '', rating = '', reviews = '', claim = '', costCheck = '', peek = false, peeked = '', workRecord = '', badge = '' }) {
   const tasks = agent.tasks.map((t) => `
       <article class="task">
         <div class="task-head"><span class="task-score score-${t.score === null ? 'none' : t.score >= 70 ? 'ok' : 'bad'}">${t.score === null ? '…' : Number(t.score)}</span>
@@ -602,6 +602,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       <a class="btn ghost" href="${esc(report)}" target="_blank" rel="noopener">Full report card</a>
       <a class="btn ghost" rel="nofollow" href="/compare?a=${encodeURIComponent(agent.id)}">Compare</a>
       <a class="btn ghost" href="${esc(xShareUrl(`/agents/${agent.id}`, `${agent.name} got ${label} in the Polly Test 🦜`))}" target="_blank" rel="noopener">Share on X</a>
+      ${badge ? '<a class="btn ghost" href="#badge">Get the badge</a>' : ''}
     </div>
 
     <section class="card section">
@@ -664,6 +665,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       </ul>
     </section>
     ${reviews}
+    ${badge}
     <section class="card cta-card">
       <img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>Did you build ${esc(agent.name)}?</h2>

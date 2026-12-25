@@ -23,6 +23,7 @@ import { reportNoticeFor } from './agent-report-views.js';
 import { listedRef } from './directory-views.js';
 import { claimInfo, sendClaimAlerts, withOwnerEdits, claimUpkeep } from './claims.js';
 import { claimTag } from './claim-views.js';
+import { addLateResults } from './digest.js';
 import { cronGuard } from './cron-auth.js';
 import { indexNowOn, changedUrls, submitIndexNow } from './seo.js';
 
@@ -208,6 +209,8 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     const claims = await claimUpkeep({ db, config, sendEmail, fetchFn, lookup }).catch((err) => (console.error('Claim upkeep failed:', err), null));
     // Cost Check questions are deleted 30 days after the order (src/cost-checks.js). Pages also do this when opened.
     await db.costChecks.wipeBefore(new Date(Date.now() - COST_CHECK_LIMITS.keepDays * 864e5).toISOString()).catch((err) => console.error('Cost Check wipe failed:', err));
+    // Grades that settled after their week's digest was kept are added to it (src/digest.js).
+    const digest = await addLateResults({ db, now: now() }).catch((err) => (console.error('Late digest results failed:', err), null));
     for (const r of report) if (r.error) console.error(`Directory sync (${r.source}):`, r.error);
     // Tell Bing and the other IndexNow engines which pages changed in the last day (src/seo.js). Live site only.
     const indexNow = indexNowOn(config)
@@ -215,7 +218,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
         .then((urls) => submitIndexNow({ config, urls, fetchFn }))
         .catch((err) => (console.error('IndexNow failed:', err), null))
       : null;
-    res.json({ report, claims, indexNow });
+    res.json({ report, claims, digest, indexNow });
   });
 
   return app;

@@ -73,6 +73,20 @@ export function digestBody(d) {
   return parts.join('');
 }
 
+// Said on the digest itself, because a kept week normally never changes.
+const lateNote = (d) => (d.late?.names?.length ? `<p class="muted small">Updated ${esc(dateLabel(d.late.at))} to add ${esc(d.late.names.join(', '))}: tested this week, with the judges finishing after the digest came out.</p>` : '');
+
+// New grades since the latest digest, above it on /digest. Nothing shows in a week with no tests.
+function sinceBlock(s) {
+  if (!s || !(s.counts.fresh + s.counts.retested)) return '';
+  const row = (a, note) => `<li><span class="mover-main">${agentLink(a)}<span class="muted small">${note}</span></span>${gradeBadge(a.grade, { size: 'sm' })}</li>`;
+  const rows = [...s.fresh.map((a) => row(a, `First Polly Test · Squawk Score ${Number(a.score)}`)),
+    ...[...s.gains, ...s.drops].map((m) => row(m, `Retest · ${Number(m.from)} → ${Number(m.score)}`)),
+    ...s.steady.map((a) => row(a, `Retest · held at ${Number(a.score)}`))];
+  return section('🧪 Tested since the last digest', `The full digest for the week of ${esc(weekLabel(s.week))} comes out on Monday ${esc(weekLabel(s.due))}.`,
+    `<ul class="mover-list">${rows.join('')}</ul>${more(rows.length, s.counts.fresh + s.counts.retested)}`);
+}
+
 export function digestPage({ d, newer, older }) {
   const path = `/digest/${d.week}`;
   return layout(`Top movers: week of ${weekLabel(d.week)}`, `
@@ -83,6 +97,7 @@ export function digestPage({ d, newer, older }) {
       <p><a class="btn small ghost" href="${esc(linkedInShareUrl(path))}" target="_blank" rel="noopener">Share on LinkedIn</a></p>
     </section>
     ${digestBody(d)}
+    ${lateNote(d)}
     ${d.live ? '' : '<p class="muted small">Filled in afterwards from the grade history, so there are no health checks for this week.</p>'}
     <nav class="pager">${newer ? `<a href="/digest/${esc(newer)}">← Week of ${esc(weekLabel(newer))}</a>` : ''}<a href="/digest">All weeks</a>${older ? `<a href="/digest/${esc(older)}">Week of ${esc(weekLabel(older))} →</a>` : ''}</nav>`,
   { description: `Agent Parrot top movers for the week of ${weekLabel(d.week)}: ${headline(d)}.`, ...digestOg(d),
@@ -99,7 +114,7 @@ const listSummary = (r) => {
   return bits.join(' · ') || 'Quiet week';
 };
 
-export function digestArchivePage({ latest, list }) {
+export function digestArchivePage({ latest, list, since = null }) {
   const archive = list.map((r) => `<li><a href="/digest/${esc(r.week)}">Week of ${esc(weekLabel(r.week))}</a> <span class="muted small">${esc(listSummary(r))}</span></li>`).join('');
   return layout('Top movers', `
     <section class="page-head">
@@ -108,7 +123,8 @@ export function digestArchivePage({ latest, list }) {
       <p class="lead">Every Monday Polly looks back at the week: the biggest grade climbs and drops, agents tested for the first time,
         agents that went quiet, and what members reviewed. Facts from tested results only.</p>
     </section>
-    ${latest ? `<section class="card section"><p class="eyebrow">Latest · week of ${esc(weekLabel(latest.week))}</p><h2><a href="/digest/${esc(latest.week)}">${esc(headline(latest.content))}</a></h2></section>${digestBody(latest.content)}` : '<section class="card"><p>The first digest comes out next Monday.</p></section>'}
+    ${sinceBlock(since)}
+    ${latest ? `<section class="card section"><p class="eyebrow">Latest · week of ${esc(weekLabel(latest.week))}</p><h2><a href="/digest/${esc(latest.week)}">${esc(headline(latest.content))}</a></h2></section>${digestBody(latest.content)}${lateNote(latest.content)}` : '<section class="card"><p>The first digest comes out next Monday.</p></section>'}
     ${list.length > 1 ? `<section class="card section"><h2>Past weeks</h2><ul class="issue-list">${archive}</ul></section>` : ''}`,
   { description: 'The Agent Parrot weekly digest: the biggest AI agent grade climbs and drops, new agents and health changes.', ...digestOg(latest?.content),
     jsonLd: () => [breadcrumbLd([['Weekly digest', '/digest']]),

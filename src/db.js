@@ -1,5 +1,6 @@
 import { randomBytes, createHash } from 'node:crypto';
 import { timed } from './timing.js';
+import { safeJson } from './clip.js';
 // Storage in Postgres. On Vercel, DATABASE_URL points at the hosted database (Neon).
 // Without it (local runs and tests), an embedded Postgres (PGlite) is used instead.
 // Grades are not stored here: they come from data/agents.json (see scripts/sync-grades.mjs).
@@ -976,7 +977,7 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
         for (let i = 0; i < keep.length; i += 500) {
           const params = [];
           const values = keep.slice(i, i + 500).map((r) => `(${cols.map((c) => {
-            params.push(c === 'x402' ? Boolean(r.x402) : c === 'description' ? r.description ?? '' : c === 'details' ? (r.details ? JSON.stringify(r.details) : null) : r[c] ?? null);
+            params.push(c === 'x402' ? Boolean(r.x402) : c === 'description' ? r.description ?? '' : c === 'details' ? (r.details ? safeJson(r.details) : null) : r[c] ?? null);
             return `$${params.length}`;
           }).join(', ')})`);
           await q(`INSERT INTO listed_agents (${cols.join(', ')}) VALUES ${values.join(', ')}
@@ -1068,7 +1069,7 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
             FROM (SELECT * FROM unnest($1::text[], $2::text[], $3::boolean[], $4::int[], $5::jsonb[]) AS t(source, source_id, up, latency, health)) v
             WHERE l.source = v.source AND l.source_id = v.source_id`,
           [part.map((r) => r.source), part.map((r) => r.source_id), part.map((r) => Boolean(r.up)), part.map((r) => (Number.isFinite(r.latency) ? Math.round(r.latency) : null)),
-            part.map((r) => JSON.stringify({ note: r.note ?? null, server: r.server ?? null, tools: r.tools ?? null, toolsMore: Boolean(r.toolsMore), price: r.price ?? null }))]);
+            part.map((r) => safeJson({ note: r.note ?? null, server: r.server ?? null, tools: r.tools ?? null, toolsMore: Boolean(r.toolsMore), price: r.price ?? null }))]);
         }
       },
       // Listed agents with a GitHub repo whose activity is a week old or never read.
@@ -1080,7 +1081,7 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
         await q(`UPDATE listed_agents l SET activity = v.activity, activity_at = now()
           FROM (SELECT * FROM unnest($1::text[], $2::text[], $3::jsonb[]) AS t(source, source_id, activity)) v
           WHERE l.source = v.source AND l.source_id = v.source_id`,
-        [results.map((r) => r.source), results.map((r) => r.source_id), results.map((r) => JSON.stringify(r.activity))]);
+        [results.map((r) => r.source), results.map((r) => r.source_id), results.map((r) => safeJson(r.activity))]);
       },
       healthCounts: () => one(`SELECT count(*) FILTER (WHERE checked_at IS NOT NULL)::int AS checked, count(*) FILTER (WHERE up)::int AS up,
         count(*) FILTER (WHERE endpoint IS NOT NULL)::int AS checkable FROM listed_agents`),

@@ -616,14 +616,15 @@ test('scripts posing as browsers get a page without the database for listings, m
   const ask = (p, ua, cookie = '') => s.req(p, { headers: { cookie, 'user-agent': ua } });
   const isStandIn = (r) => r.status === 200 && /location\.reload/.test(r.text) && /no-store/.test(r.headers.get('cache-control'));
   const browser = 'Mozilla/5.0 (Macintosh) Safari/605';
-  for (const p of ['/listed/mcp/no.such/thing', '/makers/github/nobody', '/listed?q=weather', '/claim?ref=mcp:no.such/thing']) {
+  for (const p of ['/listed/mcp/no.such/thing', '/makers/github/nobody', '/listed?q=weather', '/claim?ref=mcp:no.such/thing',
+    '/request?ref=mcp:no.such/thing', '/lite?ref=mcp:no.such/thing', '/cost-check?ref=mcp:no.such/thing', '/cost-check/order?ref=mcp:no.such/thing']) {
     assert.ok(isStandIn(await ask(p, browser)), p);
     assert.ok(!isStandIn(await ask(p, browser, 'ap_js=1')), `${p} with the cookie`);
     // Search engines, assistants and tools that say what they are never see it.
     for (const ua of ['Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'Mozilla/5.0 (compatible; Claude-User/1.0)', 'python-httpx/0.28.1'])
       assert.ok(!isStandIn(await ask(p, ua)), `${ua} ${p}`);
   }
-  for (const p of ['/', '/agents', '/listed', '/listed/peeked-strong', '/claim', '/agents/deepwiki-mcp']) assert.ok(!isStandIn(await ask(p, browser)), p);
+  for (const p of ['/', '/agents', '/listed', '/listed/peeked-strong', '/claim', '/request', '/lite', '/cost-check', '/agents/deepwiki-mcp']) assert.ok(!isStandIn(await ask(p, browser)), p);
   // The rest is kept by the CDN long enough for the database to sleep.
   assert.match((await ask('/', browser)).headers.get('cache-control'), /s-maxage=3600/);
 });

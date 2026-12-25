@@ -23,7 +23,7 @@ export const ALLOWED = ['/api/check', '/api/grades', '/api/grades.json', '/api/v
 // Open to every bot except BLOCKED_CRAWLERS: what other agents, MCP directories and uptime checks come for.
 // A trailing "/" means everything under it.
 export const OPEN_TO_ALL = ['/robots.txt', '/sitemap', '/llms.txt', '/.well-known/', '/mcp', '/feed.xml', '/key',
-  '/badge.svg', '/peeked.svg', '/peeked-strong.svg', ...ALLOWED];
+  '/badge.svg', '/peeked.svg', '/peeked-strong.svg', '/polly-tested.svg', ...ALLOWED];
 
 // Bots by user agent. "-user" agents (a person's own assistant) are left out on purpose, and so are Cubot phones.
 const CRAWLER = /((?<!\bcu)bot\b|bot\/|crawler|spider|externalagent|webindexer|bytespider|petalbot|ccbot)/i;

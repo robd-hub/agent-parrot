@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
 import { fromMcp, fromErc8004, prepare, ERC8004_CHAINS } from '../src/directories.js';
+import { clip, safeJson } from '../src/clip.js';
 import { checkAgent, checkHealth, isPrivateAddress, publicUrl, rpcResult } from '../src/health.js';
 
 const config = { baseUrl: 'http://localhost', sessionSecret: 's', adminPassword: 'pw', graderUrl: 'https://grader.example', linkedin: {}, google: {}, github: {} };
@@ -151,4 +152,34 @@ test('a health run reports agents that went down or came back, for the owners\' 
   assert.equal(changes[0].name, 'Weather');
   // The public watch log keeps only watched agents (here the tested one); an unclaimed, unpeeked listing is left out.
   assert.deepEqual(recorded.map((e) => [e.ref, e.kind]), [['thing', 'back']]);
+});
+
+test('a tool description cut in the middle of an emoji, or one sent broken, does not stop the health run', async (t) => {
+  const db = await connect();
+  t.after(() => db.close());
+  const tools = [
+    { name: 'cut', description: `${'a'.repeat(138)}🦜 and more words after the parrot` }, // the 140 limit falls inside the emoji
+    { name: 'broken', description: 'half \ud83d here, zero \u0000 there' },
+    { name: 'whole', description: 'Parrots 🦜 welcome' },
+  ];
+  const fetchFn = async (url, init = {}) => {
+    const body = init.body ? JSON.parse(init.body) : null;
+    if (body?.method === 'initialize') return json({ jsonrpc: '2.0', id: 1, result: { protocolVersion: '2025-06-18', serverInfo: { name: 'Emoji', version: '1' }, capabilities: {} } });
+    if (body?.method === 'tools/list') return json({ jsonrpc: '2.0', id: 2, result: { tools } });
+    return new Response(null, { status: 202 });
+  };
+  const row = (id) => ({ source: 'mcp', source_id: id, name: id, endpoint: `https://${id.replace('/', '.')}/mcp`, keep: true });
+  await db.listed.save([row('emoji.example/one'), row('emoji.example/two')]);
+  const r = await checkHealth({ db, fetchFn, lookup: publicLookup });
+  assert.equal(r.checked, 2);
+  assert.equal(r.up, 2, 'every agent in the batch is saved');
+  const kept = (await db.listed.get('mcp', 'emoji.example/one')).health.tools.map((x) => x.description);
+  assert.deepEqual(kept, [`${'a'.repeat(138)}…`, 'half \ufffd here, zero there', 'Parrots 🦜 welcome']);
+});
+
+test('text kept from other servers is always whole', () => {
+  assert.equal(clip('ab🦜cd', 4), 'ab…');
+  assert.equal(clip('ab🦜cd', 5), 'ab🦜…');
+  assert.equal(clip('  short\n text ', 40), 'short text');
+  assert.equal(safeJson({ a: ['\ud83d', 'x\u0000y', 1, null] }), '{"a":["\ufffd","xy",1,null]}');
 });

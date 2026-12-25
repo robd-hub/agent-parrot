@@ -90,6 +90,7 @@ npm start           # what Vercel runs
 | `src/directories.js` | Pulls agents in from the Official MCP Registry and ERC-8004 (daily cron `/api/cron/directories`), "Listed on" badges |
 | `src/directory-routes.js`, `src/directory-views.js` | `/listed` (agents not Polly Tested yet), each listed agent's page `/listed/<source>/<id>`, maker pages `/makers/<kind>/<id>`, `/admin/directories` |
 | `src/health.js` | Health checks: does each listed agent answer, how fast, what tools/skills it lists, and the x402 price an agent asks for (read, never paid). Public addresses only, no redirects |
+| `src/clip.js` | `clip` (one line, cut to length without halving an emoji) and `safeJson` (JSON Postgres always takes). Use them for any text that comes from other people's servers |
 | `src/activity.js` | Code activity from GitHub for listed agents with a public repo (last change, stars, open issues, archived), weekly per repo after each health run. Optional `GITHUB_TOKEN` raises the limit |
 | `src/security.js` | Security flags: HTTPS, needs a key, takes payment, tool powers (money, messages, code, data changes) from MCP annotations or tool names |
 | `src/makers.js` | Key details for tested agents (maker, links, dates, model, pricing) and the maker reputation score |

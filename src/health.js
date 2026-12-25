@@ -6,15 +6,12 @@
 // redirects are not followed. Bodies are capped, and nothing an agent sends back is ever run.
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
+import { clip } from './clip.js';
 import { batchPeek, strongIds } from './batch-peeks.js';
 
 const TIMEOUT_MS = 10000;
 const MAX_BODY = 256 * 1024;
 const UA = 'AgentParrot/1.0 (agent directory health check)';
-const clip = (s, max) => {
-  const t = String(s ?? '').replace(/\s+/g, ' ').trim();
-  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
-};
 
 // Private, local and reserved address ranges. A listed agent pointing at one of these is never visited.
 export function isPrivateAddress(ip) {

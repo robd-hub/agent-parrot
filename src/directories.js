@@ -7,6 +7,7 @@
 //            servers (ones with a remote address) are kept, since those are the ones that can be tested.
 //   erc8004  The ERC-8004 agent registry on-chain, read through The Graph's Agent0 indexes. Needs a free
 //            Subgraph Studio key in GRAPH_API_KEY; without it this source is skipped.
+import { clip } from './clip.js';
 import { readFileSync } from 'node:fs';
 import { allAgents } from './agents.js';
 
@@ -30,10 +31,6 @@ export const ERC8004_CHAINS = {
   polygon: { id: 137, name: 'Polygon', subgraph: '9q16PZv1JudvtnCAf44cBoxg82yK9SSsFvrjCY9xnneF' },
 };
 
-const clip = (s, max) => {
-  const t = String(s ?? '').replace(/\s+/g, ' ').trim();
-  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
-};
 const httpUrl = (u) => (typeof u === 'string' && /^https?:\/\/\S+$/i.test(u) && u.length <= 500 ? u : null);
 
 async function getJson(fetchFn, url, init) {

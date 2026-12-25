@@ -3,7 +3,8 @@
 // grades and their history from data/agents.json (copied from Agent Report Card, never re-scored), health checks
 // from the directory copy, and member reviews. Nothing is guessed.
 //
-// A cron builds last week's digest every Monday and keeps it, so /digest has an archive that doesn't shift later.
+// A cron builds last week's digest every Monday and keeps it, so /digest has an archive that doesn't shift later. The
+// one exception: a test whose judges finished after that is added, with a line saying so (withLateResults).
 // It never posts anywhere: the organiser copies the ready-made LinkedIn text from /admin/digest and posts it by hand.
 import express from 'express';
 import { allAgents, byPlace } from './agents.js';
@@ -63,6 +64,15 @@ export function gradeMoves(agents, week) {
   return { gains, drops, steady, fresh, top: standings.filter((s) => !s.own).slice(0, 3) };
 }
 
+// The grade part of a digest: the first few of each list, and how many there were.
+function gradeParts(m) {
+  return {
+    gains: m.gains.slice(0, TOP), drops: m.drops.slice(0, TOP), steady: m.steady.slice(0, TOP), fresh: m.fresh.slice(0, TOP),
+    counts: { gains: m.gains.length, drops: m.drops.length, steady: m.steady.length, fresh: m.fresh.length, retested: m.gains.length + m.drops.length + m.steady.length },
+    top: m.top,
+  };
+}
+
 // ----- Building a week -----
 
 // Everything for one week's digest. `live` means health checks are read now, so only the week that just ended (or the
@@ -102,10 +112,45 @@ export async function buildDigest({ db, week, agents = allAgents(), live = true,
 
   return {
     week, from, to, live, builtAt: new Date().toISOString(),
-    gains: grades.gains.slice(0, TOP), drops: grades.drops.slice(0, TOP), fresh: grades.fresh.slice(0, TOP),
-    counts: { gains: grades.gains.length, drops: grades.drops.length, steady: grades.steady.length, fresh: grades.fresh.length, retested: grades.gains.length + grades.drops.length + grades.steady.length },
-    steady: grades.steady.slice(0, TOP), top: grades.top, reviews, newListed, health,
+    ...gradeParts(grades), reviews, newListed, health,
   };
+}
+
+// Results that settled after a week's digest was kept. A test is dated when it ran, but it only counts once its judges
+// have finished, which can be days later: COMPASS ran on 18 Dec 2026, the week was kept on 21 Dec and its grade settled
+// on 22 Dec, so without this no digest would ever name it. Returns the digest with that week's grades worked out again
+// and a note of what was added, or null when nothing is late. Health, reviews and listings stay as they were kept.
+export function withLateResults(d, agents, now = new Date()) {
+  const m = gradeMoves(agents, d.week);
+  const all = [...m.gains, ...m.drops, ...m.steady, ...m.fresh];
+  const kept = new Map([...d.gains, ...d.drops, ...(d.steady ?? []), ...d.fresh].map((a) => [a.id, a.date]));
+  // The kept lists stop at TOP, so an agent missing from them is only new if the week's total has grown too.
+  const grew = all.length > d.counts.fresh + d.counts.retested;
+  const late = all.filter((a) => (kept.has(a.id) ? kept.get(a.id) !== a.date : grew));
+  if (!late.length) return null;
+  const names = [...new Set([...(d.late?.names ?? []), ...late.map((a) => a.name)])].slice(0, TOP);
+  return { ...d, ...gradeParts(m), late: { at: now.toISOString(), names } };
+}
+
+// Checks the last two kept weeks for late results. Runs in the daily directories cron, when the database is awake
+// anyway, and before each Monday's digest. Two small reads, and a write only when something was late.
+export async function addLateResults({ db, now = new Date(), agents = allAgents() }) {
+  const updated = [];
+  for (const week of [lastFullWeek(now), addWeeks(lastFullWeek(now), -1)]) {
+    const row = await db.digest.get(week);
+    const d = row && withLateResults(row.content, agents, now);
+    if (!d) continue;
+    await db.digest.save(week, d);
+    updated.push(week);
+  }
+  return updated;
+}
+
+// Tests since the latest digest, for the top of /digest, so a new grade isn't invisible until Monday. Grade data only.
+export function sinceDigest(latestWeek, agents = allAgents(), now = new Date()) {
+  const week = latestWeek ? addWeeks(latestWeek, 1) : weekOf(now);
+  const m = gradeMoves(agents, week);
+  return { week, due: addWeeks(week, 1), ...gradeParts(m) };
 }
 
 // True when nothing at all happened, so an empty week filled in afterwards isn't kept.
@@ -116,6 +161,7 @@ export const quietWeek = (d) => !d.counts.fresh && !d.counts.retested && !d.revi
 // first test that have none. Returns what it did.
 export async function runWeekly({ db, now = new Date(), agents = allAgents(), force = false }) {
   const week = lastFullWeek(now);
+  const updated = await addLateResults({ db, now, agents });
   const existing = await db.digest.get(week);
   let built = null;
   if (!existing || force) {
@@ -135,7 +181,7 @@ export async function runWeekly({ db, now = new Date(), agents = allAgents(), fo
       filled.push(w);
     }
   }
-  return { week, built: Boolean(built), filled };
+  return { week, built: Boolean(built), filled, updated };
 }
 
 // ----- Words -----
@@ -251,7 +297,7 @@ export function digestRoutes({ db, config, adminOnly, now = () => new Date() }) 
   app.get('/digest', async (req, res) => {
     const list = await db.digest.list();
     res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
-    res.send(digestArchivePage({ latest: list[0] ? await db.digest.get(list[0].week) : null, list }));
+    res.send(digestArchivePage({ latest: list[0] ? await db.digest.get(list[0].week) : null, list, since: sinceDigest(list[0]?.week, allAgents(), now()) }));
   });
 
   app.get('/digest/:week', async (req, res) => {

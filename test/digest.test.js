@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { connect } from '../src/db.js';
+import { digestArchivePage, digestPage } from '../src/digest-views.js';
 import { createApp } from '../src/routes.js';
-import { weekOf, addWeeks, lastFullWeek, isWeek, gradeMoves, buildDigest, linkedinText, headline, runWeekly, quietWeek } from '../src/digest.js';
+import { weekOf, addWeeks, lastFullWeek, isWeek, gradeMoves, buildDigest, linkedinText, headline, runWeekly, quietWeek, withLateResults, addLateResults, sinceDigest } from '../src/digest.js';
 
 const DAY = 864e5;
 const config = { baseUrl: 'https://agentparrot.example', sessionSecret: 's', adminPassword: 'pw', graderUrl: 'https://grader.example', linkedin: {}, google: {}, github: {} };
@@ -147,4 +148,45 @@ test('the weekly run keeps last week, fills in earlier weeks, and shows on the s
   assert.equal((await db.digest.weeks()).length, before);
   const rebuilt = await fetch(`${base}/admin/digest/build`, { method: 'POST', headers: admin });
   assert.match(await rebuilt.text(), /Built the digest/);
+});
+
+test('a grade that settles after the digest was kept is added to it, with a note, and nothing else shifts', async (t) => {
+  const db = await connect();
+  t.after(() => db.close());
+  const at = (settled) => [...AGENTS, { id: 'late', name: 'Late One', history: [run('2026-11-18', 100, 'A', !settled)] }];
+  const monday = new Date('2026-11-23T07:00:00Z');
+  await runWeekly({ db, now: monday, agents: at(false) });
+  const before = (await db.digest.get('2026-11-16')).content;
+  assert.deepEqual(before.fresh.map((a) => a.id), ['newbie'], 'judges still scoring, so not in yet');
+  assert.equal(withLateResults(before, at(false)), null, 'nothing late, nothing to write');
+
+  const wednesday = new Date('2026-11-25T05:00:00Z');
+  assert.deepEqual(await addLateResults({ db, now: wednesday, agents: at(true) }), ['2026-11-16']);
+  const { content: after } = await db.digest.get('2026-11-16');
+  assert.deepEqual(after.fresh.map((a) => a.id), ['late', 'newbie']);
+  assert.equal(after.counts.fresh, 2);
+  assert.equal(after.top[0].id, 'late');
+  assert.deepEqual(after.late.names, ['Late One']);
+  for (const k of ['health', 'reviews', 'newListed', 'builtAt']) assert.deepEqual(after[k], before[k], k);
+  assert.match(digestPage({ d: after }), /Updated 25 November 2026 to add Late One/);
+  assert.doesNotMatch(digestPage({ d: before }), /to add/);
+  assert.deepEqual(await addLateResults({ db, now: wednesday, agents: at(true) }), [], 'added once');
+
+  // A listed-off agent (removed from the site later) never triggers a rewrite of the week it was in.
+  assert.equal(withLateResults(after, at(true).filter((a) => a.id !== 'faller')), null);
+  // Older weeks stay as they were kept.
+  assert.deepEqual(await addLateResults({ db, now: new Date('2026-12-09T05:00:00Z'), agents: AGENTS }), []);
+});
+
+test('/digest opens with the tests since the latest digest', () => {
+  const now = new Date('2026-11-19T12:00:00Z');
+  const since = sinceDigest('2026-11-09', AGENTS, now);
+  assert.equal(since.week, '2026-11-16');
+  const page = digestArchivePage({ latest: null, list: [], since });
+  assert.match(page, /Tested since the last digest/);
+  assert.match(page, /week of 16 November 2026 comes out on Monday 23 November 2026/);
+  assert.match(page, /Newbie[\s\S]*First Polly Test · Squawk Score 98/);
+  assert.match(page, /Retest · 80 → 93/);
+  assert.doesNotMatch(page, /Maybe/, 'a test still being judged is left out');
+  assert.doesNotMatch(digestArchivePage({ latest: null, list: [], since: sinceDigest('2026-11-16', AGENTS, now) }), /Tested since/);
 });

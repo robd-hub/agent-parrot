@@ -7,7 +7,7 @@ import { allAgents, agentById } from '../src/agents.js';
 import { ARTICLES } from '../src/articles.js';
 import { isShortTest } from '../src/freshness.js';
 import { ratingLabel, nickname } from '../src/rating-report.js';
-import { agentCardSvg, agentCardPath, agentCardVersion, agentFacts, articleCardPath, wrap, drawable, textWidth, CARD_CACHE, STILLS } from '../src/share-cards.js';
+import { agentCardSvg, agentCardPath, agentCardVersion, agentFacts, articleCardPath, wrap, drawable, textWidth, CARD_CACHE, STILLS, FONT_FILES, svgToPng } from '../src/share-cards.js';
 
 const config = { baseUrl: 'http://localhost', sessionSecret: 's', adminPassword: 'pw', graderUrl: 'https://grader.example', linkedin: {}, google: {}, github: {} };
 const size = (buf) => [buf.readUInt32BE(16), buf.readUInt32BE(20)];
@@ -89,5 +89,21 @@ test('the still images exist at 1200 by 630', () => {
     const buf = readFileSync(new URL(`../public/og/${name}.png`, import.meta.url));
     assert.deepEqual(size(buf), [1200, 630], name);
     assert.ok(buf.length < 300_000, name);
+  }
+});
+
+test('the words are on the card: every font is there, and a missing one is an error, not a blank card', async () => {
+  const svg = agentCardSvg(agentById('compass'));
+  const card = await svgToPng(svg);
+  const wordless = await svgToPng(svg.replace(/<text[\s\S]*?<\/text>/g, ''));
+  assert.ok(card.length > wordless.length * 1.2, `card ${card.length} bytes, without words ${wordless.length}`);
+  await assert.rejects(svgToPng(svg, [...FONT_FILES.slice(1), '/nowhere/og-display.ttf']), /fonts missing/);
+});
+
+test('each font address is written so Vercel ships the file with the site', () => {
+  const src = readFileSync(new URL('../src/share-cards.js', import.meta.url), 'utf8');
+  for (const f of FONT_FILES) {
+    const name = f.split('/').at(-1);
+    assert.ok(src.includes(`fileURLToPath(new URL('../assets/og-fonts/${name}', import.meta.url))`), name);
   }
 });

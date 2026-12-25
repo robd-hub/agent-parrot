@@ -14,26 +14,29 @@
 // The route reads one saved week (through loadDigest) and sets no cookie. ?v= changes with what the card shows.
 import { ratingLabel, nickname } from './rating-report.js';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { agentById } from './agents.js';
 import { ARTICLES } from './articles.js';
 import { isShortTest, fullTestTasks } from './freshness.js';
 
 // Bump when the drawing changes, so every card gets a new address and X fetches it again.
-export const CARD_DESIGN = 3;
+// 4: the cards made between 18 and 25 Dec 2026 had no words on them (see FONT_FILES), and are kept by X and the CDN.
+export const CARD_DESIGN = 4;
 // The digest card only. Bumping CARD_DESIGN already gives it a new address; bump this when its layout changes
 // and the shared cards should keep theirs.
 export const DIGEST_CARD = 1;
 export const CARD_W = 1200;
 export const CARD_H = 630;
 
-// Written out in full so Vercel's file tracing ships them with the function.
+// Vercel ships only the files it can see the code open, and it only sees a font when fileURLToPath() is wrapped round
+// each written-out address. With a .map() over a list of addresses the fonts were left behind and every card came out
+// with no words (18 to 25 Dec 2026). test/share-cards.test.js checks this shape.
 export const FONT_FILES = [
-  new URL('../assets/og-fonts/og-display.ttf', import.meta.url),
-  new URL('../assets/og-fonts/og-bold.ttf', import.meta.url),
-  new URL('../assets/og-fonts/og-text.ttf', import.meta.url),
-].map((u) => fileURLToPath(u));
+  fileURLToPath(new URL('../assets/og-fonts/og-display.ttf', import.meta.url)),
+  fileURLToPath(new URL('../assets/og-fonts/og-bold.ttf', import.meta.url)),
+  fileURLToPath(new URL('../assets/og-fonts/og-text.ttf', import.meta.url)),
+];
 const METRICS = JSON.parse(readFileSync(new URL('../assets/og-fonts/metrics.json', import.meta.url), 'utf8'));
 const FONT = { display: 'OG Display', bold: 'OG Bold', text: 'OG Text' };
 const METRIC_KEY = { display: 'og-display', bold: 'og-bold', text: 'og-text' };
@@ -403,10 +406,13 @@ export const STILLS = {
 // ----- Drawing PNGs -----
 
 // resvg is loaded only when a card is drawn, so the rest of the site never waits for it.
+// A missing font makes resvg leave the words out without an error, so stop here rather than send a blank card.
 let resvg;
-export async function svgToPng(svg) {
+export async function svgToPng(svg, fontFiles = FONT_FILES) {
+  const missing = fontFiles.filter((f) => !existsSync(f));
+  if (missing.length) throw new Error(`Share card fonts missing: ${missing.join(', ')}`);
   resvg ??= (await import('@resvg/resvg-js')).Resvg;
-  const r = new resvg(svg, { font: { fontFiles: FONT_FILES, loadSystemFonts: false, defaultFontFamily: FONT.text }, fitTo: { mode: 'width', value: CARD_W } });
+  const r = new resvg(svg, { font: { fontFiles, loadSystemFonts: false, defaultFontFamily: FONT.text }, fitTo: { mode: 'width', value: CARD_W } });
   return r.render().asPng();
 }
 
@@ -428,41 +434,46 @@ export function shareCardRoutes(app, { baseUrl = '', loadDigest = null } = {}) {
   const send = (res, png) => res.set({ 'Content-Type': 'image/png', 'Cache-Control': CARD_CACHE, 'X-Content-Type-Options': 'nosniff' }).send(png);
   // Anything unknown goes to the site's own sharing image, kept for a day, so stray addresses cost nothing.
   const fallback = (res) => res.set('Cache-Control', 'public, s-maxage=86400').redirect(302, '/og.png?v=3');
+  // A card that can't be drawn: the site's own image for five minutes, and the reason in the logs.
+  const failed = (res, err) => {
+    console.error('Share card failed:', err);
+    return res.set('Cache-Control', 'public, s-maxage=300').redirect(302, '/og.png?v=3');
+  };
 
   // Before any week is kept. A still, so it never goes stale.
-  app.get('/og/digest.png', async (req, res, next) => {
+  app.get('/og/digest.png', async (req, res) => {
     try {
       const card = emptyDigestCard();
       send(res, await cached(`d:empty:${card.version}`, () => card.svg(baseUrl)));
-    } catch (err) { next(err); }
+    } catch (err) { failed(res, err); }
   });
 
   // One saved week. The page links ?v= from digestCardVersion, so a rebuilt week is a new address.
-  app.get('/og/digest/:file', async (req, res, next) => {
+  app.get('/og/digest/:file', async (req, res) => {
     const m = /^(\d{4}-\d{2}-\d{2})\.png$/.exec(req.params.file);
     if (!m || !loadDigest) return fallback(res);
     try {
       const model = await loadDigest(m[1]);
       if (!model?.week || model.week !== m[1]) return fallback(res);
       send(res, await cached(`d:${digestCardVersion(model)}`, () => digestCardSvg(model, { baseUrl })));
-    } catch (err) { next(err); }
+    } catch (err) { failed(res, err); }
   });
 
-  app.get('/og/agents/:file', async (req, res, next) => {
+  app.get('/og/agents/:file', async (req, res) => {
     const m = /^(.+)\.png$/.exec(req.params.file);
     const agent = m ? agentById(m[1]) : null;
     if (!agent) return fallback(res);
     try {
       send(res, await cached(`a:${agent.id}:${agentCardVersion(agent)}`, () => agentCardSvg(agent, { baseUrl })));
-    } catch (err) { next(err); }
+    } catch (err) { failed(res, err); }
   });
 
-  app.get('/og/articles/:file', async (req, res, next) => {
+  app.get('/og/articles/:file', async (req, res) => {
     const m = /^(.+)\.png$/.exec(req.params.file);
     const article = m ? ARTICLES.find((a) => a.slug === m[1]) : null;
     if (!article) return fallback(res);
     try {
       send(res, await cached(`r:${article.slug}:${articleCardVersion(article)}`, () => articleCardSvg(article, { baseUrl })));
-    } catch (err) { next(err); }
+    } catch (err) { failed(res, err); }
   });
 }

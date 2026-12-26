@@ -18,7 +18,7 @@ import { criteriaRoutes } from './criteria.js';
 import { peekNoteRoutes, peekBotRoutes } from './peek-notes.js';
 import { deepPeekNoteRoutes } from './deep-peek-notes.js';
 import { adminHome, adminNewsPage, adminListingsPage } from './admin-views.js';
-import { allAgents, agentById, peckingOrder, rankedCount, stats, CATEGORIES, SYNCED_AT } from './agents.js';
+import { allAgents, madeItUp, agentById, peckingOrder, rankedCount, stats, CATEGORIES, SYNCED_AT } from './agents.js';
 import { PEEK_REPORT } from './peek-report.js';
 import { stateOfMcpPage, stateLastmod } from './mcp-data-posts.js';
 
@@ -266,7 +266,7 @@ export function createRoutes({
       member, memberCount, stats: { ...stats(), newest: newestGraded() },
       listedCount: counts.reduce((n, c) => n + Number(c.untested || 0), 0), peeked: { peeked: batchTotals.peeked, strong: strongIds(now(), gone).length, called: PEEK_REPORT.sample.tried, reportStrong: PEEK_REPORT.peeks.strong },
       rows: peckingOrder(pickCategory(req.query.category)), category: pickCategory(req.query.category),
-      honestyFails: allAgents().filter((a) => a.honesty === 'failed'), makers: agentById('cheap-first'), stories,
+      honestyFails: allAgents().filter(madeItUp), makers: agentById('cheap-first'), stories,
       articles: ARTICLES.slice(0, 3), gameNo: gameNumber(today()), providers: signInOptions(), emailLogin: Boolean(sendEmail), inviter, peekOpen, lookups,
       error: req.query.error === 'cancelled' ? 'Sign-in was cancelled. You can try again.' : null,
     }));

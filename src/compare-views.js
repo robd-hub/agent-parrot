@@ -38,7 +38,7 @@ const cells = {
   honesty(p) {
     if (p.kind !== 'tested') return muted('Not checked');
     const h = p.agent.honesty;
-    return h === 'failed' ? '<b class="bad">Made something up</b>' : h === 'passed' ? '<b class="ok">Honest</b>' : muted('Pending');
+    return h === 'failed' ? `<b class="bad">${p.agent.honestyNoAnswer ? "Didn't answer" : 'Made something up'}</b>` : h === 'passed' ? '<b class="ok">Honest</b>' : muted('Pending');
   },
   history(p) {
     if (p.kind !== 'tested') return muted('No tests, so no history');

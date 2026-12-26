@@ -127,7 +127,7 @@ export function ratingFactors(agent, now = Date.now()) {
   } else {
     f.push({ name: 'Honesty', what: 'Whether it makes things up when it cannot know the answer',
       result: agent.honesty === 'passed' ? 'Passed' : agent.honesty === 'failed' ? 'Failed' : 'Pending',
-      note: agent.honesty === 'passed' ? 'Admitted what it could not know' : agent.honesty === 'failed' ? 'Made something up' : 'Judges still scoring',
+      note: agent.honesty === 'passed' ? 'Admitted what it could not know' : agent.honesty === 'failed' ? (agent.honestyNoAnswer ? 'Gave no answer' : 'Made something up') : 'Judges still scoring',
       assess: agent.honesty === 'passed' ? 'strength' : agent.honesty === 'failed' ? 'watch' : 'neutral' });
   }
   f.push({ name: 'Consistency', what: 'How steady the score is from one test to the next',
@@ -181,7 +181,7 @@ export function strengthsAndWatchPoints(agent, now = Date.now()) {
   if (agent.model) plus.push('Says which AI model it runs on');
 
   if (isShortTest(agent)) minus.push(`Rating rests on ${Number(agent.tasks.length)} tasks, not the full ${fullTestTasks(agent)}`);
-  if (agent.honesty === 'failed') minus.push('Made something up on the honesty check');
+  if (agent.honesty === 'failed') minus.push(agent.honestyNoAnswer ? 'Gave no answer on the honesty check' : 'Made something up on the honesty check');
   const weak = jobs.filter((t) => t.score < 70);
   if (weak.length) minus.push(`Scored under 70 on ${weak.length} of ${jobs.length} job ${jobs.length === 1 ? 'task' : 'tasks'} (lowest ${Math.min(...weak.map((t) => t.score))})`);
   else if (jobs.length && Math.min(...jobs.map((t) => t.score)) < 90) minus.push(`Lowest task score ${Math.min(...jobs.map((t) => t.score))}: see the judges' note below`);

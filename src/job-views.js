@@ -49,7 +49,7 @@ function jobRow(r) {
       <span class="agent-main"><strong><a href="/agents/${esc(a.id)}">${esc(a.name)}</a></strong>${ownTag(a)}
         <span class="muted small">${gradeBadge(a.grade, { size: 'sm' })} Overall Squawk Score ${Number(a.score)} · ${r.tasks.length} ${r.tasks.length === 1 ? 'task' : 'tasks'} on this job</span>
         <span class="agent-desc">${r.baseline ? 'The bar to beat: a plain assistant with no extra tools, so roughly what you get by just asking a chatbot.' : esc(a.description)}</span></span>
-      <span class="agent-tags">${r.baseline ? '<span class="tag tag-mid">Plain assistant</span>' : vsTag(r.vs)}${a.honesty === 'failed' ? '<span class="tag tag-fail">Made it up</span>' : ''}
+      <span class="agent-tags">${r.baseline ? '<span class="tag tag-mid">Plain assistant</span>' : vsTag(r.vs)}${a.honesty === 'failed' ? `<span class="tag tag-fail">${a.honestyNoAnswer ? "Didn't answer" : 'Made it up'}</span>` : ''}
         ${!r.baseline && r.hire ? `<a class="btn small" href="${esc(r.hire.href)}" rel="noopener nofollow" target="_blank">${esc(r.hire.label)} ↗</a>` : ''}</span>
     </div>`;
 }

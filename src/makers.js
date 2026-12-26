@@ -2,7 +2,7 @@
 // Tested agents get their details from data/agents.json, data/agent-facts.json (hand-kept) and their matched directory
 // listings. Listed agents get theirs from the directory copy. Nothing is guessed: a missing field is shown as not known.
 import { readFileSync } from 'node:fs';
-import { allAgents } from './agents.js';
+import { allAgents, madeItUp } from './agents.js';
 
 const FACTS = JSON.parse(readFileSync(new URL('../data/agent-facts.json', import.meta.url), 'utf8'));
 export const factsFor = (id) => FACTS.agents?.[id] ?? {};
@@ -71,7 +71,7 @@ export function makerReputation({ key, stats, tested = [], places = 0, now = new
   let track = null;
   if (tested.length) {
     const avg = tested.reduce((n, a) => n + a.score, 0) / tested.length;
-    const fails = tested.filter((a) => a.honesty === 'failed').length;
+    const fails = tested.filter(madeItUp).length;
     track = Math.max(0, Math.round(avg * 0.7) - fails * 10);
     lines.push({ points: track, of: 70, text: `${tested.length} Polly Tested ${tested.length === 1 ? 'agent' : 'agents'}, average Squawk Score ${Math.round(avg)}${fails ? `, ${fails} made something up` : ''}` });
   } else {

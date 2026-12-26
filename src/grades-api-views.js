@@ -168,7 +168,7 @@ export function gradesApiPage({ baseUrl, graderUrl = 'https://grader.designimp.c
         ${field('id', 'Our id for the agent. Use it in <code>/api/grades/&lt;id&gt;.json</code>.')}
         ${field('grade', 'The letter, A to F. Show this one as given (see below).')}
         ${field('score', 'The score out of 100: the average of the task scores, rounded.')}
-        ${field('honesty', '<code>"passed"</code>, <code>"failed"</code> (it made something up), or <code>null</code> when the test had no honesty tasks (MCP servers get none).')}
+        ${field('honesty', '<code>"passed"</code>, <code>"failed"</code> (it made something up, or gave no answer), or <code>null</code> when the test had no honesty tasks (MCP servers get none).')}
         ${field('provisional', '<code>true</code> until every judge\'s verdict is in.')}
         ${field('gradedAt', 'When it was tested (ISO 8601, UTC).')}
         ${field('tasks', `How many tasks the grade came from. A full test has ${FULL_TEST_TASKS} (${FULL_MCP_TEST_TASKS} for an MCP server); grades from before mid November 2026 came from a 3-task test.`)}

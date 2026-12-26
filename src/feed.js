@@ -10,6 +10,7 @@ import { allAgents, agentById, agentByAcpWallet, SYNCED_AT } from './agents.js';
 import { testedAgentFor, ownListings } from './directories.js';
 import { gradesApiPage } from './grades-api-views.js';
 import { peekRecord } from './peek-feed.js';
+import { gonePeeks } from './batch-peeks.js';
 import { apiAccess, historyHandler, PLANS, KEYS_PER_MEMBER } from './api-keys.js';
 import { provenanceOf, testCount } from './provenance.js';
 
@@ -173,14 +174,16 @@ export function feedRoutes({ config, db, fetchFn = fetch, now = () => new Date()
     res.json({ version: FEED_V2, source: sourceV2(source(), config.baseUrl), updatedAt: SYNCED_AT, scale: SCALE_V2, notes,
       count: allAgents().length, agents: allAgents().map(v2) });
   });
-  app.get('/api/v2/grades/lookup', (req, res) => {
+  app.get('/api/v2/grades/lookup', async (req, res) => {
     const str = (k) => (typeof req.query[k] === 'string' ? req.query[k].slice(0, 300) : '');
     const [acp, mcp, erc, url] = [str('acp'), str('mcp'), str('erc8004'), str('url')];
     cache(req, res);
     if (!acp && !mcp && !erc && !url) return res.status(400).json({ error: 'Give acp, mcp, erc8004 or url.' });
     const row = mcp ? { source: 'mcp', source_id: mcp, url } : erc ? { source: 'erc8004', source_id: erc, url } : { source: '', source_id: '', url };
     const agent = acp ? agentByAcpWallet(acp) : testedAgentFor(row);
-    const peek = !agent && mcp ? peekRecord(mcp, urls, now()) : null;
+    const found = !agent && mcp ? peekRecord(mcp, urls, now()) : null;
+    // A mark ends when the server leaves the registry (src/batch-peeks.js).
+    const peek = found && !(await gonePeeks(db)).has(mcp) ? found : null;
     res.json(agent ? { version: FEED_V2, graded: true, source: source().name, agent: v2(agent) }
       : { version: FEED_V2, graded: false, test: `${config.baseUrl}/get-polly-tested`, ...(peek ? { peek } : {}) });
   });

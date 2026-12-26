@@ -8,7 +8,7 @@
 // Mixed, Weak or Couldn't check result (already on that server's page) and says "Not Peeked yet" only when there is
 // no Peek on record. Anyone can show it. Free, no key, open CORS, no database reads (static file).
 import express from 'express';
-import { batchPeek, batchResult, strongIds, batchTotals, BATCH_PEEK_DAYS } from './batch-peeks.js';
+import { batchPeek, batchResult, strongIds, gonePeeks, batchTotals, BATCH_PEEK_DAYS } from './batch-peeks.js';
 import { badgeSvg, badgeStyle } from './claim-views.js';
 import { listedPath } from './directory-views.js';
 import { tailorBlock } from './claim-views.js';
@@ -36,9 +36,13 @@ export function peekRecord(mcp, { baseUrl }, now = new Date()) {
 
 const OTHER_BAND = { mixed: 'Mixed', weak: 'Weak', 'couldnt-check': "Couldn't check" };
 
-// The badge picture: current Strong, a current other band, out of date, or never Peeked.
-export function peekedStrongSvg(mcp, look, now = new Date()) {
+// The badge picture: current Strong, a current other band, out of date, no longer listed, or never Peeked.
+export function peekedStrongSvg(mcp, look, now = new Date(), gone = false) {
   const row = { source: 'mcp', source_id: mcp };
+  if (gone) {
+    return badgeSvg({ message: 'No longer listed', colour: 'grey', ...look,
+      title: 'Agent Parrot: this server has left the Official MCP Registry, so its Polly Peek no longer applies.' });
+  }
   const date = batchPeek(row, now);
   if (date) {
     return badgeSvg({ message: look.style === 'flat' ? `Peeked Strong · ${day(date)}` : `Peeked Strong by Polly · ${day(date)}`, colour: 'blue', tint: true, ...look,
@@ -67,18 +71,19 @@ export function cleanMcpName(raw) {
 }
 
 // Up to `max` current Peeked Strong names containing the text (case-insensitive). Strong names only: other bands are never named.
-export function findStrong(text, now = new Date(), max = 10) {
+export function findStrong(text, now = new Date(), max = 10, gone = new Set()) {
   const q = String(text ?? '').trim().toLowerCase();
   if (q.length < 3) return [];
-  return strongIds(now).filter((id) => id.toLowerCase().includes(q)).sort().slice(0, max);
+  return strongIds(now, gone).filter((id) => id.toLowerCase().includes(q)).sort().slice(0, max);
 }
 
 // /peeked-strong-badge: any maker with a Peeked Strong server finds it here and copies the badge. No sign-in, no claim.
-export function badgeFinderPage({ asked = '', now = new Date() }) {
+export function badgeFinderPage({ asked = '', now = new Date(), gone = new Set() }) {
   const mcp = cleanMcpName(asked);
-  const date = mcp ? batchPeek({ source: 'mcp', source_id: mcp }, now) : null;
-  const wasStrong = mcp && !date ? Boolean(batchPeek({ source: 'mcp', source_id: mcp }, new Date(0))) : false;
-  const matches = mcp && !date ? findStrong(mcp, now) : [];
+  const left = gone.has(mcp);
+  const date = mcp && !left ? batchPeek({ source: 'mcp', source_id: mcp }, now) : null;
+  const wasStrong = mcp && !date && !left ? Boolean(batchPeek({ source: 'mcp', source_id: mcp }, new Date(0))) : false;
+  const matches = mcp && !date ? findStrong(mcp, now, 10, gone) : [];
   const listing = (id) => listedPath({ source: 'mcp', source_id: id });
   const finder = (id) => `/peeked-strong-badge?mcp=${encodeURIComponent(id)}`;
   let result = '';
@@ -89,16 +94,17 @@ export function badgeFinderPage({ asked = '', now = new Date() }) {
       note: `It links to <a href="${esc(listing(mcp))}">your listing</a>. <a href="/claim?ref=${encodeURIComponent(`mcp:${mcp}`)}">Claim it</a> to see what Polly called and what came back.` });
   } else if (mcp) {
     result = `<section class="card section" id="result"><h2>${esc(mcp)}</h2>
-      <p>${wasStrong ? `Its Peeked Strong mark is more than ${BATCH_PEEK_DAYS} days old, so the badge now shows "Peek out of date".` : 'No current Peeked Strong mark for this name.'}
-        <a href="/lite">Run a free Polly Peek</a> to check it now, or <a href="/get-polly-tested">get a full grade</a>.</p>
+      <p>${left ? 'This server has left the Official MCP Registry, so its badge now says "No longer listed".' : wasStrong ? `Its Peeked Strong mark is more than ${BATCH_PEEK_DAYS} days old, so the badge now shows "Peek out of date".` : 'No current Peeked Strong mark for this name.'}
+        ${left ? 'Put it back in the registry and it returns here after our next daily update.' : `<a href="/lite">Run a free Polly Peek</a> to check it now, or <a href="/get-polly-tested">get a full grade</a>.`}</p>
       ${matches.length ? `<p>Did you mean one of these?</p><ul class="plain-list">${matches.map((id) => `<li><a href="${esc(finder(id))}">${esc(id)}</a></li>`).join('')}</ul>` : ''}
     </section>`;
   }
+  const strong = strongIds(now, gone).length;
   return layout('Peeked Strong badge for your README', `
     <section class="page-head">
       <p class="eyebrow">For MCP server builders</p>
       <h1>Show your Peeked Strong badge</h1>
-      <p class="lead">${batchTotals.strong ? `${batchTotals.strong.toLocaleString('en-GB')} MCP servers` : 'Many MCP servers'} came back Strong on a Polly Peek: three real calls, answered well.
+      <p class="lead">${strong ? `${strong.toLocaleString('en-GB')} MCP servers` : 'Many MCP servers'} came back Strong on a Polly Peek: three real calls, answered well.
         If yours is one, put the live badge on your README. Free, no sign-in, nothing to install.</p>
       <p><img src="/peeked-strong.svg?mcp=${encodeURIComponent(mcp || 'example')}&amp;style=flat" alt="Example: Peeked Strong by Polly" height="20"></p>
     </section>
@@ -122,41 +128,49 @@ export function badgeFinderPage({ asked = '', now = new Date() }) {
   });
 }
 
-export function peekFeedRoutes({ config, now = () => new Date() }) {
+export function peekFeedRoutes({ db, config, now = () => new Date() }) {
   const app = express.Router();
   const urls = { baseUrl: config.baseUrl };
   const open = (res, seconds = 3600) => res.set({ 'Access-Control-Allow-Origin': '*', 'Cache-Control': `public, s-maxage=${seconds}, stale-while-revalidate=86400` });
   const about = () => ({ what: PEEK_WHAT, credit: PEEK_CREDIT, expiresAfterDays: BATCH_PEEK_DAYS, method: `${config.baseUrl}/methodology#batch-peeks`,
     grades: `${config.baseUrl}/api/v2/grades.json`, terms: 'Free to show with the credit line and a link to the listing. Please drop a mark once it passes expiresOn.' });
 
-  app.get('/api/v2/peeks.json', (req, res) => {
+  app.get('/api/v2/peeks.json', async (req, res) => {
     const t = now();
-    const servers = strongIds(t).sort().map((id) => peekRecord(id, urls, t));
+    const servers = strongIds(t, await gonePeeks(db)).sort().map((id) => peekRecord(id, urls, t));
     open(res);
-    res.json({ version: PEEKS_VERSION, source: 'Agent Parrot (Polly Peek)', about: about(), totals: { peeked: batchTotals.peeked, strong: batchTotals.strong },
+    res.json({ version: PEEKS_VERSION, source: 'Agent Parrot (Polly Peek)', about: about(),
+      // Every batch Peek ever run, so `strong` here can be higher than `count`, which is the current marks.
+      totals: { peeked: batchTotals.peeked, strong: batchTotals.strong },
       count: servers.length, servers });
   });
 
-  app.get('/api/v2/peeks/lookup', (req, res) => {
+  app.get('/api/v2/peeks/lookup', async (req, res) => {
     const mcp = typeof req.query.mcp === 'string' ? req.query.mcp.slice(0, 300) : '';
     open(res, 600);
     if (!mcp) return res.status(400).json({ error: 'Give mcp=<Official MCP Registry name>.' });
     const rec = peekRecord(mcp, urls, now());
+    if (rec && (await gonePeeks(db)).has(mcp)) {
+      return res.json({ version: PEEKS_VERSION, peeked: false, mcp, listed: false, note: 'This server has left the Official MCP Registry, so its Peek no longer applies.' });
+    }
     res.json(rec ? { version: PEEKS_VERSION, peeked: true, ...rec, what: PEEK_WHAT }
       : { version: PEEKS_VERSION, peeked: false, mcp, note: 'No current Peeked Strong mark. That says nothing either way.', peek: `${config.baseUrl}/lite` });
   });
 
-  app.get('/peeked-strong-badge', (req, res) => {
+  app.get('/peeked-strong-badge', async (req, res) => {
     const asked = typeof req.query.mcp === 'string' ? req.query.mcp.slice(0, 300) : '';
     res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
     if (asked) res.set('X-Robots-Tag', 'noindex, follow');
-    res.send(badgeFinderPage({ asked, now: now() }));
+    res.send(badgeFinderPage({ asked, now: now(), gone: await gonePeeks(db) }));
   });
 
-  app.get('/peeked-strong.svg', (req, res) => {
+  app.get('/peeked-strong.svg', async (req, res) => {
     const mcp = typeof req.query.mcp === 'string' ? req.query.mcp.slice(0, 300) : '';
-    res.type('image/svg+xml').set('Cache-Control', 'public, max-age=3600, s-maxage=3600');
-    res.send(peekedStrongSvg(mcp, badgeStyle(req.query), now()));
+    // Only a name with a current Peek needs the removed-listings check, so made-up names never wake the database.
+    const gone = Boolean(batchResult({ source: 'mcp', source_id: mcp }, now())) && (await gonePeeks(db)).has(mcp);
+    // Six hours at the edge: the answer changes at most once a day.
+    res.type('image/svg+xml').set('Cache-Control', 'public, max-age=3600, s-maxage=21600');
+    res.send(peekedStrongSvg(mcp, badgeStyle(req.query), now(), gone));
   });
 
   return app;

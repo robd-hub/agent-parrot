@@ -1,7 +1,8 @@
 // MCP server category hubs (SEO plan, 18 Dec 2026): /mcp-servers and /mcp-servers/<category>, "best <category>
 // MCP servers" pages that put Polly graded servers first, then the Peeked Strong servers in that field.
 //
-// Everything comes from static files, so a hub costs no database reads however often crawlers ask:
+// Everything comes from static files, plus one small read of which servers have left the registry (kept at the edge
+// for a day), so crawlers hardly ever reach the database:
 // - data/agents.json (grades) and TESTED below (which category a graded MCP server belongs to, by hand);
 // - data/batch-peeks.json (who is Peeked Strong, and until when; src/batch-peeks.js);
 // - data/mcp-categories.json (each Peeked Strong server's registry title, description and category), made by
@@ -78,12 +79,12 @@ try {
 } catch { /* no file yet: the hubs show graded servers only */ }
 
 // One hub: graded servers first (by Squawk Score), then current Peeked Strong servers (newest Peek first, then name).
-export function hub(slug, now = new Date(), data = DATA) {
+export function hub(slug, now = new Date(), data = DATA, gone = new Set()) {
   const category = BY_SLUG.get(slug);
   if (!category) return null;
   const graded = allAgents().filter((a) => TESTED[a.id]?.includes(slug)).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
   const strong = Object.entries(data.servers ?? {})
-    .filter(([, s]) => s.category === slug)
+    .filter(([id, s]) => s.category === slug && !gone.has(id))
     .map(([id, s]) => ({ id, title: s.title || id, description: s.description || '', peekedOn: batchPeek({ source: 'mcp', source_id: id }, now) }))
     .filter((s) => s.peekedOn)
     .sort((a, b) => b.peekedOn.localeCompare(a.peekedOn) || a.title.localeCompare(b.title));
@@ -91,5 +92,6 @@ export function hub(slug, now = new Date(), data = DATA) {
 }
 
 // Every hub with enough servers to be worth a page, biggest first.
-export const hubs = (now = new Date(), data = DATA) => CATEGORIES.map((c) => hub(c.slug, now, data)).filter((h) => h.total >= MIN_HUB)
+// `gone`: servers no longer listed (gonePeeks in src/batch-peeks.js), left out.
+export const hubs = (now = new Date(), gone = new Set(), data = DATA) => CATEGORIES.map((c) => hub(c.slug, now, data, gone)).filter((h) => h.total >= MIN_HUB)
   .sort((a, b) => b.total - a.total || a.title.localeCompare(b.title));

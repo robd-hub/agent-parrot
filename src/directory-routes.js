@@ -4,10 +4,10 @@ import { costCheckedSection, LIMITS as COST_CHECK_LIMITS } from './cost-checks.j
 import { workRecordSection } from './work-check-api.js';
 import { peekIsOpen } from './lite-checks.js';
 import { peekedSection } from './peek-badges.js';
-import { batchResult, noteResult, strongIds, peekedStrongNote, peekedResultNote } from './batch-peeks.js';
+import { batchResult, noteResult, strongIds, gonePeeks, peekedIds, peekedStrongNote, peekedResultNote } from './batch-peeks.js';
 import { deepPeek, deepPeekNote } from './deep-peeks.js';
 import { syncDirectories, SOURCES } from './directories.js';
-import { listedPage, listedAgentPage, makerPage, adminDirectoriesPage, PER_PAGE, readCursor } from './directory-views.js';
+import { listedPage, listedAgentPage, delistedPage, makerPage, adminDirectoriesPage, PER_PAGE, readCursor } from './directory-views.js';
 
 // Plain ?page=N links (from before cursor paging) are read by offset up to here; see /listed below.
 const OLD_PAGE_LIMIT = 1000;
@@ -74,7 +74,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     const after = readCursor(req.query.after);
     const before = after ? null : readCursor(req.query.before);
     const asked = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
-    const strong = source === 'erc8004' ? [] : strongIds(now());
+    const strong = source === 'erc8004' ? [] : strongIds(now(), await gonePeeks(db));
     // The Peeked Strong set is small (about a thousand), so its pages are read by offset and never need a cursor.
     const bestFirst = sort === 'best' && strong.length > 0;
     const cursor = bestFirst && peeked ? null : after || before;
@@ -130,7 +130,13 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     const found = SOURCES[req.params.source] ? await db.listed.get(req.params.source, id) : null;
     // A tested agent has its own page with the grade.
     if (found?.tested_id) return res.redirect(301, `/agents/${encodeURIComponent(found.tested_id)}`);
-    if (!found) return res.status(404).send(pageNotFound());
+    if (!found) {
+      // Taken out by the directory sync: the watch log, old digests and README badges still link here, so say so.
+      const gone = SOURCES[req.params.source] ? await db.listed.gone(req.params.source, id) : null;
+      if (!gone) return res.status(404).send(pageNotFound());
+      res.set({ 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400', 'X-Robots-Tag': 'noindex, follow' });
+      return res.send(delistedPage({ gone }));
+    }
     const claimed = await claimInfo(db, listedRef(found));
     // ERC-8004 listings are about 200,000 pages, most with the same few names and no description, so search
     // engines are asked to skip them but still follow their links. A claimed one has an owner behind it and stays in.
@@ -177,6 +183,15 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
       ratings, memberRating: combined[key] ?? null, recentReviews }));
   });
 
+  // After a full MCP sync, Peeked servers that left the registry before removals were remembered are noted too.
+  const sync = async (opts = {}) => {
+    const report = await syncDirectories({ db, config, fetchFn, ...opts });
+    if (report.some((r) => r.source === 'mcp' && r.done)) {
+      await db.listed.noteGone(peekedIds()).catch((err) => console.error('Noting removed listings failed:', err));
+    }
+    return report;
+  };
+
   const adminPage = async (res, report, healthReport) => {
     const state = {};
     for (const id of Object.keys(SOURCES)) state[`sync_${id}_at`] = await db.settings.get(`sync_${id}_at`);
@@ -184,7 +199,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     res.send(adminDirectoriesPage({ counts: await db.listed.counts(), state, hasGraphKey: Boolean(config.graphApiKey), hasGithubToken: Boolean(config.githubToken), report, health: await db.listed.healthCounts(), healthReport }));
   };
   app.get('/admin/directories', adminOnly, (req, res) => adminPage(res));
-  app.post('/admin/directories/sync', adminOnly, async (req, res) => adminPage(res, await syncDirectories({ db, config, fetchFn })));
+  app.post('/admin/directories/sync', adminOnly, async (req, res) => adminPage(res, await sync()));
 
   app.post('/admin/directories/health', adminOnly, async (req, res) => adminPage(res, null, {
     ...await checkHealth({ db, fetchFn, lookup, budgetMs: 50000 }),
@@ -204,7 +219,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
   // Vercel Cron calls this every morning (see vercel.json).
   app.get('/api/cron/directories', async (req, res) => {
     if (!cronGuard(config, req, res)) return;
-    const report = await syncDirectories({ db, config, fetchFn, budgetMs: 170000 });
+    const report = await sync({ budgetMs: 170000 });
     // Claims follow listings matched to tested agents, and lapse 30 days after their proof goes (src/claims.js).
     const claims = await claimUpkeep({ db, config, sendEmail, fetchFn, lookup }).catch((err) => (console.error('Claim upkeep failed:', err), null));
     // Cost Check questions are deleted 30 days after the order (src/cost-checks.js). Pages also do this when opened.

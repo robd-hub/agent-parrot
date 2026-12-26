@@ -450,6 +450,17 @@ const SCHEMA = `
     PRIMARY KEY (source_id, checked_on)
   );
 
+  -- Listings the directory sync took out (gone or switched off at the source), so their old addresses can say so
+  -- instead of 404, and a Peeked Strong mark ends with the listing. A row goes when the listing comes back.
+  -- removed_at is empty for ones taken out before this table existed (25 Dec 2026).
+  CREATE TABLE IF NOT EXISTS delisted_agents (
+    source     TEXT NOT NULL,
+    source_id  TEXT NOT NULL,
+    name       TEXT NOT NULL,
+    removed_at TIMESTAMPTZ,
+    PRIMARY KEY (source, source_id)
+  );
+
   -- Polly's watch log (src/watch.js): when a watched agent (Polly Tested, claimed, or Peeked Strong) was first seen down
   -- by our health check, and when it came back. Public. Nothing is ever edited or removed.
   CREATE TABLE IF NOT EXISTS watch_events (
@@ -705,7 +716,7 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
   const one = async (text, params) => (await q(text, params))[0];
   // Answers that are slow to work out and change rarely, kept for cacheMs (hosted database only; tests see every change).
   const cache = new Map();
-  const remember = (key, fn) => {
+  const remember = (key, fn, ms = cacheMs) => {
     if (!cacheMs) return fn();
     const hit = cache.get(key);
     if (hit && hit.until > Date.now()) return hit.value;
@@ -713,7 +724,7 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       cache.delete(key);
       throw err;
     });
-    cache.set(key, { value, until: Date.now() + cacheMs });
+    cache.set(key, { value, until: Date.now() + ms });
     return value;
   };
   const forget = (key) => cache.delete(key);
@@ -987,11 +998,21 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
         }
         // One query for all the ones to take out: most registry entries aren't hosted, so there can be hundreds.
         const drop = latest.filter((r) => !r.keep);
+        // Each one taken out is remembered in delisted_agents, in the same statement.
         const removed = drop.length
-          ? (await q(`DELETE FROM listed_agents WHERE (source, source_id) IN (SELECT * FROM unnest($1::text[], $2::text[]))
+          ? (await q(`WITH gone AS (DELETE FROM listed_agents WHERE (source, source_id) IN (SELECT * FROM unnest($1::text[], $2::text[]))
+                RETURNING source, source_id, name)
+              INSERT INTO delisted_agents (source, source_id, name, removed_at) SELECT source, source_id, name, now() FROM gone
+              ON CONFLICT (source, source_id) DO UPDATE SET name = excluded.name, removed_at = excluded.removed_at
               RETURNING source`, [drop.map((r) => r.source), drop.map((r) => r.source_id)])).length
           : 0;
+        // Listed again: no longer gone.
+        if (keep.length) {
+          await q('DELETE FROM delisted_agents WHERE (source, source_id) IN (SELECT * FROM unnest($1::text[], $2::text[]))',
+            [keep.map((r) => r.source), keep.map((r) => r.source_id)]);
+        }
         forget('listed.counts');
+        forget('listed.gone');
         return { saved: keep.length, removed };
       },
       // Untested agents for the /listed page: search by name or description, optionally from one source.
@@ -1086,6 +1107,23 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       healthCounts: () => one(`SELECT count(*) FILTER (WHERE checked_at IS NOT NULL)::int AS checked, count(*) FILTER (WHERE up)::int AS up,
         count(*) FILTER (WHERE endpoint IS NOT NULL)::int AS checkable FROM listed_agents`),
       get: (source, sourceId) => one('SELECT * FROM listed_agents WHERE source = $1 AND source_id = $2', [source, sourceId]),
+      // A listing that was taken out (delisted_agents), or undefined.
+      gone: (source, sourceId) => one('SELECT * FROM delisted_agents WHERE source = $1 AND source_id = $2', [source, sourceId]),
+      // Which of these MCP Registry names (the Peeked ones, src/batch-peeks.js) were taken out, as a Set. The list only
+      // changes with the daily sync, so the hosted site keeps the answer for 6 hours rather than wake the database.
+      goneMcp: (ids) => remember('listed.gone', async () => new Set((await q(`SELECT source_id FROM delisted_agents
+        WHERE source = 'mcp' AND source_id = ANY($1::text[])`, [ids])).map((r) => r.source_id)), cacheMs && 6 * 36e5),
+      // Peeked names that are not listed any more but were taken out before delisted_agents existed. Run after a full
+      // MCP sync; does nothing while the table holds fewer MCP listings than there are names (a new or part-filled copy).
+      async noteGone(ids) {
+        const rows = await q(`INSERT INTO delisted_agents (source, source_id, name)
+          SELECT 'mcp', x.id, x.id FROM unnest($1::text[]) AS x(id)
+          WHERE (SELECT count(*) FROM listed_agents WHERE source = 'mcp') >= $2
+            AND NOT EXISTS (SELECT 1 FROM listed_agents l WHERE l.source = 'mcp' AND l.source_id = x.id)
+          ON CONFLICT DO NOTHING RETURNING source_id`, [ids, ids.length]);
+        if (rows.length) forget('listed.gone');
+        return rows.length;
+      },
       // Everything one maker has listed, newest first, and the totals their reputation is worked out from.
       byMaker: (key, limit = 100) => q('SELECT * FROM listed_agents WHERE maker_key = $1 ORDER BY updated_at DESC NULLS LAST, lower(name) LIMIT $2', [key, limit]),
       // Just enough to link to them ("More from this maker"), without each row's JSON details, health and activity.
@@ -1471,7 +1509,9 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
         }
         return events.length;
       },
-      recent: (days = 90, limit = 500) => q(`SELECT ref, source, source_id, name, kind, note, at FROM watch_events
+      // `gone`: the listing has since been taken out of its directory.
+      recent: (days = 90, limit = 500) => q(`SELECT ref, source, source_id, name, kind, note, at,
+          EXISTS (SELECT 1 FROM delisted_agents d WHERE d.source = w.source AND d.source_id = w.source_id) AS gone FROM watch_events w
         WHERE at > now() - make_interval(days => $1::int) ORDER BY at DESC, id DESC LIMIT $2`, [days, limit]),
     },
     adminFails: {

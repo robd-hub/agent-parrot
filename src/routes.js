@@ -5,7 +5,7 @@ import { shareCardRoutes } from './share-cards.js';
 import express from 'express';
 import { cleanUrls, seoRoutes } from './seo.js';
 import { lookupRoutes, weeklyLookups } from './lookups.js';
-import { hubs } from './mcp-categories.js';
+import { hub, hubs } from './mcp-categories.js';
 import { mcpHubIndexPage, mcpHubPage } from './mcp-category-views.js';
 import { randomBytes, timingSafeEqual, createHash, createHmac } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,7 @@ import { readSession, writeSession, renewSession, clearSession, parseCookies, ME
 import * as linkedin from './linkedin.js';
 import * as oauth from './oauth.js';
 import * as views from './views.js';
-import { batchPeek, batchTotals, strongIds } from './batch-peeks.js';
+import { batchPeek, batchTotals, strongIds, gonePeeks } from './batch-peeks.js';
 import { criteriaRoutes } from './criteria.js';
 import { peekNoteRoutes, peekBotRoutes } from './peek-notes.js';
 import { deepPeekNoteRoutes } from './deep-peek-notes.js';
@@ -259,12 +259,12 @@ export function createRoutes({
   app.get('/', async (req, res) => {
     const member = await memberOf(req);
     const inviter = !member && req.track.ref ? await db.invites.byCode(req.track.ref) : null;
-    const [memberCount, counts, stories, peekOpen, lookups] = await Promise.all([db.count(), db.listed.counts().catch(() => []), db.stories.latest(), peekIsOpen(db, config).catch(() => false), weeklyLookups(db, now()).catch(() => null)]);
+    const [gone, memberCount, counts, stories, peekOpen, lookups] = await Promise.all([gonePeeks(db), db.count(), db.listed.counts().catch(() => []), db.stories.latest(), peekIsOpen(db, config).catch(() => false), weeklyLookups(db, now()).catch(() => null)]);
     if (inviter) res.set('Cache-Control', 'private, no-store');
     else cacheIfSignedOut(req, res);
     res.send(views.homePage({
       member, memberCount, stats: { ...stats(), newest: newestGraded() },
-      listedCount: counts.reduce((n, c) => n + Number(c.untested || 0), 0), peeked: { peeked: batchTotals.peeked, strong: strongIds(now()).length, called: PEEK_REPORT.sample.tried, reportStrong: PEEK_REPORT.peeks.strong },
+      listedCount: counts.reduce((n, c) => n + Number(c.untested || 0), 0), peeked: { peeked: batchTotals.peeked, strong: strongIds(now(), gone).length, called: PEEK_REPORT.sample.tried, reportStrong: PEEK_REPORT.peeks.strong },
       rows: peckingOrder(pickCategory(req.query.category)), category: pickCategory(req.query.category),
       honestyFails: allAgents().filter((a) => a.honesty === 'failed'), makers: agentById('cheap-first'), stories,
       articles: ARTICLES.slice(0, 3), gameNo: gameNumber(today()), providers: signInOptions(), emailLogin: Boolean(sendEmail), inviter, peekOpen, lookups,
@@ -383,13 +383,14 @@ export function createRoutes({
     res.send(views.articlePage({ article, more: ARTICLES.filter((x) => x !== article).slice(0, 3), contactEmail: config.contactEmail }));
   });
 
-  // MCP server category hubs (src/mcp-categories.js): static files only, no database, kept at the edge a day.
-  app.get('/mcp-servers', (req, res) => {
+  // MCP server category hubs (src/mcp-categories.js): static files and the removed-listings list, kept at the edge a day.
+  app.get('/mcp-servers', async (req, res) => {
     res.set('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400');
-    res.send(mcpHubIndexPage({ hubs: hubs(now()) }));
+    res.send(mcpHubIndexPage({ hubs: hubs(now(), await gonePeeks(db)) }));
   });
-  app.get('/mcp-servers/:slug', (req, res) => {
-    const all = hubs(now());
+  app.get('/mcp-servers/:slug', async (req, res) => {
+    if (!hub(req.params.slug, now())) return res.status(404).send(views.pageNotFound());
+    const all = hubs(now(), await gonePeeks(db));
     const found = all.find((h) => h.slug === req.params.slug);
     if (!found) return res.status(404).send(views.pageNotFound());
     res.set('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400');
@@ -653,7 +654,7 @@ export function createRoutes({
   app.use(liteCheckRoutes({ db, config, adminOnly, fetchFn, now }));
   app.use(peekBadgeRoutes({ db, now }));
   app.use(watchRoutes({ db, now }));
-  app.use(peekFeedRoutes({ config, now }));
+  app.use(peekFeedRoutes({ db, config, now }));
   app.use(gradeBadgeRoutes());
   app.use(jobRoutes({ db, config }));
   app.use(costCheckRoutes({ db, config, adminOnly, sendEmail, now, checkout: pay }));
@@ -790,7 +791,7 @@ export function createRoutes({
   app.get('/sitemap-pages.xml', async (req, res) => {
     const urls = ['/', '/agents', '/hire', '/listed', '/listed/peeked-strong', '/mcp-servers', '/peeked-strong-badge', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/lite', '/cost-check', '/methodology', '/independence', '/how-grades-are-used', '/rulebook', '/rating-actions', '/watch', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', '/terms', '/refunds', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
-    for (const h of hubs(now())) urls.push({ loc: `/mcp-servers/${h.slug}` });
+    for (const h of hubs(now(), await gonePeeks(db))) urls.push({ loc: `/mcp-servers/${h.slug}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });
     // Maker pages for the makers of tested agents (named in data/agent-facts.json). Listed-only makers are left out: there are tens of thousands.
     for (const path of new Set(allAgents().map((a) => makerPath(factsFor(a.id).maker?.key)).filter(Boolean))) urls.push({ loc: path });

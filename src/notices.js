@@ -11,7 +11,7 @@
 import express from 'express';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { esc, layout } from './views.js';
-import { BATCH_PEEK_DAYS, batchTotals, strongIds } from './batch-peeks.js';
+import { BATCH_PEEK_DAYS, batchTotals, strongIds, gonePeeks } from './batch-peeks.js';
 
 export const NOTICE_LIMITS = { perDay: 30, followupAfterDays: 7, skipTlds: ['de', 'at'] };
 export const ROLE_PREFIXES = ['hello', 'contact', 'info', 'team', 'hi', 'support', 'help', 'partners', 'partnerships', 'business', 'sales', 'press', 'security'];
@@ -77,7 +77,7 @@ export const toCsv = (rows) => ['email,server,domain,subject,body', ...rows.map(
 
 // The day's drafts: Strong servers with a found address, not suppressed, never contacted, up to the daily cap.
 export async function buildDrafts({ db, config, now = new Date(), peekedOn = () => null }) {
-  const ids = strongIds(now);
+  const ids = strongIds(now, await gonePeeks(db));
   if (!ids.length) return { drafts: [], left: 0, sentToday: 0, cap: NOTICE_LIMITS.perDay };
   const [contacts, existing, suppressed, names, sentToday] = await Promise.all([
     db.notices.contactsFor(ids), db.notices.forSources(ids), db.notices.suppressed(), db.notices.names(ids),
@@ -179,7 +179,7 @@ export function noticeRoutes({ db, config, adminOnly, now = () => new Date(), pe
   // Every current Peeked Strong server with an X account the finder found (with or without an email), for tag posts.
   // Read only: nothing is marked, and opted-out domains are left out.
   app.get('/admin/notices/x.csv', adminOnly, async (req, res) => {
-    const ids = strongIds(now());
+    const ids = strongIds(now(), await gonePeeks(db));
     const [contacts, suppressed, names] = ids.length
       ? await Promise.all([db.notices.contactsFor(ids), db.notices.suppressed(), db.notices.names(ids)]) : [[], [], []];
     const blocked = new Set(suppressed.map((x) => x.key));

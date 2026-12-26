@@ -36,6 +36,7 @@ const BAND_LINE = {
 // How many servers Polly has Peeked in batches, and how many came back Strong (all time, for the home page).
 export const batchTotals = { peeked: Number(DATA.peeked) || 0, strong: Number(DATA.strong) || 0 };
 
+const NONE = new Set();
 const current = (date, now) => Boolean(date) && Date.parse(`${date}T00:00:00Z`) > Number(now) - BATCH_PEEK_DAYS * 864e5;
 
 // The date a listed agent was Peeked Strong in a batch, while that is still current; otherwise null.
@@ -71,8 +72,16 @@ export function batchChecked(r, now = new Date()) {
   return current(date, now) ? date : null;
 }
 
-// Registry names with a current Peeked Strong mark (for the /listed filter).
-export const strongIds = (now = new Date()) => [...SERVERS].filter(([, d]) => current(d, now)).map(([id]) => id);
+// Registry names with a current Peeked Strong mark (for the /listed filter). `gone` leaves out servers no longer listed.
+export const strongIds = (now = new Date(), gone = NONE) => [...SERVERS].filter(([id, d]) => current(d, now) && !gone.has(id)).map(([id]) => id);
+
+// Every name ever Peeked in a batch, whatever the band.
+export const peekedIds = () => [...SERVERS.keys(), ...CHECKED.keys()];
+
+// Peeked servers that have since been taken out of the MCP Registry (a Set). Their mark ends with the listing: they
+// leave the feed, the counts and the category hubs, and their badge says so. If the database can't answer, nobody is
+// left out.
+export const gonePeeks = async (db) => (await db.listed.goneMcp(peekedIds()).catch((err) => (console.error('Reading removed listings failed:', err), null))) ?? NONE;
 
 const day = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 

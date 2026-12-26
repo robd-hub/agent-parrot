@@ -44,10 +44,12 @@ test('hubs put graded servers first, need enough servers, and go when the Peeks 
   assert.equal(hub('nope', SOON), null);
 });
 
-test('/mcp-servers pages read no database, are cached, in the sitemap, and marked up', async (t) => {
+test('/mcp-servers pages read only the removed-listings list, are cached, in the sitemap, and marked up', async (t) => {
   const db = await connect();
   let reads = 0;
-  const counted = new Proxy(db, { get: (target, key) => (key === 'listed' ? (reads++, target[key]) : target[key]) });
+  // Which Peeked servers have left the registry is the one read a hub may make.
+  const listed = new Proxy(db.listed, { get: (target, key) => (key === 'goneMcp' ? target[key] : (reads++, target[key])) });
+  const counted = new Proxy(db, { get: (target, key) => (key === 'listed' ? listed : target[key]) });
   const app = createApp({ db: counted, config, getHeadlines: async () => [], writeStories: null, sendEmail: null, now: () => SOON });
   const server = app.listen(0);
   t.after(() => server.close());
@@ -61,7 +63,7 @@ test('/mcp-servers pages read no database, are cached, in the sitemap, and marke
 
   const res = await fetch(`${base}/mcp-servers/docs`);
   const html = await res.text();
-  assert.equal(reads, before, 'no directory reads for the hubs');
+  assert.equal(reads, before, 'no other directory reads for the hubs');
   assert.match(html, /<title>Best documentation MCP servers, tested · Agent Parrot<\/title>/);
   assert.match(html, /<link rel="canonical" href="https:\/\/agentparrot\.app\/mcp-servers\/docs">/);
   assert.ok(html.indexOf('Polly graded') < html.indexOf('Peeked Strong</h2>'), 'graded first');

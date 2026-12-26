@@ -341,6 +341,18 @@ export function adminDirectoriesPage({ counts, state, hasGraphKey, hasGithubToke
   </section>`, { wide: true });
 }
 
+// A listing the directory sync took out (delisted_agents). Its old links land here instead of on a 404.
+export function delistedPage({ gone }) {
+  const source = SOURCES[gone.source]?.name ?? gone.source;
+  return layout(`${gone.name}: no longer listed`, `<section class="card narrow"><img src="/parrot.svg" width="64" height="64" alt="">
+    <p class="eyebrow">${esc(source)}</p>
+    <h1>No longer listed</h1>
+    <p><b>${esc(gone.name)}</b> has left our list${gone.removed_at ? ` (${esc(dateLabel(gone.removed_at))})` : ''}. Its entry in the ${esc(source)} was taken down, or no longer gives an address agents can call.</p>
+    ${gone.name === gone.source_id ? '' : `<p class="muted small">${esc(gone.source_id)}</p>`}
+    <p>Is it yours? Put the entry back and it returns here after our next daily update.</p>
+    <p><a class="btn" href="/listed">Browse all agents</a></p></section>`, { noindex: true, ogImage: pageOgImage('listed') });
+}
+
 // One listed agent's page, with everything its directory says about it.
 export function listedAgentPage({ r, rep, more = [], reviews = null, report = null, claim = '', makerRating = null, costCheck = '', peek = false, peeked = '', quickChecked = false, workRecord = '', robots = '' }) {
   const d = r.details ?? {};

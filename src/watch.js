@@ -42,7 +42,7 @@ export function outages(rows) {
     if (r.kind === 'back' && busy.delete(r.ref)) continue;
     if (r.kind === 'down') busy.delete(r.ref);
     const list = byRef.get(r.ref) ?? [];
-    if (r.kind === 'down') list.push({ ref: r.ref, source: r.source, sourceId: r.source_id, name: r.name, note: r.note, downAt: new Date(r.at).toISOString(), backAt: null });
+    if (r.kind === 'down') list.push({ ref: r.ref, source: r.source, sourceId: r.source_id, name: r.name, note: r.note, gone: Boolean(r.gone), downAt: new Date(r.at).toISOString(), backAt: null });
     else if (r.kind === 'back' && list.length && !list[list.length - 1].backAt) list[list.length - 1].backAt = new Date(r.at).toISOString();
     byRef.set(r.ref, list);
   }
@@ -63,7 +63,7 @@ export function watchPage({ outs, downs, kind = '' }) {
   const outTable = outs.length ? `<div class="table-scroll"><table class="rr-table">
       <thead><tr><th>First seen down</th><th>Agent</th><th>Back after</th><th class="hide-sm">What our check saw</th></tr></thead>
       <tbody>${outs.map((o) => `<tr><td class="nowrap">${esc(when(o.downAt))}</td><td><a href="${esc(agentLink(o))}">${esc(watchName(o))}</a></td>
-        <td class="nowrap">${o.backAt ? esc(o.length) : '<b>Still down</b>'}</td><td class="hide-sm small">${esc(o.note ?? '')}</td></tr>`).join('')}</tbody>
+        <td class="nowrap">${o.backAt ? esc(o.length) : o.gone ? '<b>No longer listed</b>' : '<b>Still down</b>'}</td><td class="hide-sm small">${esc(o.note ?? '')}</td></tr>`).join('')}</tbody>
     </table></div>` : `<p class="muted">No outages in the last ${WATCH_DAYS} days.</p>`;
   const downTable = downs.length ? `<div class="table-scroll"><table class="rr-table">
       <thead><tr><th>Date</th><th>Agent</th><th>Rating action</th><th>Grade</th><th>Score</th></tr></thead>
@@ -104,7 +104,7 @@ export function watchRoutes({ db, now = () => new Date() }) {
     res.json({
       about: `Outages of watched agents (Polly Tested, claimed or Peeked Strong) first seen by our daily health check in the last ${WATCH_DAYS} days, and every grade downgrade. firstSeenDown is our check's time, not when it broke.`,
       updatedAt: now().toISOString(),
-      outages: outs.map((o) => ({ ref: o.ref, name: watchName(o), firstSeenDown: o.downAt, backAt: o.backAt, stillDown: !o.backAt, note: o.note })),
+      outages: outs.map((o) => ({ ref: o.ref, name: watchName(o), firstSeenDown: o.downAt, backAt: o.backAt, stillDown: !o.backAt, noLongerListed: o.gone, note: o.note })),
       downgrades: downs.map((a) => ({ date: a.date, agentId: a.agentId, grade: a.grade, score: a.score, move: a.move, rulebook: a.rulebook, ownAgent: a.ownAgent })),
     });
   });

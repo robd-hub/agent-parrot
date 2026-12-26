@@ -6,7 +6,8 @@
 // Same honesty rules as src/batch-peeks.js: a Peek is a quick check, not a grade, it carries no letter or score, and
 // it goes out of date after BATCH_PEEK_DAYS. The feed lists current Strong marks. The badge also names a current
 // Mixed, Weak or Couldn't check result (already on that server's page) and says "Not Peeked yet" only when there is
-// no Peek on record. Anyone can show it. Free, no key, open CORS, no database reads (static file).
+// no Peek on record. A server that has left the registry is out of the feed, and its badge says "No longer listed".
+// Anyone can show it. Free, no key, open CORS, a static file plus one small read of the removed listings.
 import express from 'express';
 import { batchPeek, batchResult, strongIds, gonePeeks, batchTotals, BATCH_PEEK_DAYS } from './batch-peeks.js';
 import { badgeSvg, badgeStyle } from './claim-views.js';

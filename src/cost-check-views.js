@@ -144,7 +144,8 @@ export function orderPage({ member, form = {}, agentRef = '', from = null, price
       <button type="submit">Continue to payment</button>
       <p class="muted small">Your questions are only seen by the person running your Cost Check, never shown on the site, and deleted 30 days after your order. ${esc(HONEST)}</p>
     </form>
-    <script src="/cost-check.js" defer></script>`);
+    <script src="/cost-check.js" defer></script>`,
+    { description: `Order a Cost Check for ${usd(price.single)}: send up to ${Number(limits.maxQuestions)} of your agent's real questions and see if a cheaper model can answer them as well.` });
 }
 
 export function myCostChecksBlock(rows = [], statuses = STATUSES) {

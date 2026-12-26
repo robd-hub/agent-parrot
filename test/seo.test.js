@@ -92,3 +92,12 @@ test('order and prefilled request forms are kept out of search engines; the plai
   assert.equal((await get('/request')).headers.get('x-robots-tag'), null);
   assert.equal((await get('/cost-check')).headers.get('x-robots-tag'), null);
 });
+
+test('the email sign-in and Cost Check order pages have their own descriptions', async (t) => {
+  const db = await connect();
+  const server = createApp({ db, config, sendEmail: async () => {} }).listen(0);
+  t.after(() => server.close());
+  const description = async (path) => (await (await fetch(`http://127.0.0.1:${server.address().port}${path}`)).text()).match(/<meta name="description" content="([^"]*)"/)[1];
+  assert.match(await description('/auth/email'), /^Get a one-time link by email/);
+  assert.match(await description('/cost-check/order'), /^Order a Cost Check for \$/);
+});

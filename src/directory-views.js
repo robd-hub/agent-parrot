@@ -400,7 +400,7 @@ export function listedAgentPage({ r, rep, more = [], reviews = null, report = nu
         row(isMcp ? 'Registry name' : 'Agent number', esc(isMcp ? r.source_id : `#${r.source_id.split(':')[1]}`)),
         isMcp ? row('Version', esc(d.version ?? '')) : row('Chain', esc(r.chain ?? '')),
         row('How to connect', esc(connect)),
-        isMcp ? row('Packages', tags((d.packages ?? []).map((p) => `${p.type}: ${p.id}`)), 'None: hosted only') : '',
+        isMcp ? row('Packages', tags([...new Set((d.packages ?? []).map((p) => `${p.type}: ${p.id}`))]), 'None: hosted only') : '',
         !isMcp ? row('ENS name', esc(d.ens ?? ''), 'None') : '',
         !isMcp ? row('Skills', tags(d.skills), 'None listed') : '',
         !isMcp ? row('Trust methods', tags(d.trusts), 'None listed') : '',

@@ -74,7 +74,9 @@ export function fromMcp(entry) {
       version: clip(s.version, 40) || null,
       website: httpUrl(s.websiteUrl), repo,
       transports: [...new Set((s.remotes ?? []).map((r) => clip(r?.type, 40)).filter(Boolean))],
-      packages: (s.packages ?? []).slice(0, 6).map((p) => ({ type: clip(p?.registryType, 20), id: clip(p?.identifier, 120), version: clip(p?.version, 40) || null })).filter((p) => p.type && p.id),
+      // Some entries give the same package twice (once per transport), so each is kept once.
+      packages: [...new Map((s.packages ?? []).map((p) => ({ type: clip(p?.registryType, 20), id: clip(p?.identifier, 120), version: clip(p?.version, 40) || null }))
+        .filter((p) => p.type && p.id).map((p) => [`${p.type}:${p.id}`, p])).values()].slice(0, 6),
       // A header that takes a secret means it needs a key or payment to use; we only note that, never the value.
       needsKey: (s.remotes ?? []).some((r) => (r?.headers ?? []).some((h) => h?.isSecret)),
     },

@@ -956,7 +956,8 @@ export function emailSignInPage({ email = '', sent = false, expired = false, err
        ${error ? `<p class="error">${esc(error)}</p>` : ''}
        ${emailLoginForm({ email, label: 'Your email address' })}
        <p class="switch-mode"><a href="${esc(back)}">Other ways to sign in</a></p>`;
-  return layout('Sign in by email', `<section class="card narrow">${body}</section>`);
+  return layout('Sign in by email', `<section class="card narrow">${body}</section>`,
+    { description: `Get a one-time link by email to sign in to ${BRAND}. No password needed.` });
 }
 
 export function emailConfirmPage({ email, token }) {

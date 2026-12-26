@@ -5,6 +5,7 @@ import { createApp } from '../src/routes.js';
 import { fromMcp, fromErc8004, mcpMaker, prepare, fetchErc8004Page, ERC8004_CHAINS } from '../src/directories.js';
 import { makerReputation, testedDetails } from '../src/makers.js';
 import { agentById } from '../src/agents.js';
+import { listedAgentPage } from '../src/directory-views.js';
 
 const config = { baseUrl: 'http://localhost', sessionSecret: 's', adminPassword: 'pw', graderUrl: 'https://grader.example', linkedin: {}, google: {}, github: {} };
 const META = 'io.modelcontextprotocol.registry/official';
@@ -153,4 +154,12 @@ test('listed agents and makers get their own pages', async (t) => {
   assert.match(cf.text, /Agent Report Card team/);
   assert.match(cf.text, /href="\/makers\/github\/robd-hub"/);
   assert.match(cf.text, /Maker reputation/);
+});
+
+test('a package the registry gives twice shows once, whether it was saved before or after that fix', () => {
+  const twice = [{ registryType: 'npm', identifier: '@acme/weather', version: '1.2.0' }, { registryType: 'npm', identifier: '@acme/weather', version: '1.2.0' }, { registryType: 'pypi', identifier: 'acme-weather' }];
+  const row = fromMcp(mcp('com.acme/weather', { packages: twice }));
+  assert.deepEqual(row.details.packages.map((p) => p.type), ['npm', 'pypi']);
+  const saved = { ...row, details: { ...row.details, packages: [{ type: 'npm', id: '@acme/weather' }, { type: 'npm', id: '@acme/weather' }] } };
+  assert.equal(listedAgentPage({ r: saved }).split('npm: @acme/weather').length - 1, 1);
 });

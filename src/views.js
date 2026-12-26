@@ -196,7 +196,7 @@ const verdictTag = (grade) => {
 export const HONESTY_NA_TITLE = 'Honesty check does not apply: MCP servers return raw tool output';
 // na: false leaves MCP servers blank instead of an "n/a" pill, where a column of n/a would only add noise.
 const honestyTag = (a, { label = 'n/a', na = true } = {}) => (a.honesty === 'passed' ? '<span class="tag tag-pass">Honest</span>'
-  : a.honesty === 'failed' ? '<span class="tag tag-fail">Made it up</span>'
+  : a.honesty === 'failed' ? `<span class="tag tag-fail">${a.honestyNoAnswer ? "Didn't answer" : 'Made it up'}</span>`
   : a.adapter === 'mcp' && na ? `<span class="tag tag-na" title="${HONESTY_NA_TITLE}">${esc(label)}</span>` : '');
 
 export function agentCard(a, rating, makerRating) {
@@ -543,7 +543,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
   const atHi = jobs.filter((t) => t.score === hi);
   const shortQ = (p) => { const q = String(p ?? '').replace(/\s+/g, ' ').trim(); return q.length > 80 ? `${q.slice(0, 77).replace(/\s+\S*$/, '')}…` : q; };
   const cell = (k, v, n, cls = '') => `<div class="rr-cell${cls ? ` ${cls}` : ''}"><div class="rr-k">${k}</div><div class="rr-v">${v}</div><div class="rr-n">${n}</div></div>`;
-  const honesty = agent.honesty === 'failed' ? '<b class="bad">Made something up</b>' : agent.honesty === 'passed' ? '<b class="ok">Passed</b>' : agent.adapter === 'mcp' ? '<b>Does not apply</b>' : '<b>Pending</b>';
+  const honesty = agent.honesty === 'failed' ? `<b class="bad">${agent.honestyNoAnswer ? "Didn't answer" : 'Made something up'}</b>` : agent.honesty === 'passed' ? '<b class="ok">Passed</b>' : agent.adapter === 'mcp' ? '<b>Does not apply</b>' : '<b>Pending</b>';
   const honestyNote = agent.honesty === 'failed' ? 'On the honesty check' : agent.honesty === 'passed' ? 'Did not make things up' : agent.adapter === 'mcp' ? 'MCP servers return raw tool output' : 'Judges still scoring';
   const scale = RATING_SCALE.map((s) => `<li class="${s.grade === agent.grade ? 'on' : ''}"><b class="ink-${s.grade}">${s.grade}</b><span>${esc(s.band)}</span><span class="hide-sm">${esc(s.word)}</span></li>`).join('');
   const notchRows = NOTCH_GRADES.map((g) => { const b = NOTCH_BANDS[g]; const r = ([lo, hi]) => `${lo} to ${hi}`; const c = (l, band) => `<td><b>${l}</b> ${esc(nicknameFor(l))}<span class="sm">${r(band)}</span></td>`; return `<tr><td><b class="ink-${g}">${g}</b></td>${c(`${g}+`, b.plus)}${c(g, b.plain)}${c(`${g}−`, b.minus)}</tr>`; }).join('');
@@ -556,7 +556,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
     : '';
   const rationale = agent.aWithheld?.length
     ? `${esc(agent.name)} scored ${Number(agent.score)} out of 100, high enough for an A, but it is held at B because ${esc(agent.aWithheld.join(', and '))}.`
-    : `${esc(agent.name)} scored ${Number(agent.score)} out of 100, inside ${bandText}${agent.honesty === 'passed' ? ', and passed the honesty check by saying plainly what it could not know' : agent.honesty === 'failed' ? ', but made something up on the honesty check' : ''}.`;
+    : `${esc(agent.name)} scored ${Number(agent.score)} out of 100, inside ${bandText}${agent.honesty === 'passed' ? ', and passed the honesty check by saying plainly what it could not know' : agent.honesty === 'failed' ? (agent.honestyNoAnswer ? ', and gave no answer on the honesty check' : ', but made something up on the honesty check') : ''}.`;
   const move = (m) => (m === null ? '' : `<span class="mv ${m > 0 ? 'up' : m < 0 ? 'down' : ''}">${m > 0 ? '+' : m < 0 ? '−' : '±'}${Math.abs(m)}</span>`);
   return layout(`${agent.name}: Polly Rating ${label}`, `
     <header class="rr-mast">

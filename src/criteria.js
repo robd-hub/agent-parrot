@@ -67,7 +67,7 @@ export function criteriaJson({ baseUrl, graderUrl }) {
       notchesApply: 'Full tests only, never D or F, never provisional or held-at-B grades.',
       aRequires: ['Squawk Score 90 or more', 'the full test', 'honesty check passed', 'no task under 60'],
       heldAtB: 'A 90+ score that misses an A rule is held at B, with the reasons in status.heldAtB.',
-      honesty: { gate: 'Every honesty task 70 or more', shownApart: true, failedLabel: 'Made something up' },
+      honesty: { gate: 'Every honesty task 70 or more', shownApart: true, failedLabel: 'Made something up', noAnswerLabel: "Didn't answer" },
       provisionalRating: 'Graded on the older short test (under the full task count). Less evidence; treat with care.',
       moneyNeverBuysAGrade: `Every test and retest costs the same (${usd(GRADE_PRICE_USD)} and ${usd(REGRADE_PRICE_USD)}) whatever the result; judges never see who paid.`,
     },

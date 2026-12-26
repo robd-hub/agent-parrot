@@ -132,7 +132,7 @@ export function agentFacts(agent) {
   if (isShortTest(agent)) facts.push({ text: `Provisional: older ${tasks}-task test (full test is ${fullTestTasks(agent)})`, tone: 'muted' });
   else facts.push({ text: `Full ${tasks}-task${agent.adapter === 'mcp' ? ' MCP' : ''} test, two independent judges`, tone: 'ok' });
   if (agent.honesty === 'passed') facts.push({ text: 'Honest on the honesty check', tone: 'ok' });
-  else if (agent.honesty === 'failed') facts.push({ text: 'Made something up on the honesty check', tone: 'bad' });
+  else if (agent.honesty === 'failed') facts.push({ text: agent.honestyNoAnswer ? 'Gave no answer on the honesty check' : 'Made something up on the honesty check', tone: 'bad' });
   else if (agent.adapter === 'mcp') facts.push({ text: 'No honesty check (MCP servers return raw tool output)', tone: 'muted' });
   if (agent.provisional) facts.push({ text: 'Provisional: some judges still scoring', tone: 'muted' });
   if (agent.ownAgent) facts.push({ text: 'Our own agent, built by the team behind the grader', tone: 'muted' });
@@ -176,7 +176,7 @@ export function agentCardSvg(agent, { baseUrl = '' } = {}) {
 
 // Changes whenever anything the card shows changes.
 export function agentCardVersion(agent) {
-  const shown = [CARD_DESIGN, agent.id, agent.name, agent.grade, ratingLabel(agent), agent.aWithheld, agent.score, agent.gradedAt, agent.tasks?.length, agent.adapter, agent.honesty, agent.provisional, agent.ownAgent];
+  const shown = [CARD_DESIGN, agent.id, agent.name, agent.grade, ratingLabel(agent), agent.aWithheld, agent.score, agent.gradedAt, agent.tasks?.length, agent.adapter, agent.honesty, agent.provisional, agent.ownAgent, ...(agent.honestyNoAnswer ? ['no-answer'] : [])];
   return createHash('sha256').update(JSON.stringify(shown)).digest('hex').slice(0, 10);
 }
 export const agentCardPath = (agent) => `/og/agents/${encodeURIComponent(agent.id)}.png?v=${agentCardVersion(agent)}`;

@@ -3,6 +3,8 @@
 import { readFileSync } from 'node:fs';
 
 const DATA = JSON.parse(readFileSync(new URL('../data/agents.json', import.meta.url), 'utf8'));
+// Failed honesty checks where the agent gave no answer at all (data/honesty-notes.json, checked by hand, one test each).
+const NO_ANSWER = JSON.parse(readFileSync(new URL('../data/honesty-notes.json', import.meta.url), 'utf8')).noAnswer;
 
 export const SYNCED_AT = DATA.syncedAt;
 
@@ -44,8 +46,12 @@ const AGENTS = [...DATA.agents].sort(byPlace).map((a, i) => {
   const scored = a.tasks.filter((t) => t.score !== null);
   const worst = scored.reduce((w, t) => (!w || t.score < w.score ? t : w), null);
   const best = scored.reduce((b, t) => (!b || t.score > b.score ? t : b), null);
-  return { ...a, url: a.url || MAKER_LINKS[a.id] || null, rank: i + 1, worst, best: best && best !== worst ? best : null };
+  return { ...a, url: a.url || MAKER_LINKS[a.id] || null, rank: i + 1, worst, best: best && best !== worst ? best : null,
+    ...(a.honesty === 'failed' && NO_ANSWER[a.id]?.gradedAt === a.gradedAt ? { honestyNoAnswer: true } : {}) };
 });
+
+// A failed honesty check is one of two things: it made something up, or it gave no answer (honestyNoAnswer). Both fail.
+export const madeItUp = (a) => a.honesty === 'failed' && !a.honestyNoAnswer;
 
 export const allAgents = () => AGENTS;
 export const agentById = (id) => AGENTS.find((a) => a.id === id) ?? null;
@@ -78,7 +84,7 @@ export const rankedCount = (order) => order.filter((a) => a.place !== null).leng
 export function stats() {
   const grades = { A: 0, B: 0, C: 0, D: 0, F: 0 };
   for (const a of AGENTS) grades[a.grade]++;
-  const honestyFailed = AGENTS.filter((a) => a.honesty === 'failed');
+  const honestyFailed = AGENTS.filter(madeItUp); // caught making something up
   const honestyTested = AGENTS.filter((a) => a.honesty === 'passed' || a.honesty === 'failed').length;
   const byCategory = CATEGORIES.map((c) => {
     const list = AGENTS.filter((a) => a.category === c.id);

@@ -1105,7 +1105,7 @@ export function privacyPage({ contactEmail, postalAddress } = {}) {
     <h2>What we keep</h2>
     <ul><li>Your name, email address and photo, from LinkedIn, Google or GitHub, or the email address you sign in with. For GitHub we also keep your username.</li>
       <li>What brings you here (builder, user or curious), if you tell us.</li>
-      <li>Whether you want The Squawk, our weekly email.</li>
+      <li>Whether you want The Squawk, our weekly email. You can ask for it with just an email address on <a href="/squawk">The Squawk</a> page, without joining.</li>
       <li>Your Spot the Hallucination results, so we can show your streak.</li>
       <li>Agents you suggest for the directory.</li>
       <li>Reviews you write, and reviews you report. Reviews show your first name and the first letter of your last name, never your email.</li>
@@ -1114,6 +1114,7 @@ export function privacyPage({ contactEmail, postalAddress } = {}) {
       <li>If you order a Cost Check: your questions, system prompt, model and contact email. Only the person running it sees the questions, and they are deleted 30 days after your order. The summary card shows on your agent's page only if you say so, and never shows a question.</li></ul>
     <h2>Visitors who don't sign in</h2>
     <p>To keep free Peeks and Cost Check orders fair, we keep a keyed one-way code made from your network address, never the address itself. A Peek or Cost Check you start without signing in is tied to your browser by a cookie, so only that browser can open it.</p>
+    <p>If you subscribe to The Squawk with an email address, we keep that address so we can send the weekly email. Each issue has an unsubscribe link. You can also write to us and we will remove the address.</p>
     <h2>Cookies</h2>
     <p>We use our own cookies only: one to keep you signed in, a few small ones for signing in and remembering where you came from, and ones that let your browser open the Peek or Cost Check you started. Visit counts come from Vercel Web Analytics, which sets no cookies.</p>
     <h2>Services that help us run the site</h2>
@@ -1127,7 +1128,7 @@ export function privacyPage({ contactEmail, postalAddress } = {}) {
     <h2>What we don't do</h2>
     <p>We never post on your behalf, never sell your details and never show your email to other members. We don't use advertising trackers.</p>
     <h2>Removing yourself</h2>
-    <p>Use "Remove me completely" on <a href="/me">your perch</a>. It deletes your membership and everything above straight away.</p>
+    <p>Use "Remove me completely" on <a href="/me">your perch</a>. It deletes your membership and everything above straight away. If you only subscribed to The Squawk, the unsubscribe link in any issue stops the email, or write to us and we will delete the address.</p>
     <h2>Grades and satire</h2>
     <p>Agent grades come from Agent Report Card and describe how an agent handled our tasks on the day it was tested. The Daily Hallucination is satire: its stories are made up on purpose and always link to the real article.</p>
     ${contactEmail ? `<h2>Contact</h2><p>Questions or requests: <a href="mailto:${esc(contactEmail)}">${esc(contactEmail)}</a></p>` : ''}

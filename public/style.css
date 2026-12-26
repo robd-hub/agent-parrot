@@ -178,6 +178,8 @@ legend { font-weight: 700; padding: 0 6px; }
 .email-login label { font-size: .85rem; color: var(--muted); }
 .email-row { display: flex; gap: 8px; }
 .email-row button { white-space: nowrap; padding: 10px 14px; }
+.squawk-subscribe { max-width: 440px; margin: 16px 0 8px; }
+.squawk-subscribe label { font-size: .85rem; color: var(--muted); }
 @media (max-width: 420px) { .email-row { flex-direction: column; } }
 @media (max-width: 480px) {
   .brand { gap: 6px; }

@@ -1,9 +1,10 @@
 // The Squawk: the weekly email. The organiser starts a draft at /admin/squawk, which pulls in the week's best Daily
 // Hallucination stories, the top of the Pecking Order and the newest articles. They add an intro and an optional
-// sponsor, send a test to themselves, then send it to members who ticked "Email me The Squawk".
-// Sent issues are kept at /squawk. Ported from Bullwhip's Manifest.
+// sponsor, send a test to themselves, then send it to everyone who asked for The Squawk: members who ticked the box,
+// and readers who entered an email on /squawk and confirmed it. Sent issues are kept at /squawk.
+// Ported from Bullwhip's Manifest.
 import express from 'express';
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { esc, layout, BRAND, SLOGAN, paras, dateLabel, messagePage, pageOgImage } from './views.js';
 import { peckingOrder } from './agents.js';
 import { ARTICLES } from './articles.js';
@@ -75,7 +76,7 @@ export function squawkEmail({ issue, to, name, unsubscribe, webUrl }) {
       <p style="margin:0 0 4px;font:bold 11px Arial,sans-serif;letter-spacing:2px;color:#5b6b63">SPONSORED BY ${esc(issue.sponsor_name.toUpperCase())}</p>
       <p style="margin:0">${esc(issue.sponsor_text ?? '')}${sponsorUrl ? ` <a href="${esc(sponsorUrl)}" style="color:${INK};font-weight:bold">Find out more</a>` : ''}</p></div>` : ''}
   <p style="margin:28px 0 0;font-weight:bold">${esc(SLOGAN)}.</p>
-  <p style="color:#5b6b63;font-size:12px;margin:12px 0 0">You're getting this because you ticked "Email me The Squawk" on ${BRAND}.
+  <p style="color:#5b6b63;font-size:12px;margin:12px 0 0">You're getting this because you asked for The Squawk on ${BRAND}.
     <a href="${esc(webUrl)}" style="color:#5b6b63">Read it on the web</a> · <a href="${esc(unsubscribe)}" style="color:#5b6b63">Unsubscribe</a></p>
 </div>`;
   const text = [
@@ -87,7 +88,7 @@ export function squawkEmail({ issue, to, name, unsubscribe, webUrl }) {
     `Play today's Spot the Hallucination: ${site}/game`, '',
     ...(issue.sponsor_name ? [`SPONSORED BY ${issue.sponsor_name.toUpperCase()}`, `${issue.sponsor_text ?? ''} ${sponsorUrl ?? ''}`.trim(), ''] : []),
     `${SLOGAN}.`, '',
-    `You're getting this because you ticked "Email me The Squawk" on ${BRAND}.`,
+    `You're getting this because you asked for The Squawk on ${BRAND}.`,
     `Read it on the web: ${webUrl}`, `Unsubscribe: ${unsubscribe}`,
   ].join('\n');
   return { to, subject: issue.subject, text, html, headers: { 'List-Unsubscribe': `<${unsubscribe}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } };
@@ -121,16 +122,52 @@ export function digestIssue(row) {
     </div>`;
 }
 
-function archivePage({ issues, member, digest }) {
+const CONFIRM_MINUTES = 24 * 60;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const hashToken = (token) => createHash('sha256').update(String(token)).digest('hex');
+const cleanEmail = (value) => String(value ?? '').trim().toLowerCase().slice(0, 254);
+
+function subscribeForm({ email = '', canEmail }) {
+  if (!canEmail) return '';
+  return `<form method="post" action="/squawk/subscribe" class="squawk-subscribe">
+      <label>Your email address
+        <span class="email-row"><input name="email" type="email" required maxlength="254" value="${esc(email)}" autocomplete="email" placeholder="you@example.com">
+        <button type="submit">Subscribe</button></span></label>
+    </form>`;
+}
+
+function archivePage({ issues, member, digest, canEmail, email = '', notice, error }) {
   const list = issues.map((i) => `<li><a href="/squawk/${Number(i.id)}">${esc(i.subject)}</a> <span class="muted small">${esc(dateLabel(i.sent_at))}</span></li>`).join('');
+  const optedIn = Boolean(member?.squawk_optin && member?.email);
+  const intro = optedIn
+    ? 'You get The Squawk in your inbox. Switch it off from <a href="/me">your perch</a>.'
+    : member?.consent_at
+      ? 'Switch it on from <a href="/me">your perch</a>, or enter an email below.'
+      : 'Enter your email to get it in your inbox. No account needed.';
   return layout('The Squawk', `
     <section class="card">
       <p class="eyebrow">The weekly email</p>
       <h1>The Squawk</h1>
       <p class="muted">The week's best Hallucinations, the Pecking Order and new grades, once a week. Every issue is kept here.
-        ${member?.consent_at ? 'Switch it on from <a href="/me">your perch</a>.' : '<a href="/signup">Join</a> (free) to get it in your inbox.'}</p>
+        ${intro}</p>
+      ${notice ? `<p class="notice">${esc(notice)}</p>` : ''}${error ? `<p class="error">${esc(error)}</p>` : ''}
+      ${optedIn ? '' : subscribeForm({ email, canEmail })}
       ${list ? `<ul class="issue-list">${list}</ul>` : digestIssue(digest)}
     </section>`, { description: 'The Squawk, the weekly Agent Parrot email: the best satire, new grades and the Pecking Order.', ogImage: pageOgImage('squawk') });
+}
+
+function confirmEmail({ to, link }) {
+  return {
+    to, subject: `Confirm The Squawk from ${BRAND}`,
+    text: `Please confirm you want The Squawk, the weekly ${BRAND} email. The link works once, for a day:\n\n${link}\n\nIf you didn't ask for this, you can ignore this email.`,
+    html: `<p>Please confirm you want The Squawk, the weekly ${BRAND} email. The link works once, for a day:</p><p><a href="${esc(link)}">Yes, send me The Squawk</a></p><p>If you didn't ask for this, you can ignore this email.</p>`,
+  };
+}
+
+function confirmPage({ email, token }) {
+  return layout('Confirm The Squawk', `<section class="card narrow"><h1>Confirm The Squawk</h1>
+    <p>Send the weekly email to <strong>${esc(email)}</strong>?</p>
+    <form method="post" action="/squawk/confirm"><input type="hidden" name="token" value="${esc(token)}"><button type="submit">Yes, send me The Squawk</button></form></section>`);
 }
 
 function issuePage({ issue, baseUrl }) {
@@ -141,7 +178,7 @@ function issuePage({ issue, baseUrl }) {
 
 function unsubscribePage({ action }) {
   return layout('Unsubscribe', `<section class="card narrow"><h1>Unsubscribe from The Squawk?</h1>
-    <p>You'll stop getting the weekly email. You'll stay a member and keep everything else.</p>
+    <p>You'll stop getting the weekly email.</p>
     <form method="post" action="${esc(action)}"><button type="submit">Yes, unsubscribe me</button></form></section>`);
 }
 
@@ -169,12 +206,12 @@ function adminPage({ issues, issue, optins, sent, canEmail, adminEmail, notice, 
     ${canEmail ? `<form method="post" action="/admin/squawk/${Number(issue.id)}/test" class="inline"><button type="submit" class="ghost">Send a test to ${esc(adminEmail || 'the admin email')}</button></form>
     <form method="post" action="/admin/squawk/${Number(issue.id)}/send" class="stack">
       <label class="check"><input type="checkbox" name="confirm" value="yes" required>
-        <span>Send it to the ${Number(optins)} member${optins === 1 ? '' : 's'} who opted in${issue.sent_at ? ' (anyone who hasn\'t had it yet)' : ''}. This can't be undone.</span></label>
+        <span>Send it to the ${Number(optins)} ${optins === 1 ? 'person' : 'people'} who opted in${issue.sent_at ? ' (anyone who hasn\'t had it yet)' : ''}. This can't be undone.</span></label>
       <button type="submit">${issue.sent_at ? 'Send to the rest' : 'Send The Squawk'}</button>
     </form>` : '<p class="error">Email is not set up (no Brevo or Resend key), so nothing can be sent.</p>'}` : '';
   return layout('The Squawk (admin)', `<section class="card">
     <div class="card-head"><h1>The Squawk</h1><a href="/admin">Back to admin</a></div>
-    <p class="muted">${Number(optins)} member${optins === 1 ? '' : 's'} opted in.</p>
+    <p class="muted">${Number(optins)} ${optins === 1 ? 'person' : 'people'} opted in.</p>
     ${notice ? `<p class="notice">${esc(notice)}</p>` : ''}${error ? `<p class="error">${esc(error)}</p>` : ''}
     <form method="post" action="/admin/squawk" class="inline"><button type="submit">Start this week's Squawk</button></form>
     <div class="table-scroll"><table><thead><tr><th>Issue</th><th>Status</th></tr></thead>
@@ -191,16 +228,55 @@ export function squawkRoutes({ db, config, adminOnly, sendEmail = null, now = ()
   const issueUrl = (issue) => `${config.baseUrl}/squawk/${issue.id}`;
   const memberOf = async (req) => (req.session.uid && (await db.get(req.session.uid))) || null;
 
-  app.get('/squawk', async (req, res) => {
+  const archive = async (req, res, extra = {}, status = 200) => {
     const issues = await db.squawk.sent();
     const latest = issues.length ? null : (await db.digest.weeks())[0];
-    res.send(archivePage({ issues, member: await memberOf(req), digest: latest ? await db.digest.get(latest) : null }));
+    res.status(status).send(archivePage({
+      issues, member: await memberOf(req), digest: latest ? await db.digest.get(latest) : null,
+      canEmail: Boolean(sendEmail), ...extra,
+    }));
+  };
+
+  app.get('/squawk', (req, res) => archive(req, res));
+
+  app.post('/squawk/subscribe', async (req, res) => {
+    const email = cleanEmail(req.body?.email);
+    if (!sendEmail) return archive(req, res, { error: 'The weekly email cannot be sent just now. Please try again later.' }, 503);
+    if (!EMAIL_RE.test(email)) return archive(req, res, { email, error: 'Please enter a valid email address.' }, 400);
+    const existing = await db.byEmail(email);
+    if (existing?.squawk_optin) return archive(req, res, { email, notice: 'That address is already on the list for The Squawk.' });
+    if ((await db.squawkConfirms.recentCount(email, 15 * 60)) >= 3 || (await db.squawkConfirms.recentCount(null, 60 * 60)) >= 200) {
+      return archive(req, res, { email, error: "We've already sent a few confirmation emails to that address. Please check your inbox and spam folder, or try again in 15 minutes." }, 429);
+    }
+    const token = randomBytes(32).toString('base64url');
+    await db.squawkConfirms.create(hashToken(token), email, CONFIRM_MINUTES);
+    try {
+      await sendEmail(confirmEmail({ to: email, link: `${config.baseUrl}/squawk/confirm?token=${token}` }));
+    } catch (err) {
+      console.error('Squawk confirm email failed:', err);
+      return archive(req, res, { email, error: "We couldn't send the email just now. Please try again in a minute." }, 502);
+    }
+    return archive(req, res, { notice: `Check your email. We sent a confirmation link to ${email}.` });
+  });
+
+  app.get('/squawk/confirm', async (req, res) => {
+    const token = String(req.query.token ?? '');
+    const email = token && (await db.squawkConfirms.peek(hashToken(token)));
+    if (!email) return res.status(400).send(messagePage({ title: 'That link did not work', text: 'Confirmation links work once, for a day. Ask for a new one on The Squawk page.' }));
+    res.send(confirmPage({ email, token }));
+  });
+
+  app.post('/squawk/confirm', async (req, res) => {
+    const email = await db.squawkConfirms.use(hashToken(req.body?.token ?? ''));
+    if (!email) return res.status(400).send(messagePage({ title: 'That link did not work', text: 'Confirmation links work once, for a day. Ask for a new one on The Squawk page.' }));
+    await db.subscribeSquawkEmail(email);
+    res.send(messagePage({ title: "You're on the list", text: "You'll get The Squawk in your inbox. Each issue has an unsubscribe link." }));
   });
 
   app.get('/squawk/unsubscribe', (req, res) => {
     const { m, t } = req.query;
     if (typeof m !== 'string' || !validToken(config.sessionSecret, m, t)) {
-      return res.status(400).send(messagePage({ title: 'That link did not work', text: 'The unsubscribe link looks incomplete. Sign in and switch it off on your perch instead.' }));
+      return res.status(400).send(messagePage({ title: 'That link did not work', text: 'The unsubscribe link looks incomplete. Use the link in the email, or switch The Squawk off on your perch if you have an account.' }));
     }
     res.send(unsubscribePage({ action: `/squawk/unsubscribe?m=${encodeURIComponent(m)}&t=${encodeURIComponent(t)}` }));
   });
@@ -210,7 +286,7 @@ export function squawkRoutes({ db, config, adminOnly, sendEmail = null, now = ()
     const { m, t } = req.query;
     if (typeof m !== 'string' || !validToken(config.sessionSecret, m, t)) return res.status(400).send('Bad link');
     await db.setSquawk(m, false);
-    res.send(messagePage({ title: "You're unsubscribed", text: "You won't get The Squawk any more. You can switch it back on from your perch." }));
+    res.send(messagePage({ title: "You're unsubscribed", text: "You won't get The Squawk any more. You can subscribe again from The Squawk page." }));
   });
 
   app.post('/squawk/subscription', async (req, res) => {
@@ -323,7 +399,7 @@ export function squawkRoutes({ db, config, adminOnly, sendEmail = null, now = ()
     const left = (await db.squawk.toSend(issue.id, 1)).length;
     const msg = failure ? `Stopped after ${sent} because sending failed: ${failure}. Press Send again to retry the rest.`
       : left ? `Sent ${sent} so far. There are more to go: press Send again.`
-        : `Sent to ${sent} member${sent === 1 ? '' : 's'}. That's everyone who opted in.`;
+        : `Sent to ${sent} ${sent === 1 ? 'person' : 'people'}. That's everyone who opted in.`;
     res.redirect(303, `/admin/squawk/${issue.id}?msg=${encodeURIComponent(msg)}`);
   });
 

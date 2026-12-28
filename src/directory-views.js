@@ -224,11 +224,21 @@ function listedCard(r, makerCounts = {}, rating = null, reports = null, makerRat
 // A keyset cursor for /listed paging: where a row sits in the newest-first order (db.listed.search). Short and
 // opaque in the address; readCursor turns it back, or gives null for anything malformed.
 export const listedCursor = (r) => Buffer.from(JSON.stringify([r.sort_k, r.sort_n, r.source, r.source_id])).toString('base64url');
+// A real date and time (no 31 February, no hour 25), as Postgres would accept it.
+function realTime(k) {
+  const [, y, mo, d] = k.match(/^(\d{4})-(\d\d)-(\d\d)/) ?? [];
+  const day = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d)));
+  if (day.getUTCMonth() !== Number(mo) - 1 || day.getUTCDate() !== Number(d)) return false;
+  return Number.isFinite(Date.parse(k.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')));
+}
+
 export function readCursor(text) {
   if (!text || typeof text !== 'string' || text.length > 2000) return null;
   try {
     const [k, n, s, i] = JSON.parse(Buffer.from(text, 'base64url').toString('utf8'));
     if (![k, n, s, i].every((v) => typeof v === 'string') || !/^(-?infinity|\d{4}-\d\d-\d\d[ T][\d:.]+(Z|[+-]\d\d(:?\d\d)?)?)$/.test(k)) return null;
+    // The shape alone lets "2026-13-45 99:99" through, which Postgres refuses with an error (a 500 page).
+    if (!/^-?infinity$/.test(k) && !realTime(k)) return null;
     return { k, n, s, i };
   } catch {
     return null;

@@ -21,7 +21,7 @@
    "model": "A cheap model first, then a premium model only when the check fails (models not published)",
    "chains": ["Base"],
    "pricing": "Free demo. Paid: $0.005 USDC per call on Base over x402, or a prepaid key. $0.05 per check on NEAR AI Agent Market.",
-   "note": "Our own agent. It gets no special treatment and is regraded every Monday."
+   "note": "Our own agent. It gets no special treatment."
   },
   "serv-baseline": {
    "maker": { "name": "Agent Report Card (a reference setup)", "url": "https://grader.designimp.com" },

@@ -43,8 +43,8 @@ Latest full audit of the site, grader and Cheap First (18 Dec 2026): https://cla
 - **robd-hub/agent-report-card**: the grader (https://grader.designimp.com, `GRADER_URL`). Every grade on this site
   comes from it via `npm run sync-grades` (both repos side by side). It also runs paid Polly Tests (`/api/request/`),
   Polly Peek (`/api/lite/`, called Lite Check there, needs the same `LITE_SECRET`) and tests remote MCP servers.
-- **robd-hub/cheap-first**: Rob's own agent (https://cheapfirst.designimp.com, grade A 99 from 15 Dec 2026, self-graded
-  monthly). Shown in the Pecking Order without a place and never as "best" for a job (PR #178).
+- **robd-hub/cheap-first**: Rob's own agent (https://cheapfirst.designimp.com, grade A 99 from 15 Dec 2026, self-graded,
+  retested by hand only since 28 Dec 2026). Shown in the Pecking Order without a place and never as "best" for a job (PR #178).
 - Both link back here with a banner using one `PARROT_URL` constant (grader PR #71, Cheap First PR #46). Both now
   point at https://agentparrot.app (grader commit 38ff87c on main, Cheap First PR #47, 30 Nov 2026).
 

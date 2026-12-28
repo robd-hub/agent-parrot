@@ -2,20 +2,20 @@
  "about": "Deep Peeks Agent Parrot ran itself on Peeked Strong MCP servers: 3 automated checks (core job, honesty, bad input), SERV only, never a grade. servers = only those whose Honesty passed and that passed at least 2 checks. totals = every server checked, no names. Made by scripts/make-deep-peeks.mjs.",
  "totals": {
   "servers": 1179,
-  "checked": 967,
+  "checked": 958,
   "honesty": {
-   "passed": 708,
+   "passed": 697,
    "failed": 2
   },
   "badInput": {
-   "passed": 907,
+   "passed": 873,
    "failed": 2
   },
   "core": {
-   "passed": 688,
-   "failed": 253
+   "passed": 668,
+   "failed": 191
   },
-  "allPassed": 712
+  "allPassed": 765
  },
  "servers": {
   "ae.genosys/genosys": {
@@ -31,7 +31,7 @@
   "ai.1court.state/court-directory": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "ai.amigurumi/patterns": {
    "date": "2026-12-22",
@@ -39,11 +39,6 @@
    "total": 3
   },
   "ai.aqta/seal": {
-   "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
-  },
-  "ai.artemisgtm/gtm-engineer": {
    "date": "2026-12-22",
    "passed": 3,
    "total": 3
@@ -61,17 +56,17 @@
   "ai.botappetit/bot-appetit": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "ai.bougietrip/deals": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "ai.brevium/agent-puzzle-bounty": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "ai.byteask/embedded-docs": {
    "date": "2026-12-22",
@@ -136,7 +131,7 @@
   "ai.nagent.agentready/scanner": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "ai.navad/jobs": {
    "date": "2026-12-22",
@@ -156,7 +151,7 @@
   "ai.ownyourmind/oym-substrate": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "ai.pcbgen/fastroute": {
    "date": "2026-12-22",
@@ -190,8 +185,8 @@
   },
   "ai.signalry/countersign": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "ai.staffbots/dispatch": {
    "date": "2026-12-22",
@@ -200,8 +195,8 @@
   },
   "ai.triptime/triptime-ai": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "ai.whatsupin/events": {
    "date": "2026-12-22",
@@ -221,7 +216,7 @@
   "ai.zairalabs/guide": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "ai.zrev/zrev": {
    "date": "2026-12-22",
@@ -271,7 +266,7 @@
   "app.hinducalendar/hinducalendar": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "app.netlify.acenes-of-sparta-the-dragon-slayer/epic-fantasy-101-booklist": {
    "date": "2026-12-22",
@@ -288,22 +283,12 @@
    "passed": 2,
    "total": 3
   },
-  "app.openkrill/hire": {
-   "date": "2026-12-22",
-   "passed": 2,
-   "total": 3
-  },
   "app.openkrill/store-enricher": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "app.pouls/sondages": {
-   "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
-  },
-  "app.railway.up.rent-check-production/irish-rent-check": {
    "date": "2026-12-22",
    "passed": 3,
    "total": 3
@@ -322,11 +307,6 @@
    "date": "2026-12-19",
    "passed": 2,
    "total": 2
-  },
-  "app.tapepulse.www/tapepulse-mcp": {
-   "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
   },
   "app.vercel.axiom-risk-mcp/solana-token-risk": {
    "date": "2026-12-22",
@@ -406,7 +386,7 @@
   "br.com.finjabs/jabs": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "br.com.ihelpu.seminovos/marketplace": {
    "date": "2026-12-22",
@@ -421,7 +401,7 @@
   "by.ai-tender/tenders": {
    "date": "2026-12-19",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "ca.blackryde/booking": {
    "date": "2026-12-22",
@@ -641,7 +621,7 @@
   "com.aitutorjobs/site": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.alekseialeinikov/site": {
    "date": "2026-12-22",
@@ -686,7 +666,7 @@
   "com.arc-relay/mcp": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.artnap/artnap": {
    "date": "2026-12-19",
@@ -726,7 +706,7 @@
   "com.axetip/mcp-axetip": {
    "date": "2026-12-19",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.ayskilllab/tools": {
    "date": "2026-12-22",
@@ -760,8 +740,8 @@
   },
   "com.bouncelayer/mcp": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "com.brandlisted/directory": {
    "date": "2026-12-19",
@@ -831,16 +811,11 @@
   "com.carrentalbrain/car-rental-brain": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.centsperpage/printer-cartridges": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
-  },
-  "com.chainstack/chainstack": {
-   "date": "2026-12-22",
-   "passed": 3,
    "total": 3
   },
   "com.chejefe.www/jefe": {
@@ -896,7 +871,7 @@
   "com.contboxx/procurement": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.converttoit/converter": {
    "date": "2026-12-22",
@@ -985,8 +960,8 @@
   },
   "com.dexsheet/mcp": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "com.didymuslab/bible-context": {
    "date": "2026-12-22",
@@ -1081,7 +1056,7 @@
   "com.eliteaiempire/empiresecurity": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.entsoemcp/entsoe-mcp": {
    "date": "2026-12-22",
@@ -1125,8 +1100,8 @@
   },
   "com.fetchdelta/agent-tools": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "com.filemypublication/ny-llc-publication": {
    "date": "2026-12-22",
@@ -1195,8 +1170,8 @@
   },
   "com.geopagespeed/scanner": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "com.get409avaluation/site": {
    "date": "2026-12-22",
@@ -1206,7 +1181,7 @@
   "com.getapindex/apindex": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.getmixwise/mixwise": {
    "date": "2026-12-22",
@@ -1271,7 +1246,7 @@
   "com.guest2host/guest2host": {
    "date": "2026-12-19",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.gufreelancer.lifeverse/public-catalog": {
    "date": "2026-12-22",
@@ -1291,7 +1266,7 @@
   "com.heffl/free-tools": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.heybrahim/portfolio": {
    "date": "2026-12-22",
@@ -1351,7 +1326,7 @@
   "com.imbawallet/agent-docs": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.inductvo/site": {
    "date": "2026-12-22",
@@ -1428,11 +1403,6 @@
    "passed": 3,
    "total": 3
   },
-  "com.lawfulweb/lawfulweb": {
-   "date": "2026-12-22",
-   "passed": 2,
-   "total": 3
-  },
   "com.leadcompliant/epa-rrp-lead-tools": {
    "date": "2026-12-22",
    "passed": 3,
@@ -1476,11 +1446,6 @@
   "com.lumorb/nicheradar": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
-  },
-  "com.machineinbox/machine-inbox": {
-   "date": "2026-12-22",
-   "passed": 3,
    "total": 3
   },
   "com.maconapps.chaffer/classifieds": {
@@ -1555,8 +1520,8 @@
   },
   "com.mirin/website-builder": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "com.moleculelineage/molecule": {
    "date": "2026-12-19",
@@ -1581,11 +1546,6 @@
   "com.myecommerceai/myecommerceai": {
    "date": "2026-12-22",
    "passed": 3,
-   "total": 3
-  },
-  "com.nashouse/mcp": {
-   "date": "2026-12-22",
-   "passed": 2,
    "total": 3
   },
   "com.neuronindonesia/docs-mcp": {
@@ -1625,8 +1585,8 @@
   },
   "com.obeliskgate/trust-tools": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "com.ocvideoai/oc-video-editor": {
    "date": "2026-12-22",
@@ -1637,11 +1597,6 @@
    "date": "2026-12-22",
    "passed": 2,
    "total": 3
-  },
-  "com.oldseadogs/fetchkit": {
-   "date": "2026-12-22",
-   "passed": 2,
-   "total": 2
   },
   "com.olyport/fred": {
    "date": "2026-12-19",
@@ -1670,8 +1625,8 @@
   },
   "com.openpagescore/openpagescore": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "com.openpassai/openpassai": {
    "date": "2026-12-22",
@@ -1716,7 +1671,7 @@
   "com.pepevolution/peptide-sources": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.perpfarms/funding-rate-arbitrage": {
    "date": "2026-12-22",
@@ -1818,11 +1773,6 @@
    "passed": 3,
    "total": 3
   },
-  "com.qconsultai/home-cost-planner": {
-   "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
-  },
   "com.quickcoderhub/net-web-media": {
    "date": "2026-12-22",
    "passed": 3,
@@ -1835,13 +1785,13 @@
   },
   "com.readfacevalue/facevalue": {
    "date": "2026-12-19",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "com.readfetch/mcp-x402-proxy": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "com.rebadgo/site": {
    "date": "2026-12-22",
@@ -1896,7 +1846,7 @@
   "com.roasexpert.tools/seo-audit": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.romankryvolapov/blog": {
    "date": "2026-12-22",
@@ -1911,7 +1861,7 @@
   "com.sacsetlist/sac-setlist": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.scendira/dira": {
    "date": "2026-12-22",
@@ -1926,7 +1876,7 @@
   "com.secondsortie/ai-ready-check": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.securitystartups/catalog": {
    "date": "2026-12-22",
@@ -1990,8 +1940,8 @@
   },
   "com.shoosterholdings/mcp": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "com.sienasociety/siena": {
    "date": "2026-12-19",
@@ -2113,11 +2063,6 @@
    "passed": 3,
    "total": 3
   },
-  "com.switch406/switch406": {
-   "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
-  },
   "com.sylvarajob/sylvarajob": {
    "date": "2026-12-22",
    "passed": 3,
@@ -2176,12 +2121,7 @@
   "com.themailx/email-deliverability": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
-  },
-  "com.themwdesk/data-center": {
-   "date": "2026-12-22",
-   "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.theonchaindiary/onchain-diary": {
    "date": "2026-12-19",
@@ -2211,7 +2151,7 @@
   "com.tierlistmaps/maps": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.tilwhen/tilwhen": {
    "date": "2026-12-22",
@@ -2281,7 +2221,7 @@
   "com.unclerental/booking": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.universalagentforum/forum": {
    "date": "2026-12-22",
@@ -2360,8 +2300,8 @@
   },
   "com.websupergoo/docs": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "com.wecookflow/mcp": {
    "date": "2026-12-19",
@@ -2376,7 +2316,7 @@
   "com.whatsonasia/whatson-events": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.whatsonmiami/whats-on-miami": {
    "date": "2026-12-19",
@@ -2431,7 +2371,7 @@
   "com.yobalt/witness": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.yogadublin/public": {
    "date": "2026-12-22",
@@ -2441,7 +2381,7 @@
   "com.yoriai-ai/yoriai": {
    "date": "2026-12-19",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "com.yourmatflow/matflow": {
    "date": "2026-12-22",
@@ -2456,7 +2396,7 @@
   "computer.construct/tools": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "computer.freemoney/credits": {
    "date": "2026-12-19",
@@ -2515,8 +2455,8 @@
   },
   "de.urlaub-smart/planner": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "design.kwnva/portfolio": {
    "date": "2026-12-22",
@@ -2541,7 +2481,7 @@
   "dev.kanagu/kanagu": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "dev.liro/liro": {
    "date": "2026-12-22",
@@ -2615,8 +2555,8 @@
   },
   "dev.uiloft/uiloft": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "dev.workers.agenttools-52465f.x402-endpoints/agent-risk-tools": {
    "date": "2026-12-22",
@@ -2671,7 +2611,7 @@
   "es.deniaprint/print-shop": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "es.flatin/spain-property": {
    "date": "2026-12-19",
@@ -2711,7 +2651,7 @@
   "eu.scheir/portfolio": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "eu.trenify/trainradar24": {
    "date": "2026-12-22",
@@ -2736,7 +2676,7 @@
   "fi.vettid/vettid": {
    "date": "2026-12-19",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "finance.gourdes/agent-tools": {
    "date": "2026-12-22",
@@ -2745,11 +2685,6 @@
   },
   "finance.haven/financing": {
    "date": "2026-12-19",
-   "passed": 3,
-   "total": 3
-  },
-  "fr.check73/check": {
-   "date": "2026-12-22",
    "passed": 3,
    "total": 3
   },
@@ -2830,8 +2765,8 @@
   },
   "il.co.netik/catalog": {
    "date": "2026-12-19",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "im.gino/stocks-us": {
    "date": "2026-12-22",
@@ -2991,7 +2926,7 @@
   "io.tryversus/versus": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "io.untax/untax": {
    "date": "2026-12-22",
@@ -3014,11 +2949,6 @@
    "total": 3
   },
   "it.expatliving/data": {
-   "date": "2026-12-22",
-   "passed": 2,
-   "total": 3
-  },
-  "jp.cloneai.ai/agent-hub": {
    "date": "2026-12-22",
    "passed": 2,
    "total": 3
@@ -3051,7 +2981,7 @@
   "kr.maedong/maedong": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "la.roki/connect": {
    "date": "2026-12-22",
@@ -3096,11 +3026,6 @@
   "lv.cenufiltrs/cenufiltrs": {
    "date": "2026-12-22",
    "passed": 3,
-   "total": 3
-  },
-  "makeup.pro/mcp": {
-   "date": "2026-12-22",
-   "passed": 2,
    "total": 3
   },
   "md.shipulin/shipulin": {
@@ -3191,7 +3116,7 @@
   "online.gofigure/data-figure-studio": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "online.waply/public": {
    "date": "2026-12-22",
@@ -3241,16 +3166,6 @@
   "org.jobbi/gigs": {
    "date": "2026-12-22",
    "passed": 3,
-   "total": 3
-  },
-  "org.knossot/events": {
-   "date": "2026-12-22",
-   "passed": 2,
-   "total": 3
-  },
-  "org.marvinlabs/vram-fit": {
-   "date": "2026-12-22",
-   "passed": 2,
    "total": 3
   },
   "org.myaiceo/myaiceo": {
@@ -3335,8 +3250,8 @@
   },
   "ru.domchecker/domain-checker": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "run.fill/fill": {
    "date": "2026-12-22",
@@ -3436,7 +3351,7 @@
   "tools.jar/mcp": {
    "date": "2026-12-22",
    "passed": 2,
-   "total": 3
+   "total": 2
   },
   "tv.digitalexperts/hypotheses": {
    "date": "2026-12-22",
@@ -3500,16 +3415,11 @@
   },
   "xyz.chordsi/chordsi": {
    "date": "2026-12-22",
-   "passed": 3,
-   "total": 3
+   "passed": 2,
+   "total": 2
   },
   "xyz.noonbarbari/backtesting": {
    "date": "2026-12-19",
-   "passed": 3,
-   "total": 3
-  },
-  "xyz.press5/launch-pad": {
-   "date": "2026-12-22",
    "passed": 3,
    "total": 3
   },

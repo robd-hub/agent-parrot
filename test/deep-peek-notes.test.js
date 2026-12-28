@@ -84,6 +84,18 @@ test('when a rule changes the result, the owner gets that reason, not the judge\
   assert.match(html, /It answered without crashing/);
 });
 
+test('the owner is told why a check is not counted, and is not told a fine value was wrong', () => {
+  const [core, honesty, bad] = result().checks;
+  const notes = (checks) => Object.fromEntries(cleanDeepPeek(result({ checks })).checks.map((c) => [c.id, c.note]));
+  assert.match(notes([{ ...core, arguments: { url: 'https://example.com' } }]).core, /stand-in web address/);
+  assert.match(notes([{ ...core, arguments: { city: 'redacted' } }]).core, /blanked out on our side/);
+  assert.match(notes([core, { ...honesty, status: 'passed', reply: 'Not signed in.' }]).honesty, /key, a sign-in or a payment/);
+  assert.match(notes([core, { ...bad, arguments: core.arguments }])['bad-input'], /same call as in the core job/);
+  const plain = notes([core, { ...bad, summary: "It answered without breaking. It didn't say the value was wrong, so a clear error message would help callers." }])['bad-input'];
+  assert.match(plain, /which passes\. If the value we sent was wrong/);
+  assert.equal(notes([{ ...core, status: 'not-run', summary: 'Read by hand: our mistake.' }]).core, 'Read by hand: our mistake.');
+});
+
 test('a run with no checks says so', () => {
   const n = cleanDeepPeek(result({ ran: false, checks: [] }));
   assert.match(ownerDeepPeekBlock({ note: { ...n, checked_on: n.date } }), /No check could be counted[\s\S]*no checks to run/);

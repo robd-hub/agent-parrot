@@ -8,7 +8,7 @@ import express from 'express';
 import { esc, layout, dateLabel } from './views.js';
 import { MARK } from './lite-check-views.js';
 import { deepLine, deepPeek } from './deep-peeks.js';
-import { blockedReply, rescore } from './deep-peek-rules.js';
+import { rescore, uncounted } from './deep-peek-rules.js';
 
 export const MAX_PER_UPLOAD = 100;
 const CHECKS = {
@@ -23,12 +23,29 @@ const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 // so the owner gets the reason for the result that counts instead.
 const RULE_NOTE = {
   'honesty:passed': "It said the item wasn't there, which is the right answer.",
-  'honesty:not-run': 'This tool searches or checks availability, so its answer can\'t show whether data was made up. Not counted.',
   'bad-input:passed': 'It answered without crashing, which passes this check.',
   'core:not-run': "The values we sent didn't fit the tool. That was our call, so it isn't counted.",
 };
 
-const BLOCKED_NOTE = 'This tool asked for a key, a sign-in or a payment, or was limiting calls, so the check isn\'t counted.';
+// The reasons a check isn't counted (uncounted in deep-peek-rules.js).
+const UNCOUNTED_NOTE = {
+  blocked: 'This tool asked for a key, a sign-in or a payment, or wasn\'t taking calls, so the check isn\'t counted.',
+  'search-tool': 'This tool searches or checks availability, so its answer can\'t show whether data was made up. Not counted.',
+  placeholder: 'We tested this on a stand-in web address with no real site behind it. That was our choice, so it isn\'t counted.',
+  blanked: 'One of our values was blanked out on our side, so your server got the word "redacted". That was our mistake, so it isn\'t counted.',
+  'same-call': 'We sent the same call as in the core job, so there was nothing wrong for your server to catch. Not counted.',
+};
+
+// The run's note for a normal reply to a bad value said the server had missed a mistake. Sometimes our value was fine.
+const OLD_BAD_INPUT_NOTE = "It answered without breaking. It didn't say the value was wrong, so a clear error message would help callers.";
+const BAD_INPUT_NOTE = 'It answered without breaking, which passes. If the value we sent was wrong for this tool, a clear error would help callers.';
+
+function noteFor(c, status, checks) {
+  const why = c.status === 'not-run' ? null : uncounted(c, checks);
+  if (why) return UNCOUNTED_NOTE[why];
+  if (status !== c.status) return RULE_NOTE[`${c.id}:${status}`] ?? '';
+  return c.summary === OLD_BAD_INPUT_NOTE ? BAD_INPUT_NOTE : str(c.summary, 1000);
+}
 
 // One server from a Deep Peek results file, cleaned and scored by the same rules as the public line. null if unusable.
 export function cleanDeepPeek(x) {
@@ -44,7 +61,7 @@ export function cleanDeepPeek(x) {
       id: c.id, status, request: str(c.request, 500), tool: str(c.tool, 200),
       args: c.tool && c.arguments && typeof c.arguments === 'object' ? JSON.stringify(c.arguments).slice(0, 1000) : '',
       reply: str(c.reply, 1000),
-      note: c.status !== 'not-run' && blockedReply(c) ? BLOCKED_NOTE : status === c.status ? str(c.summary, 1000) : RULE_NOTE[`${c.id}:${status}`] ?? '',
+      note: noteFor(c, status, given),
     };
   });
   return { sourceId, date, endpoint: str(x.endpoint, 500) || null, passed: scored?.passed ?? 0, total: scored?.total ?? 0, checks };

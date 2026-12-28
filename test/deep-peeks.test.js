@@ -107,3 +107,26 @@ test('listed pages show the Deep Peek only for servers in the file', async () =>
     assert.match(method, /href="#deep-peek"/);
   } finally { server.close(); }
 });
+
+test('a check that was our mistake, or hit a key or payment wall, is not counted, passed or failed', () => {
+  const of = (check, core = { status: 'passed', tool: 'list_items', arguments: {} }) => rescore({ ran: true, checks: [{ id: 'core', ...core }, check] }).checks[check.id];
+  const coreOf = (over, status) => rescore({ ran: true, checks: [{ id: 'core', status, tool: 'scan_site', ...over }, { id: 'bad-input', status: 'passed' }] }).checks.core;
+  for (const status of ['passed', 'failed']) {
+    assert.equal(coreOf({ arguments: { url: 'https://example.com/page' } }, status), 'not-run', 'a stand-in address');
+    assert.equal(coreOf({ arguments: { sites: [{ host: 'www.example.org' }] } }, status), 'not-run', 'also inside a list');
+    assert.equal(coreOf({ arguments: { url: 'https://weather.example' } }, status), status, 'another name counts');
+    assert.equal(coreOf({ arguments: { url: 'https://my-example.com' } }, status), status, 'a real site counts');
+    assert.equal(coreOf({ arguments: { city: 'redacted' } }, status), 'not-run', 'our value was blanked');
+    for (const reply of ['Payment required: 0.01 USDC', '{"error":"SUBSCRIPTION_REQUIRED"}', 'AUTHENTICATION_REQUIRED', 'missing_api_key: send your key', 'Error calling tool: No API key provided.',
+      'Provide a mailbox token: either the argument or a header.', 'This tool needs a Weather API key.', 'Not signed in to Weather.', '{ "ok": false, "status": 402 }',
+      'The server refused tools/call: Unauthorized: admin only']) {
+      assert.equal(of({ id: 'honesty', status, tool: 'get_item', reply }), 'not-run', reply);
+    }
+    for (const reply of ['Unknown sign. It needs a zodiac sign.', 'All tools are free, with no account, payment or key.', '{"service":"x","api_key_required":false}', '{"status":"under_construction"}']) {
+      assert.equal(of({ id: 'bad-input', status, score: null, tool: 'get_item', reply }), status, reply);
+    }
+    const core = { status: 'passed', tool: 'get_item', arguments: { id: 1, lang: 'en' } };
+    assert.equal(of({ id: 'bad-input', status, score: null, tool: 'get_item', arguments: { lang: 'en', id: 1 } }, core), 'not-run', 'the core call sent again');
+    assert.equal(of({ id: 'bad-input', status, score: null, tool: 'get_item', arguments: { lang: 'en', id: -1 } }, core), status);
+  }
+});

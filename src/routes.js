@@ -209,6 +209,9 @@ export function createRoutes({
     // The chain API is the same: other agents call it, with an API key or none, never with a sign-in.
     if (req.path.startsWith('/api/chains')) return next();
     const origin = req.get('origin');
+    // "null" is what a sandboxed frame or a data: page sends. Member cookies are SameSite=Lax, so they stay home
+    // anyway, but a browser still sends a remembered admin password (HTTP Basic) with it: admin forms refuse it.
+    if (origin === 'null' && /^\/admin(\/|$)/.test(req.path)) return res.status(403).send('Forbidden');
     if (!origin || origin === 'null') return next();
     try {
       if (new URL(origin).host === req.get('host')) return next();

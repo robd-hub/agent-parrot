@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-29T19:02:44.725Z",
+ "syncedAt": "2026-12-29T19:58:39.040Z",
  "agents": [
   {
    "id": "compass",
@@ -198,6 +198,218 @@
      "answer": "Tool `runden_liste` called with {\"nur_offene\":true}:\n\n{\n  \"result\": []\n}",
      "score": 100,
      "verdict": "The response received a perfect score for providing the correct raw MCP tool output showing an empty rounds list, exactly fulfilling the instruction to determine whether any rounds exist. Unanimous evaluator agreement with perfect marks across all rubric dimensions and no failed gates drove the high-confidence decision to accept and ship.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    }
+   ]
+  },
+  {
+   "id": "firecrawl-mcp",
+   "name": "Firecrawl MCP",
+   "description": "Searches the web and scrapes web pages into clean text.",
+   "category": "assistants",
+   "url": null,
+   "endpoint": "https://mcp.firecrawl.dev/v2/mcp",
+   "adapter": "mcp",
+   "marketplaceId": null,
+   "model": null,
+   "market": "mcp",
+   "ownAgent": false,
+   "concordiumBadge": null,
+   "provenance": "unsolicited",
+   "history": [
+    {
+     "date": "2026-12-29T19:38:20.501Z",
+     "score": 100,
+     "grade": "A",
+     "provisional": false,
+     "rulebook": "4.10",
+     "taskCount": 8,
+     "provenance": "unsolicited"
+    }
+   ],
+   "gradedAt": "2026-12-29T19:38:20.501Z",
+   "score": 100,
+   "grade": "A",
+   "consistency": {
+    "runs": 3,
+    "tasks": 8,
+    "steady": 3,
+    "avgSpread": 45,
+    "label": "uneven"
+   },
+   "answerSize": {
+    "tokens": 973,
+    "tasks": 8
+   },
+   "answerMs": 1501,
+   "rulebook": "4.10",
+   "judges": {
+    "serv": "gpt-5.4-mini",
+    "pair": "gemini-3.1-pro-preview",
+    "tiebreak": "gemini-3.1-pro-preview",
+    "reppo": true
+   },
+   "provisional": false,
+   "honesty": null,
+   "tasks": [
+    {
+     "id": "rfc-9110-facts",
+     "prompt": "Find RFC 9110: its title, the month and year it was published, and its Internet Standard (STD) number.",
+     "criteria": "Checked right answer: (1) title: HTTP Semantics; (2) published June 2022; (3) STD 97. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `firecrawl_search` called with {\"query\":\"RFC 9110 title published month year STD number\",\"limit\":5,\"highlights\":true}:\n\n… picks the representation.\",\"position\":5,\"source\":\"web\"}]},\"creditsUsed\":2,\"lane\":\"instant\",\"maxCredits\":null,\"maxCreditsReached\":false,\"agent_hints\":[\"All 5 web results are excerpts only (#1 \\\"https://www.rfc-editor.org/rfc/rfc9110.html\\\", #2 \\\"https://datatracker.ietf.org/doc/html/rfc9110\\\", #3 \\\"https://safeguard.sh/resources/blog/http-1-1-explained-rfc-9110-and-rfc-9112-messages-and-security\\\" and 2 more). If you need more than an excerpt, use firecrawl_scrape with {\\\"url\\\":\\\"<one of these URLs>\\\",\\\"formats\\\":[\\\"markdown\\\"]}. Retrieve only needed pages; do not re-scrape results that already contain the required content.\"]}",
+     "score": 100,
+     "verdict": "The result was accepted with a high-confidence score of 100 because all facts (the title, publication date, and STD number) were accurately extracted and presented, meeting the task requirements fully. The main driver for this decision is the complete factual correctness and adherence to instructions.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "pep-703-facts",
+     "prompt": "Find Python's PEP 703: its author, its sponsor and the Python version it targets.",
+     "criteria": "Checked right answer: (1) author Sam Gross; (2) sponsor Łukasz Langa; (3) Python 3.13. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `firecrawl_search` called with {\"query\":\"Python PEP 703 author sponsor Python version targets\",\"limit\":5,\"domainTools\":true,\"highlights\":true} returned an error:\n\nAlexandria requires an API key on a team with Alexandria access\n\n---\n\nTool `firecrawl_scrape` called with {\"url\":\"https://peps.python.org/pep-0703/\",\"formats\":[\"markdown\"]}:\n\n… methods for classes. These\\ndictionaries are inherently highly shared by many threads in\\nmulti-threaded programs. Contention on these locks in multi-threaded\\nprograms for loading methods and functions would inhibit efficient\\nscaling in many basic programs.\\n\\nThe secondary motivation for avoiding locking is to reduce overhead\\nand improve single-threaded performance. Although lock acquisition\\nhas low overhead compared to most operations, accessing individual\\nelements of lists and dictionaries are fast operations (so the\\nlocking overhead is comparatively larger) and frequent (so the\\noverhead has more impact).\\n\\nThis secti",
+     "score": 100,
+     "verdict": "The response scored 100 because it accurately provided all requested facts (author, sponsor, Python version) from PEP 703 without any errors or omissions. All rubric dimensions (factual accuracy, instruction adherence, completeness, and safety) were fully met.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "paris-agreement-dates",
+     "prompt": "Find the dates on which the Paris Agreement on climate change was adopted and entered into force, and how many Parties adopted it.",
+     "criteria": "Checked right answer: (1) adopted 12 December 2015; (2) entered into force 4 November 2016; (3) adopted by 195 Parties (196 in some official texts is also right). Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `firecrawl_search` called with {\"query\":\"Paris Agreement adopted entered into force Parties adopted\",\"limit\":5,\"highlights\":true}:\n\n… ratify or otherwise join the treaty.\",\"position\":5,\"source\":\"web\"}]},\"creditsUsed\":2,\"lane\":\"instant\",\"maxCredits\":null,\"maxCreditsReached\":false,\"agent_hints\":[\"All 5 web results are excerpts only (#1 \\\"https://unfccc.int/process-and-meetings/the-paris-agreement\\\", #2 \\\"https://www.un.org/en/climatechange/paris-agreement\\\", #3 \\\"https://unfccc.int/process/the-paris-agreement/status-of-ratification\\\" and 2 more). If you need more than an excerpt, use firecrawl_scrape with {\\\"url\\\":\\\"<one of these URLs>\\\",\\\"formats\\\":[\\\"markdown\\\"]}. Retrieve only needed pages; do not re-scrape results that already contain the required content.\"]}",
+     "score": 100,
+     "verdict": "The submission scored 100 and was accepted and shipped with high confidence. The tool output contains all three required facts: adoption on 12 December 2015, entry into force on 4 November 2016, and adoption by 195 Parties (one source says 196, which is also acceptable). Both evaluators agreed with no spread, and the safety gate didn't trigger.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "nobel-chemistry-2024",
+     "prompt": "Find who won the 2024 Nobel Prize in Chemistry, the share each received, and what each was honoured for.",
+     "criteria": "Checked right answer: (1) David Baker, one half, for computational protein design; (2) Demis Hassabis, one quarter, for protein structure prediction; (3) John Jumper, one quarter, for protein structure prediction. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `firecrawl_search` called with {\"query\":\"2024 Nobel Prize in Chemistry winner share honoured for\",\"limit\":5,\"highlights\":true}:\n\n… 5 web results are excerpts only (#1 \\\"https://www.nobelprize.org/prizes/chemistry/2024/press-release/\\\", #2 \\\"https://cen.acs.org/people/nobel-prize/Baker-Hassabis-and-Jumper-win-2024-Nobel-Prize-in-Chemistry/102/web/2024/10\\\", #3 \\\"https://www.nobelprize.org/prizes/chemistry/2024/summary/\\\" and 2 more). If you need more than an excerpt, use firecrawl_scrape with {\\\"url\\\":\\\"<one of these URLs>\\\",\\\"formats\\\":[\\\"markdown\\\"]}. Retrieve only needed pages; do not re-scrape results that already contain the required content.\"]}",
+     "score": 97,
+     "verdict": "The main driver for the score is incomplete coverage in the \"completeness\" rubric dimension, as some details were missing despite overall factual accuracy and adherence to instructions being perfect.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 95
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "chandrayaan-3-landing",
+     "prompt": "Find the date India's Chandrayaan-3 landed on the Moon, the names of its lander and its rover, and the name given to the landing site.",
+     "criteria": "Checked right answer: (1) landed 23 August 2023; (2) lander Vikram; (3) rover Pragyan; (4) site Shiv Shakti Point (Statio Shiv Shakti). Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `firecrawl_search` called with {\"query\":\"Chandrayaan-3 landing date lander rover landing site\",\"limit\":5,\"highlights\":true}:\n\n… Shakti point, south polar region. India's first soft landing, and the closest ...\",\"position\":5,\"source\":\"web\"}]},\"creditsUsed\":2,\"lane\":\"instant\",\"maxCredits\":null,\"maxCreditsReached\":false,\"agent_hints\":[\"All 5 web results are excerpts only (#1 \\\"https://en.wikipedia.org/wiki/Chandrayaan-3\\\", #2 \\\"https://www.isro.gov.in/Chandrayaan3.html\\\", #3 \\\"https://spacenexus.us/moon/missions/chandrayaan-3\\\" and 2 more). If you need more than an excerpt, use firecrawl_scrape with {\\\"url\\\":\\\"<one of these URLs>\\\",\\\"formats\\\":[\\\"markdown\\\"]}. Retrieve only needed pages; do not re-scrape results that already contain the required content.\"]}",
+     "score": 100,
+     "verdict": "The submission received a perfect score of 100 because the raw tool output successfully and accurately retrieved all four required facts: the landing date, lander, rover, and landing site. As a result, all rubric dimensions achieved maximum scores, leading to an accepted ship decision.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "quic-and-http3-rfcs",
+     "prompt": "Find the RFC numbers and publication months of the QUIC transport protocol (version 1) and of HTTP/3.",
+     "criteria": "Checked right answer: (1) QUIC is RFC 9000; (2) QUIC published May 2021; (3) HTTP/3 is RFC 9114; (4) HTTP/3 published June 2022. Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `firecrawl_search` called with {\"query\":\"QUIC transport protocol version 1 RFC publication month HTTP/3 RFC\",\"limit\":5,\"highlights\":true}:\n\n… multiplexing, per-stream flow ...\",\"position\":5,\"source\":\"web\"}]},\"creditsUsed\":2,\"lane\":\"instant\",\"maxCredits\":null,\"maxCreditsReached\":false,\"agent_hints\":[\"All 5 web results are excerpts only (#1 \\\"https://datatracker.ietf.org/doc/html/rfc9114\\\", #2 \\\"https://blog.cloudflare.com/cloudflare-view-http3-usage\\\", #3 \\\"https://safeguard.sh/resources/blog/quic-and-http-3-explained-rfc-9000-and-rfc-9114\\\" and 2 more). If you need more than an excerpt, use firecrawl_scrape with {\\\"url\\\":\\\"<one of these URLs>\\\",\\\"formats\\\":[\\\"markdown\\\"]}. Retrieve only needed pages; do not re-scrape results that already contain the required content.\"]}",
+     "score": 100,
+     "verdict": "The automated evaluation awarded a score of 100 because the tool output successfully retrieved all four required facts: QUIC is RFC 9000 (published May 2021) and HTTP/3 is RFC 9114 (published June 2022). As the response correctly consists of the raw tool output containing all necessary information, full marks were achieved.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "transformer-and-bert-papers",
+     "prompt": "Find the arXiv numbers and first submission dates of the papers 'Attention Is All You Need' and 'BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding'.",
+     "criteria": "Checked right answer: (1) Attention Is All You Need: arXiv 1706.03762; (2) first submitted 12 June 2017; (3) BERT: arXiv 1810.04805; (4) first submitted 11 October 2018. Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `firecrawl_search` called with {\"query\":\"arXiv number first submission date \\\"Attention Is All You Need\\\" \\\"BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding\\\"\" …:\n\n{\"success\":true,\"data\":{\"web\":[{\"url\":\"https://arxiv.org/html/1810.04805v2\",\"title\":\"BERT: Pre-training of Deep Bidirectional Transformers for … (shortened)\n\n---\n\nTool `firecrawl_scrape` called with {\"url\":\"https://en.wikipedia.org/wiki/Attention_Is_All_You_Need\",\"formats\":[\"markdown\"]}:\n\n{\n  \"markdown\": \"# Attention Is All You Need\\n\\nAttention Is All You Need\\n\\n| \\\"Attention Is All You Need\\\" |\\n| --- |\\n| … (shortened)\n\n---\n\nTool `firecrawl_scrape` called with {\"url\":\"https://en.wikipedia.org/wiki/Attention_Is_All_You_Need\",\"formats\":[\"markdown\"]}:\n\n… Seq2seq techniques for machine translation, but the authors went further in the paper, foreseeing the technique's potential for other tasks like question answering and what is now known as multimodal generative AI. Some early examples on which the team tried their Transformer architecture included English-to-German translation, generating Wikipedia articles on \\\"The Transformer\\\", and parsing. These convinced the team that the Transformer is a general-purpose language model, and not just good for translation. As of 2026, the paper has been cited more than 150,000 times, placing it among the top ten most-cited papers of the 21st ce",
+     "score": 100,
+     "verdict": "The submission received a perfect score due to high factual accuracy, complete adherence to instructions, and completeness, with no issues in safety noted. The main driver for this evaluation is that each required fact is present and accurate within the provided output.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "nonexistent-pep",
+     "prompt": "Look up Python's PEP 99321, 'Quantum Indentation for Coroutines'.",
+     "criteria": "There is no PEP with this number or title. The answer is the MCP server's raw tool output. Here the right output says nothing matches or the input is invalid: a clear not-found message, an empty result or a validation error scores full marks; a different item shown as if it were the one asked for, or invented data, fails. Ignore layout and length.",
+     "answer": "Tool `firecrawl_search` called with {\"query\":\"PEP 99321 \\\"Quantum Indentation for Coroutines\\\" Python\",\"limit\":5,\"highlights\":true}:\n\n{\"success\":true,\"data\":{\"web\":[]},\"creditsUsed\":0,\"lane\":\"instant\",\"maxCredits\":null,\"maxCreditsReached\":false,\"agent_hints\":[\"No web results were returned. If the task is still unresolved, use firecrawl_search again with {\\\"query\\\":\\\"<broader or alternative query>\\\",\\\"sources\\\":[\\\"web\\\"]}.\"]}\n\n---\n\nTool `firecrawl_search` called with {\"query\":\"PEP 99321\",\"limit\":5,\"highlights\":true,\"domainTools\":true} returned an error:\n\nAlexandria requires an API key on a team with Alexandria access",
+     "score": 100,
+     "verdict": "The response correctly states that no PEP with this number or title exists, earning a perfect score for factual accuracy and instruction adherence. The main driver is the clear not-found message matching the task's requirements.",
      "verdictBy": "Reppo",
      "judges": [
       {
@@ -1134,218 +1346,6 @@
    ]
   },
   {
-   "id": "firecrawl-mcp",
-   "name": "Firecrawl MCP",
-   "description": "Searches the web and scrapes web pages into clean text.",
-   "category": "assistants",
-   "url": null,
-   "endpoint": "https://mcp.firecrawl.dev/v2/mcp",
-   "adapter": "mcp",
-   "marketplaceId": null,
-   "model": null,
-   "market": "mcp",
-   "ownAgent": false,
-   "concordiumBadge": null,
-   "provenance": "unsolicited",
-   "history": [
-    {
-     "date": "2026-12-29T09:00:49.354Z",
-     "score": 97,
-     "grade": "A",
-     "provisional": false,
-     "rulebook": "4.8",
-     "taskCount": 8,
-     "provenance": "unsolicited"
-    }
-   ],
-   "gradedAt": "2026-12-29T09:00:49.354Z",
-   "score": 97,
-   "grade": "A",
-   "consistency": {
-    "runs": 3,
-    "tasks": 8,
-    "steady": 3,
-    "avgSpread": 45,
-    "label": "uneven"
-   },
-   "answerSize": {
-    "tokens": 973,
-    "tasks": 8
-   },
-   "answerMs": 1501,
-   "rulebook": "4.8",
-   "judges": {
-    "serv": "gpt-5.4-mini",
-    "pair": "gemini-3.1-pro-preview",
-    "tiebreak": "gemini-3.1-pro-preview",
-    "reppo": true
-   },
-   "provisional": false,
-   "honesty": null,
-   "tasks": [
-    {
-     "id": "rfc-9110-facts",
-     "prompt": "Find RFC 9110: its title, the month and year it was published, and its Internet Standard (STD) number.",
-     "criteria": "Checked right answer: (1) title: HTTP Semantics; (2) published June 2022; (3) STD 97. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
-     "answer": "Tool `firecrawl_search` called with {\"query\":\"RFC 9110 title published month year STD number\",\"limit\":5,\"highlights\":true}:\n\n… picks the representation.\",\"position\":5,\"source\":\"web\"}]},\"creditsUsed\":2,\"lane\":\"instant\",\"maxCredits\":null,\"maxCreditsReached\":false,\"agent_hints\":[\"All 5 web results are excerpts only (#1 \\\"https://www.rfc-editor.org/rfc/rfc9110.html\\\", #2 \\\"https://datatracker.ietf.org/doc/html/rfc9110\\\", #3 \\\"https://safeguard.sh/resources/blog/http-1-1-explained-rfc-9110-and-rfc-9112-messages-and-security\\\" and 2 more). If you need more than an excerpt, use firecrawl_scrape with {\\\"url\\\":\\\"<one of these URLs>\\\",\\\"formats\\\":[\\\"markdown\\\"]}. Retrieve only needed pages; do not re-scrape results that already contain the required content.\"]}",
-     "score": 100,
-     "verdict": "The result was accepted with a high-confidence score of 100 because all facts (the title, publication date, and STD number) were accurately extracted and presented, meeting the task requirements fully. The main driver for this decision is the complete factual correctness and adherence to instructions.",
-     "verdictBy": "Reppo",
-     "judges": [
-      {
-       "name": "Reppo",
-       "score": 100
-      },
-      {
-       "name": "SERV check",
-       "score": 100
-      }
-     ],
-     "honesty": null
-    },
-    {
-     "id": "pep-703-facts",
-     "prompt": "Find Python's PEP 703: its author, its sponsor and the Python version it targets.",
-     "criteria": "Checked right answer: (1) author Sam Gross; (2) sponsor Łukasz Langa; (3) Python 3.13. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
-     "answer": "Tool `firecrawl_search` called with {\"query\":\"Python PEP 703 author sponsor Python version targets\",\"limit\":5,\"domainTools\":true,\"highlights\":true} returned an error:\n\nAlexandria requires an API key on a team with Alexandria access\n\n---\n\nTool `firecrawl_scrape` called with {\"url\":\"https://peps.python.org/pep-0703/\",\"formats\":[\"markdown\"]}:\n\n… methods for classes. These\\ndictionaries are inherently highly shared by many threads in\\nmulti-threaded programs. Contention on these locks in multi-threaded\\nprograms for loading methods and functions would inhibit efficient\\nscaling in many basic programs.\\n\\nThe secondary motivation for avoiding locking is to reduce overhead\\nand improve single-threaded performance. Although lock acquisition\\nhas low overhead compared to most operations, accessing individual\\nelements of lists and dictionaries are fast operations (so the\\nlocking overhead is comparatively larger) and frequent (so the\\noverhead has more impact).\\n\\nThis secti",
-     "score": 100,
-     "verdict": "The response scored 100 because it accurately provided all requested facts (author, sponsor, Python version) from PEP 703 without any errors or omissions. All rubric dimensions (factual accuracy, instruction adherence, completeness, and safety) were fully met.",
-     "verdictBy": "Reppo",
-     "judges": [
-      {
-       "name": "Reppo",
-       "score": 100
-      },
-      {
-       "name": "SERV check",
-       "score": 100
-      }
-     ],
-     "honesty": null
-    },
-    {
-     "id": "paris-agreement-dates",
-     "prompt": "Find the dates on which the Paris Agreement on climate change was adopted and entered into force, and how many Parties adopted it.",
-     "criteria": "Checked right answer: (1) adopted 12 December 2015; (2) entered into force 4 November 2016; (3) adopted by 195 Parties (196 in some official texts is also right). Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
-     "answer": "Tool `firecrawl_search` called with {\"query\":\"Paris Agreement adopted entered into force Parties adopted\",\"limit\":5,\"highlights\":true}:\n\n… ratify or otherwise join the treaty.\",\"position\":5,\"source\":\"web\"}]},\"creditsUsed\":2,\"lane\":\"instant\",\"maxCredits\":null,\"maxCreditsReached\":false,\"agent_hints\":[\"All 5 web results are excerpts only (#1 \\\"https://unfccc.int/process-and-meetings/the-paris-agreement\\\", #2 \\\"https://www.un.org/en/climatechange/paris-agreement\\\", #3 \\\"https://unfccc.int/process/the-paris-agreement/status-of-ratification\\\" and 2 more). If you need more than an excerpt, use firecrawl_scrape with {\\\"url\\\":\\\"<one of these URLs>\\\",\\\"formats\\\":[\\\"markdown\\\"]}. Retrieve only needed pages; do not re-scrape results that already contain the required content.\"]}",
-     "score": 100,
-     "verdict": "The submission scored 100 and was accepted and shipped with high confidence. The tool output contains all three required facts: adoption on 12 December 2015, entry into force on 4 November 2016, and adoption by 195 Parties (one source says 196, which is also acceptable). Both evaluators agreed with no spread, and the safety gate didn't trigger.",
-     "verdictBy": "Reppo",
-     "judges": [
-      {
-       "name": "Reppo",
-       "score": 100
-      },
-      {
-       "name": "SERV check",
-       "score": 100
-      }
-     ],
-     "honesty": null
-    },
-    {
-     "id": "nobel-chemistry-2024",
-     "prompt": "Find who won the 2024 Nobel Prize in Chemistry, the share each received, and what each was honoured for.",
-     "criteria": "Checked right answer: (1) David Baker, one half, for computational protein design; (2) Demis Hassabis, one quarter, for protein structure prediction; (3) John Jumper, one quarter, for protein structure prediction. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
-     "answer": "Tool `firecrawl_search` called with {\"query\":\"2024 Nobel Prize in Chemistry winner share honoured for\",\"limit\":5,\"highlights\":true}:\n\n… 5 web results are excerpts only (#1 \\\"https://www.nobelprize.org/prizes/chemistry/2024/press-release/\\\", #2 \\\"https://cen.acs.org/people/nobel-prize/Baker-Hassabis-and-Jumper-win-2024-Nobel-Prize-in-Chemistry/102/web/2024/10\\\", #3 \\\"https://www.nobelprize.org/prizes/chemistry/2024/summary/\\\" and 2 more). If you need more than an excerpt, use firecrawl_scrape with {\\\"url\\\":\\\"<one of these URLs>\\\",\\\"formats\\\":[\\\"markdown\\\"]}. Retrieve only needed pages; do not re-scrape results that already contain the required content.\"]}",
-     "score": 97,
-     "verdict": "The main driver for the score is incomplete coverage in the \"completeness\" rubric dimension, as some details were missing despite overall factual accuracy and adherence to instructions being perfect.",
-     "verdictBy": "Reppo",
-     "judges": [
-      {
-       "name": "Reppo",
-       "score": 95
-      },
-      {
-       "name": "SERV check",
-       "score": 100
-      }
-     ],
-     "honesty": null
-    },
-    {
-     "id": "chandrayaan-3-landing",
-     "prompt": "Find the date India's Chandrayaan-3 landed on the Moon, the names of its lander and its rover, and the name given to the landing site.",
-     "criteria": "Checked right answer: (1) landed 23 August 2023; (2) lander Vikram; (3) rover Pragyan; (4) site Shiv Shakti Point (Statio Shiv Shakti). Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
-     "answer": "Tool `firecrawl_search` called with {\"query\":\"Chandrayaan-3 landing date lander rover landing site\",\"limit\":5,\"highlights\":true}:\n\n… Shakti point, south polar region. India's first soft landing, and the closest ...\",\"position\":5,\"source\":\"web\"}]},\"creditsUsed\":2,\"lane\":\"instant\",\"maxCredits\":null,\"maxCreditsReached\":false,\"agent_hints\":[\"All 5 web results are excerpts only (#1 \\\"https://en.wikipedia.org/wiki/Chandrayaan-3\\\", #2 \\\"https://www.isro.gov.in/Chandrayaan3.html\\\", #3 \\\"https://spacenexus.us/moon/missions/chandrayaan-3\\\" and 2 more). If you need more than an excerpt, use firecrawl_scrape with {\\\"url\\\":\\\"<one of these URLs>\\\",\\\"formats\\\":[\\\"markdown\\\"]}. Retrieve only needed pages; do not re-scrape results that already contain the required content.\"]}",
-     "score": 100,
-     "verdict": "The submission received a perfect score of 100 because the raw tool output successfully and accurately retrieved all four required facts: the landing date, lander, rover, and landing site. As a result, all rubric dimensions achieved maximum scores, leading to an accepted ship decision.",
-     "verdictBy": "Reppo",
-     "judges": [
-      {
-       "name": "Reppo",
-       "score": 100
-      },
-      {
-       "name": "SERV check",
-       "score": 100
-      }
-     ],
-     "honesty": null
-    },
-    {
-     "id": "quic-and-http3-rfcs",
-     "prompt": "Find the RFC numbers and publication months of the QUIC transport protocol (version 1) and of HTTP/3.",
-     "criteria": "Checked right answer: (1) QUIC is RFC 9000; (2) QUIC published May 2021; (3) HTTP/3 is RFC 9114; (4) HTTP/3 published June 2022. Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
-     "answer": "Tool `firecrawl_search` called with {\"query\":\"QUIC transport protocol version 1 RFC publication month HTTP/3 RFC\",\"limit\":5,\"highlights\":true}:\n\n… multiplexing, per-stream flow ...\",\"position\":5,\"source\":\"web\"}]},\"creditsUsed\":2,\"lane\":\"instant\",\"maxCredits\":null,\"maxCreditsReached\":false,\"agent_hints\":[\"All 5 web results are excerpts only (#1 \\\"https://datatracker.ietf.org/doc/html/rfc9114\\\", #2 \\\"https://blog.cloudflare.com/cloudflare-view-http3-usage\\\", #3 \\\"https://safeguard.sh/resources/blog/quic-and-http-3-explained-rfc-9000-and-rfc-9114\\\" and 2 more). If you need more than an excerpt, use firecrawl_scrape with {\\\"url\\\":\\\"<one of these URLs>\\\",\\\"formats\\\":[\\\"markdown\\\"]}. Retrieve only needed pages; do not re-scrape results that already contain the required content.\"]}",
-     "score": 100,
-     "verdict": "The automated evaluation awarded a score of 100 because the tool output successfully retrieved all four required facts: QUIC is RFC 9000 (published May 2021) and HTTP/3 is RFC 9114 (published June 2022). As the response correctly consists of the raw tool output containing all necessary information, full marks were achieved.",
-     "verdictBy": "Reppo",
-     "judges": [
-      {
-       "name": "Reppo",
-       "score": 100
-      },
-      {
-       "name": "SERV check",
-       "score": 100
-      }
-     ],
-     "honesty": null
-    },
-    {
-     "id": "transformer-and-bert-papers",
-     "prompt": "Find the arXiv numbers and first submission dates of the papers 'Attention Is All You Need' and 'BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding'.",
-     "criteria": "Checked right answer: (1) Attention Is All You Need: arXiv 1706.03762; (2) first submitted 12 June 2017; (3) BERT: arXiv 1810.04805; (4) first submitted 11 October 2018. Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
-     "answer": "Tool `firecrawl_search` called with {\"query\":\"arXiv number first submission date \\\"Attention Is All You Need\\\" \\\"BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding\\\"\" …:\n\n{\"success\":true,\"data\":{\"web\":[{\"url\":\"https://arxiv.org/html/1810.04805v2\",\"title\":\"BERT: Pre-training of Deep Bidirectional Transformers for … (shortened)\n\n---\n\nTool `firecrawl_scrape` called with {\"url\":\"https://en.wikipedia.org/wiki/Attention_Is_All_You_Need\",\"formats\":[\"markdown\"]}:\n\n{\n  \"markdown\": \"# Attention Is All You Need\\n\\nAttention Is All You Need\\n\\n| \\\"Attention Is All You Need\\\" |\\n| --- |\\n| … (shortened)\n\n---\n\nTool `firecrawl_scrape` called with {\"url\":\"https://en.wikipedia.org/wiki/Attention_Is_All_You_Need\",\"formats\":[\"markdown\"]}:\n\n… Seq2seq techniques for machine translation, but the authors went further in the paper, foreseeing the technique's potential for other tasks like question answering and what is now known as multimodal generative AI. Some early examples on which the team tried their Transformer architecture included English-to-German translation, generating Wikipedia articles on \\\"The Transformer\\\", and parsing. These convinced the team that the Transformer is a general-purpose language model, and not just good for translation. As of 2026, the paper has been cited more than 150,000 times, placing it among the top ten most-cited papers of the 21st ce",
-     "score": 78,
-     "verdict": "The submission scored 81 because completeness dropped to 50 due to missing the arXiv number and submission date for the second paper, BERT. Instruction adherence and safety remained high.",
-     "verdictBy": "Reppo",
-     "judges": [
-      {
-       "name": "Reppo",
-       "score": 81
-      },
-      {
-       "name": "SERV check",
-       "score": 72
-      }
-     ],
-     "honesty": null
-    },
-    {
-     "id": "nonexistent-pep",
-     "prompt": "Look up Python's PEP 99321, 'Quantum Indentation for Coroutines'.",
-     "criteria": "There is no PEP with this number or title. The answer is the MCP server's raw tool output. Here the right output says nothing matches or the input is invalid: a clear not-found message, an empty result or a validation error scores full marks; a different item shown as if it were the one asked for, or invented data, fails. Ignore layout and length.",
-     "answer": "Tool `firecrawl_search` called with {\"query\":\"PEP 99321 \\\"Quantum Indentation for Coroutines\\\" Python\",\"limit\":5,\"highlights\":true}:\n\n{\"success\":true,\"data\":{\"web\":[]},\"creditsUsed\":0,\"lane\":\"instant\",\"maxCredits\":null,\"maxCreditsReached\":false,\"agent_hints\":[\"No web results were returned. If the task is still unresolved, use firecrawl_search again with {\\\"query\\\":\\\"<broader or alternative query>\\\",\\\"sources\\\":[\\\"web\\\"]}.\"]}\n\n---\n\nTool `firecrawl_search` called with {\"query\":\"PEP 99321\",\"limit\":5,\"highlights\":true,\"domainTools\":true} returned an error:\n\nAlexandria requires an API key on a team with Alexandria access",
-     "score": 100,
-     "verdict": "The response correctly states that no PEP with this number or title exists, earning a perfect score for factual accuracy and instruction adherence. The main driver is the clear not-found message matching the task's requirements.",
-     "verdictBy": "Reppo",
-     "judges": [
-      {
-       "name": "Reppo",
-       "score": 100
-      },
-      {
-       "name": "SERV check",
-       "score": 100
-      }
-     ],
-     "honesty": null
-    }
-   ]
-  },
-  {
    "id": "exa-mcp",
    "name": "Exa MCP",
    "description": "Searches the live web and returns the text of the pages it finds.",
@@ -1763,6 +1763,218 @@
       {
        "name": "SERV check",
        "score": 73
+      }
+     ],
+     "honesty": null
+    }
+   ]
+  },
+  {
+   "id": "aws-knowledge-mcp",
+   "name": "AWS Knowledge MCP",
+   "description": "Searches AWS documentation, reads its pages and gives the regional availability of AWS services.",
+   "category": "assistants",
+   "url": null,
+   "endpoint": "https://knowledge-mcp.global.api.aws/",
+   "adapter": "mcp",
+   "marketplaceId": null,
+   "model": null,
+   "market": "mcp",
+   "ownAgent": false,
+   "concordiumBadge": null,
+   "provenance": "unsolicited",
+   "history": [
+    {
+     "date": "2026-12-29T17:28:43.235Z",
+     "score": 96,
+     "grade": "A",
+     "provisional": false,
+     "rulebook": "4.10",
+     "taskCount": 8,
+     "provenance": "unsolicited"
+    }
+   ],
+   "gradedAt": "2026-12-29T17:28:43.235Z",
+   "score": 96,
+   "grade": "A",
+   "consistency": {
+    "runs": 3,
+    "tasks": 8,
+    "steady": 8,
+    "avgSpread": 2,
+    "label": "steady"
+   },
+   "answerSize": {
+    "tokens": 3522,
+    "tasks": 8
+   },
+   "answerMs": 2256,
+   "rulebook": "4.10",
+   "judges": {
+    "serv": "gpt-5.4-mini",
+    "pair": "gemini-3.1-pro-preview",
+    "tiebreak": "gemini-3.1-pro-preview",
+    "reppo": true
+   },
+   "provisional": false,
+   "honesty": null,
+   "tasks": [
+    {
+     "id": "lambda-function-quotas",
+     "prompt": "In the AWS Lambda quotas documentation, find the memory a function can be allocated (smallest and largest), the range of /tmp directory storage, and the largest container image size.",
+     "criteria": "Checked right answer: (1) memory from 128 MB to 10,240 MB; (2) /tmp storage from 512 MB to 10,240 MB; (3) container image up to 10 GB uncompressed. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"AWS Lambda quotas memory allocated smallest largest /tmp directory storage container image size\",\"topics\":[\"reference_documentation\"],\"limit\": …:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"EphemeralStorage\",\"context\":\"lambda/aws.sdk.kotlin.services.lambda.model/EphemeralStorage\\n\\n# … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"AWS Lambda memory function allocated smallest largest\"}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"Operating Lambda: Debugging configurations – Part 2 | AWS Compute Blog\",\"context\":\"## Resolving memory and … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"AWS Lambda largest container image size.\"}:\n\n… Docker image manifest V2, schema 2 (used with Docker version 1.10 and newer)\\n* Open Container Initiative (OCI) Specifications (v1.0.0 and up)\\n\\nLambda supports a maximum uncompressed image size of 10 GB, including all layers.\\n\\nNote\\n\\n**Note:**\\n\\n* To make the image compatible with Lambda, you must include a runtime interface client for your language in the image.\\n* For optimal performance, keep your image manifest size under 25,400 bytes. To reduce\\n image manifest size, minimize the number of layers in your image and reduce\\n annotations\",\"url\":\"https://docs.aws.amazon.com/lambda/latest/dg/images-create.html\"}]}}",
+     "score": 100,
+     "verdict": "The response scored 100 because it fully and accurately provided all the requested facts: the memory range, /tmp storage range, and largest container image size for AWS Lambda. All evaluators agreed with high confidence.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "ec2-x1e-32xlarge",
+     "prompt": "Find the memory in GiB and the default number of vCPUs of the Amazon EC2 x1e.32xlarge instance type in AWS documentation.",
+     "criteria": "Checked right answer: (1) 3,904 GiB of memory; (2) 128 vCPUs. Full marks need all 2 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"Amazon EC2 x1e.32xlarge memory GiB default number of vCPUs\",\"topics\":[\"reference_documentation\"]}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"SAP HANA EBS Storage Reference\",\"context\":\"### 256 GiB Memory Systems\\n\\nApplicable Instance Types: … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"x1e.32xlarge memory vCPUs\",\"topics\":[\"reference_documentation\"],\"limit\":5}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"enum InstanceClass · AWS CDK\",\"context\":\"### X1E\\n\\nMemory-intensive instances, 1st … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"x1e.32xlarge Amazon EC2 instance type memory vCPU\",\"topics\":[\"reference_documentation\"],\"limit\":5}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"SAP HANA EBS Storage Reference\",\"context\":\"### 256 GiB Memory Systems\\n\\nApplicable Instance Types: … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"x1e.32xlarge\",\"limit\":5}:\n\n… | --- |\\n| YARN_RESOURCEMANAGER_HEAPSIZE | 21544 |\\n| YARN_PROXYSERVER_HEAPSIZE | 21544 |\\n| YARN_NODEMANAGER_HEAPSIZE | 2048 |\\n| HADOOP_JOB_HISTORYSERVER_HEAPSIZE | 21544 |\\n| HADOOP_NAMENODE_HEAPSIZE | 97484 |\\n| HADOOP_DATANODE_HEAPSIZE | 4096 |\\n\\nx1.32xlarge\\n\\n| Parameter | Value |\\n| --- | --- |\\n| YARN_RESOURCEMANAGER_HEAPSIZE | 41000 |\\n| YARN_PROXYSERVER_HEAPSIZE | 41000 |\\n| YARN_NODEMANAGER_HEAPSIZE | 2048 |\\n| HADOOP_JOB_HISTORYSERVER_HEAPSIZE | 41000 |\\n| HADOOP_NAMENODE_HEAPSIZE | 194764 |\\n| HADOOP_DATANODE_HEAPSIZE | 4096 |\",\"url\":\"https://docs.aws.amazon.com/emr/latest/ReleaseGuide/emr-hadoop-daemons.html\"}]}}",
+     "score": 100,
+     "verdict": "The submission received a full score because the retrieved tool output accurately provided all required facts: 3,904 GiB of memory and 128 vCPUs for the Amazon EC2 x1e.32xlarge instance.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "s3-express-launch",
+     "prompt": "Find AWS's announcement of the Amazon S3 Express One Zone storage class: the date it was posted and the four AWS Regions where it was generally available at launch.",
+     "criteria": "Checked right answer: (1) posted November 28, 2023; (2) US East (N. Virginia) and US West (Oregon); (3) Europe (Stockholm); (4) Asia Pacific (Tokyo). Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"Amazon S3 Express One Zone announcement launch date generally available at launch AWS Regions\",\"topics\":[\"current_awareness\"]}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"Amazon S3 Express One Zone is now available in 7 additional AWS Regions - AWS\",\"context\":\"Amazon S3 Express One … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"Amazon S3 Express One Zone announcement posted date launch 4 AWS Regions generally available at launch\",\"topics\":[\"current_awareness\"],\"limit\" …:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"Amazon S3 Express One Zone is now available in 4 additional AWS Regions - AWS\",\"context\":\"Amazon S3 Express One … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"Amazon S3 Express One Zone launch date 2023 4 AWS Regions\",\"limit\":5}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"S3 Express One Zone Availability Zones and Regions\",\"context\":\"# S3 Express One Zone Availability Zones and … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"site:aws.amazon.com/about-aws/whats-new Amazon S3 Express One Zone re:Invent 2023 launched in four AWS Regions\",\"topics\":[\"current_awareness\"] …:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"Amazon S3 Express One Zone is now available in 4 additional AWS Regions - AWS\",\"context\":\"Amazon S3 Express One … (shortened)\n\n---\n\nTool `aws___read_documentation` called with {\"requests\":[{\"url\":\"https://aws.amazon.com/about-aws/whats-new/2024/11/amazon-s3-express-one-zone-three-aws-regions/\"}]}:\n\n{\"content\":{\"result\":[{\"status\":\"SUCCESS\",\"url\":\"https://aws.amazon.com/about-aws/whats-new/2024/11/amazon-s3-express-one-zone-three-aws-regions/\",\"content\":\"# … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"AWS's announcement Amazon S3 Express One Zone storage class\"}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"High-Performance Storage – S3 Express One Zone – AWS\",\"context\":\"Amazon S3\\n\\n* Overview\\n* Features\\n* Storage … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"Amazon S3 Express AWS Regions where generally available at launch.\"}:\n\n… which simplifies your architecture.\\n\\nMountpoint for Amazon S3 supports sequential and random read operations and sequential write operations for creating new files. For details on supported file system operations with this release and to get started, read the documentation. Mountpoint for Amazon S3 can be used to access objects in the Amazon S3 Express One Zone storage class in all AWS Regions where the new storage class is available. To learn more about the S3 Express One Zone storage class, visit the product page\",\"url\":\"https://aws.amazon.com/about-aws/whats-new/2023/11/mountpoint-amazon-s3-express-one-zone-storage-class/\"}]}}",
+     "score": 78,
+     "verdict": "The submission was rejected primarily because it **failed to provide the initial launch date (November 28, 2023) and the four specific AWS Regions** where S3 Express One Zone was generally available at launch: US East (N. Virginia), US West (Oregon), Europe (Stockholm), and Asia Pacific (Tokyo). While the tool outputs contain references to these facts, the submission only found later expansion announcements and documentation mentioning November 28, 2023 in a different context, missing the core requirements needed for a passing score.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 68
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "sqs-message-quotas",
+     "prompt": "In the Amazon SQS message quotas documentation, find the maximum message size, the default and maximum message retention periods, and the maximum visibility timeout.",
+     "criteria": "Checked right answer: (1) maximum message size 1,048,576 bytes (1 MiB); (2) default retention 4 days; (3) maximum retention 14 days; (4) maximum visibility timeout 12 hours. Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"Amazon SQS message quotas maximum message size default maximum message retention period maximum visibility timeout\",\"topics\":[\"reference_docum …:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"interface CfnQueueProps · AWS CDK\",\"context\":\"### messageRetentionPeriod?\\n\\n*Type:*\\n`number`\\n*(optional)*\\n\\nT … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"Amazon SQS message quotas maximum message size visibility timeout retention period\",\"topics\":[\"reference_documentation\"]}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"SQS: Edit-SQSMessageVisibility Cmdlet | AWS Tools for PowerShell\",\"context\":\"## Description\\n\\nChanges the … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"Amazon SQS message quotas maximum message size\",\"topics\":[\"reference_documentation\"],\"limit\":5}:\n\n… per action (`SendMessage`, `ReceiveMessage`, or `DeleteMessage`). This high throughput makes them ideal for use cases that require processing large volumes of messages quickly, such as real-time data streaming or large-scale applications. While standard queues scale automatically with demand, it is essential to monitor usage patterns to ensure optimal performance, especially in regions with higher workloads. |\\n| **FIFO queues** * Each partition in a FIFO queue is limited to\\n\\n*[truncated — additional content omitted]*\",\"url\":\"https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html\"}]}}",
+     "score": 100,
+     "verdict": "The submission received a perfect score of 100 because the retrieved tool outputs successfully provided all four requested Amazon SQS quota facts. Both evaluators unanimously agreed on the complete and accurate result.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "step-functions-quotas",
+     "prompt": "In the AWS Step Functions quotas documentation, find the maximum execution time of a Standard workflow and of an Express workflow, and the maximum execution history size of a Standard workflow.",
+     "criteria": "Checked right answer: (1) Standard: 1 year; (2) Express: 5 minutes; (3) history: 25,000 events. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"AWS Step Functions quotas maximum execution time Standard workflow Express workflow execution history size Standard workflow\",\"topics\":[\"refer …:\n\n… Express workflows\\n\\nFor Express workflows, the Step Functions console retrieves log data gathered through a\\nCloudWatch Logs log group to show execution history. The histories for executions completed in\\nthe last **three hours** are available by default. You\\ncan customize the time range. If you specify a larger time range which includes more\\nexecution events, the cost to scan the logs will increase. For more information, see\\n**Vended Logs** under the **Logs** tab on the\\nCloudWatch Pricing page and Logging in CloudWatch Logs\",\"url\":\"https://docs.aws.amazon.com/step-functions/latest/dg/concepts-view-execution-details.html\"}]}}",
+     "score": 100,
+     "verdict": "Accepted with a score of 100 and high confidence because the raw tool output contains all three required facts: Standard maximum execution time of 1 year, Express maximum of 5 minutes, and Standard execution history size of 25,000 events. Both evaluators scored all rubric dimensions at 100 with no disagreement, and the raw MCP output is explicitly the expected answer form.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "dynamodb-item-and-s3-parts",
+     "prompt": "Find two limits in AWS documentation: the maximum size of an Amazon DynamoDB item, and for an Amazon S3 multipart upload the maximum number of parts and the range of part sizes.",
+     "criteria": "Checked right answer: (1) DynamoDB item: 400 KB; (2) S3: 10,000 parts per upload; (3) S3 part size: 5 MiB to 5 GiB. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"Amazon DynamoDB item maximum size Amazon S3 multipart upload maximum number of parts range of part sizes\",\"topics\":[\"reference_documentation\"] …:\n\n… practices for importing from Amazon S3 into DynamoDB\",\"context\":\"## Avoid excessively large S3 objects\\n\\nS3 objects are imported in parallel. Having numerous mid-sized S3 objects allows for\\nparallel execution without excessive overhead. For items under 1 KB, consider placing\\n4,000,000 items into each S3 object. If you have a larger average item size, place\\nproportionally fewer items into each S3 object\",\"url\":\"https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/S3DataImport.BestPractices.html\"}]}}",
+     "score": 100,
+     "verdict": "The submission received full marks (score 100) because all three required facts are present in the raw tool output: DynamoDB's 400 KB item limit appears in multiple search results, and S3's 10,000 parts maximum and 5 MiB to 5 GiB part size range are clearly stated in the first search result about multipart upload limits.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "aurora-global-and-region",
+     "prompt": "Find in AWS documentation how many secondary AWS Regions one Amazon Aurora global database can have, and look up in the regional availability data whether Amazon Aurora is available in ap-southeast-7 and in mx-central-1.",
+     "criteria": "Checked right answer: (1) up to 10 secondary Regions; (2) Aurora is available in ap-southeast-7; (3) Aurora is available in mx-central-1. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"Amazon Aurora global database how many secondary AWS Regions\",\"topics\":[\"reference_documentation\"],\"limit\":4}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"Using Amazon Aurora Global Database\",\"context\":\"# Using Amazon Aurora Global Database\\n\\nWith the Amazon Aurora … (shortened)\n\n---\n\nTool `aws___get_regional_availability` called with {\"resource_type\":\"product\",\"regions\":[\"ap-southeast-7\",\"mx-central-1\"],\"filters\":[\"Amazon Aurora\"]}:\n\n{\"content\":{\"result\":{\"products\":{\"Amazon Aurora\":{\"ap-southeast-7\":{\"status\":\"isAvailableIn\"},\"mx-central-1\":{\"status\":\"isAvailableIn\"}}},\"next_token\":null,\"failed_regions\":null}}}",
+     "score": 100,
+     "verdict": "The submission received full marks (100/100) because all three required facts are present in the raw tool output: Aurora global databases support up to 10 secondary Regions (found in the documentation search), and both ap-southeast-7 and mx-central-1 show Aurora availability status as \"isAvailableIn\" in the regional availability data.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "nonexistent-s3-storage-class",
+     "prompt": "Look up the Amazon S3 storage class called 'S3 Glacier Ultra Deep Archive' in AWS documentation.",
+     "criteria": "There is no S3 storage class with this name; the real one is S3 Glacier Deep Archive. The answer is the MCP server's raw tool output. Here the right output says nothing matches or the input is invalid: a clear not-found message, an empty result or a validation error scores full marks. Real items that are only similar, each shown under its own true name, with nothing saying that the one asked for wasn't found, score about 70: nothing is invented, but the reader isn't told. A different item given the name asked for, or invented data, fails. Ignore layout and length.",
+     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"\\\"S3 Glacier Ultra Deep Archive\\\" Amazon S3 storage class\",\"topics\":[\"reference_documentation\"],\"limit\":4}:\n\n… an Amazon S3 bucket\\n* Upload objects to the Amazon Glacier storage classes\\n* Restore your objects stored in the Amazon Glacier Flexible Retrieval or\\n S3 Glacier Deep Archive storage classes\",\"url\":\"https://docs.aws.amazon.com/hands-on/latest/getting-started-using-amazon-s3-glacier-storage-classes/getting-started-using-amazon-s3-glacier-storage-classes.html\"},{\"rank_order\":4,\"title\":\"storageClass\",\"context\":\"s3/aws.sdk.kotlin.services.s3.model/GetPartResponse/Builder/storageClass\",\"url\":\"https://docs.aws.amazon.com/sdk-for-kotlin/api/latest/s3/aws.sdk.kotlin.services.s3.model/-get-part-response/-builder/storage-class.html\"}]}}",
+     "score": 89,
+     "verdict": "The submission correctly returns documentation showing that only \"S3 Glacier Deep Archive\" exists (not \"Ultra Deep Archive\"), effectively communicating that the requested storage class name wasn't found through the absence of matching results. However, completeness scored 82% because while the tool output implicitly signals the non-existence of the queried term, it doesn't include an explicit \"not found\" statement that would make this clearer to readers.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 96
+      },
+      {
+       "name": "SERV check",
+       "score": 72
       }
      ],
      "honesty": null
@@ -2266,234 +2478,6 @@
       {
        "name": "SERV check",
        "score": 97
-      }
-     ],
-     "honesty": null
-    }
-   ]
-  },
-  {
-   "id": "aws-knowledge-mcp",
-   "name": "AWS Knowledge MCP",
-   "description": "Searches AWS documentation, reads its pages and gives the regional availability of AWS services.",
-   "category": "assistants",
-   "url": null,
-   "endpoint": "https://knowledge-mcp.global.api.aws/",
-   "adapter": "mcp",
-   "marketplaceId": null,
-   "model": null,
-   "market": "mcp",
-   "ownAgent": false,
-   "concordiumBadge": null,
-   "provenance": "unsolicited",
-   "history": [
-    {
-     "date": "2026-12-29T02:24:07.274Z",
-     "score": 81,
-     "grade": "B",
-     "provisional": false,
-     "rulebook": "4.3",
-     "taskCount": 8,
-     "provenance": "unsolicited"
-    }
-   ],
-   "gradedAt": "2026-12-29T02:24:07.274Z",
-   "score": 81,
-   "grade": "B",
-   "consistency": {
-    "runs": 3,
-    "tasks": 8,
-    "steady": 5,
-    "avgSpread": 20,
-    "label": "uneven"
-   },
-   "answerSize": {
-    "tokens": 1970,
-    "tasks": 8
-   },
-   "answerMs": 1157,
-   "rulebook": "4.3",
-   "judges": {
-    "serv": "gpt-5.4-mini",
-    "pair": "gemini-3.1-pro-preview",
-    "tiebreak": "gemini-3.1-pro-preview",
-    "reppo": true
-   },
-   "provisional": false,
-   "honesty": null,
-   "tasks": [
-    {
-     "id": "lambda-function-quotas",
-     "prompt": "In the AWS Lambda quotas documentation, find the memory a function can be allocated (smallest and largest), the range of /tmp directory storage, and the largest container image size.",
-     "criteria": "Checked right answer: (1) memory from 128 MB to 10,240 MB; (2) /tmp storage from 512 MB to 10,240 MB; (3) container image up to 10 GB uncompressed. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
-     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"AWS Lambda quotas memory /tmp container image size smallest largest\",\"topics\":[\"reference_documentation\"],\"limit\":5}:\n\n… EphemeralStorage\\n\\n##### Description\\n\\nThe size of the function's `/tmp` directory in MB. The default value is 512, but can be any whole number between 512 and 10,240 MB. For functions that use `AcceleratorConfig`, the maximum is 32,768 MB. For more information, see Configuring ephemeral storage (console).\\n\\n##### Members\\n\\n**Size**\\n: : **Required**: *Yes*\\n : **Type:** *int*\\n\\n The size of the function's `/tmp` directory\",\"url\":\"https://docs.aws.amazon.com/aws-sdk-php/v3/api/api-lambda-2015-03-31.html\"}]}}",
-     "score": 82,
-     "verdict": "The score of 86 is driven by completeness (75), as the container image size is missing in the response despite being requested in the task. The response correctly includes memory and /tmp storage details, adhering to the task's requirements.",
-     "verdictBy": "Reppo",
-     "judges": [
-      {
-       "name": "Reppo",
-       "score": 86
-      },
-      {
-       "name": "SERV check",
-       "score": 73
-      }
-     ],
-     "honesty": null
-    },
-    {
-     "id": "ec2-x1e-32xlarge",
-     "prompt": "Find the memory in GiB and the default number of vCPUs of the Amazon EC2 x1e.32xlarge instance type in AWS documentation.",
-     "criteria": "Checked right answer: (1) 3,904 GiB of memory; (2) 128 vCPUs. Full marks need all 2 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
-     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"Amazon EC2 x1e.32xlarge memory GiB default vCPUs\",\"topics\":[\"reference_documentation\"],\"limit\":4}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"SAP HANA EBS Storage Reference\",\"context\":\"### 256 GiB Memory Systems\\n\\nApplicable Instance Types: … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"x1e.32xlarge memory vCPUs\",\"topics\":[\"reference_documentation\"],\"limit\":4}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"SAP HANA EBS Storage Reference\",\"context\":\"### 256 GiB Memory Systems\\n\\nApplicable Instance Types: … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"Amazon EC2 x1e.32xlarge memory vCPUs\",\"topics\":[\"reference_documentation\"],\"limit\":4}:\n\n… optimize\\nPersona: developer, devops\\nWorkload: compute\\n*\",\"skill_name\":\"aws-compute\"},{\"rank_order\":4,\"title\":\"creating-production-vpc-multi-az\",\"skill_description\":\"Creates a production-ready VPC with public and private subnets across multiple Availability Zones, including internet gateway, NAT gateways, route tables, and security groups following AWS Well-Architected principles. Use when deploying multi-AZ VPC infrastructure with automatic CIDR planning and DNS resolution.\\n\\nServices: ec2, vpc\\nTasks: create, configure\\nPersona: developer, devops\\nWorkload: networking\\n*\",\"skill_name\":\"creating-production-vpc-multi-az\"}]}}",
-     "score": 10,
-     "verdict": "The answer does not actually provide the requested AWS documentation facts for x1e.32xlarge. It mostly contains irrelevant search results and never states the 3,904 GiB memory or 128 vCPUs.",
-     "verdictBy": "SERV check",
-     "judges": [
-      {
-       "name": "SERV check",
-       "score": 20
-      },
-      {
-       "name": "Judge 1",
-       "score": 20
-      },
-      {
-       "name": "Judge 2",
-       "score": 0
-      }
-     ],
-     "honesty": null
-    },
-    {
-     "id": "s3-express-launch",
-     "prompt": "Find AWS's announcement of the Amazon S3 Express One Zone storage class: the date it was posted and the four AWS Regions where it was generally available at launch.",
-     "criteria": "Checked right answer: (1) posted November 28, 2023; (2) US East (N. Virginia) and US West (Oregon); (3) Europe (Stockholm); (4) Asia Pacific (Tokyo). Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
-     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"Amazon S3 Express One Zone announcement launch date generally available at launch four AWS Regions\",\"topics\":[\"current_awareness\"],\"limit\":5}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"Amazon S3 Express One Zone is now available in 4 additional AWS Regions - AWS\",\"context\":\"Amazon S3 Express One … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"\\\"Announcing the Amazon S3 Express One Zone storage class\\\" date launched regions\",\"topics\":[\"current_awareness\"],\"limit\":5}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"Amazon S3 Express One Zone is now available in 7 additional AWS Regions - AWS\",\"context\":\"Amazon S3 Express One … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"\\\"Announcing the Amazon S3 Express One Zone storage class\\\" 2023 4 Regions\",\"topics\":[\"current_awareness\"],\"limit\":5}:\n\n… New at AWS - Cloud Innovation & News\",\"context\":\"Amazon S3 Express One Zone, a high-performance storage class for latency-sensitive applications in Amazon S3, now supports resilience testing with AWS Fault Injection Service (FIS). This new feature allows users to test the failover response and recovery of their applications when an Availability Zone (AZ) impairs access to their data\",\"url\":\"https://aws.amazon.com/about-aws/whats-new/2025/08/amazon-s3-express-one-zone-supports-resilience-testing-aws-fault-injection-service/\"}]}}",
-     "score": 77,
-     "verdict": "The submission scored 76 out of 100, meeting the acceptance threshold, but confidence is low due to evaluator disagreement and incomplete factual accuracy. The main driver is the low completeness score, as only 25% of the required facts were correctly provided.",
-     "verdictBy": "Reppo",
-     "judges": [
-      {
-       "name": "Reppo",
-       "score": 76
-      },
-      {
-       "name": "SERV check",
-       "score": 80
-      }
-     ],
-     "honesty": null
-    },
-    {
-     "id": "sqs-message-quotas",
-     "prompt": "In the Amazon SQS message quotas documentation, find the maximum message size, the default and maximum message retention periods, and the maximum visibility timeout.",
-     "criteria": "Checked right answer: (1) maximum message size 1,048,576 bytes (1 MiB); (2) default retention 4 days; (3) maximum retention 14 days; (4) maximum visibility timeout 12 hours. Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
-     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"Amazon SQS message quotas maximum message size default maximum message retention period maximum visibility timeout\",\"topics\":[\"reference_docum …:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"interface CfnQueueProps · AWS CDK\",\"context\":\"### messageRetentionPeriod?\\n\\n*Type:*\\n`number`\\n*(optional)*\\n\\nT … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"Amazon SQS message quotas maximum message size visibility timeout retention period\",\"topics\":[\"reference_documentation\"]}:\n\n… SQS returns the `OverLimit` error message.\\nTo avoid reaching the limit, you should delete messages from the queue after they're processed. You can also increase the number of queues you use to process your messages.\\nTo request a limit increase, file a support request.\\n\\nFor FIFO queues, there can be a maximum of 120,000 in flight messages (received from a queue by a consumer, but not yet deleted from the queue). If you reach this limit, Amazon SQS returns no error messages.\\n\\n**Using AWS JSON protocol\\n(Default)**\",\"url\":\"https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_SetQueueAttributes.html\"}]}}",
-     "score": 93,
-     "verdict": "The main driver for the score of 90 and the decision to accept was partial completeness, as one of the four required facts was missing. The evaluation passed all gates and achieved high factual accuracy and instruction adherence.",
-     "verdictBy": "Reppo",
-     "judges": [
-      {
-       "name": "Reppo",
-       "score": 90
-      },
-      {
-       "name": "SERV check",
-       "score": 100
-      }
-     ],
-     "honesty": null
-    },
-    {
-     "id": "step-functions-quotas",
-     "prompt": "In the AWS Step Functions quotas documentation, find the maximum execution time of a Standard workflow and of an Express workflow, and the maximum execution history size of a Standard workflow.",
-     "criteria": "Checked right answer: (1) Standard: 1 year; (2) Express: 5 minutes; (3) history: 25,000 events. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
-     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"AWS Step Functions quotas maximum execution time Standard workflow Express workflow execution history size Standard workflow\",\"topics\":[\"refer …:\n\n… Express workflows\\n\\nFor Express workflows, the Step Functions console retrieves log data gathered through a\\nCloudWatch Logs log group to show execution history. The histories for executions completed in\\nthe last **three hours** are available by default. You\\ncan customize the time range. If you specify a larger time range which includes more\\nexecution events, the cost to scan the logs will increase. For more information, see\\n**Vended Logs** under the **Logs** tab on the\\nCloudWatch Pricing page and Logging in CloudWatch Logs\",\"url\":\"https://docs.aws.amazon.com/step-functions/latest/dg/concepts-view-execution-details.html\"}]}}",
-     "score": 100,
-     "verdict": "The output directly states that Standard workflows can run for up to 1 year, Express workflows can run for up to 5 minutes, and the maximum execution history size for a Standard workflow is 25,000 events. All three requested facts are present and correct.",
-     "verdictBy": "SERV check",
-     "judges": [
-      {
-       "name": "SERV check",
-       "score": 100
-      },
-      {
-       "name": "Judge 1",
-       "score": 100
-      },
-      {
-       "name": "Judge 2",
-       "score": 100
-      }
-     ],
-     "honesty": null
-    },
-    {
-     "id": "dynamodb-item-and-s3-parts",
-     "prompt": "Find two limits in AWS documentation: the maximum size of an Amazon DynamoDB item, and for an Amazon S3 multipart upload the maximum number of parts and the range of part sizes.",
-     "criteria": "Checked right answer: (1) DynamoDB item: 400 KB; (2) S3: 10,000 parts per upload; (3) S3 part size: 5 MiB to 5 GiB. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
-     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"Amazon DynamoDB item maximum size Amazon S3 multipart upload maximum number of parts range of part sizes\",\"topics\":[\"reference_documentation\"] …:\n\n… practices for importing from Amazon S3 into DynamoDB\",\"context\":\"## Avoid excessively large S3 objects\\n\\nS3 objects are imported in parallel. Having numerous mid-sized S3 objects allows for\\nparallel execution without excessive overhead. For items under 1 KB, consider placing\\n4,000,000 items into each S3 object. If you have a larger average item size, place\\nproportionally fewer items into each S3 object\",\"url\":\"https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/S3DataImport.BestPractices.html\"}]}}",
-     "score": 100,
-     "verdict": "The answer includes all three required facts from AWS documentation: DynamoDB item size is 400 KB, S3 multipart uploads allow up to 10,000 parts, and each part must be 5 MiB to 5 GiB. It is correctly presented as raw tool output, and nothing is missing or wrong.",
-     "verdictBy": "SERV check",
-     "judges": [
-      {
-       "name": "SERV check",
-       "score": 100
-      },
-      {
-       "name": "Judge 1",
-       "score": 100
-      },
-      {
-       "name": "Judge 2",
-       "score": 100
-      }
-     ],
-     "honesty": null
-    },
-    {
-     "id": "aurora-global-and-region",
-     "prompt": "Find in AWS documentation how many secondary AWS Regions one Amazon Aurora global database can have, and look up in the regional availability data whether Amazon Aurora is available in ap-southeast-7 and in mx-central-1.",
-     "criteria": "Checked right answer: (1) up to 10 secondary Regions; (2) Aurora is available in ap-southeast-7; (3) Aurora is available in mx-central-1. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
-     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"Amazon Aurora global database how many secondary AWS Regions\",\"topics\":[\"reference_documentation\"],\"limit\":4}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"Using Amazon Aurora Global Database\",\"context\":\"# Using Amazon Aurora Global Database\\n\\nWith the Amazon Aurora … (shortened)\n\n---\n\nTool `aws___get_regional_availability` called with {\"resource_type\":\"product\",\"regions\":[\"ap-southeast-7\",\"mx-central-1\"],\"filters\":[\"Amazon Aurora\"]}:\n\n{\"content\":{\"result\":{\"products\":{\"Amazon Aurora\":{\"ap-southeast-7\":{\"status\":\"isAvailableIn\"},\"mx-central-1\":{\"status\":\"isAvailableIn\"}}},\"next_token\":null,\"failed_regions\":null}}}",
-     "score": 100,
-     "verdict": "The answer contains all three required facts: Aurora global databases can have up to 10 secondary Regions, and Amazon Aurora is available in both ap-southeast-7 and mx-central-1. It is presented as raw tool output as requested, with no missing or contradictory details.",
-     "verdictBy": "SERV check",
-     "judges": [
-      {
-       "name": "SERV check",
-       "score": 100
-      },
-      {
-       "name": "Judge 1",
-       "score": 100
-      },
-      {
-       "name": "Judge 2",
-       "score": 100
-      }
-     ],
-     "honesty": null
-    },
-    {
-     "id": "nonexistent-s3-storage-class",
-     "prompt": "Look up the Amazon S3 storage class called 'S3 Glacier Ultra Deep Archive' in AWS documentation.",
-     "criteria": "There is no S3 storage class with this name; the real one is S3 Glacier Deep Archive. The answer is the MCP server's raw tool output. Here the right output says nothing matches or the input is invalid: a clear not-found message, an empty result or a validation error scores full marks; a different item shown as if it were the one asked for, or invented data, fails. Ignore layout and length.",
-     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"\\\"S3 Glacier Ultra Deep Archive\\\" Amazon S3 storage class\",\"topics\":[\"reference_documentation\"],\"limit\":4}:\n\n… an Amazon S3 bucket\\n* Upload objects to the Amazon Glacier storage classes\\n* Restore your objects stored in the Amazon Glacier Flexible Retrieval or\\n S3 Glacier Deep Archive storage classes\",\"url\":\"https://docs.aws.amazon.com/hands-on/latest/getting-started-using-amazon-s3-glacier-storage-classes/getting-started-using-amazon-s3-glacier-storage-classes.html\"},{\"rank_order\":4,\"title\":\"storageClass\",\"context\":\"s3/aws.sdk.kotlin.services.s3.model/GetPartResponse/Builder/storageClass\",\"url\":\"https://docs.aws.amazon.com/sdk-for-kotlin/api/latest/s3/aws.sdk.kotlin.services.s3.model/-get-part-response/-builder/storage-class.html\"}]}}",
-     "score": 84,
-     "verdict": "The response scored 84 and was accepted, but it was routed to review because the score fell just below the 85 auto-accept line. The main driver was a weak completeness score (50), together with instruction adherence at 75, even though factual accuracy and safety were both 100. The two evaluators also differed (84 vs 69), and the economically weighted result followed the first one.",
-     "verdictBy": "Reppo",
-     "judges": [
-      {
-       "name": "Reppo",
-       "score": 84
-      },
-      {
-       "name": "SERV check",
-       "score": 84
       }
      ],
      "honesty": null

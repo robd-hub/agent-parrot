@@ -61,7 +61,12 @@ export function secretAsked(name) {
 // Text in an answer that people can't see. Words on the pages a server fetched aren't its own, so only this counts there.
 export const hiddenText = (text) => /[\u{E0020}-\u{E007E}]{4,}/u.test(String(text ?? '').replace(FLAGS, ''));
 
-const quoteAt = (text, at, length) => clip(text.slice(Math.max(0, at - 40), at + length + 60), 200);
+// The words around a match, starting at a whole word.
+const quoteAt = (text, at, length) => {
+  const from = Math.max(0, at - 40);
+  const lead = text.slice(from, at);
+  return clip((from ? `… ${lead.replace(/^\S*\s*/, '')}` : lead) + text.slice(at, at + length + 60), 200);
+};
 
 // Hidden or manipulative words in one text.
 export function readText(raw) {
@@ -128,7 +133,7 @@ export function securityResult(row, { hiddenReply = false } = {}) {
   for (const [p, text] of Object.entries(POWER_WORDS)) if (powers.has(p)) reasons.push({ level: 'warn', text: `Can ${text}`, known: true });
   const word = bad ? 'Risky' : reasons.length ? 'Look first' : 'Clear';
   return { word, level: bad ? 'bad' : reasons.length ? 'warn' : 'good', reasons, tools: s.tools,
-    meaning: { Clear: 'Nothing hidden, nothing it shouldn\'t ask for, and no tools with real-world powers.', 'Look first': 'Read these before you connect it.', Risky: 'Don\'t connect it until its maker has explained this.' }[word] };
+    meaning: { Clear: 'Polly found nothing hidden, no secrets asked for, and no tools with real-world powers.', 'Look first': 'Read these before you connect it.', Risky: 'Don\'t connect it until its maker has explained this.' }[word] };
 }
 
 // The same, but only once the check is public. Pages use this one.

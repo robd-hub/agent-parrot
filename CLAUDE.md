@@ -2,7 +2,10 @@
 
 Guidance for any AI coding agent working in this repo (Claude Code, Google Antigravity or another).
 Read this file and `HANDOVER.md` before starting: this one is the rules, `HANDOVER.md` is where things stand.
-`AGENTS.md` only points here, for tools that look for that name.
+`AGENTS.md` is the one-minute version: how to run it, the top 3 mistakes agents make here and what counts as done.
+When an agent breaks something, add one line there.
+
+@AGENTS.md
 
 ## What this is
 

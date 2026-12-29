@@ -61,8 +61,6 @@ export const MIN_HUB = 8;
 export const TESTED = {
   'microsoft-learn-mcp': ['docs', 'developer-tools'],
   'cloudflare-docs-mcp': ['docs', 'developer-tools'],
-  'svelte-mcp': ['docs', 'developer-tools'],
-  'deepwiki-mcp': ['docs', 'developer-tools'],
   'wikipedia-mcp-faceabot': ['docs'],
 };
 

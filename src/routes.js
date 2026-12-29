@@ -1,3 +1,4 @@
+import { reviewEntries } from './review-log.js';
 import { compareRoutes } from './compare.js';
 import { termsPage, refundsPage } from './legal-views.js';
 import { ALLOWED, ASSISTANTS, BLOCKED_CRAWLERS, OPEN_TO_ALL, WELCOME_BOTS, keepCrawlersOut, compareNeedsBrowser, longTailNeedsBrowser, robotsDisallowLines } from './crawlers.js';
@@ -305,6 +306,8 @@ export function createRoutes({
     if (!agent && req.query.from === 'arc' && /^[a-z0-9][a-z0-9-]{0,80}$/.test(req.params.id)) {
       return res.redirect(302, `${config.graderUrl}/agents/${req.params.id}/`);
     }
+    // A grade we took back: an old link goes to the public record that says why, not to a dead end.
+    if (!agent && reviewEntries().some((e) => e.agentId === req.params.id && e.action === 'withdrawn')) return res.redirect(302, '/rating-actions#not-published');
     if (!agent) return res.status(404).send(views.pageNotFound());
     const order = peckingOrder();
     // Everything that doesn't depend on another answer is asked for at the same time, so the page waits for a few

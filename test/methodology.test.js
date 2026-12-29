@@ -113,8 +113,8 @@ test('nicknames show beside the rating on agent pages and the Pecking Order, nev
   const { nickname } = await import('../src/rating-report.js');
   const { agentById } = await import('../src/agents.js');
   const req = await start(t);
-  const nick = nickname(agentById('deepwiki-mcp'));
-  assert.ok((await req('/agents/deepwiki-mcp')).text.includes(`“${nick}”`));
+  const nick = nickname(agentById('cloudflare-docs-mcp'));
+  assert.ok((await req('/agents/cloudflare-docs-mcp')).text.includes(`“${nick}”`));
   assert.ok((await req('/agents')).text.includes(`<span class="nick hide-sm">${nick}</span>`));
   assert.match((await req('/methodology')).text, /Prime Nut/);
   assert.ok(!(await req('/api/grades.json')).text.includes(nick));

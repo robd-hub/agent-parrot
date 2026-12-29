@@ -26,7 +26,7 @@ async function start() {
 }
 
 test('compare refs: tested ids, or a listed source and id', () => {
-  assert.deepEqual(parseRef('deepwiki-mcp'), { id: 'deepwiki-mcp' });
+  assert.deepEqual(parseRef('cloudflare-docs-mcp'), { id: 'cloudflare-docs-mcp' });
   assert.deepEqual(parseRef('mcp:com.acme/weather'), { source: 'mcp', id: 'com.acme/weather' });
   assert.deepEqual(parseRef('erc8004:8453:7'), { source: 'erc8004', id: '8453:7' });
   assert.equal(parseRef(''), null);
@@ -57,15 +57,15 @@ test('compare page: pick two agents, see them side by side', async (t) => {
   const empty = await s.req('/compare');
   assert.equal(empty.status, 200);
   assert.match(empty.text, /Pick the first agent/);
-  assert.match(empty.text, /href="\/compare\?a=deepwiki-mcp"/);
+  assert.match(empty.text, /href="\/compare\?a=cloudflare-docs-mcp"/);
 
-  const one = await s.req('/compare?a=deepwiki-mcp&q=weather');
+  const one = await s.req('/compare?a=cloudflare-docs-mcp&q=weather');
   assert.match(one.text, /Pick the second agent/);
-  assert.match(one.text, /href="\/compare\?a=deepwiki-mcp&amp;b=mcp%3Acom.acme%2Fweather"/);
+  assert.match(one.text, /href="\/compare\?a=cloudflare-docs-mcp&amp;b=mcp%3Acom.acme%2Fweather"/);
 
-  const both = await s.req(`/compare?a=deepwiki-mcp&b=${encodeURIComponent('mcp:com.acme/weather')}`);
+  const both = await s.req(`/compare?a=cloudflare-docs-mcp&b=${encodeURIComponent('mcp:com.acme/weather')}`);
   assert.equal(both.status, 200);
-  assert.match(both.text, /DeepWiki MCP.*vs.*Weather &lt;Bot&gt;/s);
+  assert.match(both.text, /Cloudflare Docs MCP.*vs.*Weather &lt;Bot&gt;/s);
   for (const label of ['Polly grade', 'Grade history', 'Price per call', 'Health and uptime', 'Security flags', 'Activity', 'Licence', 'Data privacy', 'Maker and reputation', 'Where it is listed']) {
     assert.match(both.text, new RegExp(label), label);
   }

@@ -4,6 +4,7 @@ import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
 import { fromMcp, prepare } from '../src/directories.js';
 import { cleanPeek, peekBotPage } from '../src/peek-notes.js';
+import { HEALTH_USER_AGENT } from '../src/health.js';
 
 const SECRET = 'a-long-test-secret-0123456789';
 const config = { baseUrl: 'http://localhost', sessionSecret: 's', adminPassword: 'pw', graderUrl: 'https://grader.example', contactEmail: 'hello@example.com',
@@ -111,20 +112,24 @@ test('only the verified owner sees the notes, with the test offer', async (t) =>
   assert.doesNotMatch((await bob(`/claim?ref=${encodeURIComponent(ref)}`)).text, /quick check of your server/);
 });
 
-test('the /peek-bot page explains the visitor and the opt-out', async (t) => {
+test('the /peek-bot page explains both visitors and the opt-out', async (t) => {
   const s = await start();
   t.after(s.close);
   const page = await s.client()('/peek-bot');
   assert.equal(page.status, 200);
   assert.match(page.text, /AgentParrotPeek\/1\.0/);
+  assert.match(page.text, /<code>AgentParrot<\/code> \(User-Agent <code>AgentParrot\/1\.0<\/code>\)/);
+  assert.match(page.text, /href="https:\/\/runbynobody\.com\/mcp-clients"/);
+  // What the health check sends says who we are and where to read about it.
+  assert.match(HEALTH_USER_AGENT, /^AgentParrot\/1\.0 \(independent rating for AI agents; .*\+https:\/\/agentparrot\.app\/peek-bot\)$/);
   assert.match(page.text, /agent-parrot-peek/);
   assert.match(page.text, /Stop%20Polly%20Peeks/);
   // Like every page: a description, its own canonical address and share tags.
-  assert.match(page.text, /<meta name="description" content="What the AgentParrotPeek visitor/);
+  assert.match(page.text, /<meta name="description" content="What the AgentParrot and AgentParrotPeek visitors/);
   assert.match(page.text, /<link rel="canonical" href="http:\/\/localhost\/peek-bot">/);
   assert.match(page.text, /<meta property="og:url" content="http:\/\/localhost\/peek-bot">/);
   assert.match(page.text, /<meta property="og:image" content="http:\/\/localhost\/[^"]+\.png/);
-  assert.match(page.text, /<meta name="twitter:title" content="The Polly Peek visitor">/);
-  assert.match(page.text, /<meta name="twitter:description" content="What the AgentParrotPeek visitor/);
+  assert.match(page.text, /<meta name="twitter:title" content="AgentParrot in your server logs">/);
+  assert.match(page.text, /<meta name="twitter:description" content="What the AgentParrot and AgentParrotPeek visitors/);
   assert.match(peekBotPage({}), /Contact us/);
 });

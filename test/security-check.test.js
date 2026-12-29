@@ -80,6 +80,7 @@ test('it shows on the page and in the rating report, and text from servers is es
   const html = securityVerdict(securityResult(r)) + adminSecurityPage({ counts: { read: 1, flagged: 1 }, rows: [r], isPublic: false });
   assert.match(html, /sec-bad">Risky/);
   assert.doesNotMatch(html, /<script>alert/);
+  assert.doesNotMatch(html, /connect it|before you|don.t /i, 'facts only, no advice');
   assert.equal(securityVerdict(null), '');
   const agent = { id: 'x', grade: 'A', gradedAt: new Date().toISOString(), tasks: [], history: [], adapter: 'mcp' };
   assert.equal(ratingFactors(agent).some((f) => f.name === 'Security'), false);

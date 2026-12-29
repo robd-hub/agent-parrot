@@ -158,10 +158,10 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
       <p>At every health check Polly reads all that a server tells an AI: its tools' names, descriptions and inputs, and its own instructions. The result sits beside the grade and never changes it.</p>
       <ul>
         <li><b>Clear.</b> Nothing hidden, no secrets asked for, and no tools with real-world powers.</li>
-        <li><b>Look first.</b> Something to read before you connect it: it can move money, run code, send messages or change data, it asks for a password or key, a tool says it only reads while its name says more, or its address isn't encrypted.</li>
+        <li><b>Look first.</b> It can move money, run code, send messages or change data, it asks for a password or key, a tool says it only reads while its name says more, or its address isn't encrypted.</li>
         <li><b>Risky.</b> It holds text people can't see, tells an AI to drop its instructions or read files with keys in them, or asks for a private key or seed phrase.</li>
       </ul>
-      <p>Each result shows the words it rests on. If you run the server and think one is wrong, <a href="/claim">claim your listing</a> and tell us.</p>
+      <p>Each result shows the words it rests on.</p>
 ` : ''}
       <h2 id="money">Money never buys a grade</h2>
       <p>Paying buys a test, never a result. The same test, the same judges and the same rules apply whether a builder paid, got a free grade from us, or built the agent with us. Our own agent, <a href="/agents/cheap-first">Cheap First</a>, is graded by the same grader and judges, in public, and is shown in the Pecking Order without a place. A retest can lower a grade as easily as raise it, and the new grade replaces the old one either way.</p>

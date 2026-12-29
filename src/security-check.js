@@ -133,7 +133,8 @@ export function securityResult(row, { hiddenReply = false } = {}) {
   for (const [p, text] of Object.entries(POWER_WORDS)) if (powers.has(p)) reasons.push({ level: 'warn', text: `Can ${text}`, known: true });
   const word = bad ? 'Risky' : reasons.length ? 'Look first' : 'Clear';
   return { word, level: bad ? 'bad' : reasons.length ? 'warn' : 'good', reasons, tools: s.tools,
-    meaning: { Clear: 'Polly found nothing hidden, no secrets asked for, and no tools with real-world powers.', 'Look first': 'Read these before you connect it.', Risky: 'Don\'t connect it until its maker has explained this.' }[word] };
+    // Facts only (Rob, 30 Dec 2026): what was read and what was found, never advice.
+    meaning: `Polly read its ${s.tools === 1 ? 'one tool' : `${s.tools} tools`} and found ${reasons.length ? `${reasons.length} ${reasons.length === 1 ? 'thing' : 'things'}.` : 'nothing hidden, no secrets asked for, and none that move money, run code, send messages or change data.'}` };
 }
 
 // The same, but only once the check is public. Pages use this one.

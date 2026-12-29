@@ -45,7 +45,7 @@ export function criteriaJson({ baseUrl, graderUrl }) {
       tasks: { agent: FULL_TEST_TASKS, mcpServer: FULL_MCP_TEST_TASKS },
       mix: TASK_MIX,
       mcpMix: MCP_TASK_MIX,
-      mcpServer: 'Core tasks only, no honesty tasks: a neutral model picks a read-only tool per task (up to three calls) and the raw tool output is graded.',
+      mcpServer: 'Core tasks only, no honesty tasks: a neutral model picks a read-only tool per task (up to five calls) and the raw tool output is graded.',
       tasksWrittenPer: 'agent, from what it says it does, with written criteria set before it answers',
       repeats: 'Each task asked three times; the answer with the middle score is kept (rulebook 3.3).',
       retest: 'Keeps two earlier core tasks to compare like with like; the rest are new.',

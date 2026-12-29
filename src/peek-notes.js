@@ -1,6 +1,7 @@
 // Notes from the Peeks Polly runs itself in batches (grader scripts/peek-batch.ts), and the /peek-bot page.
 //   POST /api/peek-batch   the grader sends each Peek's notes here (Bearer PEEK_BATCH_SECRET). Saved privately.
-//   GET  /peek-bot         what the "AgentParrotPeek" visitor in a server's logs is, and how to opt out.
+//   GET  /peek-bot         what the "AgentParrot" (health check) and "AgentParrotPeek" visitors in a server's logs are,
+//                          and how to opt out of Peeks.
 // In public only Strong is ever shown (src/batch-peeks.js). The full notes, whatever the band, are shown only to the
 // verified owner of that server on its claim page (ownerPeekNoteBlock). Never changes a grade or a ranking.
 import express from 'express';
@@ -8,6 +9,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { esc, layout, dateLabel } from './views.js';
 import { BAND, MARK } from './lite-check-views.js';
 import { GRADE_PRICE_USD, usd } from './prices.js';
+import { HEALTH_CLIENT_NAME } from './health.js';
 
 export const PEEK_USER_AGENT = 'AgentParrotPeek/1.0';
 export const PEEK_CLIENT_NAME = 'agent-parrot-peek';
@@ -72,22 +74,27 @@ export function peekBotPage({ contactEmail }) {
   const optOut = contactEmail
     ? `Email <a href="mailto:${esc(contactEmail)}?subject=${encodeURIComponent('Stop Polly Peeks')}">${esc(contactEmail)}</a> with your server's registry name and we will stop Peeking it and remove any result.`
     : "Contact us with your server's registry name and we will stop Peeking it and remove any result.";
-  return layout('The Polly Peek visitor', `
+  return layout('AgentParrot in your server logs', `
     <section class="page-head">
       <p class="eyebrow">For server owners</p>
-      <h1>Who is AgentParrotPeek?</h1>
-      <p class="lead">If <code>${esc(PEEK_USER_AGENT)}</code> or the MCP client <code>${esc(PEEK_CLIENT_NAME)}</code> shows up in your logs, that was a Polly Peek from Agent Parrot.</p>
+      <h1>Who is AgentParrot?</h1>
+      <p class="lead">Agent Parrot is an independent rating for AI agents. Two of our visitors can show up in your server logs: a health check and a Polly Peek.</p>
     </section>
     <section class="card section">
-      <h2>What it did</h2>
+      <h2>${esc(HEALTH_CLIENT_NAME)}: the health check</h2>
+      <p>The MCP client <code>${esc(HEALTH_CLIENT_NAME)}</code> (User-Agent <code>AgentParrot/1.0</code>) checks that the agents and MCP servers we list are up. On an MCP server it connects without a key, reads the server's name and its list of tools, and leaves. It never calls a tool. Your listing shows whether you answered, how fast, and your uptime.</p>
+      <h2>AgentParrotPeek: the Polly Peek</h2>
+      <p>If <code>${esc(PEEK_USER_AGENT)}</code> or the MCP client <code>${esc(PEEK_CLIENT_NAME)}</code> shows up in your logs, that was a Polly Peek.</p>
       <p>A Polly Peek is a quick, free check of public MCP servers listed in the Official MCP Registry. It connects without a key, lists your tools, makes one call with no arguments to see how errors are handled, and makes one real read-only call that an AI picked to suit what your server says it does. It never calls a tool that changes, sends or pays for anything.</p>
       <p>That is all: a handful of requests, once in a while. It is not a grade and it does not move anything in our rankings.</p>
-      <h2>What happens with the result</h2>
+      <h2>What happens with a Peek result</h2>
       <p>The listing shows the band and the date for 60 days: Strong, Mixed, Weak or Couldn't check. If you run the server, <a href="/claim">claim your listing</a> for free to see the notes: what we called, what came back and anything worth fixing.</p>
-      <h2>Opting out</h2>
+      <h2>Opting out of Peeks</h2>
       <p>${optOut}</p>
+      <h2>Someone else in your logs?</h2>
+      <p>Run by Nobody publishes <a href="https://runbynobody.com/mcp-clients">a list of the clients and robots that call its MCP server</a>, with who each one is.</p>
       <p class="muted small">The Polly Peek is separate from the paid Polly Test, which only runs when someone orders one. <a href="/methodology#batch-peeks">How Polly grades</a></p>
-    </section>`, { description: 'What the AgentParrotPeek visitor in your MCP server logs is, what it checked, and how to opt out.' });
+    </section>`, { description: 'What the AgentParrot and AgentParrotPeek visitors in your MCP server logs are, what they check, and how to opt out of Peeks.' });
 }
 
 // The private notes on the claim page, for the verified owner only.

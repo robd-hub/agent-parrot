@@ -15,7 +15,9 @@ import { scanTools, SECURITY_CHECK_PUBLIC } from './security-check.js';
 const TIMEOUT_MS = 10000;
 const RETRY_WAIT_MS = 2000;
 const MAX_BODY = 256 * 1024;
-const UA = 'AgentParrot/1.0 (agent directory health check)';
+// Server owners see this and the MCP client name in their logs; /peek-bot (src/peek-notes.js) explains both.
+export const HEALTH_USER_AGENT = 'AgentParrot/1.0 (independent rating for AI agents; health check; +https://agentparrot.app/peek-bot)';
+export const HEALTH_CLIENT_NAME = 'AgentParrot';
 
 // Private, local and reserved address ranges. A listed agent pointing at one of these is never visited.
 export function isPrivateAddress(ip) {
@@ -70,7 +72,7 @@ async function sameHostRedirect(res, from, method, lookup) {
 
 // fetch with a time limit, a capped body and at most one redirect, on the same host.
 async function visit(fetchFn, url, { lookup = dnsLookup, ...init } = {}, followed = false) {
-  const res = await fetchFn(url, { ...init, redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS), headers: { 'user-agent': UA, ...init.headers } });
+  const res = await fetchFn(url, { ...init, redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS), headers: { 'user-agent': HEALTH_USER_AGENT, ...init.headers } });
   const next = followed ? null : await sameHostRedirect(res, url, init.method ?? 'GET', lookup);
   if (next) {
     res.body?.cancel?.().catch(() => {});
@@ -155,7 +157,7 @@ export async function checkMcp(endpoint, { fetchFn = fetch, lookup = dnsLookup }
     headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...(session ? { 'mcp-session-id': session } : {}) },
     body: JSON.stringify(body),
   });
-  const hello = await post({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'AgentParrot', version: '1.0' } } });
+  const hello = await post({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: HEALTH_CLIENT_NAME, version: '1.0' } } });
   const latency = Date.now() - started;
   const locked = verdict(hello.status);
   if (locked) return { up: true, latency, note: locked, price: hello.status === 402 ? x402Price(hello) : null };

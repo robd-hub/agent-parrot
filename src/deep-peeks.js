@@ -2,12 +2,13 @@
 // "Peek batch" workflow, deep mode, 19 Dec 2026): a core job, an honesty check (does it make up data for an
 // item that doesn't exist?) and a bad input. SERV only, never a grade: no letter, no score, no place in the
 // Pecking Order. The results live in data/deep-peeks.json, a static file made by scripts/make-deep-peeks.mjs,
-// which keeps only servers whose Honesty passed and that passed at least 2 checks. A failed check is never
+// which keeps only servers whose Honesty passed, all 3 checks counted and at least 2 passed. A failed check is never
 // named in public. It goes out of date after BATCH_PEEK_DAYS, like a batch Peek.
 import { readFileSync } from 'node:fs';
 import { esc } from './views.js';
 import { BATCH_PEEK_DAYS } from './batch-peeks.js';
 import { GRADE_PRICE_USD, usd } from './prices.js';
+import { DEEP_CHECKS } from './deep-peek-rules.js';
 
 const DATA = JSON.parse(readFileSync(new URL('../data/deep-peeks.json', import.meta.url), 'utf8'));
 const SERVERS = new Map(Object.entries(DATA.servers ?? {}));
@@ -23,6 +24,8 @@ export function deepPeek(r, now = new Date()) {
   if (r?.source !== 'mcp') return null;
   const d = SERVERS.get(r.source_id);
   if (!d?.date || !(Date.parse(`${d.date}T00:00:00Z`) > Number(now) - BATCH_PEEK_DAYS * 864e5)) return null;
+  // A file made before 29 Dec 2026 can hold "2/2" results where a check never ran: never shown.
+  if (Number(d.total) !== DEEP_CHECKS) return null;
   return { date: d.date, passed: Number(d.passed), total: Number(d.total) };
 }
 

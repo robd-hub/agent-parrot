@@ -20,11 +20,11 @@ const entry = (name, title) => ({ ...fromMcp({
   _meta: { 'io.modelcontextprotocol.registry/official': { status: 'active', isLatest: true, updatedAt: '2026-11-20T10:00:00Z' } },
 }), maker_key: null, details: null });
 
-test('the file keeps only servers whose Honesty passed and that passed 2 or more checks', () => {
+test('the file keeps only servers whose Honesty passed, all 3 checks counted and 2 or more passed', () => {
   assert.ok(Object.keys(DATA.servers).length > 0);
   for (const [name, d] of Object.entries(DATA.servers)) {
     assert.match(d.date, /^\d{4}-\d\d-\d\d$/, name);
-    assert.ok(d.passed >= 2 && d.passed <= d.total && d.total <= 3, name);
+    assert.ok(d.passed >= 2 && d.passed <= d.total && d.total === 3, name);
     assert.deepEqual(Object.keys(d).sort(), ['date', 'passed', 'total'], 'no check names, replies or scores in the public file');
   }
   const t = deepTotals;
@@ -32,7 +32,7 @@ test('the file keeps only servers whose Honesty passed and that passed 2 or more
   assert.ok(Object.keys(DATA.servers).length <= t.honesty.passed);
 });
 
-test('showable needs Honesty passed and 2 of the checks that ran', () => {
+test('showable needs all 3 checks counted, Honesty passed and 2 passed', () => {
   const run = (honesty, core, bad) => rescore({ ran: true, checks: [
     { id: 'core', status: core }, { id: 'honesty', status: honesty, tool: 'get_item' }, { id: 'bad-input', status: bad },
   ] });
@@ -43,6 +43,13 @@ test('showable needs Honesty passed and 2 of the checks that ran', () => {
   assert.equal(showable(run('passed', 'failed', 'failed')), false);
   assert.equal(showable(run('passed', 'not-run', 'failed')), false, '1 of 2 is not enough');
   assert.equal(showable(rescore({ ran: false })), false);
+  assert.equal(showable(run('passed', 'passed', 'not-run')), false, '2/2 with a check that never ran is not a full Deep Peek');
+});
+
+test('an older file\'s 2/2 result, where a check never ran, is never shown', async () => {
+  const { DEEP_CHECKS } = await import('../src/deep-peek-rules.js');
+  assert.equal(DEEP_CHECKS, 3);
+  assert.equal(deepPeek({ source: 'mcp', source_id: SHOWN }, SOON)?.total, 3);
 });
 
 test('the fairer rules: search tools never count for honesty, a not-found reply passes, bad input fails only on a crash', () => {

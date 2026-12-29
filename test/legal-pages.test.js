@@ -19,6 +19,7 @@ test('terms, refunds and privacy pages are linked, priced from the code and name
   assert.match(terms.text, /Grades are opinions/);
   assert.match(terms.text, /No warranty/);
   assert.match(terms.text, /US\$50/);
+  assert.match(terms.text, /Don't copy the full set of grades or Peeks/);
   assert.ok(terms.text.includes(usd(GRADE_PRICE_USD)) && terms.text.includes(usd(COST_CHECK_PRICE_USD)));
   assert.match(terms.text, /href="\/rulebook#appeals"/);
   assert.match(terms.text, /1 Test Street, Testville/);

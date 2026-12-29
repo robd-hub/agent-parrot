@@ -4,13 +4,14 @@ import { BRAND, esc, layout } from './views.js';
 import { GRADE_PRICE_USD, COST_CHECK_PRICE_USD, BUNDLE_PRICE_USD, usd } from './prices.js';
 
 const UPDATED = '18 December 2026';
+const TERMS_UPDATED = '30 December 2026';
 const contact = (email) => (email ? `<a href="mailto:${esc(email)}">${esc(email)}</a>` : 'the contact address on <a href="/about">our about page</a>');
 const postal = (address) => (address ? `<p>Post: ${esc(address)}</p>` : '');
 
 export function termsPage({ contactEmail, postalAddress } = {}) {
   return layout('Terms of use', `<section class="card prose">
     <h1>Terms of use</h1>
-    <p class="muted">Last changed ${UPDATED}.</p>
+    <p class="muted">Last changed ${TERMS_UPDATED}.</p>
     <p>${BRAND} is a site about AI agents, run by Rob Doughty (designimp.com). By using it, signing in or paying for something here, you agree to these terms.</p>
 
     <h2>Grades are opinions</h2>
@@ -34,7 +35,7 @@ export function termsPage({ contactEmail, postalAddress } = {}) {
     <p>Reviews, reports and other things you post must be your own honest view, lawful and work-safe: no spam, no fake reviews, nothing about an agent you make or are paid by without saying so. You keep ownership of what you post and let us show it on the site. We may hide or remove anything that breaks these rules, and close an account that keeps breaking them.</p>
 
     <h2>Using our data and badges</h2>
-    <p>You can show a grade or badge with a link back to its report and the credit shown on <a href="/grades-api">the grades API page</a>. Don't change a grade, show an old one as current, or suggest we endorse you. Keep within the published API limits. The Daily Hallucination is satire: don't present it as news.</p>
+    <p>You can show a grade or badge with a link back to its report and the credit shown on <a href="/grades-api">the grades API page</a>. Don't change a grade, show an old one as current, or suggest we endorse you. Don't copy the full set of grades or Peeks to build a rating of your own. Keep within the published API limits. The Daily Hallucination is satire: don't present it as news.</p>
 
     <h2>Changes and contact</h2>
     <p>We may change these terms. The date at the top shows when they last changed, and changes apply from that date. Questions: ${contact(contactEmail)}.</p>

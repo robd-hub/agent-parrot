@@ -24,7 +24,7 @@ export function independencePage() {
       <p>Today the Full Polly Test is ${usd(GRADE_PRICE_USD)}, a Cost Check is ${usd(COST_CHECK_PRICE_USD)}, and the two together are ${usd(BUNDLE_PRICE_USD)}. That covers what the run costs. The plan from here is to charge the people who use the data: the <a href="/grades-api#plans">Grades API</a> tiers are ${esc(PLANS.developer.price)} (Developer) and ${esc(PLANS.business.price)} (Business), with grade history and webhooks. If a digest or a report ever has a sponsor, the page will say so in plain words.</p>
 
       <h2>Requested and Unsolicited</h2>
-      <p>Every grade says which it is, next to the test date. <b>Requested</b> means someone asked for the test. <b>Unsolicited</b> means Polly chose to run it: our own agent, the plain-assistant baseline, and a 90-day review Polly starts itself. The same word is in the <a href="/grades-api#v2">grades API</a>.</p>
+      <p>Every grade says which it is, next to the test date. <b>Requested</b> means someone asked for the test. <b>Unsolicited</b> means Polly chose to run it: an agent Polly picked to test, our own agent, the plain-assistant baseline, and a 90-day review Polly starts itself. The same word is in the <a href="/grades-api#v2">grades API</a>.</p>
 
       <h2>Retests in the open</h2>
       <p>When an agent has been tested more than once, the count sits beside the headline grade. Every earlier result stays in the history on the page, so a retest is visible.</p>

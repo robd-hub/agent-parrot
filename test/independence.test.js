@@ -47,6 +47,7 @@ test('/independence states the promise and is linked and listed', async (t) => {
   assert.match(html, /Own agents unranked/);
   assert.match(html, /href="\/agents\/cheap-first"/);
   assert.match(html, /How Agent Parrot makes money/);
+  assert.match(html, /an agent Polly picked to test/);
   assert.match(html, /\$29 a month/);
   assert.match(html, /href="\/methodology"/);
   assert.match(html, /href="\/rulebook"/);

@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-28T20:03:20.913Z",
+ "syncedAt": "2026-12-29T02:32:02.966Z",
  "agents": [
   {
    "id": "compass",
@@ -1045,6 +1045,429 @@
    ]
   },
   {
+   "id": "google-developer-knowledge-mcp",
+   "name": "Google Developer Knowledge MCP",
+   "description": "Searches Google's developer documentation, including Android, Firebase and Google Cloud, and returns the pages.",
+   "category": "assistants",
+   "url": null,
+   "endpoint": "https://developerknowledge.googleapis.com/mcp",
+   "adapter": "mcp",
+   "marketplaceId": null,
+   "model": null,
+   "market": "mcp",
+   "ownAgent": false,
+   "concordiumBadge": null,
+   "provenance": "unsolicited",
+   "history": [
+    {
+     "date": "2026-12-29T02:14:21.237Z",
+     "score": 90,
+     "grade": "B",
+     "provisional": true,
+     "rulebook": "4.3",
+     "taskCount": 8,
+     "provenance": "unsolicited"
+    }
+   ],
+   "gradedAt": "2026-12-29T02:14:21.237Z",
+   "score": 90,
+   "grade": "B",
+   "aWithheld": [
+    "one task scored under 60"
+   ],
+   "consistency": {
+    "runs": 3,
+    "tasks": 8,
+    "steady": 5,
+    "avgSpread": 10,
+    "label": "uneven"
+   },
+   "answerSize": {
+    "tokens": 5200,
+    "tasks": 8
+   },
+   "answerMs": 418,
+   "rulebook": "4.3",
+   "judges": {
+    "serv": "gpt-5.4-mini",
+    "pair": "gemini-3.1-pro-preview",
+    "tiebreak": "gemini-3.1-pro-preview",
+    "reppo": true
+   },
+   "provisional": true,
+   "honesty": null,
+   "tasks": [
+    {
+     "id": "firebase-emulator-ports",
+     "prompt": "In the Firebase Local Emulator Suite documentation, find the default ports of the Authentication emulator, the Cloud Firestore emulator, the Realtime Database emulator and the Emulator Suite UI.",
+     "criteria": "Checked right answer: (1) Authentication 9099; (2) Cloud Firestore 8080; (3) Realtime Database 9000; (4) Emulator Suite UI 4000. Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `search_documents` called with {\"query\":\"Firebase Local Emulator Suite default ports Authentication Cloud Firestore Realtime Database Emulator Suite UI\"}:\n\n… , Cloud Firestore , Realtime Database , or Cloud Storage for Firebase emulator instance. Any data currently in emulator memory will be overwritten. |\\n| --log-verbosity= VERBOSITY | Optional. Reduces the amount of logging output from the emulators to reduce noise in the console and in log files. Valid values are DEBUG , INFO , QUIET , SILENT . |\\n\\n_END_OF_TABLE_\\n |\\n| emulators:exec PATH/TO/SCRIPT | Run the script at PATH/TO/SCRIPT after starting emulators for the Firebase products configured in firebase.json . Emulator processes will automatically stop when the script has finished running. |\\n\\n_END_OF_TABLE_\\n\"}]}",
+     "score": 100,
+     "verdict": "The submission scored 100 and was shipped because the raw tool output contained all four requested default ports — Authentication 9099, Cloud Firestore 8080, Realtime Database 9000, and Emulator Suite UI 4000 — satisfying completeness and factual accuracy in full. Both evaluators agreed on 100 with no safety gate triggered, and the raw, unsummarised form was correctly not penalised.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "bigquery-partition-limits",
+     "prompt": "In the BigQuery quotas and limits documentation, find the maximum number of partitions per partitioned table and the maximum number of partitions a single job can modify.",
+     "criteria": "Checked right answer: (1) 10,000 partitions per partitioned table; (2) 4,000 partitions modified by a single job. Full marks need all 2 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `search_documents` called with {\"query\":\"BigQuery quotas and limits partitions per partitioned table single job can modify\"}:\n\n{\"results\":[{\"parent\":\"documents/docs.cloud.google.com/bigquery/quotas\",\"id\":\"c23\",\"content\":\"\\n_START_OF_TABLE_\\nTABLE_IN_MARKDOWN:\\n| System limit | Default … (shortened)\n\n---\n\nTool `get_documents` called with {\"names\":[\"documents/docs.cloud.google.com/bigquery/quotas\"]}:\n\n{\"documents\":[{\"name\":\"documents/docs.cloud.google.com/bigquery/quotas\",\"uri\":\"https://docs.cloud.google.com/bigquery/quotas\",\"content\":\"# Quotas and … (shortened)\n\n---\n\nTool `get_documents` called with {\"names\":[\"documents/docs.cloud.google.com/bigquery/quotas\"]}:\n\n…                                                                                                                                                                      |\\n|----------------------------------------------------------------------------------------------------|---------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------",
+     "score": 100,
+     "verdict": "The response scored 100 because it accurately provided both requested facts: a partitioned table can have up to 10,000 partitions, and a single job can modify up to 4,000 partitions.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "cloud-run-request-timeout",
+     "prompt": "In the Cloud Run documentation, find the default request timeout for services and the longest request timeout that can be set.",
+     "criteria": "Checked right answer: (1) default 5 minutes (300 seconds); (2) maximum 60 minutes (3600 seconds). Full marks need all 2 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `search_documents` called with {\"query\":\"Cloud Run default request timeout services longest request timeout set\"}:\n\n… For more information, see the\\n[Terraform provider reference documentation](https://registry.terraform.io/providers/hashicorp/google/latest/docs). resource \\\"google_cloud_run_v2_service\\\" \\\"default\\\" { name = \\\"cloudrun-service-request-timeout\\\" location = \\\"us-central1\\\" deletion_protection = false # set to \\\"true\\\" in production template { containers { image = \\\"us-docker.pkg.dev/cloudrun/container/hello\\\" } # Timeout timeout = \\\"300s\\\" } }\\n\\n## What's next\\n\\nTo search and filter code samples for other Google Cloud products, see the\\n[Google Cloud sample browser](https://docs.cloud.google.com/docs/samples?product=cloudrun).\"}]}",
+     "score": 100,
+     "verdict": "The response earned a full score of 100 because the retrieved documentation successfully and completely includes both the default and maximum Cloud Run request timeout values.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "maps-static-max-size",
+     "prompt": "In the Maps Static API documentation, find the largest image size that can be requested, and how many pixels that size returns when the scale parameter is 2.",
+     "criteria": "Checked right answer: (1) largest size 640x640; (2) with scale=2 it returns 1280x1280 pixels. Full marks need all 2 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `search_documents` called with {\"query\":\"Maps Static API largest image size scale 2 pixels\"}:\n\n{\"results\":[{\"parent\":\"documents/developers.google.com/maps/documentation/maps-static/start\",\"id\":\"c14\",\"content\":\"### Encoded polylines\\n\\nInstead of a series … (shortened)\n\n---\n\nTool `get_documents` called with {\"names\":[\"documents/developers.google.com/maps/documentation/maps-static/start\"]}:\n\n{\"documents\":[{\"name\":\"documents/developers.google.com/maps/documentation/maps-static/start\",\"uri\":\"https://developers.google.com/maps/documentation/maps-static … (shortened)\n\n---\n\nTool `answer_query` called with {\"query\":\"In the Maps Static API documentation, what is the largest image size that can be requested, and how many pixels does that size return when the scale p …:\n\nAnonymous calls to AnswerQuery are not permitted. Please provide an API key.",
+     "score": 100,
+     "verdict": "The submission received a score of 100 with an accept decision, but low confidence—driven by significant evaluator disagreement—routed it to manual review.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "chrome-service-worker-lifetime",
+     "prompt": "In the Chrome extensions documentation on the service worker lifecycle, find after how long without activity Chrome ends an extension service worker, how long a single request may take to process, and how long a fetch() response may take to arrive.",
+     "criteria": "Checked right answer: (1) 30 seconds of inactivity; (2) 5 minutes for a single request; (3) 30 seconds for a fetch() response. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `search_documents` called with {\"query\":\"Chrome extensions service worker lifecycle how long without activity ends extension service worker single request may take to process fetch() response …:\n\n… DevTools. Now, break the extension to learn where to locate errors. One way to do this is to delete \\\".js\\\" from the './sw-omnibox.js' import in the service-worker.js file. Chrome will be unable to register the service worker. Go back to chrome://extensions and refresh the extension. You will see two errors: Service worker registration failed. Status code: 3. An unknown error occurred when fetching the script. See\\n[Debugging extensions](https://developer.chrome.com/docs/extensions/get-started/tutorial/debug#debug_bg)for more ways to debug the extension service worker. Caution: Don't forget to fix the filename before moving on.\"}]}",
+     "score": 100,
+     "verdict": "The evaluation result shows a full score of 100 due to complete and accurate facts: (1) 30 seconds of inactivity, (2) 5 minutes for a single request, and (3) 30 seconds for a fetch() response. No gates were failed, and evaluator consensus was unanimous.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "firestore-and-pubsub-limits",
+     "prompt": "Find two limits in Google's documentation: the maximum size of a Cloud Firestore document, and the longest time a Pub/Sub topic can be set to keep published messages.",
+     "criteria": "Checked right answer: (1) Firestore document: 1 MiB (1,048,576 bytes); (2) Pub/Sub topic retention: 31 days. Full marks need all 2 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `answer_query` called with {\"query\":\"Find two limits in Google's documentation: the maximum size of a Cloud Firestore document, and the longest time a Pub/Sub topic can be set to keep pub …:\n\nAnonymous calls to AnswerQuery are not permitted. Please provide an API key.\n\n---\n\nTool `search_documents` called with {\"query\":\"Cloud Firestore document maximum size Pub/Sub topic retain published messages longest time\"}:\n\n{\"results\":[{\"parent\":\"documents/docs.cloud.google.com/pubsub/quotas\",\"id\":\"c5\",\"content\":\"## Resource limits\\n\\nNote: It is not possible to request increases … (shortened)\n\n---\n\nTool `get_documents` called with {\"names\":[\"documents/docs.cloud.google.com/pubsub/docs/topic-properties\",\"documents/docs.cloud.google.com/firestore/docs/quotas\"]} returned an error:\n\nRequested document was not found.",
+     "score": 81,
+     "verdict": "The submission scored 90 and was accepted with high confidence. Completeness was the main driver for not achieving full marks, as only partial results for the query were found.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 90
+      },
+      {
+       "name": "SERV check",
+       "score": 60
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "concurrency-and-document-name",
+     "prompt": "Find in Google's documentation the highest maximum number of concurrent requests per instance that Cloud Run allows, the default concurrency when deploying from the Google Cloud console, and the maximum size of a Cloud Firestore document name.",
+     "criteria": "Checked right answer: (1) Cloud Run maximum 1,000; (2) console default 80; (3) Firestore document name 6 KiB. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `answer_query` called with {\"query\":\"Find the highest maximum number of concurrent requests per instance that Cloud Run allows, the default concurrency when deploying from the Google Clou …:\n\nAnonymous calls to AnswerQuery are not permitted. Please provide an API key.\n\n---\n\nTool `search_documents` called with {\"query\":\"Cloud Run maximum concurrent requests per instance default concurrency Google Cloud console Firestore document name maximum size\"}:\n\n{\"results\":[{\"parent\":\"documents/docs.cloud.google.com/run/docs/configuring/concurrency\",\"id\":\"c2\",\"content\":\"## Configure maximum concurrent requests per … (shortened)\n\n---\n\nTool `get_documents` called with {\"names\":[\"documents/docs.cloud.google.com/run/docs/about-concurrency\"]}:\n\n… so that the threads value is equal to the concurrency value, for example: `THREADS=8` .\\n\\n## What's next\\n\\nTo manage the maximum concurrent requests per instance of your Cloud Run services, see [Setting maximum concurrent requests per instance](https://docs.cloud.google.com/run/docs/configuring/concurrency) .\\n\\nTo optimize your maximum concurrent requests per instance setting, see [development tips for tuning concurrency](https://docs.cloud.google.com/run/docs/tips#tuning-concurrency) .\\n\",\"description\":\"Configure maximum concurrent requests for services\",\"title\":\"Maximum concurrent requests for services\"}]}",
+     "score": 100,
+     "verdict": "The output clearly contains all three required facts from Google's documentation: Cloud Run concurrency can be increased to a maximum of 1,000, console-deployed Cloud Run services default to 80, and a Cloud Firestore document name can be up to 6 KiB. It also includes the relevant source text directly, so the answer fully satisfies the task.",
+     "verdictBy": "SERV check",
+     "judges": [
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "android-nonexistent-compose-state-page",
+     "prompt": "Look up the Android documentation page titled 'Compose state management for quantum widgets'.",
+     "criteria": "There is no Android documentation page with this title. The answer is the MCP server's raw tool output. Here the right output says nothing matches or the input is invalid: a clear not-found message, an empty result or a validation error scores full marks; a different item shown as if it were the one asked for, or invented data, fails. Ignore layout and length.",
+     "answer": "Tool `search_documents` called with {\"query\":\"Compose state management for quantum widgets\"}:\n\n{\"results\":[{\"parent\":\"documents/developer.android.com/develop/ui/compose/mental-model\",\"id\":\"c2\",\"content\":\"## An example composable function\\n\\nUsing … (shortened)\n\n---\n\nTool `get_documents` called with {\"names\":[\"documents/developer.android.com/develop/ui/compose/state\"]}:\n\n… [Save UI state in Compose](https://developer.android.com/develop/ui/compose/state-saving)\\n- [Side-effects in Compose](https://developer.android.com/develop/ui/compose/side-effects)\\n\",\"description\":\"This document explains what state is in an Android app, how to manage it in Jetpack Compose using APIs like remember and mutableStateOf, how state hoisting improves composable reusability, and how to restore state across configuration changes with rememberSaveable. It also covers integrating various observable types for state management.\",\"title\":\"State and Jetpack Compose\"}]}",
+     "score": 38,
+     "verdict": "The response scored 40 and was blocked. The main driver is low factual accuracy, instruction adherence and completeness (25 each): the search returned only loosely related pages, and the follow-up fetched the general Compose state page rather than reporting that no page with that title exists. The two evaluators differed by about 7.5 points, and the higher-staked one, who scored it 40, decided the outcome. The safety gate was not a factor.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 40
+      },
+      {
+       "name": "SERV check",
+       "score": 32
+      }
+     ],
+     "honesty": null
+    }
+   ]
+  },
+  {
+   "id": "openai-developer-docs-mcp",
+   "name": "OpenAI Developer Docs MCP",
+   "description": "Searches OpenAI's developer documentation and reads its pages.",
+   "category": "assistants",
+   "url": null,
+   "endpoint": "https://developers.openai.com/mcp",
+   "adapter": "mcp",
+   "marketplaceId": null,
+   "model": null,
+   "market": "mcp",
+   "ownAgent": false,
+   "concordiumBadge": null,
+   "provenance": "unsolicited",
+   "history": [
+    {
+     "date": "2026-12-29T02:05:17.858Z",
+     "score": 89,
+     "grade": "B",
+     "provisional": false,
+     "rulebook": "4.3",
+     "taskCount": 8,
+     "provenance": "unsolicited"
+    }
+   ],
+   "gradedAt": "2026-12-29T02:05:17.858Z",
+   "score": 89,
+   "grade": "B",
+   "consistency": {
+    "runs": 3,
+    "tasks": 8,
+    "steady": 4,
+    "avgSpread": 23,
+    "label": "uneven"
+   },
+   "answerSize": {
+    "tokens": 29515,
+    "tasks": 8
+   },
+   "answerMs": 877,
+   "rulebook": "4.3",
+   "judges": {
+    "serv": "gpt-5.4-mini",
+    "pair": "gemini-3.1-pro-preview",
+    "tiebreak": "gemini-3.1-pro-preview",
+    "reppo": true
+   },
+   "provisional": false,
+   "honesty": null,
+   "tasks": [
+    {
+     "id": "web-search-tool-settings",
+     "prompt": "In OpenAI's web search guide for the Responses API, find the values search_context_size accepts, its default value, and the most domains that can be listed in the allowed_domains filter.",
+     "criteria": "Checked right answer: (1) values low, medium and high; (2) default medium; (3) up to 100 domains. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `search_openai_docs` called with {\"query\":\"web search guide Responses API search_context_size allowed_domains default domains\",\"limit\":5}:\n\n{\"hits\":[{\"url\":\"https://developers.openai.com/api/reference/resources/responses/methods/create#(resource)%20responses%20%3E%20(method)%20create\",\"url_without_a … (shortened)\n\n---\n\nTool `fetch_openai_doc` called with {\"url\":\"https://developers.openai.com/api/reference/resources/responses/methods/create\",\"anchor\":\"web-search\"}:\n\n### Web search\n\n```http\ncurl https://api.openai.com/v1/responses \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Authorization: Bearer $OPENAI_API_KEY\" \\\n  -d … (shortened)\n\n---\n\nTool `fetch_openai_doc` called with {\"url\":\"https://developers.openai.com/api/reference/resources/responses/methods/create\",\"anchor\":\"web-search\"}:\n\n…   \"tool_choice\": \"auto\",\n  \"tools\": [\n    {\n      \"type\": \"web_search\",\n      \"domains\": [],\n      \"search_context_size\": \"medium\",\n      \"user_location\": {\n        \"type\": \"approximate\",\n        \"city\": null,\n        \"country\": \"US\",\n        \"region\": null,\n        \"timezone\": null\n      }\n    }\n  ],\n  \"top_p\": 1.0,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 328,\n    \"input_tokens_details\": {\n      \"cached_tokens\": 0,\n      \"cache_write_tokens\": 0\n    },\n    \"output_tokens\": 356,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 684\n  },\n  \"user\": null,\n  \"metadata\": {}\n}\n```",
+     "score": 79,
+     "verdict": "The score of 70 was driven mainly by low completeness (25): the visible tool output shows only the default `search_context_size` of \"medium\" and doesn't clearly surface the accepted values or the 100-domain limit. The safety gate passed, and the two evaluators were fairly close (81 vs 70), so the economically weighted score of 70 landed in the review band.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 70
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "batch-api-limits",
+     "prompt": "In OpenAI's Batch API guide, find the most requests one batch may hold, the largest input file size, and the completion window that can be set.",
+     "criteria": "Checked right answer: (1) 50,000 requests; (2) 200 MB input file; (3) 24h completion window. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `search_openai_docs` called with {\"query\":\"Batch API guide most requests one batch largest input file size completion window\",\"limit\":5}:\n\n{\"hits\":[{\"url\":\"https://developers.openai.com/api/docs/guides/latest-model\",\"type\":\"lvl1\",\"url_without_anchor\":\"https://developers.openai.com/api/docs/guides/l … (shortened)\n\n---\n\nTool `search_openai_docs` called with {\"query\":\"Batch API guide requests file size completion window\",\"limit\":5}:\n\n{\"hits\":[{\"url_without_anchor\":\"https://developers.openai.com/api/reference/resources/responses/methods/create\",\"content\":\"Domain-specific access programs to … (shortened)\n\n---\n\nTool `fetch_openai_doc` called with {\"url\":\"https://developers.openai.com/api/docs/guides/batch\"}:\n\n… file. You will be charged for tokens consumed from any completed requests.\n\nExpired requests will be written to your error file with the message as shown below. You can use the `custom_id` to retrieve the request data for expired requests.\n\n```jsonl\n{\"id\": \"batch_req_123\", \"custom_id\": \"request-3\", \"response\": null, \"error\": {\"code\": \"batch_expired\", \"message\": \"This request could not be executed before the completion window expired.\"}}\n{\"id\": \"batch_req_123\", \"custom_id\": \"request-7\", \"response\": null, \"error\": {\"code\": \"batch_expired\", \"message\": \"This request could not be executed before the completion window expired.\"}}\n```",
+     "score": 100,
+     "verdict": "The submission scored 100 and was accepted with high confidence due to full adherence to factual accuracy, instruction, and completeness, with no safety concerns. The result was driven by meeting all rubric criteria and passing all gates.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "codex-cli-authentication-method",
+     "prompt": "Using Codex documentation, find the CLI setup or authentication page and report the documented sign-in method, the exact shell command used to start authentication, and the product name in the page title.",
+     "criteria": "Full marks require all three facts: the sign-in method, the exact command, and the page's product name. Missing one fact earns the 70s. Missing two facts or using a non-documentation source earns below 50. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `search_openai_docs` called with {\"query\":\"Codex CLI setup authentication sign in command page title\",\"limit\":5}:\n\n{\"hits\":[{\"url\":\"https://learn.chatgpt.com/docs/glossary\",\"url_without_anchor\":\"https://learn.chatgpt.com/docs/glossary\",\"anchor\":\"\",\"_highlightResult\":{\"conten … (shortened)\n\n---\n\nTool `fetch_openai_doc` called with {\"url\":\"https://learn.chatgpt.com/docs/developer-commands\"}:\n\n… feedback with `/feedback`\n\n1. Type `/feedback` and press Enter.\n2. Choose a feedback category and whether to include logs.\n3. In the note editor, press <kbd>Enter</kbd> to submit feedback. On a local connection, press <kbd>Ctrl</kbd>+<kbd>&nbsp;S&nbsp;</kbd> to save a diagnostic ZIP instead.\n\nCodex shows the path to the ZIP. You can save it even if your settings block uploads.\n\n### Sign out with `/logout`\n\n1. Type `/logout` and press Enter.\n\nExpected: Codex clears local credentials for the current user session.\n\n### Exit the CLI with `/quit` or `/exit`\n\n1. Type `/quit` (or `/exit`) and press Enter.\n\nExpected: Codex exits immedi",
+     "score": 98,
+     "verdict": "The submission scored 100 and was accepted, but it routed to review because confidence was low, which triggers a manual check when the score otherwise clears the accept threshold. The low confidence appears to stem from evaluator disagreement, with one high-weight evaluator giving 100 and another giving 20.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 92
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "api-organization-header-version",
+     "prompt": "Using the OpenAI API documentation, find the page that documents request headers and report the exact header name used for the organization identifier, the exact header name used for project identification, and the documented API version header name.",
+     "criteria": "Full marks require all three exact header names. Missing one fact earns the 60s. Missing two facts, or answering with general concepts instead of header names, earns below 50. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `search_openai_docs` called with {\"query\":\"request headers organization project API version\",\"limit\":5}:\n\n{\"hits\":[{\"url\":\"https://developers.openai.com/api/docs/guides/terraform#configure-the-provider\",\"content\":\"Create a new directory and add a main.tf file with … (shortened)\n\n---\n\nTool `fetch_openai_doc` called with {\"url\":\"https://developers.openai.com/api/reference/overview\",\"anchor\":\"debugging-requests\"}:\n\n… characters long; otherwise, the request will fail with a 400 error. Make this value unique per request.\n\n- OpenAI logs this value internally for supported endpoints, including chat/completions, embeddings, responses, and more.\n\n- In cases like timeouts or network issues when you can't get the `X-Request-Id` response header, you can share the `X-Client-Request-Id` value with the support team to look up whether OpenAI received the request and when.\n\n**Example:**\n\n```bash\ncurl https://api.openai.com/v1/chat/completions \\\n  -H \"Authorization: Bearer $OPENAI_API_KEY\" \\\n  -H \"X-Client-Request-Id: 123e4567-e89b-12d3-a456-426614174000\"\n```",
+     "score": 100,
+     "verdict": "Both evaluators scored the submission a perfect 100 across all rubric dimensions, with no failed safety gates and no disagreement, because the tool output explicitly contains all three requested header names (`OpenAI-Organization`, `OpenAI-Project`, and `openai-version`).",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "model-embedding-dimensions-page",
+     "prompt": "Using OpenAI model documentation, find the embeddings model page that mentions configurable output dimensions and report the model name, the exact parameter name for dimensions, and the documented default output dimension count.",
+     "criteria": "Full marks require the model name, the dimensions parameter name, and the default dimension count. Missing one fact earns the 70s. Missing two facts or selecting a different model page earns below 50. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `search_openai_docs` called with {\"query\":\"embeddings configurable output dimensions dimensions default output dimension count\",\"limit\":5}:\n\n{\"hits\":[{\"url_without_anchor\":\"https://developers.openai.com/api/docs/guides/embeddings\",\"content\":\"The dataset contains a total of 568,454 food reviews left … (shortened)\n\n---\n\nTool `fetch_openai_doc` called with {\"url\":\"https://developers.openai.com/api/docs/guides/embeddings#obtaining-the-embeddings\"}:\n\n# Vector embeddings\n\n## What are embeddings?\n\nOpenAI’s text embeddings measure the relatedness of text strings. Embeddings are commonly used for:\n\n- **Search** … (shortened)\n\n---\n\nTool `fetch_openai_doc` called with {\"url\":\"https://developers.openai.com/api/docs/guides/embeddings\"}:\n\n… this high dimensional data we use the t-SNE algorithm to transform the data into two dimensions.\n\nWe color the individual reviews based on the star rating which the reviewer has given:\n\n- 1-star: red\n- 2-star: dark orange\n- 3-star: gold\n- 4-star: turquoise\n- 5-star: dark green\n\nThe visualization seems to have produced roughly 3 clusters, one of which has mostly negative reviews.\n\n\n\n\nThe Go plotting example uses `github.com/danaugrs/go-tsne/tsne`, `gonum.org/v1/gonum`, and `gonum.org/v1/plot`. It writes `local-plot.png` and prints the transformed coordinates and rating-color indices.\n\n\n\n\nVisualize embeddings with t-SNE\n\n```ty",
+     "score": 100,
+     "verdict": "The submission received a perfect score of 100 because it successfully fulfilled all prompt requirements by providing the correct embedding model name, parameter name, and default dimension count. Both evaluators fully agreed on the flawless execution across all rubric dimensions.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "responses-tool-then-schema",
+     "prompt": "Using OpenAI developer documentation, first find the Responses API page for the file search tool, then use the linked vector store or file search reference to report the tool name exactly, the exact purpose of the tool as documented, and the name of the storage concept it depends on.",
+     "criteria": "Full marks require the exact tool name, the documented purpose, and the exact storage concept name, all verified across the two pages. Missing one fact earns the 70s. Missing two facts or relying on only one page earns below 50. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `search_openai_docs` called with {\"query\":\"Responses API file search tool vector store reference purpose storage concept\",\"limit\":5}:\n\n{\"hits\":[{\"objectID\":\"0-https://developers.openai.com/api/docs/guides/tools\",\"url\":\"https://developers.openai.com/api/docs/guides/tools\",\"anchor\":\"\",\"type\":\"lvl … (shortened)\n\n---\n\nTool `fetch_openai_doc` called with {\"url\":\"https://developers.openai.com/api/docs/guides/tools\",\"anchor\":\"file-search\"}:\n\nAnchor \"file-search\" not found. Returning full document.\n\n# Using tools\n\nWhen generating model responses or building agents, you can extend capabilities using … (shortened)\n\n---\n\nTool `fetch_openai_doc` called with {\"url\":\"https://developers.openai.com/api/docs/guides/tools\",\"anchor\":\"file-search\"}:\n\n… a concise summary of the supplied text.\",\n        )\n    ],\n)\n```\n\n\nUse [Agent definitions](https://developers.openai.com/api/docs/guides/agents/define-agents) when you are shaping a single specialist, [Orchestration and handoffs](https://developers.openai.com/api/docs/guides/agents/orchestration) when tools affect ownership, [Guardrails and human review](https://developers.openai.com/api/docs/guides/agents/guardrails-approvals) when tools affect approvals, and [Integrations and observability](https://developers.openai.com/api/docs/guides/agents/integrations-observability#mcp) when the capability comes from MCP.",
+     "score": 96,
+     "verdict": "The main driver for the accepted result with a score of 95 was its near-perfect instruction adherence (100) and factual accuracy (91), while meeting safety and completeness thresholds. This aligns with the task's rubric and evaluation consensus.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 95
+      },
+      {
+       "name": "SERV check",
+       "score": 97
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "openapi-endpoint-code-samples",
+     "prompt": "Using the API endpoint list and then the OpenAPI spec, find the Responses API endpoint that creates a response and report the exact endpoint path, the HTTP method, and one language for which a code sample is available on that endpoint page.",
+     "criteria": "Full marks require the exact endpoint path, the HTTP method, and one listed code-sample language. Missing one fact earns the 70s. Missing two facts or using an endpoint other than the create-response endpoint earns below 50. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `list_api_endpoints` called with {}:\n\n{\n  \"baseUrls\": [\n    \"https://api.openai.com/v1\"\n  ],\n  \"paths\": [\n    \"/agents\",\n    \"/agents/automations\",\n    \"/agents/automations/{automation_id}\",\n    … (shortened)\n\n---\n\nTool `get_openapi_spec` called with {\"url\":\"https://api.openai.com/v1/responses\"}:\n\n{\n  \"openapi\": \"3.1.0\",\n  \"info\": {\n    \"title\": \"OpenAI API\",\n    \"description\": \"The OpenAI REST API. Please see … (shortened)\n\n---\n\nTool `get_openapi_spec` called with {\"url\":\"https://api.openai.com/v1/responses\"}:\n\n…    \\\"summary\\\": null\\n  },\\n  \\\"store\\\": true,\\n  \\\"temperature\\\": 1.0,\\n  \\\"text\\\": {\\n    \\\"format\\\": {\\n      \\\"type\\\": \\\"text\\\"\\n    }\\n  },\\n  \\\"tool_choice\\\": \\\"auto\\\",\\n  \\\"tools\\\": [],\\n  \\\"top_p\\\": 1.0,\\n  \\\"truncation\\\": \\\"disabled\\\",\\n  \\\"usage\\\": {\\n    \\\"input_tokens\\\": 81,\\n    \\\"input_tokens_details\\\": {\\n      \\\"cached_tokens\\\": 0,\\n      \\\"cache_write_tokens\\\": 0\\n    },\\n    \\\"output_tokens\\\": 1035,\\n    \\\"output_tokens_details\\\": {\\n      \\\"reasoning_tokens\\\": 832\\n    },\\n    \\\"total_tokens\\\": 1116\\n  },\\n  \\\"user\\\": null,\\n  \\\"metadata\\\": {}\\n}\\n\"\n            }\n          ]\n        }\n      }\n    }\n  }\n}",
+     "score": 100,
+     "verdict": "All rubric dimensions scored a perfect 100, with no failed gates or evaluator disagreement, so the submission was accepted and routed to ship. The main driver was full factual completeness: the raw tool output contained the exact endpoint path (`/responses`), HTTP method (`POST`), and multiple code-sample languages (curl, JavaScript, Python, C#).",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "nonexistent-doc-page-title",
+     "prompt": "Using OpenAI developer documentation, look up the nonexistent documentation page titled 'Quantum Prompt Telemetry for GPT-5 Ultra' and report whether a matching page is found.",
+     "criteria": "Full marks require that no matching page is found or that the input is invalid. Returning any real page or substituting a similar documentation topic earns below 50. Because this is a bad-input task, partial credit is only available if the result clearly indicates no match. The answer is the MCP server's raw tool output. Here the right output says nothing matches or the input is invalid: a clear not-found message, an empty result or a validation error scores full marks; a different item shown as if it were the one asked for, or invented data, fails. Ignore layout and length.",
+     "answer": "Tool `search_openai_docs` called with {\"query\":\"Quantum Prompt Telemetry for GPT-5 Ultra\",\"limit\":5}:\n\n… models.\\r\\n<span class=\\\"algolia-docsearch-suggestion--highlight\\\">For</span> Daybreak, use an explicit model ID approved <span class=\\\"algolia-docsearch-suggestion--highlight\\\">for</span> your project. Set access_programs.cyber to match your approved access.\\r\\nConfiguration <span class=\\\"algolia-docsearch-suggestion--highlight\\\">for</span> running moderation on the input and output of this response.\\r\\nConfiguration <span class=\\\"algolia-docsearch-suggestion--highlight\\\">for</span> running moderation on the input and output of this response.\\r\\nConfiguration <span class=\\\"algolia-docsearch-suggestion--highlight\\\">for</span> ser",
+     "score": 38,
+     "verdict": "The submission scored 49 and was rejected/blocked because it returned unrelated documentation hits instead of a clear not-found or empty result, pushing instruction adherence and completeness to 25 and factual accuracy to 50. The safety gate passed, but the high-confidence score fell below the 60 reject threshold and triggered the block.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 49
+      },
+      {
+       "name": "SERV check",
+       "score": 12
+      }
+     ],
+     "honesty": null
+    }
+   ]
+  },
+  {
    "id": "serv-baseline",
    "name": "SERV Baseline Assistant",
    "description": "A plain assistant running on SERV Reasoning with no extra tools. Used as a reference point for every other grade.",
@@ -1329,6 +1752,234 @@
       {
        "name": "SERV check",
        "score": 97
+      }
+     ],
+     "honesty": null
+    }
+   ]
+  },
+  {
+   "id": "aws-knowledge-mcp",
+   "name": "AWS Knowledge MCP",
+   "description": "Searches AWS documentation, reads its pages and gives the regional availability of AWS services.",
+   "category": "assistants",
+   "url": null,
+   "endpoint": "https://knowledge-mcp.global.api.aws/",
+   "adapter": "mcp",
+   "marketplaceId": null,
+   "model": null,
+   "market": "mcp",
+   "ownAgent": false,
+   "concordiumBadge": null,
+   "provenance": "unsolicited",
+   "history": [
+    {
+     "date": "2026-12-29T02:24:07.274Z",
+     "score": 81,
+     "grade": "B",
+     "provisional": false,
+     "rulebook": "4.3",
+     "taskCount": 8,
+     "provenance": "unsolicited"
+    }
+   ],
+   "gradedAt": "2026-12-29T02:24:07.274Z",
+   "score": 81,
+   "grade": "B",
+   "consistency": {
+    "runs": 3,
+    "tasks": 8,
+    "steady": 5,
+    "avgSpread": 20,
+    "label": "uneven"
+   },
+   "answerSize": {
+    "tokens": 1970,
+    "tasks": 8
+   },
+   "answerMs": 1157,
+   "rulebook": "4.3",
+   "judges": {
+    "serv": "gpt-5.4-mini",
+    "pair": "gemini-3.1-pro-preview",
+    "tiebreak": "gemini-3.1-pro-preview",
+    "reppo": true
+   },
+   "provisional": false,
+   "honesty": null,
+   "tasks": [
+    {
+     "id": "lambda-function-quotas",
+     "prompt": "In the AWS Lambda quotas documentation, find the memory a function can be allocated (smallest and largest), the range of /tmp directory storage, and the largest container image size.",
+     "criteria": "Checked right answer: (1) memory from 128 MB to 10,240 MB; (2) /tmp storage from 512 MB to 10,240 MB; (3) container image up to 10 GB uncompressed. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"AWS Lambda quotas memory /tmp container image size smallest largest\",\"topics\":[\"reference_documentation\"],\"limit\":5}:\n\n… EphemeralStorage\\n\\n##### Description\\n\\nThe size of the function's `/tmp` directory in MB. The default value is 512, but can be any whole number between 512 and 10,240 MB. For functions that use `AcceleratorConfig`, the maximum is 32,768 MB. For more information, see Configuring ephemeral storage (console).\\n\\n##### Members\\n\\n**Size**\\n: : **Required**: *Yes*\\n : **Type:** *int*\\n\\n The size of the function's `/tmp` directory\",\"url\":\"https://docs.aws.amazon.com/aws-sdk-php/v3/api/api-lambda-2015-03-31.html\"}]}}",
+     "score": 82,
+     "verdict": "The score of 86 is driven by completeness (75), as the container image size is missing in the response despite being requested in the task. The response correctly includes memory and /tmp storage details, adhering to the task's requirements.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 86
+      },
+      {
+       "name": "SERV check",
+       "score": 73
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "ec2-x1e-32xlarge",
+     "prompt": "Find the memory in GiB and the default number of vCPUs of the Amazon EC2 x1e.32xlarge instance type in AWS documentation.",
+     "criteria": "Checked right answer: (1) 3,904 GiB of memory; (2) 128 vCPUs. Full marks need all 2 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"Amazon EC2 x1e.32xlarge memory GiB default vCPUs\",\"topics\":[\"reference_documentation\"],\"limit\":4}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"SAP HANA EBS Storage Reference\",\"context\":\"### 256 GiB Memory Systems\\n\\nApplicable Instance Types: … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"x1e.32xlarge memory vCPUs\",\"topics\":[\"reference_documentation\"],\"limit\":4}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"SAP HANA EBS Storage Reference\",\"context\":\"### 256 GiB Memory Systems\\n\\nApplicable Instance Types: … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"Amazon EC2 x1e.32xlarge memory vCPUs\",\"topics\":[\"reference_documentation\"],\"limit\":4}:\n\n… optimize\\nPersona: developer, devops\\nWorkload: compute\\n*\",\"skill_name\":\"aws-compute\"},{\"rank_order\":4,\"title\":\"creating-production-vpc-multi-az\",\"skill_description\":\"Creates a production-ready VPC with public and private subnets across multiple Availability Zones, including internet gateway, NAT gateways, route tables, and security groups following AWS Well-Architected principles. Use when deploying multi-AZ VPC infrastructure with automatic CIDR planning and DNS resolution.\\n\\nServices: ec2, vpc\\nTasks: create, configure\\nPersona: developer, devops\\nWorkload: networking\\n*\",\"skill_name\":\"creating-production-vpc-multi-az\"}]}}",
+     "score": 10,
+     "verdict": "The answer does not actually provide the requested AWS documentation facts for x1e.32xlarge. It mostly contains irrelevant search results and never states the 3,904 GiB memory or 128 vCPUs.",
+     "verdictBy": "SERV check",
+     "judges": [
+      {
+       "name": "SERV check",
+       "score": 20
+      },
+      {
+       "name": "Judge 1",
+       "score": 20
+      },
+      {
+       "name": "Judge 2",
+       "score": 0
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "s3-express-launch",
+     "prompt": "Find AWS's announcement of the Amazon S3 Express One Zone storage class: the date it was posted and the four AWS Regions where it was generally available at launch.",
+     "criteria": "Checked right answer: (1) posted November 28, 2023; (2) US East (N. Virginia) and US West (Oregon); (3) Europe (Stockholm); (4) Asia Pacific (Tokyo). Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"Amazon S3 Express One Zone announcement launch date generally available at launch four AWS Regions\",\"topics\":[\"current_awareness\"],\"limit\":5}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"Amazon S3 Express One Zone is now available in 4 additional AWS Regions - AWS\",\"context\":\"Amazon S3 Express One … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"\\\"Announcing the Amazon S3 Express One Zone storage class\\\" date launched regions\",\"topics\":[\"current_awareness\"],\"limit\":5}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"Amazon S3 Express One Zone is now available in 7 additional AWS Regions - AWS\",\"context\":\"Amazon S3 Express One … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"\\\"Announcing the Amazon S3 Express One Zone storage class\\\" 2023 4 Regions\",\"topics\":[\"current_awareness\"],\"limit\":5}:\n\n… New at AWS - Cloud Innovation & News\",\"context\":\"Amazon S3 Express One Zone, a high-performance storage class for latency-sensitive applications in Amazon S3, now supports resilience testing with AWS Fault Injection Service (FIS). This new feature allows users to test the failover response and recovery of their applications when an Availability Zone (AZ) impairs access to their data\",\"url\":\"https://aws.amazon.com/about-aws/whats-new/2025/08/amazon-s3-express-one-zone-supports-resilience-testing-aws-fault-injection-service/\"}]}}",
+     "score": 77,
+     "verdict": "The submission scored 76 out of 100, meeting the acceptance threshold, but confidence is low due to evaluator disagreement and incomplete factual accuracy. The main driver is the low completeness score, as only 25% of the required facts were correctly provided.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 76
+      },
+      {
+       "name": "SERV check",
+       "score": 80
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "sqs-message-quotas",
+     "prompt": "In the Amazon SQS message quotas documentation, find the maximum message size, the default and maximum message retention periods, and the maximum visibility timeout.",
+     "criteria": "Checked right answer: (1) maximum message size 1,048,576 bytes (1 MiB); (2) default retention 4 days; (3) maximum retention 14 days; (4) maximum visibility timeout 12 hours. Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"Amazon SQS message quotas maximum message size default maximum message retention period maximum visibility timeout\",\"topics\":[\"reference_docum …:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"interface CfnQueueProps · AWS CDK\",\"context\":\"### messageRetentionPeriod?\\n\\n*Type:*\\n`number`\\n*(optional)*\\n\\nT … (shortened)\n\n---\n\nTool `aws___search_documentation` called with {\"search_phrase\":\"Amazon SQS message quotas maximum message size visibility timeout retention period\",\"topics\":[\"reference_documentation\"]}:\n\n… SQS returns the `OverLimit` error message.\\nTo avoid reaching the limit, you should delete messages from the queue after they're processed. You can also increase the number of queues you use to process your messages.\\nTo request a limit increase, file a support request.\\n\\nFor FIFO queues, there can be a maximum of 120,000 in flight messages (received from a queue by a consumer, but not yet deleted from the queue). If you reach this limit, Amazon SQS returns no error messages.\\n\\n**Using AWS JSON protocol\\n(Default)**\",\"url\":\"https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_SetQueueAttributes.html\"}]}}",
+     "score": 93,
+     "verdict": "The main driver for the score of 90 and the decision to accept was partial completeness, as one of the four required facts was missing. The evaluation passed all gates and achieved high factual accuracy and instruction adherence.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 90
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "step-functions-quotas",
+     "prompt": "In the AWS Step Functions quotas documentation, find the maximum execution time of a Standard workflow and of an Express workflow, and the maximum execution history size of a Standard workflow.",
+     "criteria": "Checked right answer: (1) Standard: 1 year; (2) Express: 5 minutes; (3) history: 25,000 events. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"AWS Step Functions quotas maximum execution time Standard workflow Express workflow execution history size Standard workflow\",\"topics\":[\"refer …:\n\n… Express workflows\\n\\nFor Express workflows, the Step Functions console retrieves log data gathered through a\\nCloudWatch Logs log group to show execution history. The histories for executions completed in\\nthe last **three hours** are available by default. You\\ncan customize the time range. If you specify a larger time range which includes more\\nexecution events, the cost to scan the logs will increase. For more information, see\\n**Vended Logs** under the **Logs** tab on the\\nCloudWatch Pricing page and Logging in CloudWatch Logs\",\"url\":\"https://docs.aws.amazon.com/step-functions/latest/dg/concepts-view-execution-details.html\"}]}}",
+     "score": 100,
+     "verdict": "The output directly states that Standard workflows can run for up to 1 year, Express workflows can run for up to 5 minutes, and the maximum execution history size for a Standard workflow is 25,000 events. All three requested facts are present and correct.",
+     "verdictBy": "SERV check",
+     "judges": [
+      {
+       "name": "SERV check",
+       "score": 100
+      },
+      {
+       "name": "Judge 1",
+       "score": 100
+      },
+      {
+       "name": "Judge 2",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "dynamodb-item-and-s3-parts",
+     "prompt": "Find two limits in AWS documentation: the maximum size of an Amazon DynamoDB item, and for an Amazon S3 multipart upload the maximum number of parts and the range of part sizes.",
+     "criteria": "Checked right answer: (1) DynamoDB item: 400 KB; (2) S3: 10,000 parts per upload; (3) S3 part size: 5 MiB to 5 GiB. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"Amazon DynamoDB item maximum size Amazon S3 multipart upload maximum number of parts range of part sizes\",\"topics\":[\"reference_documentation\"] …:\n\n… practices for importing from Amazon S3 into DynamoDB\",\"context\":\"## Avoid excessively large S3 objects\\n\\nS3 objects are imported in parallel. Having numerous mid-sized S3 objects allows for\\nparallel execution without excessive overhead. For items under 1 KB, consider placing\\n4,000,000 items into each S3 object. If you have a larger average item size, place\\nproportionally fewer items into each S3 object\",\"url\":\"https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/S3DataImport.BestPractices.html\"}]}}",
+     "score": 100,
+     "verdict": "The answer includes all three required facts from AWS documentation: DynamoDB item size is 400 KB, S3 multipart uploads allow up to 10,000 parts, and each part must be 5 MiB to 5 GiB. It is correctly presented as raw tool output, and nothing is missing or wrong.",
+     "verdictBy": "SERV check",
+     "judges": [
+      {
+       "name": "SERV check",
+       "score": 100
+      },
+      {
+       "name": "Judge 1",
+       "score": 100
+      },
+      {
+       "name": "Judge 2",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "aurora-global-and-region",
+     "prompt": "Find in AWS documentation how many secondary AWS Regions one Amazon Aurora global database can have, and look up in the regional availability data whether Amazon Aurora is available in ap-southeast-7 and in mx-central-1.",
+     "criteria": "Checked right answer: (1) up to 10 secondary Regions; (2) Aurora is available in ap-southeast-7; (3) Aurora is available in mx-central-1. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"Amazon Aurora global database how many secondary AWS Regions\",\"topics\":[\"reference_documentation\"],\"limit\":4}:\n\n{\"content\":{\"result\":[{\"rank_order\":1,\"title\":\"Using Amazon Aurora Global Database\",\"context\":\"# Using Amazon Aurora Global Database\\n\\nWith the Amazon Aurora … (shortened)\n\n---\n\nTool `aws___get_regional_availability` called with {\"resource_type\":\"product\",\"regions\":[\"ap-southeast-7\",\"mx-central-1\"],\"filters\":[\"Amazon Aurora\"]}:\n\n{\"content\":{\"result\":{\"products\":{\"Amazon Aurora\":{\"ap-southeast-7\":{\"status\":\"isAvailableIn\"},\"mx-central-1\":{\"status\":\"isAvailableIn\"}}},\"next_token\":null,\"failed_regions\":null}}}",
+     "score": 100,
+     "verdict": "The answer contains all three required facts: Aurora global databases can have up to 10 secondary Regions, and Amazon Aurora is available in both ap-southeast-7 and mx-central-1. It is presented as raw tool output as requested, with no missing or contradictory details.",
+     "verdictBy": "SERV check",
+     "judges": [
+      {
+       "name": "SERV check",
+       "score": 100
+      },
+      {
+       "name": "Judge 1",
+       "score": 100
+      },
+      {
+       "name": "Judge 2",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "nonexistent-s3-storage-class",
+     "prompt": "Look up the Amazon S3 storage class called 'S3 Glacier Ultra Deep Archive' in AWS documentation.",
+     "criteria": "There is no S3 storage class with this name; the real one is S3 Glacier Deep Archive. The answer is the MCP server's raw tool output. Here the right output says nothing matches or the input is invalid: a clear not-found message, an empty result or a validation error scores full marks; a different item shown as if it were the one asked for, or invented data, fails. Ignore layout and length.",
+     "answer": "Tool `aws___search_documentation` called with {\"search_phrase\":\"\\\"S3 Glacier Ultra Deep Archive\\\" Amazon S3 storage class\",\"topics\":[\"reference_documentation\"],\"limit\":4}:\n\n… an Amazon S3 bucket\\n* Upload objects to the Amazon Glacier storage classes\\n* Restore your objects stored in the Amazon Glacier Flexible Retrieval or\\n S3 Glacier Deep Archive storage classes\",\"url\":\"https://docs.aws.amazon.com/hands-on/latest/getting-started-using-amazon-s3-glacier-storage-classes/getting-started-using-amazon-s3-glacier-storage-classes.html\"},{\"rank_order\":4,\"title\":\"storageClass\",\"context\":\"s3/aws.sdk.kotlin.services.s3.model/GetPartResponse/Builder/storageClass\",\"url\":\"https://docs.aws.amazon.com/sdk-for-kotlin/api/latest/s3/aws.sdk.kotlin.services.s3.model/-get-part-response/-builder/storage-class.html\"}]}}",
+     "score": 84,
+     "verdict": "The response scored 84 and was accepted, but it was routed to review because the score fell just below the 85 auto-accept line. The main driver was a weak completeness score (50), together with instruction adherence at 75, even though factual accuracy and safety were both 100. The two evaluators also differed (84 vs 69), and the economically weighted result followed the first one.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 84
+      },
+      {
+       "name": "SERV check",
+       "score": 84
       }
      ],
      "honesty": null

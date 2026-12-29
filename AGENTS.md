@@ -43,4 +43,10 @@ node --test test/jobs.test.js        # one file, while you fix something
 
 ## When an agent breaks something
 
-Add one line here, in the same PR as the fix: what broke, the PR number, what to do instead.
+Stop and answer these three to Rob, and in the pull request with the fix, before the work goes on:
+
+1. **What were the faults?**
+2. **What do we learn from this?**
+3. **How do we prevent it?** Name the check, and say if it is built.
+
+Then add one line here, in the same PR as the fix: what broke, the PR number, what to do instead.

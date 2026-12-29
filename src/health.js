@@ -303,5 +303,5 @@ export async function checkHealth({ db, fetchFn = fetch, lookup = dnsLookup, bud
     up += results.filter((r) => r.up).length;
     if (due.length < batch) break;
   }
-  return { checked, up, flagged, changes };
+  return { checked, up, changes, ...(flagged ? { flagged } : {}) };
 }

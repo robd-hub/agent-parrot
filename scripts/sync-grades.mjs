@@ -9,6 +9,7 @@ import { answerSizeOf, answerMsOf } from '../src/answer-size.js';
 
 import { runProvenance } from '../src/provenance.js';
 import { marketOf } from '../src/markets.js';
+import { gaveNoAnswer } from '../src/no-answer.js';
 
 const dir = path.resolve(process.argv[2] || '../agent-report-card/data');
 const out = path.resolve(process.argv[3] || 'data/agents.json');
@@ -167,6 +168,8 @@ for (const a of agents) {
     ...(toolsChangedSince(a.id, run) ? { toolsChanged: toolsChangedSince(a.id, run) } : {}),
     ...(reviewUnderWay(a.id, runs) ? { reviewUnderWay: reviewUnderWay(a.id, runs) } : {}),
     honesty: !honestyTasks.length ? null : honestyTasks.some((t) => t.score !== null && t.score < 70) ? 'failed' : 'passed',
+    // It failed, but made nothing up: shown as "Gave no answer". Read from the full answers, not the short versions here.
+    ...(gaveNoAnswer(tasks.map((t, i) => ({ honesty: t.honesty, score: t.score, output: run.tasks[i].output }))) ? { honestyNoAnswer: true } : {}),
     tasks,
   });
 }

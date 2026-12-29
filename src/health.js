@@ -2,14 +2,17 @@
 // tested and claimed agents first, then oldest-checked first. One short, polite visit per agent:
 //   MCP agents: the standard MCP hello (initialize), then tools/list, then the session is closed.
 //   A2A agents: their public agent card (/.well-known/agent-card.json), which lists their skills.
-// Only public internet addresses are visited: anything that points at a private or local network is refused, and
-// redirects are not followed. Bodies are capped, and nothing an agent sends back is ever run.
+// Only public internet addresses are visited: anything that points at a private or local network is refused. One
+// redirect is followed, only to the same host and only after that address passes the same check.
+// A timeout, a lost connection or a 5xx is tried once more before the agent is marked Down (a single blip isn't an
+// outage). A 429 is never retried: it is an answer. Bodies are capped, and nothing an agent sends back is ever run.
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { clip } from './clip.js';
 import { batchPeek, strongIds } from './batch-peeks.js';
 
 const TIMEOUT_MS = 10000;
+const RETRY_WAIT_MS = 2000;
 const MAX_BODY = 256 * 1024;
 const UA = 'AgentParrot/1.0 (agent directory health check)';
 
@@ -46,9 +49,32 @@ export async function publicUrl(raw, lookup = dnsLookup) {
   return { url: u };
 }
 
-// fetch with a time limit, no redirects and a capped body.
-async function visit(fetchFn, url, init = {}) {
+// Where a redirect leads, when it is safe to follow: the same host (or http moving up to https on it), and still a public
+// address. A 303 turns a POST into a page view, so it is only followed for a GET.
+async function sameHostRedirect(res, from, method, lookup) {
+  const location = [301, 302, 307, 308, ...(method === 'GET' ? [303] : [])].includes(res.status) && header(res, 'location');
+  if (!location) return null;
+  const old = new URL(from);
+  let to;
+  try {
+    to = new URL(location, old);
+  } catch {
+    return null;
+  }
+  const secured = old.protocol === 'http:' && to.protocol === 'https:' && !old.port && !to.port && to.hostname === old.hostname;
+  if ((to.origin !== old.origin && !secured) || to.href === old.href) return null;
+  const safe = await publicUrl(to.href, lookup);
+  return safe.error ? null : safe.url.href;
+}
+
+// fetch with a time limit, a capped body and at most one redirect, on the same host.
+async function visit(fetchFn, url, { lookup = dnsLookup, ...init } = {}, followed = false) {
   const res = await fetchFn(url, { ...init, redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS), headers: { 'user-agent': UA, ...init.headers } });
+  const next = followed ? null : await sameHostRedirect(res, url, init.method ?? 'GET', lookup);
+  if (next) {
+    res.body?.cancel?.().catch(() => {});
+    return visit(fetchFn, next, { lookup, ...init }, true);
+  }
   let text = '';
   if (res.body?.getReader) {
     const reader = res.body.getReader();
@@ -121,10 +147,10 @@ export function x402Price(res) {
   };
 }
 
-export async function checkMcp(endpoint, { fetchFn = fetch } = {}) {
+export async function checkMcp(endpoint, { fetchFn = fetch, lookup = dnsLookup } = {}) {
   const started = Date.now();
   const post = (body, session) => visit(fetchFn, endpoint, {
-    method: 'POST', untilMessage: true,
+    lookup, method: 'POST', untilMessage: true,
     headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...(session ? { 'mcp-session-id': session } : {}) },
     body: JSON.stringify(body),
   });
@@ -134,11 +160,11 @@ export async function checkMcp(endpoint, { fetchFn = fetch } = {}) {
   if (locked) return { up: true, latency, note: locked, price: hello.status === 402 ? x402Price(hello) : null };
   if (hello.status === 405 || hello.status === 404) {
     // Older MCP servers talk over a long-lived event stream instead; seeing it open is enough to know it's there.
-    const sse = await visit(fetchFn, endpoint, { headers: { accept: 'text/event-stream' }, untilMessage: true }).catch(() => null);
+    const sse = await visit(fetchFn, endpoint, { lookup, headers: { accept: 'text/event-stream' }, untilMessage: true }).catch(() => null);
     if (sse && sse.status === 200 && /event-stream/.test(header(sse, 'content-type') ?? '')) return { up: true, latency, note: 'Answers over the older MCP event stream; tools not read' };
     return { up: false, latency, note: `Answered ${hello.status}: no MCP server at this address` };
   }
-  if (hello.status >= 300) return { up: false, latency, note: `Answered ${hello.status}` };
+  if (hello.status >= 300) return { up: false, latency, note: `Answered ${hello.status}`, ...(hello.status >= 500 ? { again: true } : {}) };
   const init = rpcResult(hello.text, 1);
   if (!init?.result) return { up: false, latency, note: init?.error ? `MCP error: ${clip(init.error.message, 80)}` : 'Answered, but not as an MCP server' };
   const session = header(hello, 'mcp-session-id');
@@ -158,16 +184,17 @@ export async function checkMcp(endpoint, { fetchFn = fetch } = {}) {
       if (r.result.nextCursor) tools.more = true;
     }
   }
-  if (session) visit(fetchFn, endpoint, { method: 'DELETE', headers: { 'mcp-session-id': session } }).catch(() => {});
+  if (session) visit(fetchFn, endpoint, { lookup, method: 'DELETE', headers: { 'mcp-session-id': session } }).catch(() => {});
   return { up: true, latency, note: tools ? null : 'Answered, but did not list its tools', server, tools, toolsMore: Boolean(tools?.more) };
 }
 
-export async function checkA2a(endpoint, { fetchFn = fetch, x402 = false } = {}) {
+export async function checkA2a(endpoint, { fetchFn = fetch, lookup = dnsLookup, x402 = false } = {}) {
   const started = Date.now();
-  const origin = new URL(endpoint).origin;
-  for (const path of ['/.well-known/agent-card.json', '/.well-known/agent.json']) {
-    const res = await visit(fetchFn, origin + path, { headers: { accept: 'application/json' } }).catch(() => null);
-    if (!res || res.status !== 200) continue;
+  let unsure = false; // a card we couldn't fetch may still be there
+  const readCard = async (url) => {
+    const res = await visit(fetchFn, url, { lookup, headers: { accept: 'application/json' } }).catch(() => null);
+    if (!res || res.status >= 500) unsure = true;
+    if (res?.status !== 200) return null;
     let card = null;
     try {
       card = JSON.parse(res.text);
@@ -176,36 +203,59 @@ export async function checkA2a(endpoint, { fetchFn = fetch, x402 = false } = {})
       const skills = (Array.isArray(card.skills) ? card.skills : []).slice(0, 40).map((s) => ({ name: clip(s?.name || s?.id, 60), description: clip(s?.description, 140) || null })).filter((s) => s.name);
       const latency = Date.now() - started;
       // An agent that says it takes x402 payments usually names its price when asked without paying.
-      const ask = x402 ? await visit(fetchFn, endpoint, { headers: { accept: 'application/json' } }).catch(() => null) : null;
+      const ask = x402 ? await visit(fetchFn, endpoint, { lookup, headers: { accept: 'application/json' } }).catch(() => null) : null;
       return { up: true, latency, note: null, server: { name: clip(card.name, 80), version: clip(card.version, 30) || null, protocol: clip(card.protocolVersion, 20) || null }, tools: skills,
         price: ask?.status === 402 ? x402Price(ask) : null };
     }
+    return null;
+  };
+  const { origin, pathname } = new URL(endpoint);
+  for (const path of ['/.well-known/agent-card.json', '/.well-known/agent.json']) {
+    const found = await readCard(origin + path);
+    if (found) return found;
   }
-  const res = await visit(fetchFn, endpoint, { headers: { accept: 'application/json' } });
+  const res = await visit(fetchFn, endpoint, { lookup, headers: { accept: 'application/json' } });
   const latency = Date.now() - started;
+  // "Not found" and no agent card means there is no agent at this address. An agent that lives under a path of its own
+  // may keep its card there, so that is looked at before it is marked Down.
+  if (res.status === 404 || res.status === 410) {
+    const path = pathname.replace(/\/+$/, '');
+    const found = path ? await readCard(`${origin}${path}/.well-known/agent-card.json`) : null;
+    return found ?? { up: false, latency, note: `Answered ${res.status}: no agent at this address`, ...(unsure ? { again: true } : {}) };
+  }
   return res.status < 500
     ? { up: true, latency, note: verdict(res.status) || 'Answered, but has no public agent card', price: res.status === 402 ? x402Price(res) : null }
-    : { up: false, latency, note: `Answered ${res.status}` };
+    : { up: false, latency, note: `Answered ${res.status}`, again: true };
 }
 
-// Checks one listed agent. Never throws: a failure is a result too.
-export async function checkAgent(row, { fetchFn = fetch, lookup = dnsLookup } = {}) {
+// Checks one listed agent. Never throws: a failure is a result too. `mayRetry` lets a run that is out of time skip the
+// second try; the result then says `unsure`, so it isn't saved as an outage nobody confirmed.
+export async function checkAgent(row, { fetchFn = fetch, lookup = dnsLookup, retryMs = RETRY_WAIT_MS, mayRetry = () => true } = {}) {
   const endpoint = row.endpoint;
   if (!endpoint) return { up: false, latency: null, note: 'No address to check' };
   const safe = await publicUrl(endpoint, lookup);
   if (safe.error) return { up: false, latency: null, note: safe.error };
   const a2a = row.source === 'erc8004' && !row.details?.mcp && row.details?.a2a;
-  try {
-    return await (a2a ? checkA2a : checkMcp)(safe.url.href, { fetchFn, x402: Boolean(row.x402) });
-  } catch (err) {
-    const timeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
-    return { up: false, latency: null, note: timeout ? `No answer within ${TIMEOUT_MS / 1000} seconds` : 'Could not connect' };
-  }
+  const once = async () => {
+    try {
+      return await (a2a ? checkA2a : checkMcp)(safe.url.href, { fetchFn, lookup, x402: Boolean(row.x402) });
+    } catch (err) {
+      const timeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+      return { up: false, latency: null, note: timeout ? `No answer within ${TIMEOUT_MS / 1000} seconds` : 'Could not connect', again: true };
+    }
+  };
+  let { again, ...result } = await once();
+  // An agent that was already Down has had its second try; it is only looked at once a day after that.
+  if (!again || row.was_up === false || row.was_up === 0) return result;
+  if (!mayRetry()) return { ...result, unsure: true };
+  await new Promise((done) => setTimeout(done, retryMs));
+  ({ again, ...result } = await once());
+  return result;
 }
 
 // One health run: checks the agents that were checked longest ago (never-checked first), several at a time,
 // until the time budget runs out. Returns how many were checked, how many answered, and which went down or came back.
-export async function checkHealth({ db, fetchFn = fetch, lookup = dnsLookup, budgetMs = 200000, concurrency = 40, batch = 400 }) {
+export async function checkHealth({ db, fetchFn = fetch, lookup = dnsLookup, budgetMs = 200000, concurrency = 40, batch = 400, retryMs = RETRY_WAIT_MS }) {
   const started = Date.now();
   let checked = 0;
   let up = 0;
@@ -219,7 +269,9 @@ export async function checkHealth({ db, fetchFn = fetch, lookup = dnsLookup, bud
     const worker = async () => {
       while (i < due.length && Date.now() - started < budgetMs) {
         const row = due[i++];
-        results.push({ source: row.source, source_id: row.source_id, ...(await checkAgent(row, { fetchFn, lookup })) });
+        const result = await checkAgent(row, { fetchFn, lookup, retryMs, mayRetry: () => Date.now() - started < budgetMs });
+        // Out of time for its second try: it stays first in line for the next run.
+        if (!result.unsure) results.push({ source: row.source, source_id: row.source_id, ...result });
       }
     };
     await Promise.all(Array.from({ length: Math.min(concurrency, due.length) }, worker));

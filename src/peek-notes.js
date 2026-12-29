@@ -92,7 +92,7 @@ export function peekBotPage({ contactEmail }) {
       <h2>Opting out of Peeks</h2>
       <p>${optOut}</p>
       <h2>Someone else in your logs?</h2>
-      <p>Run by Nobody publishes <a href="https://runbynobody.com/mcp-clients">a list of the clients and robots that call its MCP server</a>, with who each one is.</p>
+      <p>Run by Nobody publishes <a href="https://runbynobody.com/mcp-clients">a list of the clients and robots that call its MCP server</a>, so you can look a name up.</p>
       <p class="muted small">The Polly Peek is separate from the paid Polly Test, which only runs when someone orders one. <a href="/methodology#batch-peeks">How Polly grades</a></p>
     </section>`, { description: 'What the AgentParrot and AgentParrotPeek visitors in your MCP server logs are, what they check, and how to opt out of Peeks.' });
 }

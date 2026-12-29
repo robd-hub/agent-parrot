@@ -37,8 +37,10 @@ test('admin forms refuse a POST from a sandboxed frame (Origin: null), even with
   const s = await start();
   t.after(s.close);
   const auth = `Basic ${Buffer.from('admin:pw').toString('base64')}`;
-  const res = await fetch(`${s.base}/admin/lite`, { method: 'POST', redirect: 'manual', headers: { origin: 'null', authorization: auth, 'content-type': 'application/x-www-form-urlencoded' }, body: 'open=1' });
-  assert.equal(res.status, 403);
+  for (const path of ['/admin/lite', '/ADMIN/lite', '/Admin/Lite']) {
+    const res = await fetch(s.base + path, { method: 'POST', redirect: 'manual', headers: { origin: 'null', authorization: auth, 'content-type': 'application/x-www-form-urlencoded' }, body: 'open=1' });
+    assert.equal(res.status, 403, path);
+  }
   const away = await fetch(`${s.base}/admin/lite`, { method: 'POST', redirect: 'manual', headers: { origin: 'https://evil.example', authorization: auth }, body: '' });
   assert.equal(away.status, 403);
 });

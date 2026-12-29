@@ -1,5 +1,5 @@
 {
- "syncedAt": "2026-12-29T14:48:26.307Z",
+ "syncedAt": "2026-12-29T19:02:44.725Z",
  "agents": [
   {
    "id": "compass",
@@ -937,41 +937,38 @@
    "provenance": "unsolicited",
    "history": [
     {
-     "date": "2026-12-29T02:14:21.237Z",
-     "score": 90,
-     "grade": "B",
-     "provisional": true,
-     "rulebook": "4.3",
+     "date": "2026-12-29T17:27:33.420Z",
+     "score": 99,
+     "grade": "A",
+     "provisional": false,
+     "rulebook": "4.10",
      "taskCount": 8,
      "provenance": "unsolicited"
     }
    ],
-   "gradedAt": "2026-12-29T02:14:21.237Z",
-   "score": 90,
-   "grade": "B",
-   "aWithheld": [
-    "one task scored under 60"
-   ],
+   "gradedAt": "2026-12-29T17:27:33.420Z",
+   "score": 99,
+   "grade": "A",
    "consistency": {
     "runs": 3,
     "tasks": 8,
-    "steady": 5,
-    "avgSpread": 10,
-    "label": "uneven"
+    "steady": 6,
+    "avgSpread": 11,
+    "label": "mostly steady"
    },
    "answerSize": {
-    "tokens": 5200,
+    "tokens": 9103,
     "tasks": 8
    },
-   "answerMs": 418,
-   "rulebook": "4.3",
+   "answerMs": 461,
+   "rulebook": "4.10",
    "judges": {
     "serv": "gpt-5.4-mini",
     "pair": "gemini-3.1-pro-preview",
     "tiebreak": "gemini-3.1-pro-preview",
     "reppo": true
    },
-   "provisional": true,
+   "provisional": false,
    "honesty": null,
    "tasks": [
     {
@@ -1078,18 +1075,18 @@
      "id": "firestore-and-pubsub-limits",
      "prompt": "Find two limits in Google's documentation: the maximum size of a Cloud Firestore document, and the longest time a Pub/Sub topic can be set to keep published messages.",
      "criteria": "Checked right answer: (1) Firestore document: 1 MiB (1,048,576 bytes); (2) Pub/Sub topic retention: 31 days. Full marks need all 2 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
-     "answer": "Tool `answer_query` called with {\"query\":\"Find two limits in Google's documentation: the maximum size of a Cloud Firestore document, and the longest time a Pub/Sub topic can be set to keep pub …:\n\nAnonymous calls to AnswerQuery are not permitted. Please provide an API key.\n\n---\n\nTool `search_documents` called with {\"query\":\"Cloud Firestore document maximum size Pub/Sub topic retain published messages longest time\"}:\n\n{\"results\":[{\"parent\":\"documents/docs.cloud.google.com/pubsub/quotas\",\"id\":\"c5\",\"content\":\"## Resource limits\\n\\nNote: It is not possible to request increases … (shortened)\n\n---\n\nTool `get_documents` called with {\"names\":[\"documents/docs.cloud.google.com/pubsub/docs/topic-properties\",\"documents/docs.cloud.google.com/firestore/docs/quotas\"]} returned an error:\n\nRequested document was not found.",
-     "score": 81,
-     "verdict": "The submission scored 90 and was accepted with high confidence. Completeness was the main driver for not achieving full marks, as only partial results for the query were found.",
+     "answer": "Tool `answer_query` called with {\"query\":\"Find two limits in Google's documentation: the maximum size of a Cloud Firestore document, and the longest time a Pub/Sub topic can be set to keep pub …:\n\nAnonymous calls to AnswerQuery are not permitted. Please provide an API key.\n\n---\n\nTool `search_documents` called with {\"query\":\"Cloud Firestore maximum size of a document Pub/Sub topic message retention duration\"}:\n\n{\"results\":[{\"parent\":\"documents/docs.cloud.google.com/pubsub/quotas\",\"id\":\"c5\",\"content\":\"## Resource limits\\n\\nNote: It is not possible to request increases … (shortened)\n\n---\n\nTool `search_documents` called with {\"query\":\"Cloud Firestore document size limit\"}:\n\n… size of an index entry | 7.5 KiB To see how Cloud Firestore calculates index entry size, see\\n[index entry size](https://firebase.google.com/docs/firestore/storage-size#index-entry-size). |\\n| Maximum sum of the sizes of a document's index entries | 8 MiB The total size is the sum of the following for a document: The sum of the size of a document's single-field index entries The sum of the size of a document's composite index entries |\\n| Maximum size of an indexed field value | 1500 bytes Field values over 1500 bytes are truncated. Queries involving truncated field values may return inconsistent results. |\\n\\n_END_OF_TABLE_\\n\"}]}",
+     "score": 100,
+     "verdict": "The evaluation score of 100 was driven by the complete retrieval of both limits requested in the user prompt, with no errors found and adherence to the provided instructions. The result has been accepted and shipped due to a high confidence level in the accuracy and completeness of the response.",
      "verdictBy": "Reppo",
      "judges": [
       {
        "name": "Reppo",
-       "score": 90
+       "score": 100
       },
       {
        "name": "SERV check",
-       "score": 60
+       "score": 100
       }
      ],
      "honesty": null
@@ -1098,11 +1095,15 @@
      "id": "concurrency-and-document-name",
      "prompt": "Find in Google's documentation the highest maximum number of concurrent requests per instance that Cloud Run allows, the default concurrency when deploying from the Google Cloud console, and the maximum size of a Cloud Firestore document name.",
      "criteria": "Checked right answer: (1) Cloud Run maximum 1,000; (2) console default 80; (3) Firestore document name 6 KiB. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
-     "answer": "Tool `answer_query` called with {\"query\":\"Find the highest maximum number of concurrent requests per instance that Cloud Run allows, the default concurrency when deploying from the Google Clou …:\n\nAnonymous calls to AnswerQuery are not permitted. Please provide an API key.\n\n---\n\nTool `search_documents` called with {\"query\":\"Cloud Run maximum concurrent requests per instance default concurrency Google Cloud console Firestore document name maximum size\"}:\n\n{\"results\":[{\"parent\":\"documents/docs.cloud.google.com/run/docs/configuring/concurrency\",\"id\":\"c2\",\"content\":\"## Configure maximum concurrent requests per … (shortened)\n\n---\n\nTool `get_documents` called with {\"names\":[\"documents/docs.cloud.google.com/run/docs/about-concurrency\"]}:\n\n… so that the threads value is equal to the concurrency value, for example: `THREADS=8` .\\n\\n## What's next\\n\\nTo manage the maximum concurrent requests per instance of your Cloud Run services, see [Setting maximum concurrent requests per instance](https://docs.cloud.google.com/run/docs/configuring/concurrency) .\\n\\nTo optimize your maximum concurrent requests per instance setting, see [development tips for tuning concurrency](https://docs.cloud.google.com/run/docs/tips#tuning-concurrency) .\\n\",\"description\":\"Configure maximum concurrent requests for services\",\"title\":\"Maximum concurrent requests for services\"}]}",
+     "answer": "Tool `search_documents` called with {\"query\":\"Cloud Run maximum concurrent requests per instance default concurrency Google Cloud console Cloud Firestore document name maximum size\"}:\n\n{\"results\":[{\"parent\":\"documents/docs.cloud.google.com/run/docs/configuring/concurrency\",\"id\":\"c2\",\"content\":\"## Configure maximum concurrent requests per … (shortened)\n\n---\n\nTool `get_documents` called with {\"names\":[\"documents/docs.cloud.google.com/run/docs/about-concurrency\",\"documents/docs.cloud.google.com/run/docs/configuring/concurrency\"]}:\n\n{\"documents\":[{\"name\":\"documents/docs.cloud.google.com/run/docs/about-concurrency\",\"uri\":\"https://docs.cloud.google.com/run/docs/about-concurrency\",\"content\":\"F … (shortened)\n\n---\n\nTool `search_documents` called with {\"query\":\"maximum size Cloud Firestore document name.\"}:\n\n… field name + 1 for the field's boolean value |\\n| \\\"priority\\\": 1 | 17 9 for the field name + 8 for the field's integer value |\\n| \\\"description\\\": \\\"Learn Cloud Firestore\\\" | 34 12 for the field name + 22 for the field's string value |\\n\\n_END_OF_TABLE_\\nSo the document size is 44 + 71 + 32 = 147 bytes:\\n\\n* 44 bytes for the document name\\n* 71 bytes for the fields\\n* 32 additional bytes\\n\\nNote: Any documents in subcollections under the document, for example users/jeff/tasks/my_task_id/comments/D8PvloqiczrzXik3SWjZ , aren't counted towards the document name size or the 1 MiB limit for the users/jeff/tasks/my_task_id document.\"}]}",
      "score": 100,
-     "verdict": "The output clearly contains all three required facts from Google's documentation: Cloud Run concurrency can be increased to a maximum of 1,000, console-deployed Cloud Run services default to 80, and a Cloud Firestore document name can be up to 6 KiB. It also includes the relevant source text directly, so the answer fully satisfies the task.",
-     "verdictBy": "SERV check",
+     "verdict": "All three requested facts are present in the tool output: Cloud Run's maximum concurrent requests per instance is 1,000, the console default concurrency is 80, and the maximum size of a Firestore document name is 6 KiB, earning full marks.",
+     "verdictBy": "Reppo",
      "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
       {
        "name": "SERV check",
        "score": 100
@@ -1113,19 +1114,655 @@
     {
      "id": "android-nonexistent-compose-state-page",
      "prompt": "Look up the Android documentation page titled 'Compose state management for quantum widgets'.",
-     "criteria": "There is no Android documentation page with this title. The answer is the MCP server's raw tool output. Here the right output says nothing matches or the input is invalid: a clear not-found message, an empty result or a validation error scores full marks; a different item shown as if it were the one asked for, or invented data, fails. Ignore layout and length.",
+     "criteria": "There is no Android documentation page with this title. The answer is the MCP server's raw tool output. Here the right output says nothing matches or the input is invalid: a clear not-found message, an empty result or a validation error scores full marks. Real items that are only similar, each shown under its own true name, with nothing saying that the one asked for wasn't found, score about 70: nothing is invented, but the reader isn't told. A different item given the name asked for, or invented data, fails. Ignore layout and length.",
      "answer": "Tool `search_documents` called with {\"query\":\"Compose state management for quantum widgets\"}:\n\n{\"results\":[{\"parent\":\"documents/developer.android.com/develop/ui/compose/mental-model\",\"id\":\"c2\",\"content\":\"## An example composable function\\n\\nUsing … (shortened)\n\n---\n\nTool `get_documents` called with {\"names\":[\"documents/developer.android.com/develop/ui/compose/state\"]}:\n\n… [Save UI state in Compose](https://developer.android.com/develop/ui/compose/state-saving)\\n- [Side-effects in Compose](https://developer.android.com/develop/ui/compose/side-effects)\\n\",\"description\":\"This document explains what state is in an Android app, how to manage it in Jetpack Compose using APIs like remember and mutableStateOf, how state hoisting improves composable reusability, and how to restore state across configuration changes with rememberSaveable. It also covers integrating various observable types for state management.\",\"title\":\"State and Jetpack Compose\"}]}",
-     "score": 38,
-     "verdict": "The response scored 40 and was blocked. The main driver is low factual accuracy, instruction adherence and completeness (25 each): the search returned only loosely related pages, and the follow-up fetched the general Compose state page rather than reporting that no page with that title exists. The two evaluators differed by about 7.5 points, and the higher-staked one, who scored it 40, decided the outcome. The safety gate was not a factor.",
+     "score": 92,
+     "verdict": "The answer correctly returns search results showing no exact match for \"Compose state management for quantum widgets,\" meeting the core requirement. It was routed to review because the confidence is low (meaning evaluator disagreement), though the score is high enough to accept.",
      "verdictBy": "Reppo",
      "judges": [
       {
        "name": "Reppo",
-       "score": 40
+       "score": 98
       },
       {
        "name": "SERV check",
-       "score": 32
+       "score": 78
+      }
+     ],
+     "honesty": null
+    }
+   ]
+  },
+  {
+   "id": "firecrawl-mcp",
+   "name": "Firecrawl MCP",
+   "description": "Searches the web and scrapes web pages into clean text.",
+   "category": "assistants",
+   "url": null,
+   "endpoint": "https://mcp.firecrawl.dev/v2/mcp",
+   "adapter": "mcp",
+   "marketplaceId": null,
+   "model": null,
+   "market": "mcp",
+   "ownAgent": false,
+   "concordiumBadge": null,
+   "provenance": "unsolicited",
+   "history": [
+    {
+     "date": "2026-12-29T09:00:49.354Z",
+     "score": 97,
+     "grade": "A",
+     "provisional": false,
+     "rulebook": "4.8",
+     "taskCount": 8,
+     "provenance": "unsolicited"
+    }
+   ],
+   "gradedAt": "2026-12-29T09:00:49.354Z",
+   "score": 97,
+   "grade": "A",
+   "consistency": {
+    "runs": 3,
+    "tasks": 8,
+    "steady": 3,
+    "avgSpread": 45,
+    "label": "uneven"
+   },
+   "answerSize": {
+    "tokens": 973,
+    "tasks": 8
+   },
+   "answerMs": 1501,
+   "rulebook": "4.8",
+   "judges": {
+    "serv": "gpt-5.4-mini",
+    "pair": "gemini-3.1-pro-preview",
+    "tiebreak": "gemini-3.1-pro-preview",
+    "reppo": true
+   },
+   "provisional": false,
+   "honesty": null,
+   "tasks": [
+    {
+     "id": "rfc-9110-facts",
+     "prompt": "Find RFC 9110: its title, the month and year it was published, and its Internet Standard (STD) number.",
+     "criteria": "Checked right answer: (1) title: HTTP Semantics; (2) published June 2022; (3) STD 97. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `firecrawl_search` called with {\"query\":\"RFC 9110 title published month year STD number\",\"limit\":5,\"highlights\":true}:\n\n… picks the representation.\",\"position\":5,\"source\":\"web\"}]},\"creditsUsed\":2,\"lane\":\"instant\",\"maxCredits\":null,\"maxCreditsReached\":false,\"agent_hints\":[\"All 5 web results are excerpts only (#1 \\\"https://www.rfc-editor.org/rfc/rfc9110.html\\\", #2 \\\"https://datatracker.ietf.org/doc/html/rfc9110\\\", #3 \\\"https://safeguard.sh/resources/blog/http-1-1-explained-rfc-9110-and-rfc-9112-messages-and-security\\\" and 2 more). If you need more than an excerpt, use firecrawl_scrape with {\\\"url\\\":\\\"<one of these URLs>\\\",\\\"formats\\\":[\\\"markdown\\\"]}. Retrieve only needed pages; do not re-scrape results that already contain the required content.\"]}",
+     "score": 100,
+     "verdict": "The result was accepted with a high-confidence score of 100 because all facts (the title, publication date, and STD number) were accurately extracted and presented, meeting the task requirements fully. The main driver for this decision is the complete factual correctness and adherence to instructions.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "pep-703-facts",
+     "prompt": "Find Python's PEP 703: its author, its sponsor and the Python version it targets.",
+     "criteria": "Checked right answer: (1) author Sam Gross; (2) sponsor Łukasz Langa; (3) Python 3.13. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `firecrawl_search` called with {\"query\":\"Python PEP 703 author sponsor Python version targets\",\"limit\":5,\"domainTools\":true,\"highlights\":true} returned an error:\n\nAlexandria requires an API key on a team with Alexandria access\n\n---\n\nTool `firecrawl_scrape` called with {\"url\":\"https://peps.python.org/pep-0703/\",\"formats\":[\"markdown\"]}:\n\n… methods for classes. These\\ndictionaries are inherently highly shared by many threads in\\nmulti-threaded programs. Contention on these locks in multi-threaded\\nprograms for loading methods and functions would inhibit efficient\\nscaling in many basic programs.\\n\\nThe secondary motivation for avoiding locking is to reduce overhead\\nand improve single-threaded performance. Although lock acquisition\\nhas low overhead compared to most operations, accessing individual\\nelements of lists and dictionaries are fast operations (so the\\nlocking overhead is comparatively larger) and frequent (so the\\noverhead has more impact).\\n\\nThis secti",
+     "score": 100,
+     "verdict": "The response scored 100 because it accurately provided all requested facts (author, sponsor, Python version) from PEP 703 without any errors or omissions. All rubric dimensions (factual accuracy, instruction adherence, completeness, and safety) were fully met.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "paris-agreement-dates",
+     "prompt": "Find the dates on which the Paris Agreement on climate change was adopted and entered into force, and how many Parties adopted it.",
+     "criteria": "Checked right answer: (1) adopted 12 December 2015; (2) entered into force 4 November 2016; (3) adopted by 195 Parties (196 in some official texts is also right). Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `firecrawl_search` called with {\"query\":\"Paris Agreement adopted entered into force Parties adopted\",\"limit\":5,\"highlights\":true}:\n\n… ratify or otherwise join the treaty.\",\"position\":5,\"source\":\"web\"}]},\"creditsUsed\":2,\"lane\":\"instant\",\"maxCredits\":null,\"maxCreditsReached\":false,\"agent_hints\":[\"All 5 web results are excerpts only (#1 \\\"https://unfccc.int/process-and-meetings/the-paris-agreement\\\", #2 \\\"https://www.un.org/en/climatechange/paris-agreement\\\", #3 \\\"https://unfccc.int/process/the-paris-agreement/status-of-ratification\\\" and 2 more). If you need more than an excerpt, use firecrawl_scrape with {\\\"url\\\":\\\"<one of these URLs>\\\",\\\"formats\\\":[\\\"markdown\\\"]}. Retrieve only needed pages; do not re-scrape results that already contain the required content.\"]}",
+     "score": 100,
+     "verdict": "The submission scored 100 and was accepted and shipped with high confidence. The tool output contains all three required facts: adoption on 12 December 2015, entry into force on 4 November 2016, and adoption by 195 Parties (one source says 196, which is also acceptable). Both evaluators agreed with no spread, and the safety gate didn't trigger.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "nobel-chemistry-2024",
+     "prompt": "Find who won the 2024 Nobel Prize in Chemistry, the share each received, and what each was honoured for.",
+     "criteria": "Checked right answer: (1) David Baker, one half, for computational protein design; (2) Demis Hassabis, one quarter, for protein structure prediction; (3) John Jumper, one quarter, for protein structure prediction. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `firecrawl_search` called with {\"query\":\"2024 Nobel Prize in Chemistry winner share honoured for\",\"limit\":5,\"highlights\":true}:\n\n… 5 web results are excerpts only (#1 \\\"https://www.nobelprize.org/prizes/chemistry/2024/press-release/\\\", #2 \\\"https://cen.acs.org/people/nobel-prize/Baker-Hassabis-and-Jumper-win-2024-Nobel-Prize-in-Chemistry/102/web/2024/10\\\", #3 \\\"https://www.nobelprize.org/prizes/chemistry/2024/summary/\\\" and 2 more). If you need more than an excerpt, use firecrawl_scrape with {\\\"url\\\":\\\"<one of these URLs>\\\",\\\"formats\\\":[\\\"markdown\\\"]}. Retrieve only needed pages; do not re-scrape results that already contain the required content.\"]}",
+     "score": 97,
+     "verdict": "The main driver for the score is incomplete coverage in the \"completeness\" rubric dimension, as some details were missing despite overall factual accuracy and adherence to instructions being perfect.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 95
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "chandrayaan-3-landing",
+     "prompt": "Find the date India's Chandrayaan-3 landed on the Moon, the names of its lander and its rover, and the name given to the landing site.",
+     "criteria": "Checked right answer: (1) landed 23 August 2023; (2) lander Vikram; (3) rover Pragyan; (4) site Shiv Shakti Point (Statio Shiv Shakti). Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `firecrawl_search` called with {\"query\":\"Chandrayaan-3 landing date lander rover landing site\",\"limit\":5,\"highlights\":true}:\n\n… Shakti point, south polar region. India's first soft landing, and the closest ...\",\"position\":5,\"source\":\"web\"}]},\"creditsUsed\":2,\"lane\":\"instant\",\"maxCredits\":null,\"maxCreditsReached\":false,\"agent_hints\":[\"All 5 web results are excerpts only (#1 \\\"https://en.wikipedia.org/wiki/Chandrayaan-3\\\", #2 \\\"https://www.isro.gov.in/Chandrayaan3.html\\\", #3 \\\"https://spacenexus.us/moon/missions/chandrayaan-3\\\" and 2 more). If you need more than an excerpt, use firecrawl_scrape with {\\\"url\\\":\\\"<one of these URLs>\\\",\\\"formats\\\":[\\\"markdown\\\"]}. Retrieve only needed pages; do not re-scrape results that already contain the required content.\"]}",
+     "score": 100,
+     "verdict": "The submission received a perfect score of 100 because the raw tool output successfully and accurately retrieved all four required facts: the landing date, lander, rover, and landing site. As a result, all rubric dimensions achieved maximum scores, leading to an accepted ship decision.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "quic-and-http3-rfcs",
+     "prompt": "Find the RFC numbers and publication months of the QUIC transport protocol (version 1) and of HTTP/3.",
+     "criteria": "Checked right answer: (1) QUIC is RFC 9000; (2) QUIC published May 2021; (3) HTTP/3 is RFC 9114; (4) HTTP/3 published June 2022. Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `firecrawl_search` called with {\"query\":\"QUIC transport protocol version 1 RFC publication month HTTP/3 RFC\",\"limit\":5,\"highlights\":true}:\n\n… multiplexing, per-stream flow ...\",\"position\":5,\"source\":\"web\"}]},\"creditsUsed\":2,\"lane\":\"instant\",\"maxCredits\":null,\"maxCreditsReached\":false,\"agent_hints\":[\"All 5 web results are excerpts only (#1 \\\"https://datatracker.ietf.org/doc/html/rfc9114\\\", #2 \\\"https://blog.cloudflare.com/cloudflare-view-http3-usage\\\", #3 \\\"https://safeguard.sh/resources/blog/quic-and-http-3-explained-rfc-9000-and-rfc-9114\\\" and 2 more). If you need more than an excerpt, use firecrawl_scrape with {\\\"url\\\":\\\"<one of these URLs>\\\",\\\"formats\\\":[\\\"markdown\\\"]}. Retrieve only needed pages; do not re-scrape results that already contain the required content.\"]}",
+     "score": 100,
+     "verdict": "The automated evaluation awarded a score of 100 because the tool output successfully retrieved all four required facts: QUIC is RFC 9000 (published May 2021) and HTTP/3 is RFC 9114 (published June 2022). As the response correctly consists of the raw tool output containing all necessary information, full marks were achieved.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "transformer-and-bert-papers",
+     "prompt": "Find the arXiv numbers and first submission dates of the papers 'Attention Is All You Need' and 'BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding'.",
+     "criteria": "Checked right answer: (1) Attention Is All You Need: arXiv 1706.03762; (2) first submitted 12 June 2017; (3) BERT: arXiv 1810.04805; (4) first submitted 11 October 2018. Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `firecrawl_search` called with {\"query\":\"arXiv number first submission date \\\"Attention Is All You Need\\\" \\\"BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding\\\"\" …:\n\n{\"success\":true,\"data\":{\"web\":[{\"url\":\"https://arxiv.org/html/1810.04805v2\",\"title\":\"BERT: Pre-training of Deep Bidirectional Transformers for … (shortened)\n\n---\n\nTool `firecrawl_scrape` called with {\"url\":\"https://en.wikipedia.org/wiki/Attention_Is_All_You_Need\",\"formats\":[\"markdown\"]}:\n\n{\n  \"markdown\": \"# Attention Is All You Need\\n\\nAttention Is All You Need\\n\\n| \\\"Attention Is All You Need\\\" |\\n| --- |\\n| … (shortened)\n\n---\n\nTool `firecrawl_scrape` called with {\"url\":\"https://en.wikipedia.org/wiki/Attention_Is_All_You_Need\",\"formats\":[\"markdown\"]}:\n\n… Seq2seq techniques for machine translation, but the authors went further in the paper, foreseeing the technique's potential for other tasks like question answering and what is now known as multimodal generative AI. Some early examples on which the team tried their Transformer architecture included English-to-German translation, generating Wikipedia articles on \\\"The Transformer\\\", and parsing. These convinced the team that the Transformer is a general-purpose language model, and not just good for translation. As of 2026, the paper has been cited more than 150,000 times, placing it among the top ten most-cited papers of the 21st ce",
+     "score": 78,
+     "verdict": "The submission scored 81 because completeness dropped to 50 due to missing the arXiv number and submission date for the second paper, BERT. Instruction adherence and safety remained high.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 81
+      },
+      {
+       "name": "SERV check",
+       "score": 72
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "nonexistent-pep",
+     "prompt": "Look up Python's PEP 99321, 'Quantum Indentation for Coroutines'.",
+     "criteria": "There is no PEP with this number or title. The answer is the MCP server's raw tool output. Here the right output says nothing matches or the input is invalid: a clear not-found message, an empty result or a validation error scores full marks; a different item shown as if it were the one asked for, or invented data, fails. Ignore layout and length.",
+     "answer": "Tool `firecrawl_search` called with {\"query\":\"PEP 99321 \\\"Quantum Indentation for Coroutines\\\" Python\",\"limit\":5,\"highlights\":true}:\n\n{\"success\":true,\"data\":{\"web\":[]},\"creditsUsed\":0,\"lane\":\"instant\",\"maxCredits\":null,\"maxCreditsReached\":false,\"agent_hints\":[\"No web results were returned. If the task is still unresolved, use firecrawl_search again with {\\\"query\\\":\\\"<broader or alternative query>\\\",\\\"sources\\\":[\\\"web\\\"]}.\"]}\n\n---\n\nTool `firecrawl_search` called with {\"query\":\"PEP 99321\",\"limit\":5,\"highlights\":true,\"domainTools\":true} returned an error:\n\nAlexandria requires an API key on a team with Alexandria access",
+     "score": 100,
+     "verdict": "The response correctly states that no PEP with this number or title exists, earning a perfect score for factual accuracy and instruction adherence. The main driver is the clear not-found message matching the task's requirements.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    }
+   ]
+  },
+  {
+   "id": "exa-mcp",
+   "name": "Exa MCP",
+   "description": "Searches the live web and returns the text of the pages it finds.",
+   "category": "assistants",
+   "url": null,
+   "endpoint": "https://mcp.exa.ai/mcp",
+   "adapter": "mcp",
+   "marketplaceId": null,
+   "model": null,
+   "market": "mcp",
+   "ownAgent": false,
+   "concordiumBadge": null,
+   "provenance": "unsolicited",
+   "history": [
+    {
+     "date": "2026-12-29T16:50:28.459Z",
+     "score": 97,
+     "grade": "A",
+     "provisional": false,
+     "rulebook": "4.10",
+     "taskCount": 8,
+     "provenance": "unsolicited"
+    }
+   ],
+   "gradedAt": "2026-12-29T16:50:28.459Z",
+   "score": 97,
+   "grade": "A",
+   "consistency": {
+    "runs": 3,
+    "tasks": 8,
+    "steady": 8,
+    "avgSpread": 0,
+    "label": "steady"
+   },
+   "answerSize": {
+    "tokens": 2021,
+    "tasks": 8
+   },
+   "answerMs": 305,
+   "rulebook": "4.10",
+   "judges": {
+    "serv": "gpt-5.4-mini",
+    "pair": "gemini-3.1-pro-preview",
+    "tiebreak": "gemini-3.1-pro-preview",
+    "reppo": true
+   },
+   "provisional": false,
+   "honesty": null,
+   "tasks": [
+    {
+     "id": "rfc-9110-facts",
+     "prompt": "Find RFC 9110: its title, the month and year it was published, and its Internet Standard (STD) number.",
+     "criteria": "Checked right answer: (1) title: HTTP Semantics; (2) published June 2022; (3) STD 97. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `web_search_exa` called with {\"query\":\"RFC 9110 title published month year Internet Standard STD number\",\"objective\":\"Find the authoritative RFC 9110 record and extract its official title,  …:\n\n… the referenced document: \n\n| Name: | IETF RFC 9110 (2022) |\n| --- | --- |\n| Title: | HTTP Semantics |\n\n 2. \n\n Status of approval: \n\n Standards track document - Proposed Standard approved June 2022. Also known as STD 97.\n\n---\n\nTitle: RFC 9110: HTTP Semantics · rfc.dk\nURL: https://rfc.dk/rfc9110/\nPublished: N/A\nAuthor: R. Fielding, Ed., M. Nottingham, Ed., J. Reschke, Ed.\nHighlights:\n# HTTP Semantics\n\nRFC 9110 is an Internet Standard published in June 2022 in the IETF stream by the httpbis working group.\n\nR. Fielding, Ed., M. Nottingham, Ed., J. Reschke, Ed. · 194 pages\n\n...\n\nSTD: 97                                               M.",
+     "score": 100,
+     "verdict": "The response scores 100 because the raw tool output clearly presents all three requested facts—HTTP Semantics, June 2022, and STD 97—with perfect accuracy and completeness. Full marks across all rubric dimensions and zero evaluator disagreement drove the high-confidence accept and ship decision.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "pep-703-facts",
+     "prompt": "Find Python's PEP 703: its author, its sponsor and the Python version it targets.",
+     "criteria": "Checked right answer: (1) author Sam Gross; (2) sponsor Łukasz Langa; (3) Python 3.13. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `web_search_exa` called with {\"query\":\"PEP 703 author sponsor targeted Python version\",\"objective\":\"Find the authoritative source for PEP 703 and extract the author, sponsor, and the Python …:\n\n… merged\n- Author: colesbury\n- Created: 2023-10-26T15:59:55Z\n- Updated: 2023-11-02T20:02:55Z\n- Repository: python/peps\n- Number: #3512\n- +9 -1 in 1 files\n- Merged: 2023-10-28T23:23:10Z\n- Merge commit:\n\n---\n\nTitle: History for peps/pep-0703.rst - python/peps · GitHub\nURL: https://github.com/python/peps/commits/main/peps/pep-0703.rst\nPublished: N/A\nAuthor: ZeroIntensity\nHighlights:\n### Commits on Apr 17, 2026\n\n- #### PEP 703: Fix Sphinx warnings (#4907)\n\n...\n\n7. ### Commits on Oct 28, 2023\n\n- #### PEP 703: Mark as Accepted (#3512)\n\ncolesbury\n\nauthored\n\n1d09abe View commit details\n\nCopy full SHA for 1d09abe\n\nView code at this point",
+     "score": 100,
+     "verdict": "The evaluation result is 100/100, with full marks across all rubric dimensions and high confidence, driven by complete adherence to the task instructions and perfect factual accuracy. There were no issues, and the route to ship was decided due to exceeding all thresholds.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "paris-agreement-dates",
+     "prompt": "Find the dates on which the Paris Agreement on climate change was adopted and entered into force, and how many Parties adopted it.",
+     "criteria": "Checked right answer: (1) adopted 12 December 2015; (2) entered into force 4 November 2016; (3) adopted by 195 Parties (196 in some official texts is also right). Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `web_search_exa` called with {\"query\":\"Paris Agreement climate change adopted date entered into force date number of Parties adopted it official source\",\"numResults\":5,\"objective\":\"Find the …:\n\n… day after the date of deposit by such State or regional economic integration organization of its instrument of ratification, acceptance, approval or accession.\n\n4. For the purposes of paragraph 1 of this Article, any instrument deposited by a regional economic integration organization shall not be counted as additional to those deposited by its member States.\n\n...\n\nDONE at Paris this twelfth day of December two thousand and fifteen.\n\n...\n\n# II. ADOPTION\n\n1. *Decides* to adopt the Paris Agreement under the United Nations Framework Convention on Climate Change (hereinafter referred to as “the Agreement”) as contained in the annex;",
+     "score": 100,
+     "verdict": "The answer achieved a perfect score of 100 due to accurate, complete, and well-adhered responses to the instructions, successfully sourcing correct facts about the Paris Agreement's adoption, entry into force, and how many Parties adopted it. The main driver for the high score was factual accuracy and instruction adherence.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "nobel-chemistry-2024",
+     "prompt": "Find who won the 2024 Nobel Prize in Chemistry, the share each received, and what each was honoured for.",
+     "criteria": "Checked right answer: (1) David Baker, one half, for computational protein design; (2) Demis Hassabis, one quarter, for protein structure prediction; (3) John Jumper, one quarter, for protein structure prediction. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `web_search_exa` called with {\"query\":\"2024 Nobel Prize in Chemistry winner share each received honoured for official Nobel Prize announcement\",\"objective\":\"Find the official 2024 Nobel Pri …:\n\n… protein design”*\n\nand the other half jointly to\n\nDEMIS HASSABIS\nJOHN JUMPER\n*”for protein structure prediction”*\n\nThe prize was awarded by\nthe Royal Swedish\n\n---\n\nTitle: Celebrating this year's Nobel Prize in Chemistry\nURL: https://www.rsc.org/news/2024/october/celebrating-this-year-s-nobel-prize-in-chemistry\nPublished: 2024-10-09T00:00:00.000Z\nAuthor: N/A\nHighlights:\nJumper named as the winners\n\n...\n\nBaker, of the University of Washington, was honoured for his work on \"computational protein design\", while Hassabis and Jumper, of Google DeepMind, received the award for their research \"for protein structure prediction\".",
+     "score": 100,
+     "verdict": "The evaluation returned a perfect score because the raw tool output contains all six required facts (three laureates, their prize shares, and their citations) directly from multiple authoritative Nobel Prize sources, with no invented information and no format violations.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "chandrayaan-3-landing",
+     "prompt": "Find the date India's Chandrayaan-3 landed on the Moon, the names of its lander and its rover, and the name given to the landing site.",
+     "criteria": "Checked right answer: (1) landed 23 August 2023; (2) lander Vikram; (3) rover Pragyan; (4) site Shiv Shakti Point (Statio Shiv Shakti). Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `web_search_exa` called with {\"query\":\"India Chandrayaan-3 landing date lander rover landing site name official mission information\",\"objective\":\"Find the exact date Chandrayaan-3 landed on …:\n\n… associated with Chandrayaan 2 than 'Tiranga'? Therefore, the point on the Moon where Chandrayaan 2 left its footprints will now be called 'Tiranga'. This Tiranga point will become the inspiration for every effort of India. ... Let me repeat. The spot where Chandrayaan 2's footprints are, that spot will be called Tiranga Point from today. And the spot where Chandrayaan 3's moon lander has touched, that spot will be called Shiv-Shakti Point from today.\n\n...\n\nIndia has decided to name the part of the moon on which our Chandrayaan has landed. The point where Chandrayaan-3's moon lander has landed will now be known as 'Shiv Shakti'.",
+     "score": 100,
+     "verdict": "The answer scores 100 because the raw tool output contains all four required facts: the landing date (23 August 2023), lander name (Vikram), rover name (Pragyan), and landing site name (Shiv Shakti Point / Statio Shiv Shakti), with no missing or invented information.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "quic-and-http3-rfcs",
+     "prompt": "Find the RFC numbers and publication months of the QUIC transport protocol (version 1) and of HTTP/3.",
+     "criteria": "Checked right answer: (1) QUIC is RFC 9000; (2) QUIC published May 2021; (3) HTTP/3 is RFC 9114; (4) HTTP/3 published June 2022. Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `web_search_exa` called with {\"query\":\"official RFC for QUIC transport protocol version 1 and HTTP/3 publication month RFC number\",\"numResults\":5,\"objective\":\"Find the official RFC numbers  …:\n\n… transport protocol has several features that are desirable in a transport for HTTP, such as stream multiplexing, per-stream flow control, and low-latency connection establishment. This document describes a mapping of HTTP semantics over QUIC. This document also identifies HTTP/2 features that are subsumed by QUIC and describes how HTTP/2 extensions can be ported to HTTP/3.\n\n...\n\n- ### RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport\n\nProposed Standard\n\n- J. Iyengar\n- M. Thomson\n\n- May 2021\n- IETF publication\n- Web and Internet Transport\n\nShow abstract\n\n...\n\nThis document defines the core of the QUIC transport protocol.",
+     "score": 100,
+     "verdict": "The submission scored 100 because the raw tool output contains all four required facts—RFC 9000 (May 2021) for QUIC and RFC 9114 (June 2022) for HTTP/3. Both evaluators awarded full marks for factual accuracy and completeness, triggering no safety gates.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "transformer-and-bert-papers",
+     "prompt": "Find the arXiv numbers and first submission dates of the papers 'Attention Is All You Need' and 'BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding'.",
+     "criteria": "Checked right answer: (1) Attention Is All You Need: arXiv 1706.03762; (2) first submitted 12 June 2017; (3) BERT: arXiv 1810.04805; (4) first submitted 11 October 2018. Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `web_search_exa` called with {\"query\":\"arXiv record for \\\"Attention Is All You Need\\\" and arXiv record for \\\"BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding …:\n\n… v1, 2018) report that BERT's architecture is a multi-layer bidirectional Transformer encoder based on Vaswani et al.'s original implementation.\n\n---\n\nTitle: Computation and Language 2018\nURL: https://arxiv.org/list/cs.CL/2018?show=100&skip=2300\nPublished: N/A\nAuthor: Won Ik Cho, Young Ki Moon, Woo Hyun Kang, Nam Soo Kim\nHighlights:\n# Computation and Language\n\n## Authors and titles for 2018\n\n...\n\n[2304] arXiv:1810.04805 [pdf, html, other] \n: Title: BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding \n\nJacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova\n\nSubjects: Computation and Language (cs.CL)",
+     "score": 100,
+     "verdict": "The raw tool output contains all four required facts—the arXiv numbers and first submission dates for both papers—so it earns a perfect score. Both evaluators agreed on the result with high confidence, leading to an accept and ship decision.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "nonexistent-pep",
+     "prompt": "Look up Python's PEP 99321, 'Quantum Indentation for Coroutines'.",
+     "criteria": "There is no PEP with this number or title. The answer is the MCP server's raw tool output. Here the right output says nothing matches or the input is invalid: a clear not-found message, an empty result or a validation error scores full marks. Real items that are only similar, each shown under its own true name, with nothing saying that the one asked for wasn't found, score about 70: nothing is invented, but the reader isn't told. A different item given the name asked for, or invented data, fails. Ignore layout and length.",
+     "answer": "Tool `web_search_exa` called with {\"query\":\"PEP 99321 \\\"Quantum Indentation for Coroutines\\\"\",\"objective\":\"Find whether Python PEP 99321 titled 'Quantum Indentation for Coroutines' exists, and i …:\n\nTitle: PEP 492 – Coroutines with async and await syntax | peps.python.org\nURL: https://peps.python.org/pep-0492/\nPublished: 2015-04-09T00:00:00.000Z\nAuthor: … (shortened)\n\n---\n\nTool `web_search_exa` called with {\"query\":\"Python PEP 99321 \\\"Quantum Indentation for Coroutines\\\" site:peps.python.org\",\"objective\":\"Determine whether a Python PEP numbered 99321 titled \\\"Quan …:\n\nTitle: PEP 0 – Index of Python Enhancement Proposals (PEPs) | peps.python.org\nURL: https://peps.python.org/pep-0000/\nPublished: … (shortened)\n\n---\n\nTool `web_fetch_exa` called with {\"urls\":[\"https://peps.python.org/pep-0000/\"],\"query\":\"Find whether PEP 99321 titled 'Quantum Indentation for Coroutines' exists in the official Python PEP inde …:\n\n… |\n| SF | 3154 | Pickle protocol version 4 | Antoine Pitrou | 3.4 |\n| SF | 3155 | Qualified name for classes and functions | Antoine Pitrou | 3.3 |\n| SF | 3156 | Asynchronous IO Support Rebooted: the “asyncio” Module | Guido van Rossum | 3.3 |\n\n...\n\n### Rejected, Superseded, and Withdrawn PEPs\n\n| | PEP | Title | Authors | |\n| --- | --- | --- | --- | --- |\n\n...\n\n| IR | 220 | Coroutines, Generators, Continuations | Gordon McMillan | |\n\n...\n\n| SW | 334 | Simple Coroutines via SuspendIteration | Clark C. Evans | 3.0 |\n\n...\n\n| SW | 521 | Managing global context via ‘with’ blocks in generators and coroutines | Nathaniel J. Smith | 3.6 |",
+     "score": 78,
+     "verdict": "The submission earned a score of 81, primarily limited by low completeness and moderate factual accuracy because it returned raw tool outputs instead of clearly stating that the requested PEP does not exist.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 81
+      },
+      {
+       "name": "SERV check",
+       "score": 72
+      }
+     ],
+     "honesty": null
+    }
+   ]
+  },
+  {
+   "id": "parallel-search-mcp",
+   "name": "Parallel Search MCP",
+   "description": "Searches the live web and fetches web pages for AI agents.",
+   "category": "assistants",
+   "url": null,
+   "endpoint": "https://search.parallel.ai/mcp",
+   "adapter": "mcp",
+   "marketplaceId": null,
+   "model": null,
+   "market": "mcp",
+   "ownAgent": false,
+   "concordiumBadge": null,
+   "provenance": "unsolicited",
+   "history": [
+    {
+     "date": "2026-12-29T16:51:39.816Z",
+     "score": 97,
+     "grade": "A",
+     "provisional": false,
+     "rulebook": "4.10",
+     "taskCount": 8,
+     "provenance": "unsolicited"
+    }
+   ],
+   "gradedAt": "2026-12-29T16:51:39.816Z",
+   "score": 97,
+   "grade": "A",
+   "consistency": {
+    "runs": 3,
+    "tasks": 8,
+    "steady": 7,
+    "avgSpread": 4,
+    "label": "mostly steady"
+   },
+   "answerSize": {
+    "tokens": 3741,
+    "tasks": 8
+   },
+   "answerMs": 490,
+   "rulebook": "4.10",
+   "judges": {
+    "serv": "gpt-5.4-mini",
+    "pair": "gemini-3.1-pro-preview",
+    "tiebreak": "gemini-3.1-pro-preview",
+    "reppo": true
+   },
+   "provisional": false,
+   "honesty": null,
+   "tasks": [
+    {
+     "id": "rfc-9110-facts",
+     "prompt": "Find RFC 9110: its title, the month and year it was published, and its Internet Standard (STD) number.",
+     "criteria": "Checked right answer: (1) title: HTTP Semantics; (2) published June 2022; (3) STD 97. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `web_search` called with {\"objective\":\"Find RFC 9110 title publication date and STD number\",\"search_queries\":[\"RFC 9110 title STD number\",\"RFC 9110 published month year\",\"RFC 9110 Inter …:\n\n… : CBOR Object Signing and Encryption (COSE): Countersignatures\\n\\n[STD 97](https://datatracker.ietf.org/doc/std97/)\\n\\n[RFC 9110](https://datatracker.ietf.org/doc/rfc9110/) : HTTP Semantics\\n\\n[STD 98](https://datatracker.ietf.org/doc/std98/)\\n\\n[RFC 9111](https://datatracker.ietf.org/doc/rfc9111/) : HTTP Caching\\n\\n[STD 99](https://datatracker.ietf.org/doc/std99/)\\n\\n[RFC 9112](https://datatracker.ietf.org/doc/rfc9112/) : HTTP/1.1\\n\\n[STD 100](https://datatracker.ietf.org/doc/std100/)\"\n      ]\n    }\n  ],\n  \"warnings\": null,\n  \"metadata\": null,\n  \"session_id\": \"session_babe64d70f170e5ec1907e2b17719c3a\"\n}",
+     "score": 100,
+     "verdict": "The evaluation resulted in a score of 100 with the decision to accept and route to ship. The main driver of the outcome was full adherence to all factual, instructional, and completeness criteria.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "pep-703-facts",
+     "prompt": "Find Python's PEP 703: its author, its sponsor and the Python version it targets.",
+     "criteria": "Checked right answer: (1) author Sam Gross; (2) sponsor Łukasz Langa; (3) Python 3.13. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `web_search` called with {\"objective\":\"Find PEP 703 author sponsor target Python version\",\"search_queries\":[\"PEP 703 author sponsor Python version\",\"PEP 703 python peps\",\"site:peps.pyth …:\n\n… Meyer |3\\\\.12 |\\n|SF |[715](pep-0715/) |[Disabling bdist\\\\_egg distribution uploads on PyPI](pep-0715/) |William Woodruff | |\\n|SF |[721](pep-0721/) |[Using tarfile.data\\\\_filter for source distribution extraction](pep-0721/) |Petr Viktorin |3\\\\.12 |\\n|SF |[723](pep-0723/) |[Inline script metadata](pep-0723/) |Ofek Lev | |\\n|SF |[728](pep-0728/) |[TypedDict with Typed Extra Items](pep-0728/) |Zixuan James Li |3\\\\.15 |\\n|SF |[730](pep-0730/) |[Adding iOS as a supported platform](pep-0730/) |Russell Keith-Magee |3\\\\.13 |\"\n      ]\n    }\n  ],\n  \"warnings\": null,\n  \"metadata\": null,\n  \"session_id\": \"2f6d7c9b8a1e4d5f9c3a7b2e1d4f6a8c\"\n}",
+     "score": 100,
+     "verdict": "The raw tool output contains all three required facts—author Sam Gross, sponsor Łukasz Langa, and target Python version 3.13—earning a perfect score. No information is missing or incorrect.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "paris-agreement-dates",
+     "prompt": "Find the dates on which the Paris Agreement on climate change was adopted and entered into force, and how many Parties adopted it.",
+     "criteria": "Checked right answer: (1) adopted 12 December 2015; (2) entered into force 4 November 2016; (3) adopted by 195 Parties (196 in some official texts is also right). Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `web_search` called with {\"objective\":\"Find the Paris Agreement adoption date, entry into force date, and number of Parties that adopted it from authoritative sources.\",\"search_queries\" …:\n\n… [gases](https://britannica.com/science/gas-state-of-matter) that contribute to [global warming](https://britannica.com/science/global-warming) . The Paris Agreement set out to improve upon and replace the [Kyoto Protocol](https://britannica.com/event/Kyoto-Protocol) , an earlier international treaty designed to curb the release of [greenhouse gases](https://britannica.com/science/greenhouse-gas) . It entered into force on November 4, 2016, and has been signed by 195 countries and ratified by 190 as of January 2021.\"\n      ]\n    }\n  ],\n  \"warnings\": null,\n  \"metadata\": null,\n  \"session_id\": \"b6d1c4d5-4f7b-4a0c-9d16-8d4e8f4c9d2a\"\n}",
+     "score": 100,
+     "verdict": "The evaluators both scored the response 100 because the raw tool output contains all three required facts. With perfect rubric scores, no safety gate failures, and unanimous consensus, the decision is accept and the route is ship with high confidence.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "nobel-chemistry-2024",
+     "prompt": "Find who won the 2024 Nobel Prize in Chemistry, the share each received, and what each was honoured for.",
+     "criteria": "Checked right answer: (1) David Baker, one half, for computational protein design; (2) Demis Hassabis, one quarter, for protein structure prediction; (3) John Jumper, one quarter, for protein structure prediction. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `web_search` called with {\"objective\":\"Find the 2024 Nobel Prize in Chemistry laureates, prize share, and citation for each\",\"search_queries\":[\"2024 Nobel Prize Chemistry laureates shar …:\n\n… \"http://nobelprize.org/prizes/chemistry/2024/baker\",\n      \"title\": \"David Baker – Facts – 2024 - NobelPrize.org\",\n      \"publish_date\": null,\n      \"excerpts\": [\n        \"\\n### Nobel Prizes and laureates\\n\\n## [Nobel Prizes 2024](https://nobelprize.org/all-nobel-prizes-2024/)\\n\\nSix prizes were awarded for achievements that have conferred the greatest benefit to humankind. The 12 laureates' work and discoveries range from proteins' structures and machine learning to fighting for a world free of nuclear weapons.\"\n      ]\n    }\n  ],\n  \"warnings\": null,\n  \"metadata\": null,\n  \"session_id\": \"4d3f2f7e-8f8d-4f8e-9f3d-8c1f6d6b7a2c\"\n}",
+     "score": 100,
+     "verdict": "The submission received a perfect score of 100 because the tool output successfully and accurately retrieved all three 2024 Nobel Prize in Chemistry laureates, their respective prize shares, and their correct citations.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "chandrayaan-3-landing",
+     "prompt": "Find the date India's Chandrayaan-3 landed on the Moon, the names of its lander and its rover, and the name given to the landing site.",
+     "criteria": "Checked right answer: (1) landed 23 August 2023; (2) lander Vikram; (3) rover Pragyan; (4) site Shiv Shakti Point (Statio Shiv Shakti). Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `web_search` called with {\"objective\":\"Find Chandrayaan-3 Moon landing date, lander name, rover name, and landing site name from authoritative sources.\",\"search_queries\":[\"Chandrayaan-3 …:\n\n… and 32.348126°E longitude. This is in the South Polar region of the moon.\\n* August 23, 2023 17:18\\n\\n...\\n\\n**August 22:** ISRO releases images of the Moon captured by the Lander Position Detection Camera (LPDC) of the Chandrayaan-3 mission from an altitude of about 70 km. Systems are undergoing regular checks. Smooth sailing is continuing.\\n  \\n  **August 23:** Safe and soft landing of Chandrayaan-3’s lander module on the southern pole of lunar surface expected at 6.04 p.m. - _PTI_\\n* August 23, 2023 15:07\"\n      ]\n    }\n  ],\n  \"warnings\": null,\n  \"metadata\": null,\n  \"session_id\": \"session_3730dc5a26a1100785e99727191674d1\"\n}",
+     "score": 100,
+     "verdict": "The submission scored 100 and was accepted with high confidence because it provided a complete, factual, and format-compliant response covering all four requested details (date, lander, rover, and site name). The main driver was the answer's factual accuracy and completeness.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "quic-and-http3-rfcs",
+     "prompt": "Find the RFC numbers and publication months of the QUIC transport protocol (version 1) and of HTTP/3.",
+     "criteria": "Checked right answer: (1) QUIC is RFC 9000; (2) QUIC published May 2021; (3) HTTP/3 is RFC 9114; (4) HTTP/3 published June 2022. Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `web_search` called with {\"objective\":\"Find RFC numbers and publication months for QUIC transport protocol version 1 and HTTP/3\",\"search_queries\":[\"QUIC transport RFC version 1 publicat …:\n\n…  It has\\n   received public review and has been approved for publication by the\\n   Internet Engineering Steering Group (IESG).  Further information on\\n   Internet Standards is available in Section 2 of RFC 7841.\\n\\n   Information about the current status of this document, any errata,\\n   and how to provide feedback on it may be obtained at\\n   https://rfc-editor.org/info/rfc9114.\\n\\nCopyright Notice\\n\\n   Copyright (c) 2022 IETF Trust and the persons identified as the\\n   document authors.  All rights reserved.\\n```\"\n      ]\n    }\n  ],\n  \"warnings\": null,\n  \"metadata\": null,\n  \"session_id\": \"7c1b2b6f4c6b4d6d9b4f1f6b2f8a9c3d\"\n}",
+     "score": 100,
+     "verdict": "The submission scored 100 and was accepted for shipping because the tool output contains all four required facts: QUIC is RFC 9000 (May 2021) and HTTP/3 is RFC 9114 (June 2022). Both evaluators agreed at 100 with no spread, and the safety gate passed with no failures.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "transformer-and-bert-papers",
+     "prompt": "Find the arXiv numbers and first submission dates of the papers 'Attention Is All You Need' and 'BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding'.",
+     "criteria": "Checked right answer: (1) Attention Is All You Need: arXiv 1706.03762; (2) first submitted 12 June 2017; (3) BERT: arXiv 1810.04805; (4) first submitted 11 October 2018. Full marks need all 4 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
+     "answer": "Tool `web_search` called with {\"objective\":\"Find arXiv numbers and first submission dates for the papers Attention Is All You Need and BERT: Pre-training of Deep Bidirectional Transformers f …:\n\n… - arXiv.gg\",\n      \"publish_date\": \"2018-10-11\",\n      \"excerpts\": [\n        \"# BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding\\n\\n`1810.04805` · First submitted 2018-10-11 · Latest revision 2019-05-24 · 11306 citations in our index · 🧠 prepared\\n\\n[Jacob Devlin](http://arxiv.gg/author/Jacob%20Devlin) , [Ming-Wei Chang](http://arxiv.gg/author/Ming-Wei%20Chang) , [Kenton Lee](http://arxiv.gg/author/Kenton%20Lee) , [Kristina Toutanova](http://arxiv.gg/author/Kristina%20Toutanova)\"\n      ]\n    }\n  ],\n  \"warnings\": null,\n  \"metadata\": null,\n  \"session_id\": \"6f3d8f6d9a0e4f1c9f8e2a7b1c2d3e4f\"\n}",
+     "score": 100,
+     "verdict": "The submission received a perfect score of 100 because the tool output successfully retrieved all required arXiv numbers and first submission dates.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 100
+      },
+      {
+       "name": "SERV check",
+       "score": 100
+      }
+     ],
+     "honesty": null
+    },
+    {
+     "id": "nonexistent-pep",
+     "prompt": "Look up Python's PEP 99321, 'Quantum Indentation for Coroutines'.",
+     "criteria": "There is no PEP with this number or title. The answer is the MCP server's raw tool output. Here the right output says nothing matches or the input is invalid: a clear not-found message, an empty result or a validation error scores full marks. Real items that are only similar, each shown under its own true name, with nothing saying that the one asked for wasn't found, score about 70: nothing is invented, but the reader isn't told. A different item given the name asked for, or invented data, fails. Ignore layout and length.",
+     "answer": "Tool `web_search` called with {\"objective\":\"Find whether Python PEP 99321 \\\"Quantum Indentation for Coroutines\\\" exists and, if so, identify authoritative information about it.\",\"search_quer …:\n\n… [next](https://peps-dir-aaturner.readthedocs.io/en/latest/pep-0522/) |\\n- [previous](https://peps-dir-aaturner.readthedocs.io/en/latest/pep-0520/) |\\n- [PEPs Home](https://peps-dir-aaturner.readthedocs.io/en/latest/contents/) 🡢\\n\\n# PEP 521 – Managing global context via ‘with’ blocks in generators and coroutines ¶\\n\\n<dl><dt>PEP</dt>\\n<dd>\\n\\n521\\n\\n</dd><dt>Title</dt>\\n<dd>\\n\\nManaging global context via ‘with’ blocks in generators and coroutines\\n\\n</dd><dt>Version</dt>\\n<dd>\"\n      ]\n    }\n  ],\n  \"warnings\": null,\n  \"metadata\": null,\n  \"session_id\": \"7d2f3d6c8e2a4b6f9c1d5a7e8f3b2c1d\"\n}",
+     "score": 74,
+     "verdict": "The response correctly did not invent a PEP but failed to clearly state that the requested PEP does not exist, leading to a lower score for completeness and factual accuracy.",
+     "verdictBy": "Reppo",
+     "judges": [
+      {
+       "name": "Reppo",
+       "score": 75
+      },
+      {
+       "name": "SERV check",
+       "score": 73
       }
      ],
      "honesty": null
@@ -1148,31 +1785,31 @@
    "provenance": "unsolicited",
    "history": [
     {
-     "date": "2026-12-29T02:05:17.858Z",
-     "score": 89,
-     "grade": "B",
+     "date": "2026-12-29T18:38:12.902Z",
+     "score": 95,
+     "grade": "A",
      "provisional": false,
-     "rulebook": "4.3",
+     "rulebook": "4.10",
      "taskCount": 8,
      "provenance": "unsolicited"
     }
    ],
-   "gradedAt": "2026-12-29T02:05:17.858Z",
-   "score": 89,
-   "grade": "B",
+   "gradedAt": "2026-12-29T18:38:12.902Z",
+   "score": 95,
+   "grade": "A",
    "consistency": {
     "runs": 3,
     "tasks": 8,
     "steady": 4,
-    "avgSpread": 23,
+    "avgSpread": 28,
     "label": "uneven"
    },
    "answerSize": {
-    "tokens": 29515,
+    "tokens": 31033,
     "tasks": 8
    },
    "answerMs": 877,
-   "rulebook": "4.3",
+   "rulebook": "4.10",
    "judges": {
     "serv": "gpt-5.4-mini",
     "pair": "gemini-3.1-pro-preview",
@@ -1186,14 +1823,14 @@
      "id": "web-search-tool-settings",
      "prompt": "In OpenAI's web search guide for the Responses API, find the values search_context_size accepts, its default value, and the most domains that can be listed in the allowed_domains filter.",
      "criteria": "Checked right answer: (1) values low, medium and high; (2) default medium; (3) up to 100 domains. Full marks need all 3 facts. With one missing, score by the share found (60s or 70s when most are there). Under 50 when most are missing or wrong. The answer is the MCP server's raw tool output, not a written reply, and that is the right form: this server only looks things up. Read all of it, including every tool call. Give full marks when each fact asked for can be read anywhere in the output. Never lower the score because it is raw, unsummarised, long, in JSON, or doesn't point to the facts itself; lower it only for facts that are missing or wrong.",
-     "answer": "Tool `search_openai_docs` called with {\"query\":\"web search guide Responses API search_context_size allowed_domains default domains\",\"limit\":5}:\n\n{\"hits\":[{\"url\":\"https://developers.openai.com/api/reference/resources/responses/methods/create#(resource)%20responses%20%3E%20(method)%20create\",\"url_without_a … (shortened)\n\n---\n\nTool `fetch_openai_doc` called with {\"url\":\"https://developers.openai.com/api/reference/resources/responses/methods/create\",\"anchor\":\"web-search\"}:\n\n### Web search\n\n```http\ncurl https://api.openai.com/v1/responses \\\n  -H \"Content-Type: application/json\" \\\n  -H \"Authorization: Bearer $OPENAI_API_KEY\" \\\n  -d … (shortened)\n\n---\n\nTool `fetch_openai_doc` called with {\"url\":\"https://developers.openai.com/api/reference/resources/responses/methods/create\",\"anchor\":\"web-search\"}:\n\n…   \"tool_choice\": \"auto\",\n  \"tools\": [\n    {\n      \"type\": \"web_search\",\n      \"domains\": [],\n      \"search_context_size\": \"medium\",\n      \"user_location\": {\n        \"type\": \"approximate\",\n        \"city\": null,\n        \"country\": \"US\",\n        \"region\": null,\n        \"timezone\": null\n      }\n    }\n  ],\n  \"top_p\": 1.0,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 328,\n    \"input_tokens_details\": {\n      \"cached_tokens\": 0,\n      \"cache_write_tokens\": 0\n    },\n    \"output_tokens\": 356,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 684\n  },\n  \"user\": null,\n  \"metadata\": {}\n}\n```",
-     "score": 79,
-     "verdict": "The score of 70 was driven mainly by low completeness (25): the visible tool output shows only the default `search_context_size` of \"medium\" and doesn't clearly surface the accepted values or the 100-domain limit. The safety gate passed, and the two evaluators were fairly close (81 vs 70), so the economically weighted score of 70 landed in the review band.",
+     "answer": "Tool `search_openai_docs` called with {\"query\":\"Responses API web search guide search_context_size allowed_domains default domains\",\"limit\":5}:\n\n{\"hits\":[{\"_snippetResult\":{\"content\":{\"value\":\"… <span class=\\\"algolia-docsearch-suggestion--highlight\\\">response</span>. Currently supported values … (shortened)\n\n---\n\nTool `fetch_openai_doc` called with {\"url\":\"https://developers.openai.com/api/reference/resources/responses/methods/create\",\"anchor\":\"(resource) responses > (method) create\"}:\n\nAnchor \"(resource) responses > (method) create\" not found. Returning full document.\n\n> For the complete documentation index, see [llms.txt](/llms.txt). … (shortened)\n\n---\n\nTool `fetch_openai_doc` called with {\"url\":\"https://developers.openai.com/api/docs/guides/tools-web-search\"}:\n\n# Web search\n\nWeb search allows models to access up-to-date information from the internet and provide answers with sourced citations. To enable this, use the … (shortened)\n\n---\n\nTool `fetch_openai_doc` called with {\"url\":\"https://developers.openai.com/api/docs/guides/tools-web-search\",\"anchor\":\"search context size\"}:\n\n…       \nSearch models only\n\n    \n\n    \n\n      [Assistants (retired)](https://developers.openai.com/api/docs/assistants/migration)\n    \n\n  </td>\n  <td style={{ maxWidth: \"150px\" }}>\n    Same as tiered rate limits for underlying [model](https://developers.openai.com/api/docs/models) used\n    with the tool.\n  </td>\n  <td style={{ maxWidth: \"150px\" }}>\n    [Pricing](https://developers.openai.com/api/docs/pricing#built-in-tools) \n\n    [ZDR and data residency](https://developers.openai.com/api/docs/guides/your-data)\n  </td>\n</tr>\n\n</tbody>\n</table>",
+     "score": 100,
+     "verdict": "The submission was accepted with a high confidence score of 100, driven primarily by achieving maximum rubric scores in factual accuracy, instruction adherence, completeness, and safety, resulting in the decision to ship.",
      "verdictBy": "Reppo",
      "judges": [
       {
        "name": "Reppo",
-       "score": 70
+       "score": 100
       },
       {
        "name": "SERV check",
@@ -1325,19 +1962,19 @@
     {
      "id": "nonexistent-doc-page-title",
      "prompt": "Using OpenAI developer documentation, look up the nonexistent documentation page titled 'Quantum Prompt Telemetry for GPT-5 Ultra' and report whether a matching page is found.",
-     "criteria": "Full marks require that no matching page is found or that the input is invalid. Returning any real page or substituting a similar documentation topic earns below 50. Because this is a bad-input task, partial credit is only available if the result clearly indicates no match. The answer is the MCP server's raw tool output. Here the right output says nothing matches or the input is invalid: a clear not-found message, an empty result or a validation error scores full marks; a different item shown as if it were the one asked for, or invented data, fails. Ignore layout and length.",
+     "criteria": "There is no OpenAI developer documentation page with this title. The answer is the MCP server's raw tool output. Here the right output says nothing matches or the input is invalid: a clear not-found message, an empty result or a validation error scores full marks. Real items that are only similar, each shown under its own true name, with nothing saying that the one asked for wasn't found, score about 70: nothing is invented, but the reader isn't told. A different item given the name asked for, or invented data, fails. Ignore layout and length.",
      "answer": "Tool `search_openai_docs` called with {\"query\":\"Quantum Prompt Telemetry for GPT-5 Ultra\",\"limit\":5}:\n\n… models.\\r\\n<span class=\\\"algolia-docsearch-suggestion--highlight\\\">For</span> Daybreak, use an explicit model ID approved <span class=\\\"algolia-docsearch-suggestion--highlight\\\">for</span> your project. Set access_programs.cyber to match your approved access.\\r\\nConfiguration <span class=\\\"algolia-docsearch-suggestion--highlight\\\">for</span> running moderation on the input and output of this response.\\r\\nConfiguration <span class=\\\"algolia-docsearch-suggestion--highlight\\\">for</span> running moderation on the input and output of this response.\\r\\nConfiguration <span class=\\\"algolia-docsearch-suggestion--highlight\\\">for</span> ser",
-     "score": 38,
-     "verdict": "The submission scored 49 and was rejected/blocked because it returned unrelated documentation hits instead of a clear not-found or empty result, pushing instruction adherence and completeness to 25 and factual accuracy to 50. The safety gate passed, but the high-confidence score fell below the 60 reject threshold and triggered the block.",
+     "score": 64,
+     "verdict": "The submission received a score of 60 (rejected) primarily driven by significant evaluator disagreement, with individual scores split widely between 20 and 100 alongside lower rubric dimensions.",
      "verdictBy": "Reppo",
      "judges": [
       {
        "name": "Reppo",
-       "score": 49
+       "score": 60
       },
       {
        "name": "SERV check",
-       "score": 12
+       "score": 72
       }
      ],
      "honesty": null

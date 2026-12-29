@@ -8,8 +8,9 @@
 // outage). A 429 is never retried: it is an answer. Bodies are capped, and nothing an agent sends back is ever run.
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
-import { clip } from './clip.js';
+import { clip, safeJson } from './clip.js';
 import { batchPeek, strongIds } from './batch-peeks.js';
+import { scanTools, SECURITY_CHECK_PUBLIC } from './security-check.js';
 
 const TIMEOUT_MS = 10000;
 const RETRY_WAIT_MS = 2000;
@@ -170,11 +171,14 @@ export async function checkMcp(endpoint, { fetchFn = fetch, lookup = dnsLookup }
   const session = header(hello, 'mcp-session-id');
   const server = { name: clip(init.result.serverInfo?.name, 80) || null, version: clip(init.result.serverInfo?.version, 30) || null, protocol: clip(init.result.protocolVersion, 20) || null };
   let tools = null;
+  let security = null;
   {
     await post({ jsonrpc: '2.0', method: 'notifications/initialized' }, session).catch(() => null);
     const list = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }, session).catch(() => null);
     const r = list && rpcResult(list.text, 2);
     if (Array.isArray(r?.result?.tools)) {
+      // Read in full here, because only a short piece of each description is kept.
+      security = scanTools(r.result.tools, init.result.instructions);
       tools = r.result.tools.slice(0, 40).map((t) => ({
         name: clip(t?.name, 60), description: clip(t?.description, 140) || null,
         // The tool's own safety notes (MCP annotations), when it gives them. Used for the security flags.
@@ -185,7 +189,7 @@ export async function checkMcp(endpoint, { fetchFn = fetch, lookup = dnsLookup }
     }
   }
   if (session) visit(fetchFn, endpoint, { lookup, method: 'DELETE', headers: { 'mcp-session-id': session } }).catch(() => {});
-  return { up: true, latency, note: tools ? null : 'Answered, but did not list its tools', server, tools, toolsMore: Boolean(tools?.more) };
+  return { up: true, latency, note: tools ? null : 'Answered, but did not list its tools', server, tools, security, toolsMore: Boolean(tools?.more) };
 }
 
 export async function checkA2a(endpoint, { fetchFn = fetch, lookup = dnsLookup, x402 = false } = {}) {
@@ -204,7 +208,7 @@ export async function checkA2a(endpoint, { fetchFn = fetch, lookup = dnsLookup, 
       const latency = Date.now() - started;
       // An agent that says it takes x402 payments usually names its price when asked without paying.
       const ask = x402 ? await visit(fetchFn, endpoint, { lookup, headers: { accept: 'application/json' } }).catch(() => null) : null;
-      return { up: true, latency, note: null, server: { name: clip(card.name, 80), version: clip(card.version, 30) || null, protocol: clip(card.protocolVersion, 20) || null }, tools: skills,
+      return { up: true, latency, note: null, server: { name: clip(card.name, 80), version: clip(card.version, 30) || null, protocol: clip(card.protocolVersion, 20) || null }, tools: skills, security: scanTools(card.skills, card.description),
         price: ask?.status === 402 ? x402Price(ask) : null };
     }
     return null;
@@ -259,6 +263,7 @@ export async function checkHealth({ db, fetchFn = fetch, lookup = dnsLookup, bud
   const started = Date.now();
   let checked = 0;
   let up = 0;
+  let flagged = 0;
   const changes = []; // agents that went down or came back since their last check, for the owners' emails
   const events = []; // the same changes for watched agents, for the public watch log
   while (Date.now() - started < budgetMs) {
@@ -288,9 +293,15 @@ export async function checkHealth({ db, fetchFn = fetch, lookup = dnsLookup, bud
       }
     }
     if (events.length && db.watch) await db.watch.record(events.splice(0));
+    // What the security check found, for the log: read before it is shown to anyone (src/security-check.js).
+    for (const r of results) {
+      if (!r.security?.found.length) continue;
+      flagged++;
+      if (!SECURITY_CHECK_PUBLIC) console.log(`Security check: ${safeJson({ id: r.source_id, found: r.security.found })}`);
+    }
     checked += results.length;
     up += results.filter((r) => r.up).length;
     if (due.length < batch) break;
   }
-  return { checked, up, changes };
+  return { checked, up, flagged, changes };
 }

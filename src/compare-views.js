@@ -4,10 +4,11 @@ import { ratingCell } from './review-views.js';
 import { GRADE_MEANING, categoryName } from './agents.js';
 import { makerPath } from './makers.js';
 import { securityFlags } from './security.js';
+import { publicSecurity } from './security-check.js';
 import { flagItem } from './agent-report-views.js';
 import { licenceInfo, privacyInfo } from './openness.js';
 import { sizeBand, tokensText, secondsText } from './answer-size.js';
-import { priceText, priceMissing, ago, licenceHtml, privacyHtml, reputationBlock } from './directory-views.js';
+import { priceText, priceMissing, ago, licenceHtml, privacyHtml, reputationBlock, securityVerdict } from './directory-views.js';
 
 const muted = (t) => `<span class="muted">${esc(t)}</span>`;
 const small = (t) => `<span class="muted small">${esc(t)}</span>`;
@@ -77,7 +78,7 @@ const cells = {
       const none = muted(p.openserv ? 'Reached through the OpenServ marketplace: no public address of its own to check' : 'No public address listed, so nothing to check');
       return community.length ? `<ul class="flags compact">${community.map(flagItem).join('')}</ul>${none}` : none;
     }
-    return `<ul class="flags compact">${[...community, ...securityFlags(p.row)].map(flagItem).join('')}</ul>`;
+    return `${securityVerdict(publicSecurity(p.row, { hiddenReply: Boolean(p.agent?.hiddenReply) }), { compact: true })}<ul class="flags compact">${[...community, ...securityFlags(p.row)].map(flagItem).join('')}</ul>`;
   },
   tools(p) {
     const t = p.row?.health?.tools;

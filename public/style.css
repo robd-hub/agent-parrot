@@ -1113,3 +1113,9 @@ a.tag-peek:hover { background: color-mix(in srgb, var(--green) 10%, transparent)
 #deep-peek li p { margin: 0 0 8px; }
 #deep-peek .good { color: var(--green-ink); }
 #deep-peek .bad { color: var(--red); }
+/* Polly Security Check result */
+.sec-line { margin: 8px 0; }
+.sec-word { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .875rem; font-weight: 800; }
+.sec-good { background: color-mix(in srgb, var(--green) 20%, transparent); color: var(--green-ink); }
+.sec-warn { background: color-mix(in srgb, var(--yellow) 35%, transparent); }
+.sec-bad { background: color-mix(in srgb, var(--red) 18%, transparent); color: var(--red); }

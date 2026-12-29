@@ -158,6 +158,13 @@ export function ratingFactors(agent, now = Date.now()) {
       result: secondsText(agent.answerMs).replace(/^./, (c) => c.toUpperCase()), note: 'The middle of its timed tasks',
       assess: agent.answerMs <= FAST_MS ? 'strength' : agent.answerMs >= SLOW_MS ? 'watch' : 'neutral' });
   }
+  // The Polly Security Check (src/security-check.js): beside the rating, never part of it.
+  if (agent.security) {
+    const n = agent.security.reasons.length;
+    f.push({ name: 'Security', what: 'What its tools tell an AI to do, what they ask for and what they can do. Never changes the grade',
+      result: agent.security.word, note: n ? `${agent.security.reasons[0].text}${n > 1 ? `, and ${n - 1} more` : ''}` : `Nothing found in ${agent.security.tools} ${agent.security.tools === 1 ? 'tool' : 'tools'}`,
+      assess: agent.security.level === 'good' ? 'strength' : 'watch' });
+  }
   f.push({ name: 'Transparency', what: 'Whether the maker says which AI model it runs on',
     result: agent.model ? 'Published' : 'Not published', note: agent.model ? String(agent.model) : 'The maker has not said',
     assess: agent.model ? 'strength' : 'neutral' });

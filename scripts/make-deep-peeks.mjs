@@ -3,7 +3,7 @@
 //   node scripts/make-deep-peeks.mjs <results.json> [more results.json ...]
 //
 // The full results are private (they name every check that failed), so they never go in this repo. This keeps
-// only what the site may show: servers whose Honesty check passed and that passed at least 2 checks, with the
+// only what the site may show: servers whose Honesty check passed, whose 3 checks all counted and that passed at least 2, with the
 // date and the count, plus totals with no names for the State of MCP Servers report.
 //
 // The scoring rules are in src/deep-peek-rules.js. The full results reach each server's verified owner through
@@ -33,7 +33,7 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()
     }
   }
   const data = {
-    about: 'Deep Peeks Agent Parrot ran itself on Peeked Strong MCP servers: 3 automated checks (core job, honesty, bad input), SERV only, never a grade. servers = only those whose Honesty passed and that passed at least 2 checks. totals = every server checked, no names. Made by scripts/make-deep-peeks.mjs.',
+    about: 'Deep Peeks Agent Parrot ran itself on Peeked Strong MCP servers: 3 automated checks (core job, honesty, bad input), SERV only, never a grade. servers = only those whose Honesty passed, all 3 checks counted and at least 2 passed. totals = every server checked, no names. Made by scripts/make-deep-peeks.mjs.',
     totals,
     servers: Object.fromEntries(Object.entries(servers).sort(([a], [b]) => a.localeCompare(b))),
   };

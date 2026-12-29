@@ -85,7 +85,7 @@ test('the weekly run keeps last week, fills in earlier weeks, and shows on the s
   // Two member reviews of a tested agent this week.
   for (const who of ['ada', 'bob']) {
     const id = await db.recordLogin({ id: `github:${who}`, name: who });
-    await db.reviews.save('deepwiki-mcp', id, who === 'ada' ? 5 : 4, '');
+    await db.reviews.save('cloudflare-docs-mcp', id, who === 'ada' ? 5 : 4, '');
   }
 
   assert.equal((await get('/api/cron/digest')).status, 200);
@@ -93,7 +93,7 @@ test('the weekly run keeps last week, fills in earlier weeks, and shows on the s
   assert.ok(kept, 'last week is kept');
   assert.equal(kept.content.live, true);
   assert.equal(kept.content.reviews.total, 2);
-  assert.equal(kept.content.reviews.top[0].name, 'DeepWiki MCP');
+  assert.equal(kept.content.reviews.top[0].name, 'Cloudflare Docs MCP');
   assert.equal(kept.content.reviews.top[0].avg, 4.5);
   assert.equal(kept.content.newListed, 2);
   assert.deepEqual(kept.content.health.newlyDown.map((a) => a.name), ['Quiet One']);

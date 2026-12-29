@@ -225,12 +225,12 @@ test('a Polly Tested agent is claimed on its own page and its badge shows the gr
   assert.match((await rob.req('/claim', { method: 'POST', form: { ref: 'cheap-first', method: 'github' } })).location, /claim=claimed/);
   const visitor = s.client();
   assert.match((await visitor.req('/agents/cheap-first')).text, /✓ Claimed by its maker/);
-  assert.match((await visitor.req('/agents/deepwiki-mcp')).text, /Is this yours\? Claim it/);
+  assert.match((await visitor.req('/agents/cloudflare-docs-mcp')).text, /Is this yours\? Claim it/);
   assert.match((await visitor.req('/badge.svg?ref=cheap-first')).text, new RegExp(`Polly Tested · ${cf.grade} · Squawk ${cf.score}`));
   assert.match((await rob.req('/claim?ref=cheap-first')).text, /Get retested/);
   // Someone else's GitHub account can't claim it.
   const ada = await s.member('ada');
-  assert.match((await ada.req('/claim', { method: 'POST', form: { ref: 'deepwiki-mcp', method: 'github' } })).location, /claim=github|claim=taken/);
+  assert.match((await ada.req('/claim', { method: 'POST', form: { ref: 'cloudflare-docs-mcp', method: 'github' } })).location, /claim=github|claim=taken/);
 });
 
 test('GET /claim with no listing is a public landing page, and search leads into the claim flow', async (t) => {
@@ -265,8 +265,8 @@ test('GET /claim with no listing is a public landing page, and search leads into
   assert.match(weather.text, /Claim it/);
   assert.match(weather.text, /<link rel="canonical" href="http:\/\/localhost\/claim">/, 'a search keeps the landing page as the canonical address');
 
-  const dw = await visitor.req('/claim?q=DeepWiki');
-  assert.match(dw.text, /href="\/claim\?ref=deepwiki-mcp"/);
+  const dw = await visitor.req('/claim?q=Cloudflare%20Docs');
+  assert.match(dw.text, /href="\/claim\?ref=cloudflare-docs-mcp"/);
   assert.match(dw.text, /Polly Tested/);
 
   const nasty = await visitor.req('/claim?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E');
@@ -311,8 +311,8 @@ test('only the member who claimed a tested agent (and admin) can open its findin
   const theirs = await ada.req('/agents/cheap-first/findings');
   assert.equal(theirs.status, 403);
   assert.match(theirs.text, /Only the member who claimed this agent/);
-  assert.equal((await visitor.req('/admin/findings/deepwiki-mcp')).status, 401);
-  assert.match((await visitor.req('/admin/findings/deepwiki-mcp', { headers: admin })).text, /Findings report/);
+  assert.equal((await visitor.req('/admin/findings/cloudflare-docs-mcp')).status, 401);
+  assert.match((await visitor.req('/admin/findings/cloudflare-docs-mcp', { headers: admin })).text, /Findings report/);
   assert.equal((await visitor.req('/agents/nobody/findings')).status, 404);
   assert.match((await visitor.req('/agents/cheap-first')).text, /See your findings report/);
 });

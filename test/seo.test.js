@@ -88,7 +88,7 @@ test('order and prefilled request forms are kept out of search engines; the plai
   const { get } = await start(t);
   assert.equal((await get('/cost-check/order?ref=mcp:io.github.someone/x&bundle=1')).headers.get('x-robots-tag'), 'noindex, follow');
   assert.equal((await get('/cost-check/order')).headers.get('x-robots-tag'), 'noindex, follow');
-  assert.equal((await get('/request?ref=deepwiki-mcp')).headers.get('x-robots-tag'), 'noindex, follow');
+  assert.equal((await get('/request?ref=cloudflare-docs-mcp')).headers.get('x-robots-tag'), 'noindex, follow');
   assert.equal((await get('/request')).headers.get('x-robots-tag'), null);
   assert.equal((await get('/cost-check')).headers.get('x-robots-tag'), null);
 });

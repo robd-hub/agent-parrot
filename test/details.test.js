@@ -93,7 +93,7 @@ test('tested agents show who made them, or say why it is not known', () => {
   assert.equal(cf.maker.name, 'Agent Report Card team');
   assert.match(cf.pricing, /x402/);
   // No OpenServ marketplace agent is tested since 11 Dec 2026, so one is made up here from a real agent.
-  const openserv = testedDetails({ ...agentById('deepwiki-mcp'), id: 'old-openserv', adapter: 'openserv-marketplace', marketplaceId: 39, url: 'https://platform.openserv.ai/agents/39', endpoint: null });
+  const openserv = testedDetails({ ...agentById('cloudflare-docs-mcp'), id: 'old-openserv', adapter: 'openserv-marketplace', marketplaceId: 39, url: 'https://platform.openserv.ai/agents/39', endpoint: null });
   assert.equal(openserv.maker, null);
   assert.match(openserv.makerNote, /sign-in/);
   assert.equal(openserv.platform, 'OpenServ marketplace');

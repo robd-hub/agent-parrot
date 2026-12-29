@@ -27,7 +27,7 @@ test('an agent page has the badge code, and the badge shows the real grade witho
   assert.match(page, /id="badge"/);
   assert.match(page, /polly-tested\.svg\?id=compass&amp;style=dark\)\]\([^)]*\/agents\/compass\?from=badge\)/, 'README code');
   assert.match(page, /&lt;a href=&quot;[^&]*\/agents\/compass\?from=badge&quot;&gt;&lt;img/, 'website code');
-  assert.doesNotMatch(await (await get('/agents/oneshot')).text(), /polly-tested\.svg/);
+  assert.doesNotMatch(await (await get('/agents/blog-post-email-writer')).text(), /polly-tested\.svg/);
 
   const a = agentById('compass');
   for (const style of ['flat', 'dark', 'light', 'rosette']) {
@@ -39,4 +39,11 @@ test('an agent page has the badge code, and the badge shows the real grade witho
     assert.ok((await res.text()).includes(`Polly Tested · ${a.grade} · Squawk ${a.score}`));
   }
   assert.match(await (await get('/polly-tested.svg?id=nobody')).text(), /No Polly grade/);
+
+  // A grade we took back: no badge, and old links lead to the public reason.
+  assert.match(await (await get('/polly-tested.svg?id=oneshot')).text(), /No Polly grade/);
+  const gone = await fetch(`http://127.0.0.1:${server.address().port}/agents/oneshot`, { redirect: 'manual' });
+  assert.deepEqual([gone.status, gone.headers.get('location')], [302, '/rating-actions#not-published']);
+  const why = await (await get('/rating-actions')).text();
+  assert.match(why, /id="not-published"[\s\S]*never went back for the finished work/);
 });

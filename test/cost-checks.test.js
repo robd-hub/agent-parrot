@@ -92,7 +92,7 @@ test('the Cost Check page and the buttons on agent pages', async () => {
     const agent = allAgents()[0];
     const page = (await app.client().req('/cost-check')).text;
     assert.match(page, /\$5\b/);
-    assert.match(page, /\$7\.50/);
+    assert.match(page, /\$10/);
     assert.match(page, /Sample report/);
     assert.match(page, /never says &quot;same quality&quot;/);
     assert.match((await app.client().req(`/cost-check?ref=${agent.id}`)).text, new RegExp(`For <a href="/agents/${agent.id}">`));

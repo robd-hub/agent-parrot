@@ -91,7 +91,7 @@ test('/listed marks Peeked Strong agents, filters to them, and says nothing abou
 
     const page = await s.req(`/listed/mcp/${STRONG}`);
     assert.match(page, /class="peeked-strong peek-row"[\s\S]*?isn't a grade/);
-    assert.match(page, /Polly Test<\/a> \(\$2\.50\)/, 'the README box shows the live Polly Test price');
+    assert.match(page, /Polly Test<\/a> \(\$5\)/, 'the README box shows the live Polly Test price');
     assert.doesNotMatch(page, /\$\{usd\(/);
     const weak = await s.req(`/listed/mcp/${WEAK}`);
     assert.ok(!weak.includes('peeked-strong'));

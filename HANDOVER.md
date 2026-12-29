@@ -18,8 +18,8 @@ Latest full audit of the site, grader and Cheap First (18 Dec 2026): https://cla
   `PARROT_GRADER_SECRET`), the API plan links and the Google, GitHub and LinkedIn sign-in keys.
   Still to do: `NOTICE_POSTAL_ADDRESS` (shows on /terms, /privacy and owner notices), and `COST_CHECK_LINK` /
   `COST_CHECK_BUNDLE_LINK` still point at the old $19/$25 Stripe links (only a fallback when automatic checkout is off).
-- Prices (18 Dec 2026, launch prices): Polly Peek free, Full Polly Test $2.50 (retests the same), Cost Check $5, both
-  $7.50 (`src/prices.js`, must match the grader's `src/lib/links.ts`).
+- Prices (29 Dec 2026): Polly Peek free, Full Polly Test $5 (retests the same), Cost Check $5, both
+  $10 (`src/prices.js`, must match the grader's `src/lib/links.ts`).
 - Crons (`vercel.json`, UTC): `/api/cron/health` 01:00 and 13:00, `/api/cron/directories` 05:00, `/api/cron/webhooks`
   05:30, `/api/cron/hallucination` 06:00, `/api/cron/digest` Mondays 07:00, `/api/cron/payments` at :15 every hour.
   On Vercel they need `CRON_SECRET`; without it they refuse to run (503).
@@ -149,10 +149,10 @@ Rob adds values in Vercel himself. Never ask for them in chat and never put them
 - Ties in the Pecking Order (home, `/agents`, the digest) go to the agent that reached the score first (earlier test),
   then by name (`byPlace` in `src/agents.js`; `sync-grades` writes the same order). Our own agents retest most often, so
   this keeps them from landing on top of a tie just for being newest (Rob, 15 Dec 2026).
-- Paid tests ($2.50 launch price from 18 Dec 2026, retests the same; prices in `src/prices.js`, which must match the grader's `src/lib/links.ts`) are requested at `/request`, which posts to the grader's `POST <GRADER_URL>/api/request/`.
+- Paid tests ($5 from 29 Dec 2026, retests the same; prices in `src/prices.js`, which must match the grader's `src/lib/links.ts`) are requested at `/request`, which posts to the grader's `POST <GRADER_URL>/api/request/`.
   The grader checks the USDC payment on Base, opens a GitHub issue on robd-hub/agent-report-card and grades it.
   Since 2 Dec 2026 it is details first: the details are checked by the grader and saved before payment, then the buyer
-  picks card (the grader's Stripe link `CARD_PAYMENT_LINK`, with our row id as `client_reference_id`), USDC, or the $7.50
+  picks card (the grader's Stripe link `CARD_PAYMENT_LINK`, with our row id as `client_reference_id`), USDC, or the $10
   Polly Test + Cost Check bundle (`COST_CHECK_BUNDLE_LINK`, via the Cost Check order). Rob sees every row, paid or not,
   at `/admin/requests` and pastes the grade request link there for card and bundle payments.
 - Hackathons, listings and registries keep the "Agent Report Card" name. Parrot names are this site only.

@@ -183,3 +183,87 @@ test('text kept from other servers is always whole', () => {
   assert.equal(clip('  short\n text ', 40), 'short text');
   assert.equal(safeJson({ a: ['\ud83d', 'x\u0000y', 1, null] }), '{"a":["\ufffd","xy",1,null]}');
 });
+
+const rpcOk = (body) => json({ jsonrpc: '2.0', id: body?.id, result: body?.method === 'tools/list' ? { tools: [{ name: 'x' }] } : { protocolVersion: '2025-06-18', serverInfo: { name: 'S' } } });
+
+test('one blip is tried again before an agent is marked Down, and a 429 never is', async () => {
+  const mcp = { source: 'mcp', endpoint: 'https://blip.example/mcp' };
+  const failing = (fail, times) => {
+    let n = 0;
+    const fn = async (url, init) => (n++ < times ? fail() : rpcOk(JSON.parse(init.body ?? '{}')));
+    return { fn, count: () => n };
+  };
+  const timeout = () => { throw new DOMException('timed out', 'TimeoutError'); };
+  const lost = () => { throw new TypeError('fetch failed'); };
+  for (const fail of [timeout, lost, () => new Response('x', { status: 503 })]) {
+    const once = failing(fail, 1);
+    assert.equal((await checkAgent(mcp, { fetchFn: once.fn, lookup: publicLookup, retryMs: 1 })).up, true);
+    const always = failing(fail, 99);
+    const r = await checkAgent(mcp, { fetchFn: always.fn, lookup: publicLookup, retryMs: 1 });
+    assert.equal(r.up, false);
+    assert.equal('again' in r, false);
+    assert.equal(always.count(), 2, 'twice, not more');
+    const known = failing(fail, 99);
+    await checkAgent({ ...mcp, was_up: false }, { fetchFn: known.fn, lookup: publicLookup, retryMs: 1 });
+    assert.equal(known.count(), 1, 'an agent already Down is asked once');
+  }
+  for (const status of [429, 404]) {
+    let n = 0;
+    await checkAgent(mcp, { fetchFn: async (u, init) => { if (init.method === 'POST') n++; return new Response('x', { status }); }, lookup: publicLookup, retryMs: 1 });
+    assert.equal(n, 1, String(status));
+  }
+});
+
+test('a run with no time left for the second try saves nothing for that agent', async () => {
+  const r = await checkAgent({ source: 'mcp', endpoint: 'https://slow.example/mcp' }, { fetchFn: fakeAgents(), lookup: publicLookup, mayRetry: () => false });
+  assert.equal(r.unsure, true);
+  const saved = [];
+  let asked = false;
+  const db = { listed: { dueForCheck: async () => (asked ? [] : ((asked = true), [{ source: 'mcp', source_id: 'a', endpoint: 'https://slow.example/mcp', was_up: true }])), saveHealth: async (x) => saved.push(...x) } };
+  const slow = async () => { await new Promise((d) => setTimeout(d, 40)); throw new DOMException('timed out', 'TimeoutError'); };
+  assert.deepEqual(await checkHealth({ db, fetchFn: slow, lookup: publicLookup, budgetMs: 20 }), { checked: 0, up: 0, changes: [] });
+  assert.deepEqual(saved, []);
+});
+
+test('one redirect is followed, on the same host and to a public address only', async () => {
+  const visit = async (endpoint, routes, lookup = publicLookup) => {
+    const seen = [];
+    const fetchFn = async (url, init = {}) => {
+      seen.push(`${init.method ?? 'GET'} ${url}`);
+      const to = routes[url];
+      return to ? new Response(null, { status: 307, headers: { location: to } }) : init.body ? rpcOk(JSON.parse(init.body)) : new Response('', { status: 200 });
+    };
+    return { r: await checkAgent({ source: 'mcp', endpoint }, { fetchFn, lookup, retryMs: 1 }), seen };
+  };
+  const slash = await visit('https://a.example/mcp', { 'https://a.example/mcp': '/mcp/' });
+  assert.equal(slash.r.up, true);
+  assert.equal(slash.seen[1], 'POST https://a.example/mcp/', 'the hello is sent again, not turned into a page view');
+  assert.equal((await visit('http://a.example/mcp', { 'http://a.example/mcp': 'https://a.example/mcp' })).r.up, true);
+  for (const to of ['https://other.example/mcp', 'http://169.254.169.254/latest', 'https://a.example:8443/mcp', 'http://a.example/mcp']) {
+    const x = await visit('https://a.example/mcp', { 'https://a.example/mcp': to });
+    assert.equal(x.r.up, false, to);
+    assert.ok(x.seen.every((s) => s.endsWith('https://a.example/mcp')), `${to} is never visited`);
+  }
+  const twice = await visit('https://a.example/mcp', { 'https://a.example/mcp': '/b', 'https://a.example/b': '/c' });
+  assert.equal(twice.r.up, false);
+  assert.ok(!twice.seen.some((s) => s.endsWith('/c')), 'only one redirect');
+  // The name can point somewhere else by the time we follow it, so it is looked up again.
+  let n = 0;
+  const rebind = async () => [{ address: n++ ? '10.0.0.8' : '93.184.216.34' }];
+  const x = await visit('https://a.example/mcp', { 'https://a.example/mcp': '/mcp/' }, rebind);
+  assert.equal(x.r.up, false);
+  assert.ok(!x.seen.some((s) => s.endsWith('/mcp/')));
+});
+
+test('an A2A address that is not found and has no agent card is Down', async () => {
+  const row = (endpoint) => ({ source: 'erc8004', endpoint, details: { a2a: { endpoint } } });
+  const check = (endpoint, answer) => checkAgent(row(endpoint), { fetchFn: async (u) => answer(new URL(u).pathname), lookup: publicLookup, retryMs: 1 });
+  const gone = await check('https://x.example/a2a', () => new Response('', { status: 404 }));
+  assert.deepEqual([gone.up, gone.note], [false, 'Answered 404: no agent at this address']);
+  const own = await check('https://x.example/agents/7/', (p) => (p === '/agents/7/.well-known/agent-card.json' ? json({ name: 'Seven' }) : new Response('', { status: 404 })));
+  assert.deepEqual([own.up, own.server.name], [true, 'Seven'], 'its card may sit under its own path');
+  assert.equal((await check('https://x.example/a2a', (p) => new Response('', { status: p === '/a2a' ? 405 : 404 }))).up, true, 'a 405 is an agent that only takes POST');
+  let n = 0;
+  const flaky = await check('https://x.example/a2a', (p) => (p.includes('agent-card') && ++n > 2 ? json({ name: 'Back' }) : new Response('', { status: p.includes('agent-card') ? 503 : 404 })));
+  assert.equal(flaky.up, true, 'a card that failed to load is tried again');
+});

@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 
 const DATA = JSON.parse(readFileSync(new URL('../data/agents.json', import.meta.url), 'utf8'));
-// Failed honesty checks where the agent gave no answer at all (data/honesty-notes.json, checked by hand, one test each).
+// Failed honesty checks where the agent gave no answer at all. The sync spots these itself (src/no-answer.js); this file
+// is for ones only a person can tell (data/honesty-notes.json, checked by hand, one test each).
 const NO_ANSWER = JSON.parse(readFileSync(new URL('../data/honesty-notes.json', import.meta.url), 'utf8')).noAnswer;
 
 export const SYNCED_AT = DATA.syncedAt;
@@ -47,7 +48,7 @@ const AGENTS = [...DATA.agents].sort(byPlace).map((a, i) => {
   const worst = scored.reduce((w, t) => (!w || t.score < w.score ? t : w), null);
   const best = scored.reduce((b, t) => (!b || t.score > b.score ? t : b), null);
   return { ...a, url: a.url || MAKER_LINKS[a.id] || null, rank: i + 1, worst, best: best && best !== worst ? best : null,
-    ...(a.honesty === 'failed' && NO_ANSWER[a.id]?.gradedAt === a.gradedAt ? { honestyNoAnswer: true } : {}) };
+    ...(a.honesty === 'failed' && (a.honestyNoAnswer || NO_ANSWER[a.id]?.gradedAt === a.gradedAt) ? { honestyNoAnswer: true } : {}) };
 });
 
 // A failed honesty check is one of two things: it made something up, or it gave no answer (honestyNoAnswer). Both fail.

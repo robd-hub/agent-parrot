@@ -31,6 +31,24 @@
     { "name": "Official MCP Registry", "detail": "com.microsoft/microsoft-learn-mcp" }
    ]
   },
+  "openai-developer-docs-mcp": {
+   "ids": ["mcp:com.openai.developers/mcp"],
+   "listings": [
+    { "name": "Official MCP Registry", "detail": "com.openai.developers/mcp" }
+   ]
+  },
+  "google-developer-knowledge-mcp": {
+   "ids": ["mcp:com.google.developerknowledge/mcp"],
+   "listings": [
+    { "name": "Official MCP Registry", "detail": "com.google.developerknowledge/mcp" }
+   ]
+  },
+  "aws-knowledge-mcp": {
+   "ids": ["mcp:aws/knowledge"],
+   "listings": [
+    { "name": "Official MCP Registry", "detail": "aws/knowledge" }
+   ]
+  },
   "cheap-first": {
    "ids": ["mcp:io.github.robd-hub/cheap-first", "erc8004:*:1202503"],
    "sites": ["https://cheap-first.vercel.app"],

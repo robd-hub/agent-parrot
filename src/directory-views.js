@@ -5,6 +5,7 @@ import { ratingTag, ratingFact, reviewsBlock, makerReviewsBlock, makerRatingLine
 import { SOURCES, EXPLORERS } from './directories.js';
 import { MAKER_KINDS, makerPath } from './makers.js';
 import { securityFlags, cardFlags, toolPowers, POWERS } from './security.js';
+import { publicSecurity, securityResult } from './security-check.js';
 import { reportBox, flagItem } from './agent-report-views.js';
 import { communityTag } from './agent-reports.js';
 import { licenceInfo, privacyInfo } from './openness.js';
@@ -119,12 +120,23 @@ export function toolsBlock(r) {
     <ul class="tool-list">${tools.map((t) => `<li><code>${esc(t.name)}</code>${toolPowers(t).map((p) => ` <span class="tag tag-mid">${esc(POWERS[p].label)}</span>`).join('')}${t.description ? ` <span class="muted">${esc(t.description)}</span>` : ''}</li>`).join('')}</ul></section>`;
 }
 
+// The Polly Security Check's result (src/security-check.js), or nothing when its tools haven't been read by it yet.
+export function securityVerdict(s, { compact = false } = {}) {
+  if (!s) return '';
+  const head = `<strong class="sec-word sec-${esc(s.level)}">${esc(s.word)}</strong>`;
+  if (compact) return `<p class="sec-line">${head}</p>`;
+  // Powers and the address are in the flags below already.
+  const found = s.reasons.filter((x) => !x.known);
+  return `<p class="sec-line">Polly Security Check: ${head} <span class="muted">${esc(s.meaning)}</span></p>
+    ${found.length ? `<ul class="flags">${found.map(flagItem).join('')}</ul>` : ''}`;
+}
+
 // Security flags (src/security.js) for an agent with a public address.
 // `report` (from src/agent-reports.js reportSection) adds confirmed community reports to the flags, and the report button.
-export function securityBlock(r, { intro = '', report = null } = {}) {
+export function securityBlock(r, { intro = '', report = null, hiddenReply = false } = {}) {
   const flags = [...(report?.flags ?? []), ...securityFlags(r)];
   return `<section class="card section" id="security"><h2>Security</h2>
-    ${intro}<ul class="flags">${flags.map(flagItem).join('')}</ul>
+    ${securityVerdict(publicSecurity(r, { hiddenReply }))}${intro}<ul class="flags">${flags.map(flagItem).join('')}</ul>
     <p class="muted small">From the agent's address, its registry entry and the tools it listed at its last health check. Tool powers come from each tool's own safety notes where it gives them, otherwise from its name, so treat them as a guide, not a security audit.${report?.flags.length ? ' Community reports come from members and are shown only after Polly has checked them.' : ''}</p>
     ${reportBox(report)}</section>`;
 }
@@ -142,7 +154,7 @@ export function reputationBlock(rep, { compact = false, path } = {}) {
 
 // Key details for a tested agent (from src/makers.js testedDetails). Only rows with a fact show (Rob, 15 Dec 2026:
 // a list of "Not known yet" reads as a list of what's missing); the gaps become one invitation to the maker.
-export function testedDetailsBlock(d, { gradedAt, rep, rows = [], report = null, makerRating = null, agentId = '', endpoint = '' } = {}) {
+export function testedDetailsBlock(d, { gradedAt, rep, rows = [], report = null, makerRating = null, agentId = '', endpoint = '', hiddenReply = false } = {}) {
   const checked = mainRow(rows);
   const openserv = Boolean(d.connection?.startsWith('OpenServ'));
   const licence = licenceInfo({ row: checked ?? rows.find((r) => r.details?.repo), facts: d.facts, openserv });
@@ -174,7 +186,7 @@ export function testedDetailsBlock(d, { gradedAt, rep, rows = [], report = null,
     ${d.note ? `<p class="muted small">${esc(d.note)}</p>` : ''}
     ${rep ? reputationBlock(rep, { compact: true, path: makerPath(d.makerKey) }) + makerRatingLine(makerRating, makerPath(d.makerKey)) : ''}
   </section>
-  ${checked ? securityBlock(checked, { report }) + toolsBlock(checked)
+  ${checked ? securityBlock(checked, { report, hiddenReply }) + toolsBlock(checked)
     : `<section class="card section" id="security"><h2>Security</h2>${report?.flags.length ? `<ul class="flags">${report.flags.map(flagItem).join('')}</ul>` : ''}${reportBox(report)}</section>`}`;
 }
 
@@ -322,6 +334,19 @@ export function listedOnBlock(list) {
     }).join('')}</div>`;
 }
 
+// What the Polly Security Check found, for Rob to read: worst first, with the words each finding rests on.
+export function adminSecurityPage({ counts, rows, isPublic }) {
+  return layout('Security check', `<section class="card">
+    <div class="card-head"><h1>Security check</h1><nav class="tabs inline-tabs"><a href="/admin">Admin</a><a href="/admin/directories">Directories</a></nav></div>
+    <p><b>${Number(counts?.read ?? 0).toLocaleString('en-GB')}</b> agents read, <b>${Number(counts?.flagged ?? 0).toLocaleString('en-GB')}</b> with something to look at. ${isPublic ? 'Results show on the site.' : 'Nothing here shows on the site yet.'}</p>
+  </section>
+  ${rows.map((r) => {
+    const s = securityResult(r);
+    return s ? `<section class="card"><h2><a href="${esc(listedPath(r))}">${esc(r.name)}</a> <span class="sec-word sec-${esc(s.level)}">${esc(s.word)}</span></h2>
+    <p class="muted small">${esc(r.endpoint ?? '')}</p><ul class="flags">${s.reasons.map(flagItem).join('')}</ul></section>` : '';
+  }).join('') || '<section class="card"><p>Nothing found yet. It fills up as the health checks run, twice a day.</p></section>'}`);
+}
+
 export function adminDirectoriesPage({ counts, state, hasGraphKey, hasGithubToken = false, report, health, healthReport }) {
   const line = (id) => {
     const c = counts.find((x) => x.source === id);
@@ -330,7 +355,7 @@ export function adminDirectoriesPage({ counts, state, hasGraphKey, hasGithubToke
       <td>${at ? esc(dateLabel(at)) : '<span class="muted">not finished yet</span>'}</td></tr>`;
   };
   return layout('Directories', `<section class="card">
-    <div class="card-head"><h1>Other directories</h1><nav class="tabs inline-tabs"><a href="/admin">Admin</a><a href="/listed">See the page</a></nav></div>
+    <div class="card-head"><h1>Other directories</h1><nav class="tabs inline-tabs"><a href="/admin">Admin</a><a href="/admin/security">Security check</a><a href="/listed">See the page</a></nav></div>
     <p>Agents are copied in every morning at 05:00 UTC. A big first copy can take a few runs: each run carries on where the last stopped, and one run can take up to 3 minutes.
       Press the button to run one now.</p>
     ${report ? `<div class="notice"><ul>${report.map((r) => `<li><b>${esc(SOURCES[r.source].name)}:</b> ${r.skipped ? esc(r.skipped)

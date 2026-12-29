@@ -7,12 +7,13 @@ import { peekedSection } from './peek-badges.js';
 import { batchResult, noteResult, strongIds, gonePeeks, peekedIds, peekedStrongNote, peekedResultNote } from './batch-peeks.js';
 import { deepPeek, deepPeekNote } from './deep-peeks.js';
 import { syncDirectories, SOURCES } from './directories.js';
-import { listedPage, listedAgentPage, delistedPage, makerPage, adminDirectoriesPage, PER_PAGE, readCursor } from './directory-views.js';
+import { listedPage, listedAgentPage, delistedPage, makerPage, adminDirectoriesPage, adminSecurityPage, PER_PAGE, readCursor } from './directory-views.js';
 
 // Plain ?page=N links (from before cursor paging) are read by offset up to here; see /listed below.
 const OLD_PAGE_LIMIT = 1000;
 import { listedOn } from './directories.js';
 import { checkHealth } from './health.js';
+import { SECURITY_CHECK_PUBLIC } from './security-check.js';
 import { checkActivity } from './activity.js';
 import { makerKeyFrom, makerReputation, testedByMaker } from './makers.js';
 import { pageNotFound } from './views.js';
@@ -199,6 +200,10 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
     res.send(adminDirectoriesPage({ counts: await db.listed.counts(), state, hasGraphKey: Boolean(config.graphApiKey), hasGithubToken: Boolean(config.githubToken), report, health: await db.listed.healthCounts(), healthReport }));
   };
   app.get('/admin/directories', adminOnly, (req, res) => adminPage(res));
+  app.get('/admin/security', adminOnly, async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    res.send(adminSecurityPage({ counts: await db.listed.securityCounts(), rows: await db.listed.securityFindings(), isPublic: SECURITY_CHECK_PUBLIC }));
+  });
   app.post('/admin/directories/sync', adminOnly, async (req, res) => adminPage(res, await sync()));
 
   app.post('/admin/directories/health', adminOnly, async (req, res) => adminPage(res, null, {

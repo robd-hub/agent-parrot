@@ -8,6 +8,7 @@ import { deepTotals, DEEP_PASS } from './deep-peeks.js';
 import { pageVideos } from './videos.js';
 import { GRADE_MEANING } from './agents.js';
 import { NOTCH_GRADES, NOTCH_BANDS, NICKNAMES } from './rating-report.js';
+import { SECURITY_CHECK_PUBLIC } from './security-check.js';
 import { CHARS_PER_TOKEN, LIGHT_BELOW, HEAVY_FROM, FAST_MS, SLOW_MS } from './answer-size.js';
 import { judgeCheckFigures } from './judge-check.js';
 import { surveillanceStatus } from './surveillance.js';
@@ -153,6 +154,15 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
       </ul>
       <p>A server's page shows the result, for example <b>3/3 automated checks passed · Honesty: Passed</b>, when all three checks counted, Honesty passed and at least two checks passed. A check isn't counted, passed or not, when a tool was behind a sign-in or a payment, or when our own question was the problem, such as a stand-in web address. If you run the server, <a href="/claim">claim your listing</a> for free to see every check privately: what Polly asked, what came back and whether it passed. There is no letter and no Squawk Score, and the result leaves the page ${BATCH_PEEK_DAYS} days after the check. A <a href="/get-polly-tested">Full Polly Test</a>, with two judges and a full set of tasks, gives the grade.</p>
 
+      ${SECURITY_CHECK_PUBLIC ? `<h3 id="security-check">Polly Security Check</h3>
+      <p>At every health check Polly reads all that a server tells an AI: its tools' names, descriptions and inputs, and its own instructions. The result sits beside the grade and never changes it.</p>
+      <ul>
+        <li><b>Clear.</b> Nothing hidden, no secrets asked for, and no tools with real-world powers.</li>
+        <li><b>Look first.</b> It can move money, run code, send messages or change data, it asks for a password or key, a tool says it only reads while its name says more, or its address isn't encrypted.</li>
+        <li><b>Risky.</b> It holds text people can't see, tells an AI to drop its instructions or read files with keys in them, or asks for a private key or seed phrase.</li>
+      </ul>
+      <p>Each result shows the words it rests on.</p>
+` : ''}
       <h2 id="money">Money never buys a grade</h2>
       <p>Paying buys a test, never a result. The same test, the same judges and the same rules apply whether a builder paid, got a free grade from us, or built the agent with us. Our own agent, <a href="/agents/cheap-first">Cheap First</a>, is graded by the same grader and judges, in public, and is shown in the Pecking Order without a place. A retest can lower a grade as easily as raise it, and the new grade replaces the old one either way.</p>
       <p>Nothing else on ${BRAND} touches a grade, a Squawk Score or a place in the Pecking Order: not a Polly Peek, a Cost Check, a member review, a claimed listing, a grades API plan, a report about an agent, or anything a builder pays for. The same promise, with how ${BRAND} makes money, is on <a href="/independence">Independence</a>.</p>

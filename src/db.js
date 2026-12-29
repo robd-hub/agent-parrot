@@ -1137,7 +1137,7 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
             FROM (SELECT * FROM unnest($1::text[], $2::text[], $3::boolean[], $4::int[], $5::jsonb[]) AS t(source, source_id, up, latency, health)) v
             WHERE l.source = v.source AND l.source_id = v.source_id`,
           [part.map((r) => r.source), part.map((r) => r.source_id), part.map((r) => Boolean(r.up)), part.map((r) => (Number.isFinite(r.latency) ? Math.round(r.latency) : null)),
-            part.map((r) => safeJson({ note: r.note ?? null, server: r.server ?? null, tools: r.tools ?? null, toolsMore: Boolean(r.toolsMore), price: r.price ?? null }))]);
+            part.map((r) => safeJson({ note: r.note ?? null, server: r.server ?? null, tools: r.tools ?? null, toolsMore: Boolean(r.toolsMore), price: r.price ?? null, ...(r.security ? { security: r.security } : {}) }))]);
         }
       },
       // Listed agents with a GitHub repo whose activity is a week old or never read.
@@ -1151,6 +1151,12 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
           WHERE l.source = v.source AND l.source_id = v.source_id`,
         [results.map((r) => r.source), results.map((r) => r.source_id), results.map((r) => safeJson(r.activity))]);
       },
+      // Security check results (src/security-check.js): how many servers were read, and those with findings.
+      securityCounts: () => one(`SELECT count(*)::int AS read, count(*) FILTER (WHERE jsonb_array_length(health->'security'->'found') > 0)::int AS flagged
+        FROM listed_agents WHERE jsonb_typeof(health->'security'->'found') = 'array'`),
+      securityFindings: (limit = 300) => q(`SELECT source, source_id, name, endpoint, health, checked_at FROM listed_agents
+        WHERE jsonb_typeof(health->'security'->'found') = 'array' AND jsonb_array_length(health->'security'->'found') > 0
+        ORDER BY (health->'security'->'found' @> '[{"level":"bad"}]') DESC, lower(name) LIMIT $1`, [limit]),
       healthCounts: () => one(`SELECT count(*) FILTER (WHERE checked_at IS NOT NULL)::int AS checked, count(*) FILTER (WHERE up)::int AS up,
         count(*) FILTER (WHERE endpoint IS NOT NULL)::int AS checkable FROM listed_agents`),
       get: (source, sourceId) => one('SELECT * FROM listed_agents WHERE source = $1 AND source_id = $2', [source, sourceId]),

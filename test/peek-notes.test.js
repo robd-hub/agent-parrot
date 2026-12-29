@@ -105,7 +105,7 @@ test('only the verified owner sees the notes, with the test offer', async (t) =>
   assert.match(page.text, /Mixed/);
   assert.match(page.text, /Return a clear error when a required field is missing/);
   assert.match(page.text, /These notes stay with you/);
-  assert.match(page.text, /Get the Full Polly Test, \$2\.50/);
+  assert.match(page.text, /Get the Full Polly Test, \$5/);
   // Someone else signed in still sees nothing.
   const bob = await s.member('bob');
   assert.doesNotMatch((await bob(`/claim?ref=${encodeURIComponent(ref)}`)).text, /quick check of your server/);

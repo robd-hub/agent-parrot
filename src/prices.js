@@ -1,8 +1,8 @@
-// Full Polly Test prices, in one place. Rob, 18 Dec 2026: Peeks and perks (badges, listing, claims) are free and the
-// Full Polly Test is sold at about cost (Reppo judging is ~$1.76 for an MCP server, ~$2.20 for a 10-task test).
+// Full Polly Test prices, in one place. Peeks and perks (badges, listing, claims) are free. Rob, 29 Dec 2026: the
+// Full Polly Test is $5, up from $2.50, because one that might earn an A costs about $2.75 to $3.25 to run.
 // A retest is the same work, so it costs the same, and the price never depends on the grade (Rob, 11 Dec 2026).
 // Must match the grader (agent-report-card src/lib/links.ts): okPrice in test-requests.js refuses any other quote.
-export const GRADE_PRICE_USD = 2.5;
+export const GRADE_PRICE_USD = 5;
 export const REGRADE_PRICE_USD = GRADE_PRICE_USD;
 
 // Cost Check launch price (Rob, 18 Dec 2026): up to 100 of the builder's questions. Model spend measured ~$0.82 per 100

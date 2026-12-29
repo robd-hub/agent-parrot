@@ -25,7 +25,7 @@ test('the agent page says it once, with the retest link, and only when the tools
   const html = agentPage({ agent: { ...base, toolsChanged: change }, place: 1, total: 8 });
   assert.equal(html.match(/Tools updated since this test/g).length, 1);
   assert.match(html, /2 added and 1 updated, first seen 24 Dec(ember)? 2026/);
-  assert.ok(html.includes(`<a href="/request?ref=${base.id}">Get the new version graded for $2.50</a>`));
+  assert.ok(html.includes(`<a href="/request?ref=${base.id}">Get the new version graded for $5</a>`));
   assert.ok(!agentPage({ agent: { ...base, toolsChanged: undefined }, place: 1, total: 8 }).includes('Tools updated'));
 });
 

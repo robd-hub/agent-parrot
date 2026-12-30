@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { byPlace, peckingOrder } from '../src/agents.js';
+import { byPlace, byStanding, peckingOrder } from '../src/agents.js';
+import { isEarlierTest } from '../src/freshness.js';
 import { gradeMoves } from '../src/digest.js';
 import { digestIssue } from '../src/squawk.js';
 import { listedAgentPage } from '../src/directory-views.js';
@@ -20,8 +21,8 @@ test('the Pecking Order lists tied agents by earlier test and they share the pla
   const order = peckingOrder().filter((a) => a.place !== null); // our own agents follow, unranked
   for (let i = 1; i < order.length; i++) {
     const [a, b] = [order[i - 1], order[i]];
-    assert.ok(a.score >= b.score);
-    if (a.score === b.score) {
+    assert.ok(byStanding(a, b) <= 0);
+    if (a.score === b.score && isEarlierTest(a) === isEarlierTest(b)) {
       assert.equal(a.place, b.place);
       assert.ok(Date.parse(a.gradedAt) <= Date.parse(b.gradedAt), `${a.name} before ${b.name}`);
     }

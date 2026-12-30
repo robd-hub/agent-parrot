@@ -1,6 +1,7 @@
 // The tested agents. Grades come from Agent Report Card and are copied into data/agents.json by
 // scripts/sync-grades.mjs, so this site never re-scores anything. On the site the test is called the Polly Test.
 import { readFileSync } from 'node:fs';
+import { isEarlierTest } from './freshness.js';
 
 const DATA = JSON.parse(readFileSync(new URL('../data/agents.json', import.meta.url), 'utf8'));
 // Failed honesty checks where the agent gave no answer at all. The sync spots these itself (src/no-answer.js); this file
@@ -43,6 +44,13 @@ export const byPlace = (x, y) => Number(y.score) - Number(x.score)
   || (Date.parse(x.gradedAt ?? x.date) || 0) - (Date.parse(y.gradedAt ?? y.date) || 0)
   || String(x.name).localeCompare(String(y.name));
 
+// The same, except that a tool server graded on the easier test before rulebook 5.0 comes after every newer grade in the
+// same letter (Rob, 31 Dec 2026). The letter is the score's own, so a grade held at B keeps its place by score.
+const BANDS = [90, 80, 70, 60, 0];
+const band = (score) => BANDS.findIndex((from) => Number(score) >= from);
+export const byLetterAndTest = (x, y) => band(x.score) - band(y.score) || Number(isEarlierTest(x)) - Number(isEarlierTest(y));
+export const byStanding = (x, y) => byLetterAndTest(x, y) || byPlace(x, y);
+
 const AGENTS = [...DATA.agents].sort(byPlace).map((a, i) => {
   const scored = a.tasks.filter((t) => t.score !== null);
   const worst = scored.reduce((w, t) => (!w || t.score < w.score ? t : w), null);
@@ -63,16 +71,17 @@ export const agentByAcpWallet = (wallet) => {
 };
 
 // The Pecking Order: every tested agent, best first, optionally in one category.
-// Ties share a place, so two agents on 100 are both number 1; within a tie, the earlier test is listed first (byPlace).
+// Ties share a place, so two agents on 100 from the same test are both number 1; within a tie, the earlier test is listed first (byPlace).
 // Our own agents (ownAgent, Cheap First) are shown at the end with no place (place: null): a rater never ranks its own
 // product in the same table as everyone else's (audit, 18 Dec 2026). Their grade and report stay exactly as graded.
-export function peckingOrder(category) {
-  const list = category ? AGENTS.filter((a) => a.category === category) : AGENTS;
+export function peckingOrder(category, agents = AGENTS) {
+  const list = (category ? agents.filter((a) => a.category === category) : [...agents]).sort(byStanding);
   let place = 0;
   let last = null;
   const ranked = list.filter((a) => !a.ownAgent).map((a, i) => {
-    if (a.score !== last) place = i + 1;
-    last = a.score;
+    const standing = `${a.score} ${isEarlierTest(a)}`;
+    if (standing !== last) place = i + 1;
+    last = standing;
     return { ...a, place };
   });
   return [...ranked, ...list.filter((a) => a.ownAgent).map((a) => ({ ...a, place: null }))];

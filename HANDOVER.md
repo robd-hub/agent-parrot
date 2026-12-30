@@ -150,6 +150,11 @@ Rob adds values in Vercel himself. Never ask for them in chat and never put them
 - Ties in the Pecking Order (home, `/agents`, the digest) go to the agent that reached the score first (earlier test),
   then by name (`byPlace` in `src/agents.js`; `sync-grades` writes the same order). Our own agents retest most often, so
   this keeps them from landing on top of a tie just for being newest (Rob, 15 Dec 2026).
+- Rulebook 5.0 (from 31 Dec 2026) is a harder test for tool servers: multi-page questions, a changed fact, two traps, a
+  limit of 70 when one fact is missing, and points off for long or slow replies. Rules: `/methodology#tool-servers`. The
+  limits and points come from the grader on each run (`limit` on a task, `pointsOff` on a run) and `sync-grades` applies
+  them. Tool servers graded before it carry "Earlier test" and sort below a 5.0 grade with the same letter
+  (`isEarlierTest` in `src/freshness.js`, `byStanding` in `src/agents.js`).
 - Paid tests ($5 from 29 Dec 2026, retests the same; prices in `src/prices.js`, which must match the grader's `src/lib/links.ts`) are requested at `/request`, which posts to the grader's `POST <GRADER_URL>/api/request/`.
   The grader checks the USDC payment on Base, opens a GitHub issue on robd-hub/agent-report-card and grades it.
   Since 2 Dec 2026 it is details first: the details are checked by the grader and saved before payment, then the buyer

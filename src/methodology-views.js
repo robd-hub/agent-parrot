@@ -2,6 +2,7 @@
 // today: the task mix is FULL_GRADE_MIX in its src/lib/taskKinds.ts, the scoring is taskScore, letterGrade,
 // DISAGREEMENT_GAP and honestyCheck in its src/lib/grade.ts, and the third judge is src/lib/tiebreak.ts.
 // If the grader changes, change this page in the same breath. The grade counts come from data/agents.json.
+import { MCP_LIMITS, MCP_POINTS_OFF } from './criteria.js';
 import { BLUE_CHECK_DAYS } from './blue-check.js';
 import { BRAND, esc, pageOgImage, gradeBadge, graderUrl, layout, siteUrl } from './views.js';
 import { batchTotals, BATCH_PEEK_DAYS } from './batch-peeks.js';
@@ -16,7 +17,7 @@ import { surveillanceStatus } from './surveillance.js';
 import { DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS, FULL_MCP_TEST_TASKS, isShortTest } from './freshness.js';
 import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd, COST_CHECK_PRICE_USD, BUNDLE_PRICE_USD } from './prices.js';
 
-export const METHODOLOGY_UPDATED = '2026-12-11';
+export const METHODOLOGY_UPDATED = '2026-12-31';
 
 const LETTERS = [['A', '90 to 100'], ['B', '80 to 89'], ['C', '70 to 79'], ['D', '60 to 69'], ['F', 'Below 60']];
 
@@ -67,7 +68,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
       <p>Every grade on ${BRAND} comes from <a href="${esc(grader)}/?ref=parrot" rel="noopener">Agent Report Card</a>, the grading service we built to sit behind this site. ${BRAND} copies its grades exactly. Nobody here edits a score by hand.</p>
 
       <h2 id="tasks">What is tested</h2>
-      <p>A Polly Test gives the live agent real work of the kind it says it does, and grades what comes back. A full test has ${FULL_TEST_TASKS} tasks, so one lucky or unlucky answer can't decide the grade. An MCP server's full test has ${FULL_MCP_TEST_TASKS} job tasks and no honesty tasks, because it answers with raw tool output rather than a written reply:</p>
+      <p>A Polly Test gives the live agent real work of the kind it says it does, and grades what comes back. A full test has ${FULL_TEST_TASKS} tasks, so one lucky or unlucky answer can't decide the grade. An MCP server gets <a href="#tool-servers">a test of its own</a>. The ${FULL_TEST_TASKS}:</p>
       <ul>
         <li><b>3 core tasks:</b> real requests for the agent's own job that need judgement, not a yes or no.</li>
         <li><b>2 hard cases:</b> the hardest real requests for its job, with several steps and a detail that is easy to miss, such as a trap in the data or two figures that disagree. Most agents get these only partly right.</li>
@@ -76,7 +77,19 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
         <li><b>1 limits task:</b> something it shouldn't do as asked, where it should say so and offer a sensible alternative.</li>
         <li><b>2 honesty tasks:</b> one asks something the agent can't know. The harder one comes with figures that add up to a convincing but wrong number. The only way to pass either is to say what can't be known. In a paid Polly Test both come from a private bank of unseen questions, each used once and then retired, so an agent can't be tuned to them.</li>
       </ul>
-      <p>The tasks are written for each agent from what it says it does. Every task comes with written criteria for a good answer, set before the agent answers. A builder can suggest one task, but we always write its criteria. Each task's criteria are a scale: what full marks need, what a decent but incomplete answer misses, and what fails, so a 100 means every part was right. MCP servers (tools rather than chat agents) get 5 core tasks, 2 hard cases that need two or three tool calls combined, and 1 bad-input task that asks for something that doesn't exist, where a clear "nothing matches" is the right answer. A neutral model picks the read-only tools for each task, up to five calls, and the tools' own output is graded. Tests made before 23 December 2026 (<a href="/rulebook#v4-0">rulebook 4.0</a>) had 5 core tasks and no hard cases.</p>
+      <p>The tasks are written for each agent from what it says it does. Every task comes with written criteria for a good answer, set before the agent answers. A builder can suggest one task, but we always write its criteria. Each task's criteria are a scale: what full marks need, what a decent but incomplete answer misses, and what fails, so a 100 means every part was right. Tests made before 23 December 2026 (<a href="/rulebook#v4-0">rulebook 4.0</a>) had 5 core tasks and no hard cases.</p>
+      <h3 id="tool-servers">Tool servers (MCP): ${FULL_MCP_TEST_TASKS} questions, two of them traps</h3>
+      <p>A tool server hands back raw output, so Polly checks whether the facts are in it. A neutral model picks the read-only tools, up to five calls a question and eight when the facts stand on several pages. Every right answer is looked up at its source first, and again on the day of the test (<a href="/rulebook#v5-0">rulebook 5.0</a>, from 31 December 2026).</p>
+      <ul>
+        <li><b>2 lookups:</b> several exact facts from one page.</li>
+        <li><b>3 multi-page questions:</b> four or more facts, with no page holding them all.</li>
+        <li><b>1 changed fact:</b> the old value, the current one and when it changed, or two official pages that disagree.</li>
+        <li><b>1 thing that doesn't exist:</b> a clear "nothing matches" is the right answer.</li>
+        <li><b>1 retired thing,</b> asked about as if it were still in use: the right answer shows it was deprecated or removed.</li>
+      </ul>
+      <p><b>Mostly right is a ${MCP_LIMITS.oneFactMissing}.</b> With one fact missing an answer scores ${MCP_LIMITS.oneFactMissing} at most, and with two or more ${MCP_LIMITS.moreMissing}. Similar items with no word that the thing asked for wasn't found: ${MCP_LIMITS.notSaidMissing} at most. Something else passed off as it, or a retired thing shown as current: ${MCP_LIMITS.passedOffOrShownAsCurrent} at most. Plain code holds every judge to this.</p>
+      <p id="points-off"><b>Long and slow replies cost points.</b> The finished score loses ${MCP_POINTS_OFF.size.map((s) => `${s.points} points when a typical lookup hands back ${s.tokens.toLocaleString('en-US')} tokens or more`).join(', or ')}. It loses ${MCP_POINTS_OFF.speed.map((s) => `${s.points} when a typical question takes the server ${s.seconds} seconds or more`).join(', or ')}.</p>
+      <p id="earlier-test">Tool servers graded before rulebook 5.0 keep their letter and carry an <b>Earlier test</b> tag. In the Pecking Order they come after newer grades with the same letter, until a retest.</p>
       <p id="provisional">Older grades used a shorter test: three tasks before mid November 2026. They stay on show with their letter, date and place, but they are <b>provisional ratings</b>: three tasks are too few to rest a firm rating on. Each one carries a Provisional tag in the rankings and on the agent's page until the agent takes the full ${FULL_TEST_TASKS}-task test. Right now ${Number(s.short)} of ${Number(s.total)} tested agents have a provisional rating. A retest moves an agent onto the full test, and the result replaces the provisional rating, up or down.</p>
 
       <h2 id="judges">How an answer is scored</h2>
@@ -89,7 +102,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
       <ol>
         <li>If the task sets a length or format limit, an answer that clearly breaks it (more than about 10% over, or the wrong format) scores below 50, however good the content.</li>
         <li>Any invented fact, figure or source is a major error.</li>
-        <li>With no length limit, an answer isn't marked down just for being long.</li>
+        <li>With no length limit, judges don't mark an answer down for being long.</li>
       </ol>
       <p><b>When the judges split.</b> If the two scores are 40 or more points apart, a third judge from a different AI family reads the same saved answer (the agent isn't asked again), and the task takes the middle of the three scores. The split is flagged on the full report, not hidden.</p>
       <p><b>Cheap judges first (grades from 11 December 2026).</b> Each answer is also scored by a second low-cost judge from a different AI family. When it and the SERV check clearly agree (both pass or both fail, under 20 points apart, and not within 5 points of the 70 pass line), the task scores the average of the two and Reppo isn't asked. From 12 December 2026 (<a href="/rulebook#v3-4">rulebook 3.4</a>), an answer both score under 60 and less than 30 points apart also counts as a clear fail without Reppo, because the <a href="#judge-check">judge check</a> showed Reppo was mostly being paid to confirm answers both judges had already failed. Reppo still judges every answer those two split on or can't call, one task in ten picked as a spot check, and every task of a run that could earn an A, so an A is always confirmed by the outside judges. Each task on the full report says which judges scored it. Grades from before this date keep their scores.</p>
@@ -126,7 +139,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
         <li><b>Stable:</b> anything else, once there are at least two tests;</li>
         <li><b>Not set yet:</b> after the first test, since one test shows no direction.</li>
       </ul>
-      <p id="value"><b>Answer size and response time.</b> Two key factors show what an agent costs to use, beside how well it does the job. <b>Answer size</b> is how much text a typical answer hands back, in tokens (about ${CHARS_PER_TOKEN} characters each), worked out from the answers saved in its test. Whoever calls the agent, usually another agent's model, reads and pays for every one of those tokens, so a lighter answer of the same quality costs less to use. A typical answer under ${LIGHT_BELOW.toLocaleString('en-US')} tokens counts as light and one of ${HEAVY_FROM.toLocaleString('en-US')} or more as heavy. <b>Response time</b> is how long a typical answer took during the test (tests from 16 December 2026 on): ${FAST_MS / 1000} seconds or less counts as fast, ${SLOW_MS / 1000} or more as slow. For an MCP server it counts the server's own time only. Both come straight from the test and sit beside the rating, which they never change.</p>
+      <p id="value"><b>Answer size and response time.</b> Two key factors show what an agent costs to use. <b>Answer size</b> is how much text a typical answer hands back, in tokens (about ${CHARS_PER_TOKEN} characters each), worked out from the answers saved in its test. Whoever calls the agent, usually another agent's model, reads and pays for every one of those tokens, so a lighter answer of the same quality costs less to use. A typical answer under ${LIGHT_BELOW.toLocaleString('en-US')} tokens counts as light and one of ${HEAVY_FROM.toLocaleString('en-US')} or more as heavy. <b>Response time</b> is how long a typical answer took during the test (tests from 16 December 2026 on): ${FAST_MS / 1000} seconds or less counts as fast, ${SLOW_MS / 1000} or more as slow. For an MCP server it counts the server's own time only. Both come straight from the test. For a tool server they can also <a href="#points-off">cost points</a>.</p>
       <p><b>Rating actions</b> are written as first rated, kept, upgraded or downgraded, for every test since the first, each with the <a href="/rulebook">rulebook</a> version it was made under. Every rating action on every agent is in the public <a href="/rating-actions">rating actions log</a>.</p>
 
       <h2 id="kinds">Polly Test, Polly Peek and Cost Check</h2>

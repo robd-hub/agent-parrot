@@ -87,8 +87,8 @@ test('badges only say what was measured', () => {
   assert.deepEqual(badgeFor({ tested: { grade: 'A', score: 98 } }, now), { message: 'Polly Tested · A · Squawk 98', colour: 'green', grade: 'A', score: 98, aside: 'Requested' });
   assert.deepEqual(badgeFor({ row: { checked_at: '2026-11-21T09:00:00Z', up: true, health: {} } }, now), { message: 'Claimed · Up · checked 21 Nov', colour: 'green' });
   assert.equal(badgeFor({ row: { checked_at: '2026-11-21T09:00:00Z', up: false, health: {} } }, now).colour, 'red');
-  assert.deepEqual(badgeFor({ row: { checked_at: '2026-10-01T09:00:00Z', up: true } }, now), { message: 'Claimed', colour: 'blue' }, 'an old check is not shown');
-  assert.deepEqual(badgeFor({ row: null }, now), { message: 'Claimed', colour: 'blue' });
+  assert.deepEqual(badgeFor({ row: { checked_at: '2026-10-01T09:00:00Z', up: true } }, now), { message: 'Claimed', colour: 'grey' }, 'an old check is not shown');
+  assert.deepEqual(badgeFor({ row: null }, now), { message: 'Claimed', colour: 'grey' });
   const svg = badgeSvg({ message: '<b>&', colour: 'green' });
   assert.match(svg, /^<svg /);
   assert.ok(!svg.includes('<b>&'));
@@ -164,7 +164,7 @@ test('builders claim with GitHub or a code, get a tick, a badge and a basic chec
   assert.match(page.text, /src="\/copy\.js"/);
   assert.match(page.text, /Get Polly Tested to take your place/);
   assert.match(page.text, /never whether it&#39;s <b>good<\/b>|never whether it's <b>good<\/b>/);
-  assert.match((await visitor.req('/listed/mcp/io.github.ada/weather')).text, /✓ Claimed by its maker/);
+  assert.match((await visitor.req('/listed/mcp/io.github.ada/weather')).text, /Claimed by its maker/);
   const badge = await visitor.req(`/badge.svg?ref=${encodeURIComponent(ref)}`);
   assert.equal(badge.status, 200);
   assert.match(badge.type, /image\/svg\+xml/);
@@ -224,7 +224,7 @@ test('a Polly Tested agent is claimed on its own page and its badge shows the gr
   const rob = await s.member('robd');
   assert.match((await rob.req('/claim', { method: 'POST', form: { ref: 'cheap-first', method: 'github' } })).location, /claim=claimed/);
   const visitor = s.client();
-  assert.match((await visitor.req('/agents/cheap-first')).text, /✓ Claimed by its maker/);
+  assert.match((await visitor.req('/agents/cheap-first')).text, /Claimed by its maker/);
   assert.match((await visitor.req('/agents/cloudflare-docs-mcp')).text, /Is this yours\? Claim it/);
   assert.match((await visitor.req('/badge.svg?ref=cheap-first')).text, new RegExp(`Polly Tested · ${cf.grade} · Squawk ${cf.score}`));
   assert.match((await rob.req('/claim?ref=cheap-first')).text, /Get retested/);

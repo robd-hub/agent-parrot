@@ -1,6 +1,7 @@
 // The public grades feed: every grade as JSON, so other directories and marketplaces can show them.
 // Grades come from Agent Report Card, and the feed says so under that name (registries and listings keep the
 // Agent Report Card name; the parrot names are for this site only).
+import { blueCheckFact } from './blue-check.js';
 import express from 'express';
 import { isShortTest, fullTestTasks, gradeAge, lastCheck, toolsChanged } from './freshness.js';
 import { notchApplies, notchFor, ratingLabel, ratingActions, outlook, reviewDue, ratingWord } from './rating-report.js';
@@ -84,6 +85,8 @@ export function feedAgentV2(a, { baseUrl, graderUrl }, now = Date.now()) {
     testedAt: a.gradedAt,
     age: { days: age.days, state: age.state },
     ...lastCheck(a.gradedAt, now),
+    // The blue check: a full-test A under 90 days old that answered our latest health check (src/blue-check.js).
+    ...blueCheckFact(a, now),
     reviewDue: reviewDue(a),
     // An MCP server's tools changed after this test: when that was first seen and how many. null: the same as tested,
     // or not an MCP server. Says nothing about quality, and never changes the grade.

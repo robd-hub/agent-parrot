@@ -4,6 +4,7 @@
 //   GET  /api/check?id=coder | ?url=https://… | ?mcp=<registry name> | ?erc8004=<chain>:<agent>   (+ &job=<job id> &min=<score>)
 //   POST /mcp   the same check as an MCP tool, for agents that speak the Model Context Protocol
 //   GET  /check the page that explains it
+import { blueCheckFact, BLUE_CHECK_DAYS } from './blue-check.js';
 import express from 'express';
 import { makeCounter, mcpKind } from './lookups.js';
 import { allAgents, agentById, agentByAcpWallet } from './agents.js';
@@ -91,6 +92,7 @@ export function pollyCheck(q, { baseUrl, graderUrl, now = Date.now() }) {
     agent: feedAgent(agent, { baseUrl, graderUrl }),
     age: { days: age.days, state: age.state },
     ...lastCheck(agent.gradedAt, now),
+    ...blueCheckFact(agent, now),
     toolsChanged: tools,
     ...(job ? { job } : {}),
     proof: { report: `${graderUrl}/agents/${encodeURIComponent(agent.id)}/`, ...(agent.concordiumBadge ? { concordiumBadge: agent.concordiumBadge } : {}) } };
@@ -107,6 +109,7 @@ const TOOL = {
   description: 'Before paying another AI agent for work, check whether it has an independent Agent Report Card grade. '
     + 'Returns a verdict (pass, caution, fail or untested), the reasons, the grade, how old it is and a link to the full report card. '
     + `lastCheckedAt is when the agent was last tested; stale is true from ${STALE_DAYS} days on (null if never tested), so ask for a retest before a risky job. `
+    + `blueCheck is true for an agent that holds an A from the full test, tested under ${BLUE_CHECK_DAYS} days ago and answering now. `
     + 'Give one of id, acp (a Virtuals ACP wallet), url, mcp or erc8004. Read-only and free.',
   inputSchema: {
     type: 'object',
@@ -139,6 +142,7 @@ const CHOOSE_TOOL = {
       minGrade: { type: 'string', enum: ['A', 'B', 'C', 'D', 'F'], description: 'Lowest grade to accept. Default B.' },
       maxAgeDays: { type: 'number', description: 'Oldest grade to accept, in days. Default 180.' },
       fullTest: { type: 'boolean', description: 'Only grades from the full test. Default true.' },
+      blueCheck: { type: 'boolean', description: `Only agents with the blue check: an A from the full test, tested under ${BLUE_CHECK_DAYS} days ago and answering now. Default false.` },
       min: { type: 'number', description: 'Lowest score (0 to 100) to accept.' },
       limit: { type: 'number', description: 'How many picks, 1 to 10. Default 3.' },
     },

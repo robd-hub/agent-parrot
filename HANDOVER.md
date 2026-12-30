@@ -138,6 +138,7 @@ Rob adds values in Vercel himself. Never ask for them in chat and never put them
   https only) on the claim page; the listing says they came from its maker; Rob clears them at `/admin/claims`.
   Never email addresses taken from GitHub or open automated GitHub issues.
   The public page at `/claim` (no listing chosen, or a ref Polly doesn't know) is live, so outreach links to it work for logged-out makers. A chosen listing still uses `/claim?ref=<ref>`.
+- Blue check (30 Dec 2026, `src/blue-check.js`): a blue mark beside the name of any agent with a full-test A under 90 days old that is up; not our own agents. The Claimed label and badge turned grey so blue means one thing.
 - Claim-your-listing growth plan parked until 21 Dec 2026.
 - Review weight in maker reputation (a +5 rule for 5+ members) was only suggested; Rob's choice.
 

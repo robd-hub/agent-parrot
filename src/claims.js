@@ -1,4 +1,4 @@
-// Claim your listing: a builder proves they own an agent listed here, and gets a "Claimed by its maker" tick, a free
+// Claim your listing: a builder proves they own an agent listed here, and gets a "Claimed by its maker" label, a free
 // basic check (does it answer, what tools, how fast) and a badge for their README or website that links back here.
 // /claim with no listing (or a ref Polly doesn't know) is the public landing page makers are sent to. A real
 // ?ref= still opens that one agent's claim page. Claiming never changes a grade: only the paid Polly Test does
@@ -12,6 +12,7 @@
 //   Repo file: the same code in agent-parrot.txt at the root of the code repo the listing names.
 //   Wallet (ERC-8004): they sign a short message with the wallet that owns the agent on-chain. Free, no transaction.
 // One owner per agent. Rob can remove a claim at /admin/claims.
+import { hasBlueCheck } from './blue-check.js';
 import express from 'express';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { secp256k1 } from '@noble/curves/secp256k1';
@@ -271,7 +272,7 @@ export function withOwnerEdits(row, edits) {
   return { ...row, description: edits.description || row.description, url: edits.website || row.url, owner_logo: edits.logo || null, owner_edited: true };
 }
 
-// The tick on agent pages: claimed, or an invitation to claim.
+// The label on agent pages: claimed, or an invitation to claim.
 export async function claimInfo(db, ref) {
   return { ref, claim: (await db.claims.get(ref)) ?? null };
 }
@@ -526,7 +527,7 @@ export function badgeFor(agent, now = new Date()) {
       : '';
     // `aside` is the provenance and the test date. The flat badge shows it; the card and rosette keep it in the title
     // so the picture stays the same size (src/claim-views.js).
-    return { message: `Polly Tested · ${agent.tested.grade} · Squawk ${Number(agent.tested.score)}`, colour: GRADE_COLOURS[agent.tested.grade] ?? 'grey', grade: agent.tested.grade, score: Number(agent.tested.score),
+    return { message: `Polly Tested · ${agent.tested.grade} · Squawk ${Number(agent.tested.score)}`, colour: GRADE_COLOURS[agent.tested.grade] ?? 'grey', grade: agent.tested.grade, score: Number(agent.tested.score), ...(hasBlueCheck(agent.tested, now.getTime()) ? { check: true } : {}),
       aside: [PROVENANCE_LABEL[provenanceOf(agent.tested)], when].filter(Boolean).join(' · ') };
   }
   const c = checkResult(agent.row);
@@ -534,7 +535,7 @@ export function badgeFor(agent, now = new Date()) {
     const day = new Date(c.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
     return c.up ? { message: `Claimed · Up · checked ${day}`, colour: 'green' } : { message: `Claimed · Down · checked ${day}`, colour: 'red' };
   }
-  return { message: 'Claimed', colour: 'blue' };
+  return { message: 'Claimed', colour: 'grey' };
 }
 
 // Sign-in matching: listings that look like this member's (the registry-checked GitHub login they signed in with).

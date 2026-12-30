@@ -1,3 +1,4 @@
+import { blueCheckUpkeep } from './blue-check.js';
 import { reviewEntries } from './review-log.js';
 import { compareRoutes } from './compare.js';
 import { termsPage, refundsPage } from './legal-views.js';
@@ -145,6 +146,8 @@ export function createRoutes({
   app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
   // One address per page, an RSS feed and the IndexNow key file (src/seo.js).
   app.use(cleanUrls);
+  // Which agents are down, for the blue check beside a name (at most one small read every few hours).
+  app.use(blueCheckUpkeep({ db, now }));
   seoRoutes(app, { config });
   // Share cards (src/share-cards.js). Before the session code on purpose: a card is the same for everyone and sets
   // no cookie, so the CDN can keep it. Agent and article cards read no database. The digest card reads one saved week.

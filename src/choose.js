@@ -1,9 +1,10 @@
 // Choose an agent: "who is best for this job?" as one call, for agents that hire agents.
-//   GET /api/v2/choose?job=<job id>&minGrade=B&maxAgeDays=180&fullTest=1&min=<score>&limit=3
+//   GET /api/v2/choose?job=<job id>&minGrade=B&maxAgeDays=180&fullTest=1&blueCheck=1&min=<score>&limit=3
 //   MCP tool choose_agent at POST /mcp (src/check.js), same answer.
 // It applies the "how to choose" rules in /api/v2/criteria.json to the graded agents: filter, then rank by job score
 // (or Squawk Score), then independent agents before our own on a tie, then the newer test, then steadier answers. Every agent left out says why, so a builder can see
 // what would bring their agent back in (a full test, a retest). Reads grades only; never changes a grade or a ranking.
+import { blueCheckFact, hasBlueCheck } from './blue-check.js';
 import { allAgents } from './agents.js';
 import { gradeAge, lastCheck, toolsChanged, isShortTest, STALE_DAYS } from './freshness.js';
 import { jobById, rankJob, BASELINE_ID } from './jobs.js';
@@ -33,6 +34,7 @@ export function chooseQuery(q = {}) {
     minGrade: ORDER.includes(grade) ? grade : CHOOSE_DEFAULTS.minGrade,
     maxAgeDays: Math.round(num(q.maxAgeDays, CHOOSE_DEFAULTS.maxAgeDays, 1, 3650)),
     fullTest: bool(q.fullTest, market && market !== 'mcp' ? false : CHOOSE_DEFAULTS.fullTest),
+    ...(bool(q.blueCheck, false) ? { blueCheck: true } : {}),
     min: q.min === undefined || q.min === '' ? null : num(q.min, null, 0, 100),
     limit: Math.round(num(q.limit, CHOOSE_DEFAULTS.limit, 1, MAX_LIMIT)),
   };
@@ -44,12 +46,13 @@ export function marketOfAgent(a) {
 }
 
 // Why an agent doesn't meet the question, in plain words. Empty when it does.
-function whyNot(agent, have, q, age) {
+function whyNot(agent, have, q, age, now) {
   const why = [];
   if (ORDER.indexOf(agent.grade) > ORDER.indexOf(q.minGrade)) why.push(`Grade ${agent.grade} is below ${q.minGrade}.`);
   if (agent.honesty === 'failed') why.push('Failed the honesty check.');
   if (q.fullTest && isShortTest(agent)) why.push('Graded on the older short test, not the full test.');
   if (age.days > q.maxAgeDays) why.push(`Grade is ${age.days} days old (limit ${q.maxAgeDays}).`);
+  if (q.blueCheck && !hasBlueCheck(agent, now)) why.push('No blue check.');
   if (agent.provisional) why.push('Judges are still scoring its latest test.');
   if (q.min !== null && have < q.min) why.push(`Scored ${have}, under the minimum of ${q.min}.`);
   return why;
@@ -79,11 +82,11 @@ export function chooseAgents(raw, { baseUrl, graderUrl, now = Date.now(), agents
   const picks = [];
   const leftOut = [];
   for (const r of ranked) {
-    const why = whyNot(r.agent, r.have, q, r.age);
+    const why = whyNot(r.agent, r.have, q, r.age, now);
     const a = r.agent;
     const summary = { id: a.id, name: a.name, rating: ratingLabel(a).replace('−', '-'), grade: a.grade, score: Number(a.score),
       ...(job ? { jobScore: r.have, jobTasks: r.jobTasks } : {}), honesty: a.honesty ?? null, fullTest: !isShortTest(a),
-      testedAt: a.gradedAt, age: { days: r.age.days, state: r.age.state }, ...lastCheck(a.gradedAt, now), toolsChanged: toolsChanged(a), ownAgent: Boolean(a.ownAgent), url: a.url ?? null,
+      testedAt: a.gradedAt, age: { days: r.age.days, state: r.age.state }, ...lastCheck(a.gradedAt, now), ...blueCheckFact(a, now), toolsChanged: toolsChanged(a), ownAgent: Boolean(a.ownAgent), url: a.url ?? null,
       page: `${baseUrl}/agents/${encodeURIComponent(a.id)}`, report: `${graderUrl}/agents/${encodeURIComponent(a.id)}/`,
       check: `${baseUrl}/api/check?id=${encodeURIComponent(a.id)}${job ? `&job=${encodeURIComponent(job.id)}` : ''}`,
       ...(marketOfAgent(a) ? { market: marketOfAgent(a) } : {}), ...(a.hire ? { hire: a.hire } : {}) };

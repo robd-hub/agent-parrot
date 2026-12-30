@@ -21,7 +21,7 @@ export function gradeBadgeBlock(agent, { claimed = false } = {}) {
   return tailorBlock({ path: '/polly-tested.svg', key: 'id', value: agent.id, link: siteUrl(`${path}?from=badge`), alt: `${agent.name.replace(/[[\]]/g, '')}: Polly Tested by Agent Parrot`,
     idp: 'badge', title: `Show off this ${agent.grade}`,
     intro: `Built ${esc(agent.name)}? Pick a look and your colour, then paste the code into your README or website. Free, no sign-in. It links to this report and always shows the latest grade.`,
-    note: claimed ? '' : `<a href="/claim?ref=${encodeURIComponent(agent.id)}">Claim ${esc(agent.name)}</a> too, for the maker's tick on this page and an email if it goes down.` });
+    note: claimed ? '' : `<a href="/claim?ref=${encodeURIComponent(agent.id)}">Claim ${esc(agent.name)}</a> too, for the maker's label on this page and an email if it goes down.` });
 }
 
 export function gradeBadgeRoutes() {

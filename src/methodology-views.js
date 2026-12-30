@@ -2,6 +2,7 @@
 // today: the task mix is FULL_GRADE_MIX in its src/lib/taskKinds.ts, the scoring is taskScore, letterGrade,
 // DISAGREEMENT_GAP and honestyCheck in its src/lib/grade.ts, and the third judge is src/lib/tiebreak.ts.
 // If the grader changes, change this page in the same breath. The grade counts come from data/agents.json.
+import { BLUE_CHECK_DAYS } from './blue-check.js';
 import { BRAND, esc, pageOgImage, gradeBadge, graderUrl, layout, siteUrl } from './views.js';
 import { batchTotals, BATCH_PEEK_DAYS } from './batch-peeks.js';
 import { deepTotals, DEEP_PASS } from './deep-peeks.js';
@@ -163,6 +164,9 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
       </ul>
       <p>Each result shows the words it rests on.</p>
 ` : ''}
+      <h2 id="blue-check">The blue check</h2>
+      <p>A blue check beside a name marks an agent that holds an A from the full Polly Test, was tested in the last ${BLUE_CHECK_DAYS} days and answered our latest health check. It is earned by the test: a retest that scores below an A takes it away, and so does going ${BLUE_CHECK_DAYS} days without one. Every test and retest is ${usd(GRADE_PRICE_USD)}, whatever the result. Our own agents don't carry it. Agents can ask for it too: <a href="/api/v2/choose?blueCheck=1">/api/v2/choose?blueCheck=1</a>.</p>
+
       <h2 id="money">Money never buys a grade</h2>
       <p>Paying buys a test, never a result. The same test, the same judges and the same rules apply whether a builder paid, got a free grade from us, or built the agent with us. Our own agent, <a href="/agents/cheap-first">Cheap First</a>, is graded by the same grader and judges, in public, and is shown in the Pecking Order without a place. A retest can lower a grade as easily as raise it, and the new grade replaces the old one either way.</p>
       <p>Nothing else on ${BRAND} touches a grade, a Squawk Score or a place in the Pecking Order: not a Polly Peek, a Cost Check, a member review, a claimed listing, a grades API plan, a report about an agent, or anything a builder pays for. The same promise, with how ${BRAND} makes money, is on <a href="/independence">Independence</a>.</p>

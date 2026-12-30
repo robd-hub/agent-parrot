@@ -1,5 +1,5 @@
 // Pages for hiring an agent by job: /hire (pick or search a job) and /hire/<job> (agents ranked on that job).
-import { esc, layout, gradeBadge, noGradeBadge, peekButton, pageOgImage, ownTag } from './views.js';
+import { esc, layout, blueCheck, gradeBadge, noGradeBadge, peekButton, pageOgImage, ownTag } from './views.js';
 import { listedPath, listedRef } from './directory-views.js';
 
 const searchForm = (query = '') => `<form method="get" action="/hire" class="listed-search" role="search">
@@ -46,7 +46,7 @@ function jobRow(r) {
   const a = r.agent;
   return `<div class="agent-card job-row${r.baseline ? ' baseline' : ''}">
       <span class="job-score"><b>${r.score}</b><span class="muted small">on this job</span></span>
-      <span class="agent-main"><strong><a href="/agents/${esc(a.id)}">${esc(a.name)}</a></strong>${ownTag(a)}
+      <span class="agent-main"><strong><a href="/agents/${esc(a.id)}">${esc(a.name)}</a></strong>${blueCheck(a, { tap: true })}${ownTag(a)}
         <span class="muted small">${gradeBadge(a.grade, { size: 'sm' })} Overall Squawk Score ${Number(a.score)} · ${r.tasks.length} ${r.tasks.length === 1 ? 'task' : 'tasks'} on this job</span>
         <span class="agent-desc">${r.baseline ? 'The bar to beat: a plain assistant with no extra tools, so roughly what you get by just asking a chatbot.' : esc(a.description)}</span></span>
       <span class="agent-tags">${r.baseline ? '<span class="tag tag-mid">Plain assistant</span>' : vsTag(r.vs)}${a.honesty === 'failed' ? `<span class="tag tag-fail">${a.honestyNoAnswer ? "Didn't answer" : 'Made it up'}</span>` : ''}

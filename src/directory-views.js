@@ -1,6 +1,6 @@
 // Pages for agents pulled in from other directories (src/directories.js).
 import { readFileSync } from 'node:fs';
-import { esc, layout, dateLabel, gradeBadge, peekButton, pageOgImage, breadcrumbLd, itemListLd, siteUrl } from './views.js';
+import { esc, layout, blueCheck, dateLabel, gradeBadge, peekButton, pageOgImage, breadcrumbLd, itemListLd, siteUrl } from './views.js';
 import { ratingTag, ratingFact, reviewsBlock, makerReviewsBlock, makerRatingLine, makerRatingTag } from './review-views.js';
 import { SOURCES, EXPLORERS } from './directories.js';
 import { MAKER_KINDS, makerPath } from './makers.js';
@@ -483,7 +483,7 @@ export function makerPage({ key, name, url, rep, tested, listed, total, ratings 
     <section class="card section">${reputationBlock(rep)}</section>
     ${makerReviewsBlock({ summary: memberRating, recent: recentReviews, name, names: Object.fromEntries(tested.map((a) => [a.id, a.name])) })}
     <section class="section"><h2>Polly Tested</h2>
-      <div class="agent-list">${tested.map((a) => `<a class="agent-card" href="/agents/${esc(a.id)}">${gradeBadge(a.grade)}<span class="agent-main"><strong>${esc(a.name)}</strong>
+      <div class="agent-list">${tested.map((a) => `<a class="agent-card" href="/agents/${esc(a.id)}">${gradeBadge(a.grade)}<span class="agent-main"><strong>${esc(a.name)}${blueCheck(a)}</strong>
         <span class="muted small">Squawk Score ${Number(a.score)}</span><span class="agent-desc">${esc(a.description)}</span></span><span class="agent-tags">${ratingTag(ratings[a.id])}</span></a>`).join('') || '<p class="muted">Nothing tested yet.</p>'}</div></section>
     <section class="section"><h2>Listed elsewhere${total ? ` (${Number(total).toLocaleString('en-GB')})` : ''}</h2>
       <div class="agent-list">${listed.filter((r) => !r.tested_id).map((r) => listedCard(r, {}, ratings[listedRef(r)])).join('') || '<p class="muted">Nothing else listed.</p>'}</div>

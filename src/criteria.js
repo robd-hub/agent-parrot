@@ -6,6 +6,7 @@
 //   GET /api/openapi.json       OpenAPI 3.1 for the free read endpoints an agent is likely to call
 // Every number comes from the constants the site and grader already use, so the file can't drift from the code.
 // Display only: nothing here changes a grade. Credited to Agent Report Card, like the grades feed.
+import { BLUE_CHECK_DAYS } from './blue-check.js';
 import express from 'express';
 import { FULL_TEST_TASKS, FULL_MCP_TEST_TASKS, DUE_DAYS, STALE_DAYS } from './freshness.js';
 import { RATING_SCALE, NOTCH_BANDS } from './rating-report.js';
@@ -80,6 +81,7 @@ export function criteriaJson({ baseUrl, graderUrl }) {
     hireCheck: { rules: CHECK_RULES, endpoint: `${baseUrl}/api/check`, mcpTool: { server: `${baseUrl}/mcp`, name: 'hire_check' } },
     signals: {
       peekedStrong: { what: 'A quick free check (three calls, one AI judge). The listing shows the band and the date. Not a grade, no letter, never ranks.', expiresAfterDays: BATCH_PEEK_DAYS, bandsShown: ['strong', 'mixed', 'weak', 'couldnt-check'] },
+      blueCheck: { what: `An A from the full test, tested under ${BLUE_CHECK_DAYS} days ago, and answering in our latest health check.`, field: 'blueCheck and blueCheckUntil in grades API v2, /api/check, /api/v2/choose and the MCP tools', filter: `${baseUrl}/api/v2/choose?blueCheck=1` },
       claimed: 'The maker proved they run the listing.',
       health: 'Whether the listed address answered in our latest health check.',
     },

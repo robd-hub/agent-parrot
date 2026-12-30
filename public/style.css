@@ -632,7 +632,7 @@ th.num { font-family: var(--body); font-weight: 700; }
 .agent-report .radio input { width: auto; margin: 0; }
 .flag-community { font-weight: 600; }
 /* Claim your listing (src/claim-views.js) */
-.tag-claimed { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green-ink); text-decoration: none; }
+.tag-claimed { background: var(--surface-2); color: var(--muted); text-decoration: none; }
 .tag-unclaimed { background: transparent; border: 1px dashed var(--line, #ccc); color: var(--muted, #666); font-weight: 600; text-decoration: none; }
 a.tag-claimed:hover, a.tag-unclaimed:hover { text-decoration: underline; }
 .agent-hero .tag-claimed, .agent-hero .tag-unclaimed { margin-bottom: 6px; }
@@ -1119,3 +1119,14 @@ a.tag-peek:hover { background: color-mix(in srgb, var(--green) 10%, transparent)
 .sec-good { background: color-mix(in srgb, var(--green) 20%, transparent); color: var(--green-ink); }
 .sec-warn { background: color-mix(in srgb, var(--yellow) 35%, transparent); }
 .sec-bad { background: color-mix(in srgb, var(--red) 18%, transparent); color: var(--red); }
+
+/* The blue check beside an agent's name (src/blue-check.js) */
+.blue-check { display: inline-block; vertical-align: -.14em; margin-left: .3em; color: #1d7ff0; line-height: 1; }
+.blue-check svg { display: block; width: 1.05em; height: 1.05em; min-width: 16px; min-height: 16px; }
+h1 .blue-check svg, h2 .blue-check svg { width: .8em; height: .8em; }
+h1 .blue-check, h2 .blue-check { vertical-align: -.04em; }
+.blue-check svg, details.blue-check > summary, details.blue-check[open] > summary { color: #1d7ff0; }
+details.blue-check > summary { display: block; padding: 0; border: 0; background: none; border-radius: 50%; }
+details.blue-check > summary:focus:not(:focus-visible) { outline: none; }
+.blue-check .no-grade-tip { letter-spacing: normal; }
+@media (max-width: 640px) { .blue-check .no-grade-tip { position: fixed; top: auto; left: 24px; right: 24px; width: auto; margin-top: 6px; } }

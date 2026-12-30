@@ -1,4 +1,4 @@
-// HTML for claiming a listing (see src/claims.js), the "Claimed by its maker" tick and the badge image.
+// HTML for claiming a listing (see src/claims.js), the "Claimed by its maker" label and the badge image.
 import { esc, layout, dateLabel, siteUrl, gradeBadge, noGradeBadge, BRAND, pageOgImage } from './views.js';
 import { signInHref } from './session.js';
 import { displayName } from './review-views.js';
@@ -29,11 +29,11 @@ const noticeHtml = (code) => {
   return n ? `<p class="${n[0]}">${esc(n[1])}</p>` : '';
 };
 
-// The tick beside an agent's name, or a small invitation to claim it.
+// The label beside an agent's name, or a small invitation to claim it.
 export function claimTag({ ref, claim }) {
   const href = `/claim?ref=${encodeURIComponent(ref)}`;
   return claim
-    ? `<a class="tag tag-claimed" href="${esc(href)}" title="${esc(`Claimed by ${displayName(claim)}, who proved they own it (${methodName(claim.method)}). Claiming doesn't change any grade.`)}">✓ Claimed by its maker</a>`
+    ? `<a class="tag tag-claimed" href="${esc(href)}" title="${esc(`Claimed by ${displayName(claim)}, who proved they own it (${methodName(claim.method)}). Claiming doesn't change any grade.`)}">Claimed by its maker</a>`
     : `<a class="tag tag-unclaimed" href="${esc(href)}" title="Built this agent? Prove it's yours and get a badge">Is this yours? Claim it</a>`;
 }
 
@@ -295,7 +295,7 @@ export function claimPage({ agent, claim, member, joined, mine, byGithub, token,
     <section class="page-head">
       <p class="eyebrow">For builders · Claim your listing</p>
       <h1>${mine ? `You own ${esc(agent.name)}` : other ? `${esc(agent.name)} is claimed` : `Claim ${esc(agent.name)}`}</h1>
-      <p class="lead">${mine || other ? claimTag({ ref: agent.ref, claim }) : 'Built this agent? Prove it and you get a "Claimed by its maker" tick, a free basic check and a badge for your README.'}</p>
+      <p class="lead">${mine || other ? claimTag({ ref: agent.ref, claim }) : 'Built this agent? Prove it and you get a "Claimed by its maker" label, a free basic check and a badge for your README.'}</p>
       <p><a href="${esc(agent.path)}">Back to ${esc(agent.name)}</a></p>
     </section>
     ${noticeHtml(notice)}
@@ -317,7 +317,7 @@ export function memberClaimsBlock({ mine, found }) {
     ${found.length ? `<h2>We found ${found.length === 1 ? 'an agent that looks' : `${Number(found.length)} agents that look`} like yours</h2>
       <p>The MCP Registry lists ${found.length === 1 ? 'it' : 'them'} under the GitHub account you signed in with. Claim ${found.length === 1 ? 'it' : 'them'} for a badge and a free basic check.</p>
       <ul class="plain-list">${found.map((r) => `<li><a href="/claim?ref=${esc(encodeURIComponent(`${r.source}:${r.source_id}`))}">Claim ${esc(r.name)}</a></li>`).join('')}</ul>` : ''}
-    ${mine.length ? `<h2>Your agents</h2><ul class="plain-list">${mine.map((c) => `<li><a href="${esc(c.agent.path)}">${esc(c.agent.name)}</a> <span class="tag tag-claimed">✓ Claimed</span> <a class="small" href="/claim?ref=${esc(encodeURIComponent(c.agent_ref))}">Badge and check</a></li>`).join('')}</ul>` : ''}
+    ${mine.length ? `<h2>Your agents</h2><ul class="plain-list">${mine.map((c) => `<li><a href="${esc(c.agent.path)}">${esc(c.agent.name)}</a> <span class="tag tag-claimed">Claimed</span> <a class="small" href="/claim?ref=${esc(encodeURIComponent(c.agent_ref))}">Badge and check</a></li>`).join('')}</ul>` : ''}
   </section>`;
 }
 
@@ -358,15 +358,16 @@ export function badgeStyle(q = {}) {
   return { style, accent };
 }
 // `tint` lets the maker's colour stand in for a neutral (blue) badge too, such as "Peeked by Polly".
-export function badgeSvg({ label = 'Agent Parrot', message, colour = 'grey', grade, score, style = 'flat', accent = null, tint = false, title: fullTitle = null, aside = '' }) {
+export function badgeSvg({ label = 'Agent Parrot', message, colour = 'grey', grade, score, style = 'flat', accent = null, tint = false, title: fullTitle = null, aside = '', check = false }) {
   // The flat shield grows with its text, so Requested/Unsolicited and the date fit there. The card and rosette
   // keep their size and carry the same words in the title, where a reader and a screen reader still get them.
-  const titled = [fullTitle || `${label}: ${message}`, aside].filter(Boolean).join(' · ');
+  const titled = [fullTitle || `${label}: ${message}`, aside, check ? 'Blue check' : ''].filter(Boolean).join(' · ');
   const flatMessage = aside ? `${message} · ${aside}` : message;
-  if (style === 'rosette') return badgeRosette({ label, message, colour, grade, score, accent, tint, fullTitle: titled });
-  if (style === 'dark' || style === 'light') return badgeCard({ label, message, colour, grade, score, theme: THEMES[style], accent, tint, fullTitle: titled });
+  if (style === 'rosette') return badgeRosette({ check, label, message, colour, grade, score, accent, tint, fullTitle: titled });
+  if (style === 'dark' || style === 'light') return badgeCard({ check, label, message, colour, grade, score, theme: THEMES[style], accent, tint, fullTitle: titled });
   const shown = flatMessage;
-  const lw = Math.round(textWidth(label) + 30); // room for the parrot dot
+  const ck = check ? 17 : 0; // room for the blue check
+  const lw = Math.round(textWidth(label) + 30 + ck); // room for the parrot dot
   const mw = Math.round(textWidth(shown) + 14);
   const w = lw + mw;
   const fill = ((colour === 'green' || tint) && accent) || (COLOURS[colour] ?? COLOURS.grey);
@@ -376,8 +377,11 @@ export function badgeSvg({ label = 'Agent Parrot', message, colour = 'grey', gra
 <g clip-path="url(#r)"><rect width="${lw}" height="20" fill="#333"/><rect x="${lw}" width="${mw}" height="20" fill="${fill}"/><rect width="${w}" height="20" fill="url(#s)"/></g>
 <circle cx="11" cy="10" r="5" fill="#2f9e44"/><circle cx="13" cy="8.5" r="1.3" fill="#ffd43b"/><path d="M15.5 9.5l2.5 1-2.5 1z" fill="#ffd43b"/>
 <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
-<text x="${(lw + 18) / 2}" y="14">${esc(label)}</text><text x="${lw + mw / 2}" y="14">${esc(shown)}</text></g></svg>`;
+<text x="${(lw + 18 - ck) / 2}" y="14">${esc(label)}</text><text x="${lw + mw / 2}" y="14">${esc(shown)}</text></g>${check ? badgeCheck(lw - 18, 3, 14) : ''}</svg>`;
 }
+
+// The blue check (src/blue-check.js) on a badge, `size` wide with its top left corner at x, y.
+const badgeCheck = (x, y, size) => `<g transform="translate(${x} ${y}) scale(${size / 24})"><circle cx="12" cy="12" r="12" fill="#fff"/><circle cx="12" cy="12" r="10.6" fill="#1d7ff0"/><path d="M7 12.4l3.3 3.3 6.6-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>`;
 
 // Polly (public/parrot.svg) drawn at 120x120, scaled down by the caller.
 const POLLY = `<clipPath id="pd"><circle cx="100" cy="100" r="96"/></clipPath><circle cx="60" cy="60" r="57.6" fill="#0E3B2A"/>
@@ -397,7 +401,7 @@ function shade(hex, amount) {
 
 // The rosette look: a pleated, scalloped ring in the result's colour with a gold edge, a white centre (the grade, or
 // Polly when there is no grade), "AGENT PARROT" round the top, and a ribbon banner over two tails with the result.
-function badgeRosette({ label, message, colour, grade, score, accent, tint = false, fullTitle = null }) {
+function badgeRosette({ check, label, message, colour, grade, score, accent, tint = false, fullTitle = null }) {
   const tested = Boolean(grade);
   const good = colour === 'green' || tint;
   const tone = (good && accent) || (tested ? GRADE_FILL[grade] : CARD_COLOURS[colour]) || CARD_COLOURS.grey;
@@ -443,11 +447,11 @@ ${tail(-1)}${tail(1)}
 ${centre}
 <rect x="${cx - bw / 2}" y="${by}" width="${bw}" height="20" rx="4" fill="#0b1210" stroke="#FFC531" stroke-width="1.2"/>
 <text x="${cx}" y="${by + 14}" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">${esc(banner)}</text>
-</g></svg>`;
+</g>${check ? badgeCheck(cx + 21, cy + 13, 22) : ''}</svg>`;
 }
 
 // The card look: Polly, a small "AGENT PARROT" line, the result underneath and, for a Polly Tested agent, the grade in a tile.
-function badgeCard({ label, message, colour, grade, score, theme, accent, tint = false, fullTitle = null }) {
+function badgeCard({ check, label, message, colour, grade, score, theme, accent, tint = false, fullTitle = null }) {
   const H = 40;
   const tested = Boolean(grade);
   const main = tested ? `Polly Tested · Squawk ${Number(score)}` : message;
@@ -455,7 +459,8 @@ function badgeCard({ label, message, colour, grade, score, theme, accent, tint =
   const textX = 42;
   const textW = Math.max(textWidth(kicker) * 0.78 + kicker.length * 1.1, textWidth(main) * 1.06);
   const tile = tested ? 28 : 0;
-  const w = Math.round(textX + textW + (tested ? 10 + tile : 0) + 12);
+  const ck = check ? 19 : 0;
+  const w = Math.round(textX + textW + ck + (tested ? 10 + tile : 0) + 12);
   const good = colour === 'green' || tint;
   const tone = (good && accent) || CARD_COLOURS[colour] || CARD_COLOURS.grey;
   const tileFill = (good && accent) || GRADE_FILL[grade] || CARD_COLOURS.grey;
@@ -469,6 +474,7 @@ function badgeCard({ label, message, colour, grade, score, theme, accent, tint =
 <g ${font}>
 <text x="${textX}" y="16" font-size="8.5" font-weight="700" letter-spacing="1.1" fill="${(good && accent) || theme.muted}">${esc(kicker)}</text>
 ${dot}<text x="${mainX}" y="30" font-size="12" font-weight="700" fill="${theme.ink}">${esc(main)}</text>
+${check ? badgeCheck(w - 12 - tile - 24, 12.5, 15) : ''}
 ${tested ? `<rect x="${w - 12 - tile}" y="6" width="${tile}" height="${tile}" rx="7" fill="${tileFill}"/><text x="${w - 12 - tile / 2}" y="25.5" text-anchor="middle" font-size="16" font-weight="800" fill="#06110c">${esc(grade)}</text>` : ''}
 </g></svg>`;
 }

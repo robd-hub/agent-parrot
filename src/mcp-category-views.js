@@ -1,5 +1,5 @@
 // Pages for the MCP server category hubs (src/mcp-categories.js): /mcp-servers and /mcp-servers/<category>.
-import { esc, layout, dateLabel, ratingBadge, pageOgImage, breadcrumbLd, itemListLd, siteUrl } from './views.js';
+import { esc, layout, blueCheck, dateLabel, ratingBadge, pageOgImage, breadcrumbLd, itemListLd, siteUrl } from './views.js';
 import { listedPath } from './directory-views.js';
 
 const strongPath = (s) => listedPath({ source: 'mcp', source_id: s.id });
@@ -29,7 +29,7 @@ export function mcpHubPage({ hub, others = [] }) {
       <p class="muted small">A Full Polly Test: real tasks, two independent judges. Best first.</p>
       <div class="agent-list">${hub.graded.map((a) => `<a class="agent-card" href="/agents/${encodeURIComponent(a.id)}">
         ${ratingBadge(a)}
-        <span class="agent-main"><strong>${esc(a.name)}</strong><span class="muted small">${esc(a.description)}</span></span>
+        <span class="agent-main"><strong>${esc(a.name)}${blueCheck(a)}</strong><span class="muted small">${esc(a.description)}</span></span>
         <span class="agent-tags"><span class="num">${Number(a.score)}/100</span></span></a>`).join('')}</div>
     </section>` : '';
   const strong = hub.strong.length ? `

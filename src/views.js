@@ -1,4 +1,5 @@
 // Page HTML, built from template strings. Escape everything that isn't written here by hand with esc().
+import { hasBlueCheck } from './blue-check.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { agentById, allAgents, CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_MEANING, verdict, stats as gradeStats } from './agents.js';
 import { ratingTag, makerRatingTag } from './review-views.js';
@@ -187,6 +188,16 @@ export const noGradeBadge = ({ size = '' } = {}) => `<details class="no-grade${s
 export const gradeBadge = (grade, { size = '', label = grade } = {}) => `<span class="grade grade-${esc(grade)} ${size}${label.length > 1 ? ' notched' : ''}" title="Polly Tested: ${esc(label)}">${esc(label)}</span>`;
 // The badge for a tested agent: its rating with the notch (A+) where it has one, and its nickname as the hover text.
 export const ratingBadge = (a, { size = '' } = {}) => gradeBadge(a.grade, { size, label: ratingLabel(a) }).replace(/title="Polly Tested: ([^"]*)"/, (m, l) => `title="Polly Tested: ${l}, ${esc(nickname(a))}"`);
+// The blue check beside a name (rules in src/blue-check.js). Inside a card that is one big link it is a plain mark with
+// a hover title; `tap` makes it a tap-to-open note, for headings and tables.
+const CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="12" cy="12" r="9"/><circle cx="19.70" cy="12.00" r="3.7"/><circle cx="17.44" cy="17.44" r="3.7"/><circle cx="12.00" cy="19.70" r="3.7"/><circle cx="6.56" cy="17.44" r="3.7"/><circle cx="4.30" cy="12.00" r="3.7"/><circle cx="6.56" cy="6.56" r="3.7"/><circle cx="12.00" cy="4.30" r="3.7"/><circle cx="17.44" cy="6.56" r="3.7"/></g><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M7.6 12.4l3 3 5.8-6.4"/></svg>';
+export function blueCheck(a, { tap = false } = {}) {
+  if (!hasBlueCheck(a)) return '';
+  const words = `Polly A, tested ${dateLabel(a.gradedAt)}`;
+  return tap
+    ? `<details class="blue-check no-grade"><summary aria-label="Blue check: ${esc(words)}" title="${esc(words)}">${CHECK_SVG}</summary><span class="no-grade-tip" role="note">${esc(words)}. <a href="/methodology#blue-check">What the blue check means</a></span></details>`
+    : ` <span class="blue-check" role="img" aria-label="Blue check: ${esc(words)}" title="${esc(words)}">${CHECK_SVG}</span>`;
+}
 const nickTag = (a) => `<br><span class="nick">${esc(nickname(a))}</span>`;
 const verdictTag = (grade) => {
   const v = verdict(grade);
@@ -202,7 +213,7 @@ const honestyTag = (a, { label = 'n/a', na = true } = {}) => (a.honesty === 'pas
 export function agentCard(a, rating, makerRating) {
   return `<a class="agent-card" href="/agents/${esc(a.id)}">
       ${ratingBadge(a)}
-      <span class="agent-main"><strong>${esc(a.name)}</strong><span class="muted small">${esc(categoryName(a.category))} · Squawk Score ${Number(a.score)} · <i>${esc(nickname(a))}</i></span>
+      <span class="agent-main"><strong>${esc(a.name)}${blueCheck(a)}</strong><span class="muted small">${esc(categoryName(a.category))} · Squawk Score ${Number(a.score)} · <i>${esc(nickname(a))}</i></span>
         <span class="agent-desc">${esc(a.description)}</span></span>
       <span class="agent-tags">${verdictTag(a.grade)}${honestyTag(a, { na: false })}${ratingTag(rating)}${makerRatingTag(makerRating)}</span>
     </a>`;
@@ -315,7 +326,7 @@ export const placeCell = (a) => (a.place === null || a.place === undefined
 export function agentTable(rows) {
   const body = rows.map((a) => `<tr>
       <td class="place">${placeCell(a)}</td>
-      <td class="agent-cell"><a href="/agents/${esc(a.id)}"><img src="/parrot.svg" width="24" height="24" alt=""><span><strong>${esc(a.name)}</strong>${ownTag(a)}<span class="muted small">${esc(a.description)}</span></span></a></td>
+      <td class="agent-cell"><a href="/agents/${esc(a.id)}"><img src="/parrot.svg" width="24" height="24" alt=""><span><strong>${esc(a.name)}${blueCheck(a)}</strong>${ownTag(a)}<span class="muted small">${esc(a.description)}</span></span></a></td>
       <td>${ratingBadge(a, { size: 'sm' })}<span class="hide-sm">${nickTag(a)}</span>${shortTestTag(a)}</td>
       <td class="num">${Number(a.score)}</td>
       <td class="hide-sm">${taskBars(a.tasks)}</td>
@@ -360,7 +371,7 @@ export function homePage({ member, memberCount, stats, listedCount = 0, peeked =
     </section>
     <section class="highlights two" aria-label="Highlights">
       ${newest ? `<a class="hl-card hl-link" href="/agents/${esc(newest.id)}"><span class="eyebrow">Newest grade</span>
-        <span class="hl-row">${ratingBadge(newest)}<span><strong>${esc(newest.name)}</strong><span class="muted small">Squawk Score ${Number(newest.score)} · tested ${esc(dateLabel(newest.gradedAt))}</span></span></span>
+        <span class="hl-row">${ratingBadge(newest)}<span><strong>${esc(newest.name)}${blueCheck(newest)}</strong><span class="muted small">Squawk Score ${Number(newest.score)} · tested ${esc(dateLabel(newest.gradedAt))}</span></span></span>
         <span class="go">See every answer</span></a>` : ''}
       ${peeked?.strong ? `<a class="hl-card hl-link" href="/listed/peeked-strong"><span class="eyebrow">Peeked Strong</span>
         <strong>${Number(peeked.strong).toLocaleString('en-US')} MCP servers answered a real question well</strong>
@@ -562,7 +573,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
     <header class="rr-mast">
       <div><p class="eyebrow">Polly Rating Report · ${esc(categoryName(agent.category))}</p>
         ${claim}
-        <h1>${esc(agent.name)}</h1></div>
+        <h1>${esc(agent.name)}${blueCheck(agent, { tap: true })}</h1></div>
       <p class="rr-meta">Report ${esc(reportNumber(agent))}<br>Published ${esc(dateLabel(agent.gradedAt))}<br>${esc(prov)}<br>Review due ${esc(dateLabel(reviewDue(agent)))}</p>
     </header>
     <p class="lead rr-lead">${esc(agent.description)}</p>
@@ -697,7 +708,7 @@ function rankedTable(rows) {
     const ol = outlook(a);
     return `<tr>
       <td class="place">${placeCell(a)}</td>
-      <td class="pk-agent"><a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a>${ownTag(a, { link: true })}<span class="pk-desc hide-sm">${esc(a.description)}</span><span class="muted small">${esc(categoryName(a.category))}</span><span class="show-sm"> ${honestyTag(a, { na: false })} ${shortTestTag(a, { br: false })}</span></td>
+      <td class="pk-agent"><a href="/agents/${esc(a.id)}"><strong>${esc(a.name)}</strong></a>${blueCheck(a, { tap: true })}${ownTag(a, { link: true })}<span class="pk-desc hide-sm">${esc(a.description)}</span><span class="muted small">${esc(categoryName(a.category))}</span><span class="show-sm"> ${honestyTag(a, { na: false })} ${shortTestTag(a, { br: false })}</span></td>
       <td><span class="pk-rating">${ratingBadge(a, { size: 'sm' })}<span class="nick hide-sm">${esc(nickname(a))}</span></span></td>
       <td class="num">${Number(a.score)}</td>
       <td class="hide-sm">${ol.kind === 'none' ? `<span class="muted" title="${esc(ol.why)}">–</span>` : `<span class="pill pill-${esc(ol.kind)} pill-sm" title="${esc(ol.why)}">${esc(ol.word)}</span>`}</td>

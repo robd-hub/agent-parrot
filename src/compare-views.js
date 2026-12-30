@@ -1,5 +1,6 @@
 // The compare page (src/compare.js): two agents side by side, one row per thing worth comparing.
-import { esc, layout, gradeBadge, noGradeBadge, dateLabel } from './views.js';
+import { agentById } from './agents.js';
+import { esc, layout, blueCheck, gradeBadge, noGradeBadge, dateLabel } from './views.js';
 import { ratingCell } from './review-views.js';
 import { GRADE_MEANING, categoryName } from './agents.js';
 import { makerPath } from './makers.js';
@@ -129,7 +130,7 @@ const ROWS = [
 function head(p, other) {
   return `<div class="cmp-head">
     <p class="eyebrow">${p.kind === 'tested' ? 'Polly Tested' : 'Listed agent'}</p>
-    <h2><a href="${esc(p.path)}">${esc(p.name)}</a></h2>
+    <h2><a href="${esc(p.path)}">${esc(p.name)}</a>${p.agent ? blueCheck(p.agent, { tap: true }) : ''}</h2>
     ${p.description ? `<p class="small muted cmp-desc">${esc(p.description)}</p>` : ''}
     <a class="small" rel="nofollow" href="${esc(compareUrl(other.ref))}" aria-label="${esc(`Swap ${p.name} for another agent`)}">Change</a>
   </div>`;
@@ -156,7 +157,7 @@ function picker({ a, query, results }) {
   const list = results.filter((r) => r.ref !== a?.ref);
   const card = (r) => `<a class="agent-card" rel="nofollow" href="${esc(a ? compareUrl(a.ref, r.ref) : compareUrl(r.ref))}">
       ${r.grade ? gradeBadge(r.grade) : noGradeBadge()}
-      <span class="agent-main"><strong>${esc(r.name)}</strong><span class="muted small">${esc(r.note)}</span></span></a>`;
+      <span class="agent-main"><strong>${esc(r.name)}${r.grade ? blueCheck(agentById(r.ref)) : ''}</strong><span class="muted small">${esc(r.note)}</span></span></a>`;
   return `<section class="card section">
     <h2>Pick the ${which} agent</h2>
     <form method="get" action="/compare" class="listed-search" role="search">

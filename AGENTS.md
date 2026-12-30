@@ -2,6 +2,7 @@
 
 Agent Parrot (https://agentparrot.app): the independent rating site for AI agents. For every coding agent in this repo.
 This is the one-minute version. The full rules and file map are in `CLAUDE.md`; what is live and what is open is in `HANDOVER.md`.
+How we do each job, step by step (ship, write, Peek, grade, handle a fault), is in [`SKILLS.md`](SKILLS.md).
 
 ## Stack
 

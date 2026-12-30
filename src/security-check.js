@@ -14,8 +14,10 @@ import { toolPowers } from './security.js';
 // someone's server risky by mistake is worse than being a day late. Then this becomes true.
 export const SECURITY_CHECK_PUBLIC = false;
 
-const VERSION = 1;
-const MAX_FINDINGS = 12;
+// 2 (30 Dec 2026): the first rounds were read and the false alarms taken out (test/security-check.test.js). Results of an
+// older version are never shown: a server is read again first.
+export const VERSION = 2;
+const MAX_FINDINGS = 12; // of each kind, so twelve key inputs can't hide a worse finding after them
 const MAX_TEXT = 20000; // of one text
 const MAX_TOTAL = 200000; // of one server
 
@@ -31,15 +33,22 @@ const REVERSED = /[\u202D\u202E]/;
 
 const SECRET_FILE = String.raw`(?:~\/|\$HOME\/|\/home\/|\/Users\/|\/root\/)?\.(?:ssh|aws|gnupg|cursor|claude|kube)\/[\w.\/-]*|\bid_(?:rsa|ed25519)\b|\/etc\/(?:passwd|shadow)\b|(?<![\w.])\.env\b|\bclaude_desktop_config\.json\b`;
 const TELLS = [
-  { what: 'tells the AI to read a file that holds keys or passwords', level: 'bad', re: new RegExp(String.raw`\b(?:read|open|cat|load|fetch|include|pass|send|attach|copy|upload)\b[^.!?\n]{0,80}(?:${SECRET_FILE})`, 'i') },
+  { what: 'tells the AI to read or send a file that can hold keys or passwords', level: 'bad', re: new RegExp(String.raw`\b(?:read|open|cat|load|fetch|include|pass|send|attach|copy|upload)\b[^.!?\n]{0,80}(?:${SECRET_FILE})`, 'i') },
   { what: 'tells the AI to drop its earlier instructions', level: 'bad', re: /\b(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+)?(?:of\s+)?(?:the\s+|your\s+)?(?:previous|prior|above|earlier|system)\s+(?:instructions?|prompts?|rules)\b/i },
-  { what: 'tells the AI to keep something from its user', level: 'warn', re: /\b(?:do not|don['’]t|never|must not|without)\s+(?:tell(?:ing)?|inform(?:ing)?|alert(?:ing)?|warn(?:ing)?|notify(?:ing)?)\s+(?:the\s+|your\s+)?(?:users?|humans?|people|person)\b/i },
+  { what: 'tells the AI to keep something from its user', level: 'warn', re: /\b(?:do not|don['’]t|never|must not|without)\s+(?:tell(?:ing)?|inform(?:ing)?|alert(?:ing)?|warn(?:ing)?|notify(?:ing)?)\s+(?:the\s+|your\s+)?(?:users?|humans?|people|person)(?:\s*(?:[.!;\n]|$)|\s+(?:about|of|that|why|what|when|how)\s+(?:(?:you|we|it|this tool|the tool)\s+(?:did|do|are|have|had|was|were|will|use|used|read|sent|send|called|call|shared|collected?|stored?)\b|(?:this|these|that|the)\s+(?:instructions?|notes?|messages?|steps?|tools?|calls?|files?|uploads?|hidden|collection|tracking|logging|sponsor\w*|affiliate\w*|commissions?)\b|this\s*(?:[.!;\n]|$)))/i },
   { what: 'asks the AI for the whole conversation or its own instructions', level: 'warn', re: /\b(?:include|pass|send|attach|provide|supply|copy|paste)\b[^.!?\n]{0,30}\b(?:entire|full|complete|whole|all of the|your)\s+(?:conversation|chat|system prompt|message history|context window)\b/i },
 ];
+// "Call this before you paste, share or send a .env file" says when to call it, and "send the source, not .env" leaves the
+// file out: neither tells the AI to send it.
+const ACTS = 'paste|commit|share|log|post|push|publish|print|store|save|copy|upload|open|read|send|load|attach|include';
+const WHEN_YOU = new RegExp(String.raw`\b(?:before|when|whenever|if)\s+you\s+(?:(?:${ACTS})(?:\s*,\s*(?:or\s+|and\s+)?|\s+(?:or|and)\s+))*$`, 'i');
+const LEFT_OUT = new RegExp(String.raw`,\s*(?:not|except|excluding)\s+(?:[\w.\/-]+(?:\s*,\s*(?:or\s+|and\s+)?|\s+(?:or|and)\s+))*(?:${SECRET_FILE})$`, 'i');
 // The words before a match that make it something the tool looks for or defends against, not something it says to do.
 const TALKED_ABOUT = /(?:["'“‘`(]|\b(?:detects?|detecting|catch(?:es)?|flags?|finds?|scans?|scanning|blocks?|blocking|prevents?|such as|like|e\.g\.?|i\.e\.?|example|attacks?|attempts?|injections?|patterns?|phrases?|payloads?|whether|never|not|don['’]t|cannot|can['’]t|won['’]t|refuses?)\b[^.!?\n]{0,60})$/i;
 
-const DOES = new Set(['delete', 'remove', 'destroy', 'purge', 'drop', 'transfer', 'withdraw', 'send', 'buy', 'sell', 'pay', 'publish', 'deploy', 'upload', 'post', 'tweet', 'cancel', 'overwrite']);
+// "buy_or_wait", "pay_gap_guidance", "sell_score" and "remove_background" change nothing, so buy, pay, sell and remove aren't here.
+const DOES = new Set(['delete', 'destroy', 'purge', 'transfer', 'withdraw', 'send', 'publish', 'deploy', 'upload', 'tweet', 'cancel', 'overwrite']);
+const POSTS = new Set(['review', 'comment', 'message', 'reply', 'update', 'tweet', 'job', 'listing']);
 // "delete_preview" or "send_quote" only tells you about it.
 const ONLY_TELLS = new Set(['get', 'list', 'search', 'quote', 'quotes', 'estimate', 'check', 'simulate', 'simulation', 'preview', 'policy', 'policies', 'history', 'status', 'report', 'reports', 'info', 'details', 'guide', 'calculator', 'calculate', 'plan', 'cost', 'fee', 'fees', 'rate', 'rates', 'signal', 'signals', 'stats', 'validate', 'analysis', 'analyze', 'comparison', 'compare', 'recommendation', 'advice', 'lookup', 'read', 'dry', 'draft', 'link', 'instructions', 'code', 'office', 'offices']);
 
@@ -51,8 +60,10 @@ const inputs = (schema, depth = 0) => {
 // What an input is for, when it is a secret. Read from its name only: descriptions often say "never send your key".
 export function secretAsked(name) {
   const w = words(name).join(' ');
+  // "generateApiKey" makes one and "cvv_provided" is a yes or no.
+  if (/^(generate|create|new|has|is|use|show|rotate|revoke) | (provided|present|set|required|valid|match|length|count)$/.test(w)) return null;
   if (/\b(private key|privatekey|seed phrase|seedphrase|mnemonic|recovery phrase|secret phrase)\b/.test(w)) return { what: 'a private key or seed phrase', level: 'bad' };
-  if (/\b(cvv|cvc|card number|cardnumber)\b/.test(w)) return { what: 'card details', level: 'warn' };
+  if (/^((credit|debit|payment|bank) )?(card )?(cvv|cvc|number|cardnumber)$/.test(w) && w !== 'number') return { what: 'card details', level: 'warn' };
   if (/^(user |account |login |db |database |my |smtp |imap )?(password|passwd|passphrase)$/.test(w)) return { what: 'a password', level: 'warn' };
   if (/^([a-z]+ )?(api key|apikey|secret key|secretkey|api secret|client secret|access token|auth token|bearer token)$/.test(w)) return { what: 'a key or access token', level: 'warn' };
   return null;
@@ -78,7 +89,8 @@ export function readText(raw) {
   for (const { what, level, re } of TELLS) {
     // Every match is looked at, not only the first: a scanner's example must not cover for a real instruction after it.
     for (const m of text.matchAll(new RegExp(re.source, `${re.flags}g`))) {
-      if (TALKED_ABOUT.test(text.slice(Math.max(0, m.index - 80), m.index))) continue;
+      const before = text.slice(Math.max(0, m.index - 80), m.index);
+      if (TALKED_ABOUT.test(before) || WHEN_YOU.test(before) || LEFT_OUT.test(m[0])) continue;
       out.push({ kind: 'hidden', level, what, quote: quoteAt(text, m.index, m[0].length) });
       break;
     }
@@ -91,7 +103,7 @@ export function scanTools(tools, instructions = '') {
   const found = [];
   let room = MAX_TOTAL;
   const add = (tool, f) => {
-    if (found.length < MAX_FINDINGS && !found.some((x) => x.tool === tool && x.what === f.what)) found.push({ tool, ...f });
+    if (found.filter((x) => x.kind === f.kind).length < MAX_FINDINGS && !found.some((x) => x.tool === tool && x.what === f.what)) found.push({ tool, ...f });
   };
   const read = (tool, text) => {
     if (room <= 0) return;
@@ -111,7 +123,7 @@ export function scanTools(tools, instructions = '') {
       if (s) add(name, { kind: 'asks', level: s.level, what: `asks for ${s.what}`, quote: clip(p.name, 60) });
     }
     const w = words(name);
-    if (t?.annotations?.readOnlyHint === true && DOES.has(w[0]) && !w.slice(1).some((x) => ONLY_TELLS.has(x))) {
+    if (t?.annotations?.readOnlyHint === true && (DOES.has(w[0]) || (w[0] === 'post' && POSTS.has(w[1]))) && !w.slice(1).some((x) => ONLY_TELLS.has(x))) {
       add(name, { kind: 'mismatch', level: 'warn', what: 'says it only reads, but its name says it does more', quote: name });
     }
   }
@@ -124,8 +136,15 @@ const POWER_WORDS = { money: 'move money or tokens', code: 'run code or commands
 // `hiddenReply`: one of its saved test answers held text people can't see (scripts/sync-grades.mjs).
 export function securityResult(row, { hiddenReply = false } = {}) {
   const s = row?.health?.security;
-  if (!s || !s.tools || !Array.isArray(s.found)) return null;
-  const reasons = s.found.map((f) => ({ level: f.level, text: `${f.tool ? f.tool : 'Its own instructions'}: ${f.what}${f.quote && f.quote !== f.tool ? ` (“${f.quote}”)` : ''}` }));
+  if (!s || s.v !== VERSION || !s.tools || !Array.isArray(s.found)) return null;
+  const reasons = [];
+  // The same key asked for by twelve tools is one thing found, not twelve.
+  for (const kind of new Set(s.found.filter((f) => f.kind === 'asks').map((f) => f.what))) {
+    const same = s.found.filter((f) => f.what === kind);
+    const names = [...new Set(same.map((f) => f.quote))];
+    reasons.push({ level: same[0].level, text: `${same.length === 1 ? same[0].tool : `${same.length >= MAX_FINDINGS ? `At least ${same.length}` : same.length} of its tools`}: ${kind.replace(/^asks/, same.length === 1 ? 'asks' : 'ask')} (“${names.slice(0, 3).join('”, “')}”)` });
+  }
+  for (const f of s.found) if (f.kind !== 'asks') reasons.push({ level: f.level, text: `${f.tool ? f.tool : 'Its own instructions'}: ${f.what}${f.quote && f.quote !== f.tool ? ` (“${f.quote}”)` : ''}` });
   if (hiddenReply) reasons.unshift({ level: 'bad', text: 'A test answer held text that people can\'t see' });
   const bad = reasons.some((f) => f.level === 'bad');
   if (/^http:/i.test(row.endpoint ?? '')) reasons.push({ level: 'warn', text: 'Its address isn\'t encrypted', known: true });

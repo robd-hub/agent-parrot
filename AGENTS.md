@@ -50,3 +50,6 @@ Stop and answer these three to Rob, and in the pull request with the fix, before
 3. **How do we prevent it?** Name the check, and say if it is built.
 
 Then add one line here, in the same PR as the fix: what broke, the PR number, what to do instead.
+
+- A new check that names someone's server stays off the site until its findings on live servers have been read: the first
+  round of the Security Check called a scanner of leaked keys "Risky" for naming `.env` (#257). Put each false alarm in the tests.

@@ -266,6 +266,7 @@ export async function checkHealth({ db, fetchFn = fetch, lookup = dnsLookup, bud
   let checked = 0;
   let up = 0;
   let flagged = 0;
+  let read = 0; // by the security check
   const changes = []; // agents that went down or came back since their last check, for the owners' emails
   const events = []; // the same changes for watched agents, for the public watch log
   while (Date.now() - started < budgetMs) {
@@ -297,6 +298,7 @@ export async function checkHealth({ db, fetchFn = fetch, lookup = dnsLookup, bud
     if (events.length && db.watch) await db.watch.record(events.splice(0));
     // What the security check found, for the log: read before it is shown to anyone (src/security-check.js).
     for (const r of results) {
+      if (r.security?.tools) read++;
       if (!r.security?.found.length) continue;
       flagged++;
       if (!SECURITY_CHECK_PUBLIC) console.log(`Security check: ${safeJson({ id: r.source_id, found: r.security.found })}`);
@@ -305,5 +307,7 @@ export async function checkHealth({ db, fetchFn = fetch, lookup = dnsLookup, bud
     up += results.filter((r) => r.up).length;
     if (due.length < batch) break;
   }
+  // How many servers the findings above come out of, so a share can be worked out.
+  if (!SECURITY_CHECK_PUBLIC && read) console.log(`Security check: ${safeJson({ checked, read, flagged })}`);
   return { checked, up, changes, ...(flagged ? { flagged } : {}) };
 }

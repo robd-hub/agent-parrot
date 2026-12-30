@@ -1,6 +1,7 @@
 import { randomBytes, createHash } from 'node:crypto';
 import { timed } from './timing.js';
 import { safeJson } from './clip.js';
+import { VERSION as SECURITY_VERSION } from './security-check.js';
 // Storage in Postgres. On Vercel, DATABASE_URL points at the hosted database (Neon).
 // Without it (local runs and tests), an embedded Postgres (PGlite) is used instead.
 // Grades are not stored here: they come from data/agents.json (see scripts/sync-grades.mjs).
@@ -1153,9 +1154,9 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       },
       // Security check results (src/security-check.js): how many servers were read, and those with findings.
       securityCounts: () => one(`SELECT count(*)::int AS read, count(*) FILTER (WHERE jsonb_array_length(health->'security'->'found') > 0)::int AS flagged
-        FROM listed_agents WHERE jsonb_typeof(health->'security'->'found') = 'array'`),
+        FROM listed_agents WHERE jsonb_typeof(health->'security'->'found') = 'array' AND health->'security'->'v' = '${SECURITY_VERSION}'::jsonb`),
       securityFindings: (limit = 300) => q(`SELECT source, source_id, name, endpoint, health, checked_at FROM listed_agents
-        WHERE jsonb_typeof(health->'security'->'found') = 'array' AND jsonb_array_length(health->'security'->'found') > 0
+        WHERE jsonb_typeof(health->'security'->'found') = 'array' AND health->'security'->'v' = '${SECURITY_VERSION}'::jsonb AND jsonb_array_length(health->'security'->'found') > 0
         ORDER BY (health->'security'->'found' @> '[{"level":"bad"}]') DESC, lower(name) LIMIT $1`, [limit]),
       healthCounts: () => one(`SELECT count(*) FILTER (WHERE checked_at IS NOT NULL)::int AS checked, count(*) FILTER (WHERE up)::int AS up,
         count(*) FILTER (WHERE endpoint IS NOT NULL)::int AS checkable FROM listed_agents`),

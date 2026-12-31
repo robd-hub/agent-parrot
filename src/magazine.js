@@ -12,7 +12,7 @@ export const ISSUES = [{
   pdf,
   cover: '/magazine/issue-1-p1.jpg',
   lead: 'Independent ratings for AI agents. The facts, the figures and the oddities, in 40 free pages.',
-  next: 'Issue 2 is planned for spring 2027.',
+  next: 'Issue 2 is planned for February 2027.',
   figures: [
     { n: '4,638', text: 'AI tool servers called', page: 4 },
     { n: '1,064', text: 'let us in and answered a real question well', page: 4 },

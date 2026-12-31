@@ -15,6 +15,8 @@ test('tool powers are read from names and the tools\' own safety notes', () => {
   assert.deepEqual(toolPowers({ name: 'run_python' }), ['code']);
   assert.deepEqual(toolPowers({ name: 'delete_file' }), ['changes']);
   assert.deepEqual(toolPowers({ name: 'get_weather' }), []);
+  for (const name of ['get_invoice', 'get_payment_options', 'swap_quote', 'pay_dates', 'pay_gap_guidance', 'sell_score', 'buy_or_wait', 'transfer_tax', 'list_sandbox_files']) assert.deepEqual(toolPowers({ name }), [], name);
+  for (const name of ['create_payment_link', 'buy_promotion', 'swap', 'place_order', 'sign_transaction']) assert.ok(toolPowers({ name }).includes('money'), name);
   assert.deepEqual(toolPowers({ name: 'tidy', destructive: true }), ['changes']);
   assert.deepEqual(toolPowers({ name: 'update_cache', readOnly: true }), [], 'a tool that says it only reads is believed');
   assert.deepEqual(toolPowers({ name: 'Swap tokens' }), ['money'], 'A2A skill names work too');

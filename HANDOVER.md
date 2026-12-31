@@ -82,6 +82,7 @@ Latest full audit of the site, grader and Cheap First (18 Dec 2026): https://cla
 | #39 | Paid grades API (live 24 Nov 2026): keys at `/api-keys`, Starter (free), Developer ($29), Business ($99), grade history and webhooks for paid keys, pay-per-call over x402 (paid to the Polly Test wallet), `/admin/api`. Rob switches plans on by hand after a Stripe payment; Stripe links not set yet |
 | #40 | `/about`: how Agent Parrot, Agent Report Card and Cheap First fit together |
 | #41 | agentparrot.app as the main domain in docs and settings |
+| #253, #257, #261 | Polly Security Check (`src/security-check.js`): Clear, Look first or Risky beside the grade, from what a server tells an AI. A Risky result waits until it is read: the health check logs "Security check, to read" with the key to add to `REVIEWED` |
 
 ## Open
 

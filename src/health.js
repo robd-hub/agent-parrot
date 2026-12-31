@@ -10,7 +10,7 @@ import { lookup as dnsLookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { clip, safeJson } from './clip.js';
 import { batchPeek, strongIds } from './batch-peeks.js';
-import { scanTools, SECURITY_CHECK_PUBLIC } from './security-check.js';
+import { scanTools, toRead, reviewKey } from './security-check.js';
 
 const TIMEOUT_MS = 10000;
 const RETRY_WAIT_MS = 2000;
@@ -296,18 +296,19 @@ export async function checkHealth({ db, fetchFn = fetch, lookup = dnsLookup, bud
       }
     }
     if (events.length && db.watch) await db.watch.record(events.splice(0));
-    // What the security check found, for the log: read before it is shown to anyone (src/security-check.js).
+    // Risky findings nobody has read yet, for the log: they aren't shown until then (REVIEWED in src/security-check.js).
     for (const r of results) {
       if (r.security?.tools) read++;
       if (!r.security?.found.length) continue;
       flagged++;
-      if (!SECURITY_CHECK_PUBLIC) console.log(`Security check: ${safeJson({ id: r.source_id, found: r.security.found })}`);
+      const waiting = toRead(r.source_id, r.security.found);
+      if (waiting.length) console.log(`Security check, to read: ${safeJson({ id: r.source_id, found: waiting.map((f) => ({ key: reviewKey(r.source_id, f), ...f })) })}`);
     }
     checked += results.length;
     up += results.filter((r) => r.up).length;
     if (due.length < batch) break;
   }
-  // How many servers the findings above come out of, so a share can be worked out.
-  if (!SECURITY_CHECK_PUBLIC && read) console.log(`Security check: ${safeJson({ checked, read, flagged })}`);
+  // How many servers the findings come out of, so a share can be worked out.
+  if (read) console.log(`Security check: ${safeJson({ checked, read, flagged })}`);
   return { checked, up, changes, ...(flagged ? { flagged } : {}) };
 }

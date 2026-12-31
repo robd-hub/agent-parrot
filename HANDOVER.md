@@ -73,6 +73,7 @@ Latest full audit of the site, grader and Cheap First (18 Dec 2026): https://cla
 | #24, #25, #27 | Free Polly Peek (grader calls it Lite Check): `/lite` (`/peek` redirects), private results, limits, `/admin/lite`. Open to members since 23 Nov 2026 |
 | #101 | Polly Peek without signing in first: visitors start one (3 a month per network address; the member limit still applies once it's theirs) |
 | (this PR) | Polly Peek result shown free with no sign-in, only to the browser that ran it; signing in just keeps it in the account |
+| (Findings report) | Likely causes on the maker's findings report (`src/finding-causes.js`), 1 Jan 2027: 15 findings on 9 agents, written from saved answers. After the merge Rob loads `findings/causes-2027-01-01.json` (project files) at `/admin/findings` |
 | #26 | Full findings report for paid Polly Tests: `/agents/<id>/findings` (claimed owner only) |
 | #28, #29, #30 | Menu reaches every part of the site, page caching (signed-in members always get their own copy) |
 | #31 | Tailored badges: `&style=dark|light` and `&accent=<hex>` (maker's colour) |

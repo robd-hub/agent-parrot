@@ -305,7 +305,7 @@ test('only the member who claimed a tested agent (and admin) can open its findin
   await rob.req('/claim', { method: 'POST', form: { ref: 'cheap-first', method: 'github' } });
   const mine = await rob.req('/agents/cheap-first/findings');
   assert.equal(mine.status, 200);
-  assert.match(mine.text, /Only you can see this page/);
+  assert.match(mine.text, /Findings report for the maker/);
   assert.match(mine.cache, /no-store/);
   const ada = await s.member('ada');
   const theirs = await ada.req('/agents/cheap-first/findings');

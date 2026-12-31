@@ -449,6 +449,15 @@ const SCHEMA = `
 
   -- Full Deep Peek results (src/deep-peek-notes.js), loaded at /admin/deep-peeks. Private: only a verified owner of the
   -- server sees their own, including checks that didn't pass. One row per server per day.
+  CREATE TABLE IF NOT EXISTS finding_causes (
+    agent_id  TEXT NOT NULL,
+    graded_at TEXT NOT NULL,
+    start     JSONB NOT NULL,
+    causes    JSONB NOT NULL,
+    saved_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (agent_id, graded_at)
+  );
+
   CREATE TABLE IF NOT EXISTS deep_peek_notes (
     source_id   TEXT NOT NULL,
     checked_on  DATE NOT NULL,
@@ -1596,6 +1605,15 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       },
       latest: (sourceId) => one('SELECT * FROM peek_notes WHERE source_id = $1 ORDER BY peeked_on DESC LIMIT 1', [sourceId]),
       count: async () => Number((await one('SELECT count(*)::int AS n FROM peek_notes'))?.n ?? 0),
+    },
+
+    // Likely causes for the findings report, one row per test (see src/finding-causes.js).
+    findingCauses: {
+      save: (r) => q(`INSERT INTO finding_causes (agent_id, graded_at, start, causes) VALUES ($1, $2, $3, $4)
+                      ON CONFLICT (agent_id, graded_at) DO UPDATE SET start = $3, causes = $4, saved_at = now()`,
+      [r.agentId, r.gradedAt, JSON.stringify(r.start), JSON.stringify(r.causes)]),
+      get: (agentId, gradedAt) => one('SELECT * FROM finding_causes WHERE agent_id = $1 AND graded_at = $2', [agentId, gradedAt]),
+      all: () => q('SELECT * FROM finding_causes'),
     },
 
     deepPeekNotes: {

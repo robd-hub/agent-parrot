@@ -180,6 +180,8 @@ export function createRoutes({
   app.use('/api/chains', express.json({ limit: '32kb' }));
   // The contact finder sends up to 200 contacts at once.
   app.use('/api/notice-contacts', express.json({ limit: '256kb' }));
+  // A causes file for the findings reports holds every tested agent.
+  app.use('/admin/findings', express.json({ limit: '1mb' }));
   // Deep Peek results are loaded in parts of up to 100 servers.
   app.use('/admin/deep-peeks', express.json({ limit: '1mb' }));
   app.use(express.json({ limit: '2kb' }));

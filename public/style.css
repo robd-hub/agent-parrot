@@ -1155,3 +1155,15 @@ details.blue-check > summary:focus:not(:focus-visible) { outline: none; }
 .fr-likely { background: var(--green-fill); color: #fff; }
 .fr-possible { background: var(--surface); color: var(--green-ink); }
 .fr-try { padding: 16px 18px; border: 1px solid color-mix(in srgb, var(--green) 28%, var(--surface)); border-radius: var(--radius-sm); background: var(--surface); }
+
+/* ----- The Parrot Review (/review) ----- */
+.mag-hero { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 36px; align-items: center; }
+.mag-cover img, .mag-pages img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+.mag-h { margin: 24px 0 4px; font-size: 1.1rem; }
+.mag-pages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px 18px; }
+.mag-pages a { color: var(--ink); text-decoration: none; }
+.mag-pages a:hover img { border-color: var(--green); }
+.mag-pages strong { display: block; margin-top: 10px; }
+.mag-pages span { font-size: .9rem; color: var(--muted); }
+@media (max-width: 860px) { .mag-pages { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 700px) { .mag-hero { grid-template-columns: 1fr; } .mag-cover { max-width: 260px; } }

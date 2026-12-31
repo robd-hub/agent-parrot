@@ -5,7 +5,7 @@ import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
 
 const config = { baseUrl: 'http://localhost', sessionSecret: 's', adminPassword: 'pw', graderUrl: 'https://grader.example', linkedin: {}, google: {}, github: {} };
-const PAGES = { '/game': 'game', '/hire': 'hire', '/methodology': 'methodology', '/squawk': 'squawk', '/get-polly-tested': 'get-polly-tested' };
+const PAGES = { '/game': 'game', '/hire': 'hire', '/methodology': 'methodology', '/squawk': 'squawk', '/get-polly-tested': 'get-polly-tested', '/review': 'review' };
 
 test('each page share image is 1200 by 630 and small enough for link previews', () => {
   for (const name of new Set(Object.values(PAGES))) {

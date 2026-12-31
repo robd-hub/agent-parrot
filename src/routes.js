@@ -34,6 +34,7 @@ import { methodologyPage } from './methodology-views.js';
 import { gradesUsedPage } from './grades-use-views.js';
 import { rulebookPage, ratingActionsPage, ratingActionsJson } from './rulebook-views.js';
 import { independencePage } from './independence-views.js';
+import { magazinePage } from './magazine.js';
 import { publicGradeEdits, cleanGradeEdit, adminGradeEditsPage } from './grade-edits.js';
 import { deliveredPage } from './mystery-shop-views.js';
 import { loadShops } from './mystery-shop.js';
@@ -416,6 +417,11 @@ export function createRoutes({
     res.send(stateOfMcpPage());
   });
   app.get('/methodology', (req, res) => res.send(methodologyPage({ agents: allAgents(), contactEmail: config.contactEmail })));
+  // The Parrot Review, the quarterly magazine (src/magazine.js). No database.
+  app.get('/review', (req, res) => {
+    res.set('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+    res.send(magazinePage({ canEmail: Boolean(sendEmail) }));
+  });
   app.get('/independence', (req, res) => {
     res.set('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
     res.send(independencePage());
@@ -803,7 +809,7 @@ export function createRoutes({
   });
 
   app.get('/sitemap-pages.xml', async (req, res) => {
-    const urls = ['/', '/agents', '/hire', '/listed', '/listed/peeked-strong', '/mcp-servers', '/peeked-strong-badge', '/claim', '/news', '/game', '/articles', '/get-polly-tested', '/lite', '/cost-check', '/methodology', '/independence', '/how-grades-are-used', '/rulebook', '/rating-actions', '/watch', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', '/terms', '/refunds', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
+    const urls = ['/', '/agents', '/hire', '/listed', '/listed/peeked-strong', '/mcp-servers', '/peeked-strong-badge', '/claim', '/news', '/game', '/articles', '/review', '/get-polly-tested', '/lite', '/cost-check', '/methodology', '/independence', '/how-grades-are-used', '/rulebook', '/rating-actions', '/watch', '/delivered', '/work-checks', '/request', '/grades-api', '/check', '/trust-chains', '/peek-bot', '/squawk', '/digest', '/about', '/privacy', '/terms', '/refunds', ...(allVideos().length ? ['/videos'] : [])].map((p) => ({ loc: p }));
     for (const { job } of jobIndex()) urls.push({ loc: `/hire/${job.id}` });
     for (const h of hubs(now(), await gonePeeks(db))) urls.push({ loc: `/mcp-servers/${h.slug}` });
     for (const a of allAgents()) urls.push({ loc: `/agents/${a.id}`, lastmod: a.gradedAt.slice(0, 10) });

@@ -11,6 +11,10 @@ const CODE = new Set(['exec', 'execute', 'shell', 'eval', 'bash', 'terminal', 's
 const RUN_WHAT = new Set(['code', 'command', 'commands', 'script', 'python', 'js', 'javascript', 'sql', 'cmd']);
 const CHANGE_VERBS = new Set(['delete', 'remove', 'drop', 'destroy', 'purge', 'update', 'write', 'create', 'edit', 'set', 'insert', 'upload', 'modify', 'rename', 'move', 'cancel', 'deploy']);
 
+// "get_invoice", "swap_quote" and "pay_dates" tell you about money or code; they don't move or run anything.
+const READS = new Set(['get', 'list', 'search', 'find', 'check', 'read', 'fetch', 'lookup', 'show', 'view', 'describe', 'track', 'estimate', 'calculate', 'calc', 'compute', 'compare', 'analyze', 'analyse', 'explain', 'quote', 'preview', 'simulate', 'validate', 'verify']);
+const ABOUT = new Set(['quote', 'quotes', 'estimate', 'status', 'history', 'stats', 'score', 'price', 'prices', 'rate', 'rates', 'fee', 'fees', 'tax', 'taxes', 'dates', 'gap', 'snapshot', 'guidance', 'calculator', 'info', 'preview', 'simulation', 'requirements', 'receipt', 'analysis', 'signal', 'signals', 'wait', 'report']);
+
 export const POWERS = {
   money: { label: 'Moves money or tokens', level: 'warn' },
   code: { label: 'Runs code or commands', level: 'warn' },
@@ -23,8 +27,9 @@ export function toolPowers(tool) {
   const w = words(tool?.name);
   const out = new Set();
   const has = (set) => w.some((x) => set.has(x));
-  if (has(MONEY) || ((w.includes('send') || w.includes('sign')) && has(COINS)) || (w.includes('place') && w.includes('order'))) out.add('money');
-  if (has(CODE) || (w.includes('run') && has(RUN_WHAT))) out.add('code');
+  const tells = READS.has(w[0]) || w.slice(1).some((x) => ABOUT.has(x));
+  if (!tells && (has(MONEY) || ((w.includes('send') || w.includes('sign')) && has(COINS)) || (w.includes('place') && w.includes('order')))) out.add('money');
+  if (!tells && (has(CODE) || (w.includes('run') && has(RUN_WHAT)))) out.add('code');
   if (MESSAGE_VERBS.has(w[0]) && !out.has('money')) out.add('messages');
   if (CHANGE_VERBS.has(w[0]) || tool?.destructive === true) out.add('changes');
   // A tool that says it only reads is taken at its word for data changes, not for money or messages.
@@ -42,7 +47,7 @@ export function securityFlags(r) {
   else flags.push({ level: 'bad', text: 'Not encrypted: uses plain HTTP' });
 
   if (r.details?.needsKey || /needs a key/i.test(note)) flags.push({ level: 'info', text: 'Needs a key or sign-in to use' });
-  else if (r.checked_at && r.up) flags.push({ level: 'info', text: 'Open to anyone: no key needed' });
+  else if (r.checked_at && r.up) flags.push({ level: 'info', text: r.health?.security?.found?.some((f) => f.kind === 'asks' && /key|token/.test(f.what)) ? 'Connects without a key; some of its tools ask for one' : 'Open to anyone: no key needed' });
   if (r.health?.price?.display) flags.push({ level: 'info', text: `Asks for payment: ${r.health.price.display}` });
   else if (r.x402 || /payment/i.test(note)) flags.push({ level: 'info', text: 'Takes payment (x402)' });
   if (r.activity?.archived) flags.push({ level: 'warn', text: 'Its code repository is archived: the maker has stopped working on it' });

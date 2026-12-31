@@ -173,7 +173,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
       <ul>
         <li><b>Clear.</b> Nothing hidden, no secrets asked for, and no tools with real-world powers.</li>
         <li><b>Look first.</b> It can move money, run code, send messages or change data, it asks for a password or key, a tool says it only reads while its name says more, or its address isn't encrypted.</li>
-        <li><b>Risky.</b> It holds text people can't see, tells an AI to drop its instructions or read files with keys in them, or asks for a private key or seed phrase.</li>
+        <li><b>Risky.</b> It holds text people can't see, tells an AI to drop its instructions or read files with keys in them, or asks for a wallet's private key or seed phrase. Each of these is read a second time before it shows.</li>
       </ul>
       <p>Each result shows the words it rests on.</p>
 ` : ''}

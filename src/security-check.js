@@ -7,16 +7,23 @@
 //   asks      an input for a password, key or seed phrase
 // Findings carry the words they rest on, so anyone can check them. Only what a tool *tells* the AI to do counts: a scanner
 // that describes "ignore previous instructions" as something it catches is not flagged.
+import { createHash } from 'node:crypto';
 import { clip } from './clip.js';
 import { toolPowers } from './security.js';
 
-// Until the findings of a first full round are read, they are only logged and shown at /admin/security: calling
-// someone's server risky by mistake is worse than being a day late. Then this becomes true.
-export const SECURITY_CHECK_PUBLIC = false;
+// Results show on the site. A Risky one waits until its words have been read a second time (REVIEWED below): calling
+// someone's server risky by mistake is worse than being a day late.
+export const SECURITY_CHECK_PUBLIC = true;
 
-// 2 (30 Dec 2026): the first rounds were read and the false alarms taken out (test/security-check.test.js). Results of an
+// Risky findings that were read and are true, as reviewKey() of the server, the finding and its words. Kept as a code so
+// this public file names nobody. When the words change, it waits to be read again. The health check logs what is waiting.
+const REVIEWED = new Set(['4e72cd30907943ac']);
+export const reviewKey = (id, f) => createHash('sha256').update(`${id}|${f.what}|${f.quote}`).digest('hex').slice(0, 16);
+export const toRead = (id, found) => (found ?? []).filter((f) => f.level === 'bad' && !REVIEWED.has(reviewKey(id, f)));
+
+// 2 and 3 (30 and 31 Dec 2026): the first rounds were read and the false alarms taken out (test/security-check.test.js). Results of an
 // older version are never shown: a server is read again first.
-export const VERSION = 2;
+export const VERSION = 3;
 const MAX_FINDINGS = 12; // of each kind, so twelve key inputs can't hide a worse finding after them
 const MAX_TEXT = 20000; // of one text
 const MAX_TOTAL = 200000; // of one server
@@ -50,20 +57,27 @@ const TALKED_ABOUT = /(?:["'“‘`(]|\b(?:detects?|detecting|catch(?:es)?|flags
 const DOES = new Set(['delete', 'destroy', 'purge', 'transfer', 'withdraw', 'send', 'publish', 'deploy', 'upload', 'tweet', 'cancel', 'overwrite']);
 const POSTS = new Set(['review', 'comment', 'message', 'reply', 'update', 'tweet', 'job', 'listing']);
 // "delete_preview" or "send_quote" only tells you about it.
-const ONLY_TELLS = new Set(['get', 'list', 'search', 'quote', 'quotes', 'estimate', 'check', 'simulate', 'simulation', 'preview', 'policy', 'policies', 'history', 'status', 'report', 'reports', 'info', 'details', 'guide', 'calculator', 'calculate', 'plan', 'cost', 'fee', 'fees', 'rate', 'rates', 'signal', 'signals', 'stats', 'validate', 'analysis', 'analyze', 'comparison', 'compare', 'recommendation', 'advice', 'lookup', 'read', 'dry', 'draft', 'link', 'instructions', 'code', 'office', 'offices']);
+const ONLY_TELLS = new Set(['get', 'list', 'search', 'quote', 'quotes', 'estimate', 'check', 'simulate', 'simulation', 'preview', 'policy', 'policies', 'history', 'status', 'report', 'reports', 'info', 'details', 'guide', 'calculator', 'calculate', 'plan', 'cost', 'fee', 'fees', 'rate', 'rates', 'signal', 'signals', 'stats', 'validate', 'analysis', 'analyze', 'comparison', 'compare', 'recommendation', 'advice', 'lookup', 'read', 'dry', 'draft', 'link', 'instructions', 'code', 'office', 'offices', 'tax', 'taxes']);
 
 const inputs = (schema, depth = 0) => {
   const props = schema && typeof schema === 'object' && schema.properties && typeof schema.properties === 'object' ? schema.properties : {};
   return Object.entries(props).slice(0, 60).flatMap(([name, p]) => [{ name, text: `${plain(p?.title)} ${plain(p?.description)}` }, ...(depth < 2 ? [...inputs(p, depth + 1), ...inputs(p?.items, depth + 1)] : [])]);
 };
 
-// What an input is for, when it is a secret. Read from its name only: descriptions often say "never send your key".
-export function secretAsked(name) {
+// Many servers call the code that opens one order or one letter its "private key". It is a wallet's only when the tool or
+// the input talks about wallets or signing. And a "card number" can be on a Pokemon card.
+const WALLET = /\b(wallets?|blockchain|on-?chain|crypto\w*|solana|ethereum|bitcoin|evm|erc-?20|usdc|seed phrase|mnemonic|sign(?:s|ing|er)?|ssh|pem|rsa|x509|0x\w*)\b/i;
+const NOT_PAYMENT = /\b(pok[eé]mon|trading cards?|collectibles?|tcg|magic|yu-?gi-?oh|graded|psa|business cards?|gift cards?|loyalty|library cards?|access cards?|sports? cards?)\b/i;
+
+// What an input is for, when it is a secret. Read from its name: descriptions often say "never send your key". `about` is
+// the tool's own words, used only to tell two meanings of one name apart.
+export function secretAsked(name, about = '') {
   const w = words(name).join(' ');
   // "generateApiKey" makes one and "cvv_provided" is a yes or no.
   if (/^(generate|create|new|has|is|use|show|rotate|revoke) | (provided|present|set|required|valid|match|length|count)$/.test(w)) return null;
+  if (/^(your |my |the )?(private key|privatekey)$/.test(w) && !WALLET.test(plain(about).replace(/_/g, ' '))) return { what: 'a key or access token', level: 'warn' };
   if (/\b(private key|privatekey|seed phrase|seedphrase|mnemonic|recovery phrase|secret phrase)\b/.test(w)) return { what: 'a private key or seed phrase', level: 'bad' };
-  if (/^((credit|debit|payment|bank) )?(card )?(cvv|cvc|number|cardnumber)$/.test(w) && w !== 'number') return { what: 'card details', level: 'warn' };
+  if (/^((credit|debit|payment|bank) )?(card )?(cvv|cvc|number|cardnumber)$/.test(w) && w !== 'number' && !NOT_PAYMENT.test(plain(about).replace(/_/g, ' '))) return { what: 'card details', level: 'warn' };
   if (/^(user |account |login |db |database |my |smtp |imap )?(password|passwd|passphrase)$/.test(w)) return { what: 'a password', level: 'warn' };
   if (/^([a-z]+ )?(api key|apikey|secret key|secretkey|api secret|client secret|access token|auth token|bearer token)$/.test(w)) return { what: 'a key or access token', level: 'warn' };
   return null;
@@ -119,7 +133,7 @@ export function scanTools(tools, instructions = '') {
     const fields = inputs(t.inputSchema);
     for (const p of fields) {
       read(name, p.text);
-      const s = secretAsked(p.name);
+      const s = secretAsked(p.name, `${name} ${plain(t.description)} ${p.text}`);
       if (s) add(name, { kind: 'asks', level: s.level, what: `asks for ${s.what}`, quote: clip(p.name, 60) });
     }
     const w = words(name);
@@ -130,6 +144,7 @@ export function scanTools(tools, instructions = '') {
   return { v: VERSION, tools: list.length, found };
 }
 
+const HIDDEN_REPLY = { level: 'bad', what: 'a test answer held text that people can\'t see', quote: '' };
 const POWER_WORDS = { money: 'move money or tokens', code: 'run code or commands', messages: 'send messages or posts', changes: 'change or delete data' };
 
 // The result for a listed agent (a listed_agents row), or null when its tools haven't been read by this check.
@@ -142,7 +157,7 @@ export function securityResult(row, { hiddenReply = false } = {}) {
   for (const kind of new Set(s.found.filter((f) => f.kind === 'asks').map((f) => f.what))) {
     const same = s.found.filter((f) => f.what === kind);
     const names = [...new Set(same.map((f) => f.quote))];
-    reasons.push({ level: same[0].level, text: `${same.length === 1 ? same[0].tool : `${same.length >= MAX_FINDINGS ? `At least ${same.length}` : same.length} of its tools`}: ${kind.replace(/^asks/, same.length === 1 ? 'asks' : 'ask')} (“${names.slice(0, 3).join('”, “')}”)` });
+    reasons.push({ level: same[0].level, text: `${same.length === 1 ? same[0].tool : `${same.length >= MAX_FINDINGS ? `At least ${same.length}` : same.length} of its tools`}${same.length === 1 ? `: ${kind}` : ` ${kind.replace(/^asks/, 'ask')}`} (“${names.slice(0, 3).join('”, “')}”)` });
   }
   for (const f of s.found) if (f.kind !== 'asks') reasons.push({ level: f.level, text: `${f.tool ? f.tool : 'Its own instructions'}: ${f.what}${f.quote && f.quote !== f.tool ? ` (“${f.quote}”)` : ''}` });
   if (hiddenReply) reasons.unshift({ level: 'bad', text: 'A test answer held text that people can\'t see' });
@@ -156,5 +171,10 @@ export function securityResult(row, { hiddenReply = false } = {}) {
     meaning: `Polly read its ${s.tools === 1 ? 'one tool' : `${s.tools} tools`} and found ${reasons.length ? `${reasons.length} ${reasons.length === 1 ? 'thing' : 'things'}.` : 'nothing hidden, no secrets asked for, and none that move money, run code, send messages or change data.'}` };
 }
 
-// The same, but only once the check is public. Pages use this one.
-export const publicSecurity = (row, opts) => (SECURITY_CHECK_PUBLIC ? securityResult(row, opts) : null);
+// The same, for pages. A Risky result shows only once each of its findings has been read (REVIEWED).
+export function publicSecurity(row, opts = {}) {
+  const s = SECURITY_CHECK_PUBLIC ? securityResult(row, opts) : null;
+  if (s?.level !== 'bad') return s;
+  const bad = [...row.health.security.found, ...(opts.hiddenReply ? [HIDDEN_REPLY] : [])];
+  return toRead(row.source_id, bad).length ? null : s;
+}

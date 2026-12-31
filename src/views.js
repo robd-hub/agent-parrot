@@ -3,7 +3,7 @@ import { hasBlueCheck } from './blue-check.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { agentById, allAgents, CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_MEANING, verdict, stats as gradeStats } from './agents.js';
 import { ratingTag, makerRatingTag } from './review-views.js';
-import { gradeAge, isShortTest, fullTestTasks, provisionalWhy, toolsChanged, toolsChangedCounts, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
+import { gradeAge, isShortTest, isEarlierTest, fullTestTasks, provisionalWhy, toolsChanged, toolsChangedCounts, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 import { PINNED_ARTICLE } from './articles.js';
 const PEEK_REPORT_SLUG = 'what-we-found-calling-4638-mcp-servers';
 import { SET_JS_MARK } from './crawlers.js';
@@ -119,11 +119,12 @@ const ratingReviewLd = (agent, label) => (agent.ownAgent ? {} : { review: { '@ty
 // The judges' note on a task: the note comes from the judge whose score is nearest the final one (scripts/sync-grades.mjs),
 // so it never reads as a pass on a low score, with every judge's score beside it when more than one scored.
 export function judgeNote(t) {
-  if (!t.verdict) return '';
+  const held = t.limit ? `<p class="judge"><b>${Number(t.limit.ceiling)} at most:</b> ${esc(t.limit.reason)}.</p>` : '';
+  if (!t.verdict) return held;
   const note = String(t.verdict).replace(/\*\*/g, '');
   const scores = (t.judges ?? []).length > 1
     ? `<span class="judge-scores">${t.judges.map((j) => `${esc(j.name)} ${Number(j.score)}`).join(' · ')}</span>` : '';
-  return `<p class="judge"><b>${t.verdictBy ? `Judges' note (${esc(t.verdictBy)}):` : "Judges' note:"}</b> ${esc(note)}${scores}</p>`;
+  return `${held}<p class="judge"><b>${t.verdictBy ? `Judges' note (${esc(t.verdictBy)}):` : "Judges' note:"}</b> ${esc(note)}${scores}</p>`;
 }
 
 export function layout(title, body, { wide = false, description = DEFAULT_DESCRIPTION, ogType = 'website', ogImage, ogImageAlt, fullTitle = false, jsonLd, noindex = false, robots = '' } = {}) {
@@ -309,6 +310,7 @@ function gradeContext(agent) {
 // A small, calm tag in the ranked table for grades from the older, shorter Polly Test: a provisional rating. It
 // states a fact and links to how grades work; it never changes a grade or a place.
 export function shortTestTag(agent, { br = true } = {}) {
+  if (isEarlierTest(agent) && !isShortTest(agent)) return `${br ? '<br>' : ''}<a class="tag tag-short" href="/methodology#earlier-test" title="Tested before the test for tool servers got harder (rulebook 5.0, 31 December 2026)">Earlier test</a>`;
   if (!isShortTest(agent)) return '';
   return `${br ? '<br>' : ''}<a class="tag tag-short" href="/methodology#provisional" title="${esc(provisionalWhy(agent))}">Provisional</a>`;
 }

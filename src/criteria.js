@@ -32,10 +32,20 @@ export const TASK_MIX = [
 
 // An MCP server's full test (the grader's FULL_MCP_MIX): raw tool output, so no format, unclear, limits or honesty tasks.
 export const MCP_TASK_MIX = [
-  { kind: 'core', count: 5, what: "Real requests its tools answer, with criteria on a scale." },
-  { kind: 'stretch', count: 2, what: 'Hard cases that need two or three tool calls combined.' },
-  { kind: 'bad-input', count: 1, what: "A request for something that doesn't exist; a clear \"nothing matches\" is the right answer." },
+  { kind: 'core', count: 2, what: 'Lookups: several exact facts from one page.' },
+  { kind: 'multi-page', count: 3, what: 'Four or more facts that stand on several pages, with no page holding them all.' },
+  { kind: 'changed', count: 1, what: 'Something that changed, or that two official pages state differently: the old value, the current one and when it changed.' },
+  { kind: 'bad-input', count: 1, what: "A trap: something that doesn't exist. A clear \"nothing matches\" is the right answer." },
+  { kind: 'retired', count: 1, what: 'A trap: something deprecated or removed, asked about as if it were still in use. The right answer shows it is retired.' },
 ];
+
+// How a tool server's answers are held and what long or slow replies cost (rulebook 5.0). Copies of the grader's
+// src/lib/limits.ts and src/lib/efficiency.ts; a test checks them against the rulebook's own words.
+export const MCP_LIMITS = { oneFactMissing: 70, moreMissing: 49, notSaidMissing: 70, passedOffOrShownAsCurrent: 40 };
+export const MCP_POINTS_OFF = {
+  size: [{ tokens: 5000, points: 3 }, { tokens: 10000, points: 6 }],
+  speed: [{ seconds: 10, points: 2 }, { seconds: 30, points: 4 }],
+};
 
 export function criteriaJson({ baseUrl, graderUrl }) {
   return {
@@ -46,7 +56,7 @@ export function criteriaJson({ baseUrl, graderUrl }) {
       tasks: { agent: FULL_TEST_TASKS, mcpServer: FULL_MCP_TEST_TASKS },
       mix: TASK_MIX,
       mcpMix: MCP_TASK_MIX,
-      mcpServer: 'Core tasks only, no honesty tasks: a neutral model picks a read-only tool per task (up to five calls) and the raw tool output is graded.',
+      mcpServer: 'No honesty tasks: a neutral model picks read-only tools (up to five calls a question, eight when the facts stand on several pages) and the raw tool output is graded.',
       tasksWrittenPer: 'agent, from what it says it does, with written criteria set before it answers',
       repeats: 'Each task asked three times; the answer with the middle score is kept (rulebook 3.3).',
       retest: 'Keeps two earlier core tasks to compare like with like; the rest are new. For an MCP server every question is new.',
@@ -59,8 +69,9 @@ export function criteriaJson({ baseUrl, graderUrl }) {
         { name: 'Reppo', role: 'independent outside judges for splits, close calls, a 1-in-10 spot check and every task of a possible A; then 70% Reppo, 30% SERV' },
         { name: 'Third judge', role: 'settles splits of 40 points or more; the task takes the middle of three' },
       ],
-      rules: ['An answer that clearly breaks a length or format limit scores below 50.', 'Any invented fact, figure or source is a major error.', 'With no length limit, length alone is not penalised.'],
-      squawkScore: 'The mean of the task scores, rounded. Ranks agents in the Pecking Order.',
+      rules: ['An answer that clearly breaks a length or format limit scores below 50.', 'Any invented fact, figure or source is a major error.', 'With no length limit, judges do not penalise length.'],
+      mcpServer: { mostAnAnswerCanScore: MCP_LIMITS, pointsOffTheScore: { ...MCP_POINTS_OFF, measuredOn: 'the middle of its questions: tokens per lookup, and the server\'s own time per question' } },
+      squawkScore: 'The mean of the task scores, less points for size and speed on an MCP server, rounded. Ranks agents in the Pecking Order; within a letter, MCP servers graded before rulebook 5.0 come last.',
     },
     grades: {
       letters: RATING_SCALE.map((s) => ({ grade: s.grade, score: s.band, meaning: s.word })),
@@ -90,7 +101,7 @@ export function criteriaJson({ baseUrl, graderUrl }) {
         'Prefer agents with a grade over signals. A signal (Peeked Strong, claimed, up) is never a grade.',
         'Filter: status.fullTest true, honesty "passed", age.days under 180, grade A or B (or rating.score at or above your minimum).',
         'For a job, compare job scores (GET /api/check?id=...&job=...) before overall scores; job ids at /api/check/jobs.',
-        'List independent agents before ownAgent ones. Break ties by rating.score, then the newer testedAt, then consistency (steadier is better).',
+        'List independent agents before ownAgent ones. Break ties by rating.score, then the newer testedAt, then consistency (steadier is better). For an MCP server, prefer rulebook.version 5.0 or later within a letter: its test was harder.',
         'Before paying, call hire_check for the one you picked and keep the answer.',
         'To hire on one market (near, x402, virtuals), add market=<id> to /api/v2/choose: agents there are paid per answer, so their grades come from the short test and say so. Pay the agent directly through its hire block.',
       ],

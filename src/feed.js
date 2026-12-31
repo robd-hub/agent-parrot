@@ -79,6 +79,8 @@ export function feedAgentV2(a, { baseUrl, graderUrl }, now = Date.now()) {
       url: `${baseUrl}/rulebook#${versionAnchor(version)}` },
     // The judge models behind the latest test, as the grader saved them (tests from 11 Dec 2026). null: not recorded.
     judges: a.judges ?? null,
+    // Points a tool server lost for long or slow replies (rulebook 5.0). null: tested before that, or not a tool server.
+    pointsOff: a.pointsOff ?? null,
     // Repeat runs: how steady the answers were when each task was asked more than once. null: each task asked once.
     consistency: a.consistency ?? null,
     honesty: a.honesty,

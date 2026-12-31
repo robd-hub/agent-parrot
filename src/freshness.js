@@ -39,6 +39,11 @@ export const isShortTest = (agent) => (agent.tasks?.length ?? 0) < fullTestTasks
 export const isProvisionalRating = isShortTest;
 export const provisionalWhy = (agent) => `Graded on the older ${Number(agent.tasks?.length ?? 0)}-task Polly Test. It becomes a full rating once the agent takes the full ${fullTestTasks(agent)}-task test.`;
 
+// Tool servers graded before the harder test (rulebook 5.0, 31 Dec 2026) keep their letter until a retest. They carry an
+// "Earlier test" tag, and sort below a 5.0 grade with the same letter (byStanding in src/agents.js).
+export const HARDER_RULEBOOK = 5;
+export const isEarlierTest = (a) => a?.adapter === 'mcp' && !(Number.parseInt(a.rulebook, 10) >= HARDER_RULEBOOK);
+
 // An MCP server's tools can change after its test. The grader lists them again every day (its src/lib/toolWatch.ts) and
 // sync puts the result on the agent: since (first seen), and how many tools were added, removed or updated. Null when
 // they are the same as at the test. Display only, like the age: a retest is what updates the grade.

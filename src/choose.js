@@ -5,7 +5,7 @@
 // (or Squawk Score), then independent agents before our own on a tie, then the newer test, then steadier answers. Every agent left out says why, so a builder can see
 // what would bring their agent back in (a full test, a retest). Reads grades only; never changes a grade or a ranking.
 import { blueCheckFact, hasBlueCheck } from './blue-check.js';
-import { allAgents } from './agents.js';
+import { allAgents, byLetterAndTest } from './agents.js';
 import { gradeAge, lastCheck, toolsChanged, isShortTest, STALE_DAYS } from './freshness.js';
 import { jobById, rankJob, BASELINE_ID } from './jobs.js';
 import { ratingLabel } from './rating-report.js';
@@ -76,7 +76,7 @@ export function chooseAgents(raw, { baseUrl, graderUrl, now = Date.now(), agents
   const own = (a) => (a.ownAgent ? 1 : 0);
   const steady = (a) => (a.consistency && a.consistency.tasks ? a.consistency.steady / a.consistency.tasks : 0);
   const ranked = rows.map((r) => ({ ...r, age: gradeAge(r.agent.gradedAt, now) }))
-    .sort((x, y) => own(x.agent) - own(y.agent) || y.have - x.have || Number(y.agent.score) - Number(x.agent.score)
+    .sort((x, y) => own(x.agent) - own(y.agent) || (job ? 0 : byLetterAndTest(x.agent, y.agent)) || y.have - x.have || Number(y.agent.score) - Number(x.agent.score)
       || x.age.days - y.age.days || steady(y.agent) - steady(x.agent) || x.agent.name.localeCompare(y.agent.name));
 
   const picks = [];

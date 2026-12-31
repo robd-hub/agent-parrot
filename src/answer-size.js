@@ -1,4 +1,5 @@
-// Answer size and response time: the first two value signals beside the grade (display only, never a grade).
+// Answer size and response time: the first two value signals beside the grade (display only here; the grader takes
+// points off a tool server's score for them itself from rulebook 5.0, saved as `pointsOff`).
 // Answer size is how much text an agent hands back per task, in tokens. Whoever calls the agent (another agent's
 // model, usually) has to read all of it, and pays for those tokens. Worked out by `npm run sync-grades` from the
 // grader's saved answers; response time comes from the grader's `answerMs` (runs from 16 Dec 2026 on).
@@ -21,9 +22,10 @@ const median = (xs) => {
   return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
 };
 
-// The middle answer size of a run's tasks, from the full saved answers (not the shortened excerpts on the site).
-export function answerSizeOf(outputs) {
-  const tokens = median((outputs ?? []).map(estimateTokens));
+// The middle answer size of a run's tasks, from the full saved answers (not the shortened excerpts on the site), or from
+// the length the grader counted before it cut a long one (`reply`, from rulebook 5.0).
+export function answerSizeOf(outputs, tasks = []) {
+  const tokens = median((outputs ?? []).map((o, i) => (Number.isFinite(tasks[i]?.reply?.chars) ? Math.ceil(tasks[i].reply.chars / CHARS_PER_TOKEN) : estimateTokens(o))));
   return tokens === null ? null : { tokens, tasks: outputs.length };
 }
 

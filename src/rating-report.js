@@ -146,7 +146,13 @@ export function ratingFactors(agent, now = Date.now()) {
   f.push({ name: 'Freshness', what: 'How recent the evidence is', result: age.ago,
     note: age.state === 'fresh' ? `Retest due after ${DUE_DAYS} days` : age.state === 'due' ? 'Due a retest' : 'Stale',
     assess: age.state === 'fresh' ? 'strength' : 'watch' });
-  // Value signals (src/answer-size.js): shown beside the rating, never part of it.
+  // What long or slow replies cost a tool server (rulebook 5.0), when they cost anything.
+  if (agent.pointsOff?.total) {
+    const { size, speed } = agent.pointsOff;
+    f.push({ name: 'Points off', what: 'What long or slow replies took off the Squawk Score', result: `−${Number(agent.pointsOff.total)}`,
+      note: [size?.points ? `${tokensText(size.tokens).replace(/^about/, 'About')} a lookup (−${Number(size.points)})` : '', speed?.points ? `${secondsText(speed.ms)} a question (−${Number(speed.points)})` : ''].filter(Boolean).join(', '), assess: 'watch' });
+  }
+  // Value signals (src/answer-size.js).
   if (agent.answerSize?.tokens) {
     const band = sizeBand(agent.answerSize.tokens);
     f.push({ name: 'Answer size', what: 'How much text a typical answer hands back. The agent or person calling it reads, and pays for, every token',

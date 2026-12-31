@@ -98,7 +98,7 @@ test('the ranked table tags grades from the older short test, and only those', a
   assert.match(shortTestTag({ tasks: [1, 2, 3] }), />Provisional</);
   assert.match(shortTestTag({ tasks: [1, 2, 3] }), /older 3-task Polly Test/);
   assert.equal(shortTestTag({ tasks: Array(10).fill(0) }), '');
-  assert.equal(shortTestTag({ adapter: 'mcp', tasks: Array(8).fill(0) }), '');
+  assert.equal(shortTestTag({ adapter: 'mcp', rulebook: '5.0', tasks: Array(8).fill(0) }), '');
   const req = await start(t);
   const shortCount = allAgents().filter(isShortTest).length;
   for (const path of ['/', '/agents']) {

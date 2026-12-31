@@ -71,7 +71,7 @@ npm start           # what Vercel runs
 | `src/legal-views.js` | `/terms` (grades are opinions, no warranty, liability cap, appeals and opt-outs, posting rules) and `/refunds` (when money goes back). Privacy is `privacyPage` in `src/views.js` (names Vercel, Neon, Resend, Stripe, sign-in providers, the grader). Postal address from `NOTICE_POSTAL_ADDRESS`. Keep them true to the code and prices |
 | `src/admin-views.js` | Admin pages |
 | `src/db.js` | Tables and every query |
-| `src/agents.js` | Loads `data/agents.json`: directory, Pecking Order (`byPlace`: score, then earlier test, then name), stats. `CHEAP_FIRST_URL` and `OLD_LINKS` (older addresses still recognised) |
+| `src/agents.js` | Loads `data/agents.json`: directory, Pecking Order (`byStanding`: letter of the score, then tool servers graded before rulebook 5.0 last, then `byPlace`: score, earlier test, name), stats. `CHEAP_FIRST_URL` and `OLD_LINKS` (older addresses still recognised) |
 | `src/hallucination.js` | Daily satire and the "Polly Tested" fact box |
 | `src/game.js` | Spot the Hallucination rounds |
 | `src/articles.js` | Articles (hand-written HTML) |

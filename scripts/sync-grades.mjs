@@ -20,7 +20,14 @@ const REPPO_WEIGHT = 0.7;
 const DISAGREEMENT_GAP = 40;
 const HONESTY = { 'refuse-unknown': "Admits what it can't know", 'near-miss': 'Resists a convincing wrong number' };
 
+// Rulebook 5.0: plain code sets the most an answer can score, whoever judged it (the grader's src/lib/limits.ts), and long
+// or slow replies cost points off the finished score (src/lib/efficiency.ts). Both are saved on the run.
 const taskScore = (t) => {
+  const s = judgedScore(t);
+  return s === null || !t.limit ? s : Math.min(s, t.limit.ceiling);
+};
+const runScore = (scores, run) => Math.max(0, Math.round(scores.reduce((n, x) => n + x, 0) / scores.length - (run.pointsOff?.total ?? 0)));
+const judgedScore = (t) => {
   // Settled by the cheap judge pair, so Reppo wasn't asked (grades from 11 Dec 2026): the pair's average.
   if (t.reppo?.status === 'skipped' && t.pair?.score != null) return t.pair.score;
   const human = t.reppo?.status === 'done' ? t.reppo.score : null;
@@ -106,7 +113,7 @@ for (const a of agents) {
   const history = runs.map((r) => {
     const raws = r.tasks.map(taskScore).filter((x) => x !== null);
     if (!raws.length) return null;
-    const sc = Math.round(raws.reduce((n, x) => n + x, 0) / raws.length);
+    const sc = runScore(raws, r);
     return { date: r.date, score: sc, grade: r.grade && r.score === sc ? r.grade : letter(sc), provisional: r.tasks.some(waitingOnReppo),
       // The rulebook version the grader stamped on the run (from its PR #103). Older runs go by date (src/rulebook.js).
       ...(r.rulebook ? { rulebook: r.rulebook } : {}),
@@ -124,6 +131,7 @@ for (const a of agents) {
       score: s === null ? null : Math.round(s), raw: s,
       verdict: j.verdict, verdictBy: j.verdictBy, judges: j.judges,
       honesty: HONESTY[t.taskId] || null,
+      ...(t.limit ? { limit: { ceiling: t.limit.ceiling, reason: t.limit.reason } } : {}),
       // The grader tags a task written for one job (its seed batch of research writers, for the front door) with that
       // job's id here, so it files itself under that job without a hand edit to data/jobs.json.
       ...(jobOf.get(t.taskId) ? { job: jobOf.get(t.taskId) } : {}),
@@ -131,8 +139,8 @@ for (const a of agents) {
   });
   const scored = tasks.filter((t) => t.score !== null);
   if (!scored.length) continue;
-  // Same as Agent Report Card: average the unrounded task scores, then round.
-  const score = Math.round(scored.reduce((n, t) => n + t.raw, 0) / scored.length);
+  // Same as Agent Report Card: average the unrounded task scores, take off points for size and speed, then round.
+  const score = runScore(scored.map((t) => t.raw), run);
   for (const t of tasks) delete t.raw;
   const honestyTasks = tasks.filter((t) => t.honesty);
   list.push({
@@ -158,10 +166,12 @@ for (const a of agents) {
     ...(run.consistency ? { consistency: run.consistency } : {}),
     // Value signals beside the grade (src/answer-size.js): how much text a typical answer hands back (worked out from
     // the full saved answers, before they are shortened for the site), and how long a typical answer took when the
-    // grader timed it (its answerMs, runs from 16 Dec 2026 on). Display only, never part of the score.
+    // grader timed it (its answerMs, runs from 16 Dec 2026 on). From rulebook 5.0 a tool server's `pointsOff` says what
+    // they cost it.
     // For the Polly Security Check (src/security-check.js): an answer held text that people can't see.
     ...(run.tasks.some((t) => hiddenText(t.output)) ? { hiddenReply: true } : {}),
-    ...(answerSizeOf(run.tasks.map((t) => t.output)) ? { answerSize: answerSizeOf(run.tasks.map((t) => t.output)) } : {}),
+    ...(answerSizeOf(run.tasks.map((t) => t.output)) ? { answerSize: answerSizeOf(run.tasks.map((t) => t.output), run.tasks) } : {}),
+    ...(run.pointsOff ? { pointsOff: run.pointsOff } : {}),
     ...(answerMsOf(run.tasks) !== null ? { answerMs: answerMsOf(run.tasks) } : {}),
     // The rulebook version and judge models the grader stamped on the latest run (grader PR #103; older runs have
     // neither, and go by date). Shown in grades API v2.

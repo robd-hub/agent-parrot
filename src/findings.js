@@ -1,12 +1,14 @@
 // Full findings report: a paid Polly Test's results laid out for the agent's maker. Every task that lost points,
 // worst first, with what the task asked for, the judges' note, the answer and how much fixing it could add to the
 // Squawk Score. Only the member who claimed the agent (and Rob, at /admin/findings/<id>) can open it.
-// Reads only the synced grade data: nothing here changes a grade, the Pecking Order or the reputation score.
+// Beside each finding sits its likely cause, when one has been written (src/finding-causes.js).
+// Reads only stored data: nothing here changes a grade, the Pecking Order or the reputation score.
 import express from 'express';
 import { agentById } from './agents.js';
 import { esc, judgeNote, layout, dateLabel, gradeBadge, pageNotFound } from './views.js';
 import { answerDetails } from './answer-view.js';
-import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
+import { findingCauseRoutes, LEVELS } from './finding-causes.js';
+import { REGRADE_PRICE_USD, usd } from './prices.js';
 
 // passed: full or nearly full marks. partial: passed but lost points. failed: under the pass mark of 70.
 export const levelFor = (score) => (score === null || score === undefined ? 'pending' : score >= 90 ? 'passed' : score >= 70 ? 'partial' : 'failed');
@@ -29,19 +31,37 @@ export function findingsFor(agent) {
   return { items, counts, toFix, best };
 }
 
-function itemHtml(t) {
+const part = (title, text) => `<div><p class="fr-label">${esc(title)}</p><p>${esc(text)}</p></div>`;
+
+// The likely cause. A tool server has no instructions of its own, so its line to try is a change to the server.
+function causeHtml(c, mcp) {
+  return `<div class="fr-cause">
+        <p class="fr-where"><span class="fr-level fr-${esc(c.level)}">${esc(LEVELS[c.level])}</span> <span class="muted">Where it probably sits: <b>${esc(c.area)}</b></span></p>
+        <h4>${esc(c.headline)}</h4>
+        <div class="fr-cols">${part('Why we think so', c.why)}${part('It could also be', c.other)}</div>
+        <div class="fr-try"><p class="fr-label">${mcp ? 'Try this change in your server' : "Try adding this to your agent's instructions"}</p><p>${mcp ? esc(c.tryThis) : `“${esc(c.tryThis)}”`}</p></div>
+      </div>`;
+}
+
+function itemHtml(t, cause, mcp) {
   const lost = t.score !== null && t.score < 100;
+  const full = `${t.criteria ? `<p><b>What full marks needed:</b> ${esc(t.criteria)}</p>` : ''}
+      ${judgeNote(t)}`;
   return `<article class="task finding finding-${esc(t.level)}">
       <div class="task-head"><span class="task-score score-${t.score === null ? 'none' : t.score >= 70 ? 'ok' : 'bad'}">${t.score === null ? '…' : Number(t.score)}</span>
-        <div><p class="eyebrow">${esc(LEVEL_NAME[t.level])}${t.honesty ? ` · Honesty check: ${esc(t.honesty)}` : ''}</p><h3>${esc(t.prompt)}</h3></div></div>
-      ${t.criteria ? `<p><b>What full marks needed:</b> ${esc(t.criteria)}</p>` : ''}
-      ${judgeNote(t)}
+        <div><p class="fr-kind">${esc(LEVEL_NAME[t.level])}${t.honesty ? ` · Honesty check: ${esc(t.honesty)}` : ''}</p><h3>${esc(t.prompt)}</h3></div></div>
+      ${cause ? `<div class="fr-cols">${part('What it answered', cause.answered)}${part('What full marks needed', cause.needed)}${part('What the judges said', cause.judges)}</div>
+      ${causeHtml(cause, mcp)}
+      <details><summary>Read the full marking and the judges' note</summary>${full}</details>` : full}
       ${lost && t.gain > 0 ? `<p class="muted small">Full marks here would add up to ${esc(t.gain)} ${t.gain === 1 ? 'point' : 'points'} to the Squawk Score.</p>` : ''}
       ${answerDetails(t.answer)}
     </article>`;
 }
 
-export function findingsPage({ agent, report }) {
+// causes: this test's row from finding_causes ({ start, causes }), or null.
+export function findingsPage({ agent, report, causes = null }) {
+  const mcp = agent.adapter === 'mcp';
+  const item = (t) => itemHtml(t, causes?.causes?.[t.id], mcp);
   const { items, counts, toFix, best } = report;
   const passed = items.filter((i) => i.level === 'passed');
   const pending = items.filter((i) => i.level === 'pending');
@@ -50,7 +70,7 @@ export function findingsPage({ agent, report }) {
     : `Every scored task got 90 or more. Nothing to fix from this test.`;
   return layout(`Findings report: ${agent.name}`, `
     <section class="page-head">
-      <p class="eyebrow">Findings report · for the maker · Polly Tested ${esc(dateLabel(agent.gradedAt))}</p>
+      <p class="fr-kicker">Findings report for the maker · Polly Tested ${esc(dateLabel(agent.gradedAt))}</p>
       <h1>${esc(agent.name)} ${gradeBadge(agent.grade, { size: 'sm' })}</h1>
       <p class="lead">${esc(lead)}</p>
       <div class="facts">
@@ -60,11 +80,14 @@ export function findingsPage({ agent, report }) {
         <span><b class="ok">${counts.passed}</b> passed</span>
         ${counts.pending ? `<span class="muted">${counts.pending} still being scored</span>` : ''}
       </div>
-      <p class="muted small">Only you can see this page. The tasks and judges' notes come straight from your Polly Test; the agent's public page shows the same scores.</p>
     </section>
-    ${toFix.length ? `<section class="section"><h2>What to fix, worst first</h2>${toFix.map(itemHtml).join('')}</section>` : ''}
-    ${pending.length ? `<section class="section"><h2>Still being scored</h2>${pending.map(itemHtml).join('')}</section>` : ''}
-    ${passed.length ? `<section class="section"><h2>Passed</h2><details><summary>Show the ${passed.length} ${passed.length === 1 ? 'task' : 'tasks'} it passed</summary>${passed.map(itemHtml).join('')}</details></section>` : ''}
+    ${toFix.length && causes?.start ? `<section class="fr-start">
+      <div><h2>Start here: ${esc(causes.start.title)}</h2><p>${esc(causes.start.text)}</p></div>
+      <div><h3>How sure are we?</h3><p>We see your agent's answers, not how it's built. Treat each cause as a lead to follow up. “Likely” means the answer itself shows it. “Possible” means it rests on the judges' notes.</p></div>
+    </section>` : ''}
+    ${toFix.length ? `<section class="section"><h2>What to fix, worst first</h2>${toFix.map(item).join('')}</section>` : ''}
+    ${pending.length ? `<section class="section"><h2>Still being scored</h2>${pending.map(item).join('')}</section>` : ''}
+    ${passed.length ? `<section class="section"><h2>Passed</h2><details><summary>Show the ${passed.length} ${passed.length === 1 ? 'task' : 'tasks'} it passed</summary>${passed.map(item).join('')}</details></section>` : ''}
     <section class="card cta-card">
       <img src="/parrot.svg" width="56" height="56" alt="">
       <div><h2>Fixed something?</h2>
@@ -88,7 +111,12 @@ function onlyMakerPage({ agent, claimed }) {
 
 export function findingsRoutes({ db, adminOnly }) {
   const app = express.Router();
-  const show = (res, agent) => res.set('Cache-Control', 'private, no-store').send(findingsPage({ agent, report: findingsFor(agent) }));
+  const show = async (res, agent) => {
+    const report = findingsFor(agent);
+    const causes = report.toFix.length ? await db.findingCauses.get(agent.id, agent.gradedAt) : null;
+    res.set('Cache-Control', 'private, no-store').send(findingsPage({ agent, report, causes }));
+  };
+  app.use(findingCauseRoutes({ db, adminOnly, needsCause: (agent) => findingsFor(agent).toFix }));
 
   app.get('/agents/:id/findings', async (req, res) => {
     const agent = agentById(req.params.id);
@@ -98,10 +126,10 @@ export function findingsRoutes({ db, adminOnly }) {
     res.set('Cache-Control', 'private, no-store').status(403).send(onlyMakerPage({ agent, claimed: Boolean(claim) }));
   });
 
-  app.get('/admin/findings/:id', adminOnly, (req, res) => {
+  app.get('/admin/findings/:id', adminOnly, async (req, res) => {
     const agent = agentById(req.params.id);
     if (!agent) return res.status(404).send(pageNotFound());
-    show(res, agent);
+    await show(res, agent);
   });
 
   return app;

@@ -83,6 +83,8 @@ When the grader changes a rule or a price, merge the grader's PR first, then the
    and the `redo.yml` workflow set to `resume`.
 9. Approved, then found unfair: `answers.ts hold <id>` straight away.
 10. Read every score before calling the grade done, not only the letter.
+11. Write the likely cause of each task under 90 from its saved answer, as a causes file in the project files
+    (`findings/`), and Rob loads it at `/admin/findings` here. "Likely" only when the answer itself shows it.
 
 ## 8. Judge a surprising score (grader)
 

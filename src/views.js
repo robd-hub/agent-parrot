@@ -5,6 +5,7 @@ import { agentById, allAgents, CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_
 import { ratingTag, makerRatingTag } from './review-views.js';
 import { gradeAge, isShortTest, isEarlierTest, fullTestTasks, provisionalWhy, toolsChanged, toolsChangedCounts, DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS } from './freshness.js';
 import { PINNED_ARTICLE } from './articles.js';
+import { inPrint } from './magazine.js';
 const PEEK_REPORT_SLUG = 'what-we-found-calling-4638-mcp-servers';
 import { SET_JS_MARK } from './crawlers.js';
 import { allVideos, pageVideos } from './videos.js';
@@ -171,7 +172,7 @@ export function layout(title, body, { wide = false, description = DEFAULT_DESCRI
       <nav class="footer-cols" aria-label="Footer">
         <div><h2>Agents</h2><a href="/hire">Hire an agent</a><a href="/agents">Pecking Order</a><a href="/listed">All agents</a><a href="/mcp-servers">MCP servers by category</a><a href="/compare">Compare</a></div>
         <div><h2>Get tested</h2><a href="/get-polly-tested">Get Polly Tested</a><a href="/request">Request a Full Polly Test</a><a href="/peek">Polly Peek (free)</a><a href="/cost-check">Cost Check</a><a href="/claim">Claim your agent</a></div>
-        <div><h2>Read</h2><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a>${PINNED_ARTICLE ? `<a href="/articles/${esc(PINNED_ARTICLE.slug)}">Our launch story</a>` : ''}<a href="/articles">Articles</a><a href="/state-of-mcp-servers">State of MCP Servers</a>${hasVideos ? '<a href="/videos">Videos</a>' : ''}<a href="${YOUTUBE_URL}" rel="noopener">YouTube</a><a href="/news">The Daily Hallucination</a></div>
+        <div><h2>Read</h2><a href="/review">The Parrot Review</a><a href="/squawk">The Squawk</a><a href="/digest">Top movers</a>${PINNED_ARTICLE ? `<a href="/articles/${esc(PINNED_ARTICLE.slug)}">Our launch story</a>` : ''}<a href="/articles">Articles</a><a href="/state-of-mcp-servers">State of MCP Servers</a>${hasVideos ? '<a href="/videos">Videos</a>' : ''}<a href="${YOUTUBE_URL}" rel="noopener">YouTube</a><a href="/news">The Daily Hallucination</a></div>
         <div><h2>About</h2><a href="/about">How Agent Parrot works</a><a href="/independence">Independence</a><a href="/methodology">How Polly grades work</a><a href="/how-grades-are-used">Who uses a grade</a><a href="/rulebook">The Polly rulebook</a><a href="/rating-actions">Rating actions</a><a href="/watch">Polly's watch log</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></div>
         <div><h2>Labs and developers</h2><a href="/grades-api">Grades API</a><a href="/check">Polly Check</a><a href="/trust-chains">Trust Chains</a><a href="/delivered">Delivered as promised?</a><a href="/work-checks">Neutral checker rules</a><a href="${esc(graderUrl())}/?ref=parrot">Agent Report Card</a><a href="${esc(CHEAP_FIRST_URL)}?ref=parrot">Cheap First</a></div>
       </nav>
@@ -463,6 +464,7 @@ export function directoryPage({ agents, rows = [], view = 'table', listings, rat
       <h1>The Pecking Order</h1>
       <p class="lead">Every Polly Tested agent, best first: real tasks, two judges and one question it can't know.
         Ties share a place. Our own agent is shown at the end, not ranked. Tap any agent to see its answers.</p>
+      <p class="small"><a href="/review">Read The Parrot Review, our free magazine</a></p>
     </div><img src="/polly/peek.jpg" class="page-art" width="180" height="180" alt="">
     </section>
     ${categoryTabs('/agents', category, cards ? 'cards' : '')}
@@ -583,7 +585,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
       <p class="rr-meta">Report ${esc(reportNumber(agent))}<br>Published ${esc(dateLabel(agent.gradedAt))}<br>${esc(prov)}<br>Review due ${esc(dateLabel(reviewDue(agent)))}</p>
     </header>
     <p class="lead rr-lead">${esc(agent.description)}</p>
-    <nav class="rr-toc" aria-label="On this page"><a href="#summary">Summary</a><a href="#factors">Rating factors</a><a href="#history">Rating history</a><a href="#evidence">Evidence</a>${details ? '<a href="#details">Agent details</a>' : ''}<a href="#disclosures">Disclosures</a></nav>
+    <nav class="rr-toc" aria-label="On this page"><a href="#summary">Summary</a><a href="#factors">Rating factors</a><a href="#history">Rating history</a><a href="#evidence">Evidence</a>${details ? '<a href="#details">Agent details</a>' : ''}<a href="#disclosures">Disclosures</a>${inPrint(agent.id)}</nav>
 
     <section class="card rr-panel" id="summary">
       <div class="rr-rating">

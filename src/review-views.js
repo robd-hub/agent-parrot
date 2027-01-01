@@ -59,12 +59,12 @@ export function displayName(m) {
 
 const bodyHtml = (text) => paras(text).map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
 
-function reviewItem(r, { canReport }) {
+function reviewItem(r, { canReport, own = false }) {
   const edited = new Date(r.updated_at) - new Date(r.created_at) > 60000;
   return `<li class="review${r.mine ? ' mine' : ''}">
       <div class="review-head">${stars(r.stars)} <b>${esc(displayName(r))}</b>${r.mine ? ' <span class="tag">You</span>' : ''}
         <span class="muted small">${ROLE_SHORT[r.role] ? `${esc(ROLE_SHORT[r.role])} · ` : ''}${esc(dateLabel(r.created_at))}${edited ? ` · edited ${esc(dateLabel(r.updated_at))}` : ''}</span></div>
-      ${r.mine && r.hidden ? '<p class="error small">Hidden from others while Polly looks at reports about it.</p>' : ''}
+      ${r.mine && r.hidden ? `<p class="error small">${own ? 'Hidden from others because this is your own agent.' : 'Hidden from others while Polly looks at reports about it.'}</p>` : ''}
       ${r.body ? `<div class="review-body">${bodyHtml(r.body)}</div>` : ''}
       ${canReport && !r.mine ? `<details class="review-report"><summary>Report</summary>
         <form method="post" action="/reviews/${Number(r.id)}/report" class="inline">
@@ -108,7 +108,7 @@ export function reviewsBlock(s, { tested = false } = {}) {
       ? `<span class="review-avg">${esc(fmt(s.summary.avg))}</span>${stars(s.summary.avg, { size: 'lg' })}<span class="muted">${esc(plural(s.summary.count, 'review', 'reviews'))}</span>`
       : `<span class="muted">No reviews yet. ${s.signedIn && s.joined && !s.own ? 'Be the first.' : ''}</span>`}</div>
     ${action}
-    ${s.reviews.length ? `<ul class="review-list">${s.reviews.map((r) => reviewItem(r, { canReport })).join('')}</ul>` : ''}
+    ${s.reviews.length ? `<ul class="review-list">${s.reviews.map((r) => reviewItem(r, { canReport, own: s.own })).join('')}</ul>` : ''}
     ${more ? `<p class="muted small">Showing the ${s.reviews.length} newest.</p>` : ''}
   </section>`;
 }

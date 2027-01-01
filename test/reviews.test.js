@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { connect } from '../src/db.js';
 import { createApp } from '../src/routes.js';
 import { cleanReview, ownAgent, combineSummaries, LIMITS } from '../src/reviews.js';
+import { claimUpkeep } from '../src/claims.js';
 import { displayName, stars } from '../src/review-views.js';
 import { fromMcp, prepare } from '../src/directories.js';
 
@@ -140,6 +141,46 @@ test('makers cannot review their own agent', async (t) => {
   assert.match((await rob.req('/agents/cheap-first')).text, /You made this agent/);
   assert.equal((await rob.req('/reviews', { method: 'POST', form: { ref: 'cheap-first', stars: '5' } })).location, '/agents/cheap-first?review=own#reviews');
   assert.deepEqual(await s.db.reviews.summaries(['cheap-first']), {});
+});
+
+test('whoever holds the claim cannot review the agent, however they proved it, and their earlier review is hidden', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const ada = await s.member('ada');
+  const bob = await s.member('bob');
+  const ref = 'cloudflare-docs-mcp';
+  await ada.req('/reviews', { method: 'POST', form: { ref, stars: '5', body: 'Best ever, honest.' } });
+  await bob.req('/reviews', { method: 'POST', form: { ref, stars: '3' } });
+  const { member_id: adaId } = (await s.db.reviews.forAdmin()).find((r) => r.stars === 5);
+  await s.db.claims.save(ref, adaId, 'file', 'https://example.com/.well-known/agent-parrot.txt');
+
+  // The daily upkeep hides the review left before the claim. Another member's review stays.
+  await claimUpkeep({ db: s.db, config, limit: 0 });
+  assert.deepEqual(await s.db.reviews.summaries([ref]), { [ref]: { count: 1, avg: 3 } });
+  assert.ok(!(await s.client().req(`/agents/${ref}`)).text.includes('Best ever, honest.'));
+  const page = await ada.req(`/agents/${ref}`);
+  assert.match(page.text, /You made this agent/);
+  assert.match(page.text, /Hidden from others because this is your own agent/);
+
+  // The owner can't post or change one. Other members still can.
+  assert.equal((await ada.req('/reviews', { method: 'POST', form: { ref, stars: '5' } })).location, `/agents/${ref}?review=own#reviews`);
+  assert.equal((await bob.req('/reviews', { method: 'POST', form: { ref, stars: '4' } })).location, `/agents/${ref}?review=saved#reviews`);
+  assert.deepEqual(await s.db.reviews.summaries([ref]), { [ref]: { count: 1, avg: 4 } });
+});
+
+test('claiming hides the review straight away', async (t) => {
+  const s = await start();
+  t.after(s.close);
+  const META = 'io.modelcontextprotocol.registry/official';
+  const entry = { server: { name: 'io.github.ada/tool', description: 'Tool', version: '1.0.0', repository: { url: 'https://github.com/ada/tool' },
+    remotes: [{ type: 'streamable-http', url: 'https://tool.example/mcp' }] }, _meta: { [META]: { status: 'active', isLatest: true, publishedAt: '2026-11-10T00:00:00Z' } } };
+  await s.db.listed.save(prepare([fromMcp(entry)]));
+  const ref = 'mcp:io.github.ada/tool';
+  const ada = await s.member('ada');
+  await s.db.reviews.save(ref, 'github:ada', 5, 'Mine.');
+  assert.equal((await s.db.reviews.summaries([ref]))[ref].count, 1);
+  await ada.req('/claim', { method: 'POST', form: { ref, method: 'github' } });
+  assert.deepEqual(await s.db.reviews.summaries([ref]), {});
 });
 
 test('reports hide a review after three, rate limits hold, and the organiser can put it back', async (t) => {

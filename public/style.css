@@ -841,6 +841,15 @@ a.button { display: inline-block; padding: 10px 16px; border-radius: var(--radiu
 .view-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin: 0 0 16px; background: var(--surface); }
 .view-toggle a { padding: 6px 14px; border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: .85rem; }
 .view-toggle a[aria-current="page"] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+/* The key under it (peckingKey): one line on a desktop, wraps on a phone. */
+.pk-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 16px; font-size: .78rem; color: var(--muted); }
+.pk-key > span { display: inline-flex; align-items: center; gap: 6px; }
+.pk-key b { color: var(--ink); }
+.pk-key i { padding-right: .15em; }
+.pk-key .blue-check { margin: 0; }
+.pk-key .grade.sm { width: 22px; height: 22px; font-size: .7rem; border-radius: 6px; }
+.pk-key .task-bars { width: 20px; height: 16px; gap: 2px; flex: none; }
+@media (max-width: 640px) { .pk-key > .hide-sm { display: none; } }
 
 /* Site videos (src/videos.js): play on press only, poster first, never wider than the text column. */
 .video-slot { margin: 20px 0; }

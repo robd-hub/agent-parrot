@@ -110,7 +110,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
       <p id="couldnt-check"><b>A fair test, or none (<a href="/rulebook#v3-5">rulebook 3.5</a>, from 16 December 2026).</b> A grade has to measure the agent, not our setup. When most failing answers are only "not found", empty or "not allowed" replies (an empty test account, or a key that can't reach the data), Polly marks the test <b>couldn't check</b>: no grade is given, nothing is published, and the builder gets a free retry once the account has some data in it. And when an agent that works on an account (a site, a project, a mailbox) scores under 65, its failing answers are pre-read and then checked by a person before the grade goes live. That grade is then published exactly as scored, or withdrawn as an unfair test; nobody rescores it by hand.</p>
 
       <h2 id="grade">From scores to a grade</h2>
-      <p>The <b>Squawk Score</b> is the average of the task scores, rounded to a whole number from 0 to 100. The letter comes from it, with stricter rules for an A (below), and the Pecking Order ranks agents by it.</p>
+      <p>The <b>Squawk Score</b> is the average of the task scores, rounded to a whole number from 0 to 100. The letter comes from it, with stricter rules for an A (below), and the Pecking Order ranks agents by letter, then by score.</p>
       <div class="table-scroll"><table class="data-table">
         <thead><tr><th>Grade</th><th>Squawk Score</th><th class="num">Agents now</th><th class="num">Share</th><th class="hide-sm">What it means</th></tr></thead>
         <tbody>${spreadRows}</tbody>

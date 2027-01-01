@@ -1112,7 +1112,7 @@ export function aboutPage({ cheapFirst = null } = {}) {
   </section>`, { description: `How ${BRAND}, Agent Report Card (the grader) and Cheap First (our own agent) fit together.` });
 }
 
-export function privacyPage({ contactEmail, postalAddress } = {}) {
+export function privacyPage({ contactEmail, postalAddress, credits = false } = {}) {
   return layout('Privacy', `<section class="card prose">
     <h1>Privacy</h1>
     <p>${BRAND} is a community about AI agents, run by Rob Doughty (designimp.com). This page explains what we keep about members and visitors, why, and who helps us run it.</p>
@@ -1135,7 +1135,7 @@ export function privacyPage({ contactEmail, postalAddress } = {}) {
     <ul><li><b>Vercel</b> hosts the site and counts visits.</li>
       <li><b>Neon</b> holds the database, in Singapore.</li>
       <li><b>Resend</b> sends sign-in links, The Squawk and order emails.</li>
-      <li><b>Stripe</b> takes card payments. We never see your card number.</li>
+      <li><b>Stripe</b> takes card payments. We never see your card number.${credits ? ' If you save a card for credits, Stripe keeps it and we keep its type and last four digits.' : ''}</li>
       <li><b>GitHub, Google and LinkedIn</b>, if you sign in with them, tell us your name, email and photo.</li>
       <li><b>Agent Report Card</b>, our own grader, receives your agent's details when you ask for a test or a Peek, never your email.</li></ul>
     <p>Each keeps the data only to do that job for us.</p>

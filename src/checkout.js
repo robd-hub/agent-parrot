@@ -62,18 +62,18 @@ export function verifyWebhook(rawBody, header, secret, now = Date.now()) {
 // Builds a valid signature header, for tests.
 export const signWebhook = (rawBody, secret, t = Math.floor(Date.now() / 1000)) => `t=${t},v1=${createHmac('sha256', secret).update(`${t}.${rawBody}`).digest('hex')}`;
 
-export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendToGrader, onBrief = null }) {
+export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendToGrader, onBrief = null, credits = null }) {
   const base = config.baseUrl;
-  const stripe = async (path, { method = 'GET', body } = {}) => {
+  const stripe = async (path, { method = 'GET', body, idempotencyKey } = {}) => {
     const res = await fetchFn(`${STRIPE}${path}`, {
       method,
-      headers: { Authorization: `Bearer ${config.stripeSecretKey}`, ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) },
+      headers: { Authorization: `Bearer ${config.stripeSecretKey}`, ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) },
       body: body ? formEncode(body).toString() : undefined,
       signal: AbortSignal.timeout(STRIPE_MS),
     });
     if (res.status === 404) return null;
     const j = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(`Stripe ${res.status}: ${j?.error?.message ?? ''}`.slice(0, 300));
+    if (!res.ok) throw Object.assign(new Error(`Stripe ${res.status}: ${j?.error?.message ?? ''}`.slice(0, 300)), { status: res.status, code: j?.error?.code ?? null });
     return j;
   };
   const mail = (msg) => (sendEmail && msg.to ? sendEmail({ ...msg, text: [].concat(msg.text).join('\n') }).catch((err) => console.error('Checkout email failed:', err)) : null);
@@ -82,9 +82,9 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
   // Starts a checkout. kind is test (a test_requests row) or costcheck (a cost_checks row, alone or the bundle).
   // Returns Stripe's page address, or null if Stripe couldn't be reached (the caller falls back to the Payment Link).
   // site is the address to come back to (the front door's own host); back may already carry a query.
-  async function start({ kind, id, amountUsd, name, email, back, site = base }) {
+  async function start({ kind, id, amountUsd, name, email, back, site = base, extra = {} }) {
     if (!checkoutOn(config) || !(amountUsd > 0)) return null;
-    const meta = { source: SOURCE, kind, id };
+    const meta = { source: SOURCE, kind, id, ...(extra.saveCard ? { save_card: '1' } : {}) };
     const join = back.includes('?') ? '&' : '?';
     try {
       const s = await stripe('/checkout/sessions', {
@@ -92,12 +92,14 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
         body: {
           mode: 'payment',
           client_reference_id: id,
-          customer_email: email || undefined,
+          customer_email: extra.customer ? undefined : email || undefined,
+          customer: extra.customer,
+          customer_creation: extra.saveCard && !extra.customer ? 'always' : undefined,
           success_url: `${site}${back}${join}paid={CHECKOUT_SESSION_ID}`,
           cancel_url: `${site}${back}`,
           line_items: { 0: { quantity: 1, price_data: { currency: 'usd', unit_amount: Math.round(amountUsd * 100), product_data: { name } } } },
           metadata: meta,
-          payment_intent_data: { metadata: meta, description: name },
+          payment_intent_data: { metadata: meta, description: name, setup_future_usage: extra.saveCard ? 'off_session' : undefined },
         },
       });
       return s?.url ?? null;
@@ -119,10 +121,10 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
     const attempts = await db.testRequests.sendFailed(row.id, String(reply.error ?? reply.status ?? 'no answer').slice(0, 300));
     if (attempts === 1 || attempts === MAX_SENDS) {
       await toRob(`Paid Polly Test not started yet: ${row.name || row.agent}`, [
-        `A card payment came in but the grader didn't open the request${attempts === MAX_SENDS ? `, after ${MAX_SENDS} tries. It won't be retried again` : '. It is retried every hour'}.`,
+        `${paidBy === 'credits' || row.credit_ref ? 'A test was paid from credits' : 'A card payment came in'} but the grader didn't open the request${attempts === MAX_SENDS ? `, after ${MAX_SENDS} tries. It won't be retried again` : '. It is retried every hour'}.`,
         `Grader said: ${reply.error ?? reply.status}`,
-        `Agent: ${row.agent}`, `Stripe checkout: ${sessionId}`, '',
-        `${base}/admin/requests (link the request by hand, or refund in Stripe)`,
+        `Agent: ${row.agent}`, `Payment: ${sessionId}`, '',
+        `${base}/admin/requests (link the request by hand${row.credit_ref ? '; after the last try the credits go back to the builder by themselves' : ', or refund in Stripe'})`,
       ]);
     }
     return db.testRequests.get(row.id);
@@ -201,6 +203,8 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
       if (!onBrief) return { ignored: 'front door is off' };
       return onBrief({ session, paidUsd, paymentIntent: pi, buyer });
     }
+    // Credits added to a builder's balance (src/credits.js).
+    if (meta.kind === 'credits') return credits ? credits.toppedUp({ session, paidUsd, paymentIntent: pi, buyer }) : { ignored: 'credits are not here' };
     return { ignored: 'unknown kind' };
   }
 
@@ -218,6 +222,8 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
   // A refund made in Stripe (by hand). The charge carries its payment intent, which we saved when it was paid.
   async function refunded(charge) {
     const pi = typeof charge?.payment_intent === 'string' ? charge.payment_intent : null;
+    const topup = credits ? await credits.refundSeen(charge) : null;
+    if (topup) return topup;
     if (!pi || !charge.refunded) return { ignored: 'not a full refund' };
     const tests = await db.testRequests.refunded(pi);
     const checks = await db.costChecks.refunded(pi);
@@ -249,7 +255,7 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
     const rows = await db.testRequests.paidNotSent(MAX_SENDS);
     let sent = 0;
     for (const r of rows) {
-      const after = await sendTest(r, r.stripe_session, r.paid_by === 'bundle' ? 'bundle' : 'card');
+      const after = await sendTest(r, r.credit_ref ?? r.stripe_session, r.paid_by === 'bundle' ? 'bundle' : r.credit_ref ? 'credits' : 'card');
       if (after.request_url) sent += 1;
     }
     return { waiting: rows.length, sent };
@@ -262,6 +268,8 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
     try {
       if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') return { status: 200, body: { received: true, ...(await fulfil(obj)) } };
       if (event.type === 'charge.refunded') return { status: 200, body: { received: true, ...(await refunded(obj)) } };
+      const credit = credits ? await credits.stripeEvent(event.type, obj) : null;
+      if (credit) return { status: 200, body: { received: true, ...credit } };
       return { status: 200, body: { received: true, ignored: event.type } };
     } catch (err) {
       console.error('Stripe webhook failed:', err);
@@ -269,5 +277,5 @@ export function checkout({ db, config, fetchFn = fetch, sendEmail = null, sendTo
     }
   }
 
-  return { on: checkoutOn(config), start, fulfil, refunded, cameBack, retry, webhook, refund };
+  return { on: checkoutOn(config), maxSends: MAX_SENDS, start, fulfil, refunded, cameBack, retry, webhook, refund, stripe, sendTest };
 }

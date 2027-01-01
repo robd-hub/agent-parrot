@@ -11,7 +11,7 @@ import { allVideos, pageVideos } from './videos.js';
 import { agentCardPath, articleCardPath } from './share-cards.js';
 import { answerDetails } from './answer-view.js';
 import { rulebookFor, versionLink } from './rulebook.js';
-import { RATING_SCALE, NOTCH_GRADES, NOTCH_BANDS, ratingWord, ratingLabel, notchApplies, ratingActions, outlook, reviewOutcome, reviewDue, reportNumber, ratingFactors, strengthsAndWatchPoints, nickname, nicknameFor } from './rating-report.js';
+import { RATING_SCALE, NOTCH_GRADES, NOTCH_BANDS, ratingWord, ratingLabel, notchApplies, ratingActions, outlook, reviewOutcome, reviewDue, reportNumber, ratingFactors, strengthsAndWatchPoints, nickname, nicknameFor, NICKNAMES } from './rating-report.js';
 import { PROVENANCE_LABEL, provenanceOf, testCount } from './provenance.js';
 import { lookupLine } from './lookups.js';
 import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd, COST_CHECK_PRICE_USD, BUNDLE_PRICE_USD } from './prices.js';
@@ -277,10 +277,13 @@ export function pollyBox(agent) {
 // ----- Home -----
 
 // A row of small bars, one per task, like a price sparkline: how the agent scored on each answer.
+// The colours change at these scores; the key above the ranked list (peckingKey) prints the same numbers.
+const BAR_GREEN = 80;
+const BAR_AMBER = 50;
 function taskBars(tasks) {
   const bars = tasks.map((t) => (t.score === null
     ? '<span class="bar none" title="Not scored"></span>'
-    : `<span class="bar ${t.score >= 80 ? 'hi' : t.score >= 50 ? 'mid' : 'lo'}" style="height:${Math.max(8, Number(t.score))}%" title="${Number(t.score)}"></span>`)).join('');
+    : `<span class="bar ${t.score >= BAR_GREEN ? 'hi' : t.score >= BAR_AMBER ? 'mid' : 'lo'}" style="height:${Math.max(8, Number(t.score))}%" title="${Number(t.score)}"></span>`)).join('');
   return `<span class="task-bars" aria-label="Task scores: ${tasks.map((t) => (t.score === null ? 'not scored' : Number(t.score))).join(', ')}">${bars}</span>`;
 }
 
@@ -464,6 +467,7 @@ export function directoryPage({ agents, rows = [], view = 'table', listings, rat
     </section>
     ${categoryTabs('/agents', category, cards ? 'cards' : '')}
     <nav class="view-toggle" aria-label="View"><a href="${q('table')}"${cards ? '' : ' aria-current="page"'}>Ranked list</a><a href="${q('cards')}"${cards ? ' aria-current="page"' : ''}>Cards</a></nav>
+    ${peckingKey({ cards })}
     ${cards
     ? `<div class="agent-list">${agents.map((a) => agentCard(a, ratings[a.id], makerRatings[a.id])).join('') || '<p class="muted">No tested agents in this category yet.</p>'}</div>`
     : rankedTable(rows)}
@@ -702,6 +706,18 @@ export function notOnTheList() {
       <div><h2>Not on the list?</h2><p class="muted">Get your agent Polly Tested and earn its place in the Pecking Order.</p></div>
       <div class="cta-actions"><a class="btn" href="/get-polly-tested">Get tested</a><a class="btn ghost" href="/peek">Try Polly Peek (free)</a></div>
     </section>`;
+}
+
+// The key under the Ranked list / Cards switch: what each mark means. It names only the marks that view shows: cards have
+// no task bars, and a phone's ranked list hides the bars and the nickname.
+function peckingKey({ cards }) {
+  const hide = cards ? '' : ' class="hide-sm"';
+  return `<p class="pk-key" role="note" aria-label="Key">
+      <span><span class="blue-check">${CHECK_SVG}</span> <b>Blue check</b> holds a current A</span>
+      <span>${gradeBadge('A', { size: 'sm', label: 'A+' })} <span>grade<span${hide}>, <i>${esc(NICKNAMES['A+'])}</i> is its name</span></span></span>
+      <span><b>100</b> Squawk Score, 0 to 100</span>
+      ${cards ? '' : `<span class="hide-sm"><span class="task-bars" aria-hidden="true"><span class="bar hi" style="height:100%"></span><span class="bar mid" style="height:65%"></span><span class="bar lo" style="height:30%"></span></span> <span>a bar per task, height = score: green ${BAR_GREEN}+, amber ${BAR_AMBER}+, red under ${BAR_AMBER}</span></span>`}
+      <a href="/methodology#grade">How to read this</a></p>`;
 }
 
 // The ranked table on /agents (the Pecking Order): place, agent, grade, Squawk Score, honesty.

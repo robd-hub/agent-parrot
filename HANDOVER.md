@@ -160,6 +160,8 @@ Rob adds values in Vercel himself. Never ask for them in chat and never put them
   limits and points come from the grader on each run (`limit` on a task, `pointsOff` on a run) and `sync-grades` applies
   them. Tool servers graded before it carry "Earlier test" and sort below a 5.0 grade with the same letter
   (`isEarlierTest` in `src/freshness.js`, `byStanding` in `src/agents.js`).
+- Rulebook 5.1 (from 2 Jan 2027): an A also needs mostly steady answers, at least 7 in 10 tasks within 15 points
+  across the three tries. Earlier grades keep their letter until a retest. Rules: `/methodology#hard`.
 - Paid tests ($5 from 29 Dec 2026, retests the same; prices in `src/prices.js`, which must match the grader's `src/lib/links.ts`) are requested at `/request`, which posts to the grader's `POST <GRADER_URL>/api/request/`.
   The grader checks the USDC payment on Base, opens a GitHub issue on robd-hub/agent-report-card and grades it.
   Since 2 Dec 2026 it is details first: the details are checked by the grader and saved before payment, then the buyer

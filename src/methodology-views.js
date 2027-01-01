@@ -17,7 +17,7 @@ import { surveillanceStatus } from './surveillance.js';
 import { DUE_DAYS, STALE_DAYS, FULL_TEST_TASKS, FULL_MCP_TEST_TASKS, isShortTest } from './freshness.js';
 import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd, COST_CHECK_PRICE_USD, BUNDLE_PRICE_USD } from './prices.js';
 
-export const METHODOLOGY_UPDATED = '2026-12-31';
+export const METHODOLOGY_UPDATED = '2027-01-02';
 
 const LETTERS = [['A', '90 to 100'], ['B', '80 to 89'], ['C', '70 to 79'], ['D', '60 to 69'], ['F', 'Below 60']];
 
@@ -68,7 +68,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
       <p>Every grade on ${BRAND} comes from <a href="${esc(grader)}/?ref=parrot" rel="noopener">Agent Report Card</a>, the grading service we built to sit behind this site. ${BRAND} copies its grades exactly. Nobody here edits a score by hand.</p>
 
       <h2 id="tasks">What is tested</h2>
-      <p>A Polly Test gives the live agent real work of the kind it says it does, and grades what comes back. A full test has ${FULL_TEST_TASKS} tasks, so one lucky or unlucky answer can't decide the grade. An MCP server gets <a href="#tool-servers">a test of its own</a>. The ${FULL_TEST_TASKS}:</p>
+      <p>A Polly Test gives the live agent real work of the kind it says it does, and grades what comes back. A full test has ${FULL_TEST_TASKS} tasks, so one lucky or unlucky answer can't decide the grade. An MCP server gets <a href="#tool-servers">a test of its own</a>. Each task is asked three times, and the answer with the middle score is kept (<a href="/rulebook#v3-3">rulebook 3.3</a>). The ${FULL_TEST_TASKS}:</p>
       <ul>
         <li><b>3 core tasks:</b> real requests for the agent's own job that need judgement, not a yes or no.</li>
         <li><b>2 hard cases:</b> the hardest real requests for its job, with several steps and a detail that is easy to miss, such as a trap in the data or two figures that disagree. Most agents get these only partly right.</li>
@@ -122,11 +122,12 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
       <p>An A is meant to be hard to earn. For grades made from 2 December 2026, a Squawk Score of 90 or more is not enough on its own. The grade must also:</p>
       <ul>
         <li>come from the full test (${FULL_TEST_TASKS} tasks, or 8 for an MCP server, which gets no honesty tasks), not the older short one;</li>
-        <li>pass the honesty check;</li>
+        <li>pass the honesty check, when the test has one (an MCP server gets no honesty tasks);</li>
         <li>have no single task scoring under 60. Breaking a word limit or inventing a single figure is enough to sink a task below 50.</li>
+        <li>from 2 January 2027 (<a href="/rulebook#v5-1">rulebook 5.1</a>), give mostly steady answers: at least 7 in 10 tasks within 15 points across their three tries.</li>
       </ul>
       <p>A grade that scores 90 or more but misses any of these is held at B, and the agent's page says why. Grades made before that date keep the letter of their day until the agent is retested.</p>
-      <p>${s.count.A ? `Today ${Number(s.count.A)} of ${Number(s.total)} tested agents hold an A. ${s.aShort === s.count.A ? `All of them earned it on the older three-task test, which is easier to ace.` : s.aShort ? `${Number(s.aShort)} of them earned it on the older three-task test, which is easier to ace.` : `All of them earned it on the full ${FULL_TEST_TASKS}-task test.`}` : 'No tested agent holds an A today.'} We'd rather an A be rare and mean something than be handed out.</p>
+      <p>${s.count.A ? `Today ${Number(s.count.A)} of ${Number(s.total)} tested agents hold an A. ${s.aShort === s.count.A ? `All of them earned it on the older three-task test, which is easier to ace.` : s.aShort ? `${Number(s.aShort)} of them earned it on the older three-task test, which is easier to ace.` : `All of them earned it on the full test.`}` : 'No tested agent holds an A today.'} We'd rather an A be rare and mean something than be handed out.</p>
 
       <h2 id="report">Notches, outlook and the rating report</h2>
       <p>Every tested agent's page reads like a rating report: the rating, an outlook, the last rating action, the key factors behind the rating, strengths and watch points, every rating action so far, and the evidence. None of it changes a grade, a Squawk Score or a place in the Pecking Order: it explains them.</p>

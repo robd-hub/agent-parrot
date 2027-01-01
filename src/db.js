@@ -648,7 +648,62 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS settings (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
-  )`;
+  );
+  -- Prepaid credits (src/credits.js). A balance belongs to the member, not to a listing. balance_cents always equals the
+  -- sum of the member's credit_entries (the admin page checks it); both change in one statement, so two tests can't
+  -- spend the same $5. id is a random name for the account, the only one Stripe is given.
+  CREATE TABLE IF NOT EXISTS credit_accounts (
+    member_id       TEXT PRIMARY KEY REFERENCES members (id) ON DELETE CASCADE,
+    id              TEXT NOT NULL UNIQUE,
+    balance_cents   INTEGER NOT NULL DEFAULT 0,
+    customer        TEXT,
+    payment_method  TEXT,
+    card_label      TEXT,
+    card_from       TEXT,
+    auto_topup      BOOLEAN NOT NULL DEFAULT false,
+    topup_cents     INTEGER NOT NULL DEFAULT 1000,
+    consent_at      TIMESTAMPTZ,
+    consent_text    TEXT,
+    topup_failures  INTEGER NOT NULL DEFAULT 0,
+    topup_failed_at TIMESTAMPTZ,
+    limit_cents     INTEGER NOT NULL DEFAULT 3000,
+    alerts          BOOLEAN NOT NULL DEFAULT true,
+    refund_asked_at TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  -- The ledger: rows are only added. key is unique, so a payment, a test or a refund counts once. kind is topup, hold,
+  -- return, refund, dispute or dispute-won. A hold is money set aside for a test: state held, then spent or returned.
+  CREATE TABLE IF NOT EXISTS credit_entries (
+    seq            BIGSERIAL,
+    id             TEXT PRIMARY KEY,
+    member_id      TEXT REFERENCES members (id) ON DELETE SET NULL,
+    key            TEXT NOT NULL UNIQUE,
+    kind           TEXT NOT NULL,
+    cents          INTEGER NOT NULL,
+    label          TEXT NOT NULL DEFAULT '',
+    auto           BOOLEAN NOT NULL DEFAULT false,
+    for_kind       TEXT,
+    for_id         TEXT,
+    state          TEXT,
+    settled_at     TIMESTAMPTZ,
+    payment_intent TEXT,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE INDEX IF NOT EXISTS credit_entries_member ON credit_entries (member_id, seq);
+  CREATE INDEX IF NOT EXISTS credit_entries_pi ON credit_entries (payment_intent);
+  CREATE INDEX IF NOT EXISTS credit_entries_held ON credit_entries (created_at) WHERE state = 'held';
+  ALTER TABLE test_requests ADD COLUMN IF NOT EXISTS credit_ref TEXT;
+  CREATE UNIQUE INDEX IF NOT EXISTS test_requests_credit_ref ON test_requests (credit_ref);
+  ALTER TABLE cost_checks ADD COLUMN IF NOT EXISTS paid_by TEXT;
+  ALTER TABLE claims ADD COLUMN IF NOT EXISTS auto_retest BOOLEAN NOT NULL DEFAULT false;
+  ALTER TABLE claims ADD COLUMN IF NOT EXISTS retest_emails BOOLEAN NOT NULL DEFAULT true;
+  -- Emails that go out once (retest reminders, low balance, the paying builders note): the key says what it was about.
+  CREATE TABLE IF NOT EXISTS once_notices (
+    key     TEXT PRIMARY KEY,
+    sent_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+`;
 
 // The /listed sort time: newest first with undated listings last, as one value keyset paging can compare.
 const LISTED_SORT = "COALESCE(updated_at, '-infinity'::timestamptz)";
@@ -1377,6 +1432,10 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
               AND (c.alerted_at IS NULL OR c.alerted_at < now() - interval '20 hours')`, [refs])
         : []),
       markAlerted: (ref) => q('UPDATE claims SET alerted_at = now() WHERE agent_ref = $1', [ref]),
+      setAutoRetest: (ref, memberId, on) => q('UPDATE claims SET auto_retest = $3 WHERE agent_ref = $1 AND member_id = $2', [ref, memberId, Boolean(on)]),
+      setRetestEmails: (ref, memberId, on) => q('UPDATE claims SET retest_emails = $3 WHERE agent_ref = $1 AND member_id = $2', [ref, memberId, Boolean(on)]),
+      forReminders: (refs) => (refs.length ? q(`SELECT c.agent_ref, c.member_id, c.auto_retest, c.retest_emails, m.email, m.first_name FROM claims c JOIN members m ON m.id = c.member_id
+          WHERE c.agent_ref = ANY($1::text[]) AND m.email IS NOT NULL AND m.email_verified`, [refs]) : []),
       setAlerts: (ref, memberId, on) => q('UPDATE claims SET alerts = $3 WHERE agent_ref = $1 AND member_id = $2', [ref, memberId, Boolean(on)]),
       saveEdits: (ref, memberId, edits) => q('UPDATE claims SET edits = $3, edited_at = now() WHERE agent_ref = $1 AND member_id = $2', [ref, memberId, edits ? JSON.stringify(edits) : null]),
       clearEdits: (ref) => q('UPDATE claims SET edits = NULL, edited_at = NULL WHERE agent_ref = $1', [ref]),
@@ -1407,6 +1466,122 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
       badgeSeen: (ref) => q("UPDATE claims SET badge_seen_at = now() WHERE agent_ref = $1 AND (badge_seen_at IS NULL OR badge_seen_at < now() - interval '1 hour')", [ref]),
       forAdmin: () => q(`SELECT c.*, m.name, m.email, m.github_login FROM claims c JOIN members m ON m.id = c.member_id ORDER BY c.created_at DESC LIMIT 500`),
     },
+
+    // Prepaid credits (src/credits.js).
+    credits: {
+      account: (memberId) => one('SELECT * FROM credit_accounts WHERE member_id = $1', [memberId]),
+      byId: (id) => one('SELECT * FROM credit_accounts WHERE id = $1', [id]),
+      async open(memberId, id) {
+        await q('INSERT INTO credit_accounts (member_id, id) VALUES ($1, $2) ON CONFLICT (member_id) DO NOTHING', [memberId, id]);
+        return one('SELECT * FROM credit_accounts WHERE member_id = $1', [memberId]);
+      },
+      saveCard: (memberId, { customer, paymentMethod, label, from }) => q(`UPDATE credit_accounts SET customer = $2, payment_method = $3, card_label = $4, card_from = $5,
+          topup_failed_at = NULL, updated_at = now() WHERE member_id = $1`, [memberId, customer, paymentMethod, label, from]),
+      dropCard: (memberId) => q('UPDATE credit_accounts SET payment_method = NULL, card_label = NULL, auto_topup = false, updated_at = now() WHERE member_id = $1', [memberId]),
+      setAuto: (memberId, { on, cents, limitCents, alerts, consent }) => q(`UPDATE credit_accounts SET auto_topup = $2, topup_cents = $3, limit_cents = $4, alerts = $5,
+          consent_at = CASE WHEN $2 THEN now() ELSE consent_at END, consent_text = CASE WHEN $2 THEN $6 ELSE consent_text END,
+          topup_failed_at = NULL, updated_at = now() WHERE member_id = $1`, [memberId, Boolean(on), cents, limitCents, Boolean(alerts), consent]),
+      stopAuto: (memberId) => q('UPDATE credit_accounts SET auto_topup = false, updated_at = now() WHERE member_id = $1', [memberId]),
+      topupFailed: (memberId) => q('UPDATE credit_accounts SET topup_failed_at = now(), topup_failures = topup_failures + 1, updated_at = now() WHERE member_id = $1', [memberId]),
+      topupWorked: (memberId) => q('UPDATE credit_accounts SET topup_failed_at = NULL WHERE member_id = $1 AND topup_failed_at IS NOT NULL', [memberId]),
+      askRefund: (memberId, on) => q('UPDATE credit_accounts SET refund_asked_at = CASE WHEN $2 THEN now() END WHERE member_id = $1', [memberId, Boolean(on)]),
+      // Adds one line to the ledger and moves the balance with it, in one statement. Returns the line, 'seen' if this key
+      // is already there, or null when the balance is too small (or there is no account).
+      async add({ id, memberId, key, kind, cents, label = '', auto = false, paymentIntent = null, belowZero = false }) {
+        try {
+          return (await one(`WITH acc AS (UPDATE credit_accounts SET balance_cents = balance_cents + $5::int, updated_at = now()
+                WHERE member_id = $2 AND ($9 OR balance_cents + $5::int >= 0) RETURNING member_id)
+              INSERT INTO credit_entries (id, member_id, key, kind, cents, label, auto, payment_intent)
+              SELECT $1, member_id, $3, $4, $5::int, $6, $7, $8 FROM acc RETURNING *`, [id, memberId, key, kind, cents, label, Boolean(auto), paymentIntent, Boolean(belowZero)])) ?? null;
+        } catch (err) {
+          if (err.code === '23505') return 'seen'; // the whole statement is undone, balance included
+          throw err;
+        }
+      },
+      // Sets money aside for a Polly Test, a Cost Check or both, and marks them paid, all in one statement: either
+      // everything happens or nothing does. parts: [{ id, kind: 'test' | 'costcheck', forId, cents, label }].
+      // Returns 'paid', 'short' (not enough balance) or 'seen' (already paid, here or some other way).
+      async setAside({ memberId, parts, creditRef, paidBy }) {
+        const total = parts.reduce((n, p) => n + p.cents, 0);
+        const idOf = (kind) => parts.find((p) => p.kind === kind)?.forId ?? null;
+        try {
+          const rows = await q(`WITH acc AS (UPDATE credit_accounts SET balance_cents = balance_cents - $2::int, updated_at = now()
+                WHERE member_id = $1 AND balance_cents >= $2::int RETURNING member_id),
+              t AS (UPDATE test_requests r SET paid_at = now(), paid_by = $6, credit_ref = $5, member_id = COALESCE(r.member_id, acc.member_id) FROM acc
+                WHERE r.id = $3 AND r.paid_at IS NULL AND r.request_url IS NULL RETURNING r.id),
+              c AS (UPDATE cost_checks k SET paid_at = now(), paid_by = 'credits', updated_at = now(), status = CASE WHEN k.status = 'new' THEN 'paid' ELSE k.status END FROM acc
+                WHERE k.id = $4 AND k.paid_at IS NULL AND k.status = 'new' RETURNING k.id)
+              INSERT INTO credit_entries (id, member_id, key, kind, cents, label, for_kind, for_id, state)
+              SELECT p.id, acc.member_id, 'hold:' || p.kind || ':' || p."forId", 'hold',
+                -- An empty amount isn't allowed in the ledger, so an order that was already paid undoes the whole statement.
+                CASE WHEN (p.kind = 'test' AND EXISTS (SELECT 1 FROM t)) OR (p.kind = 'costcheck' AND EXISTS (SELECT 1 FROM c)) THEN -p.cents END,
+                p.label, p.kind, p."forId", 'held'
+              FROM acc CROSS JOIN jsonb_to_recordset($7::jsonb) AS p(id text, kind text, "forId" text, cents int, label text) RETURNING id`,
+          [memberId, total, idOf('test'), idOf('costcheck'), creditRef, paidBy, JSON.stringify(parts)]);
+          return rows.length ? 'paid' : 'short';
+        } catch (err) {
+          if (err.code === '23505' || err.code === '23502') return 'seen';
+          throw err;
+        }
+      },
+      hold: (kind, forId) => one("SELECT * FROM credit_entries WHERE kind = 'hold' AND for_kind = $1 AND for_id = $2", [kind, forId]),
+      spent: (kind, forId) => one("UPDATE credit_entries SET state = 'spent', settled_at = now() WHERE kind = 'hold' AND for_kind = $1 AND for_id = $2 AND state = 'held' RETURNING *", [kind, forId]),
+      // Gives a hold back: the order is marked refunded, the balance goes up and a line says so. Works once.
+      giveBack: (id, kind, forId, { evenSpent = false } = {}) => one(`WITH e AS (UPDATE credit_entries SET state = 'returned', settled_at = now()
+              WHERE kind = 'hold' AND for_kind = $2 AND for_id = $3 AND (state = 'held' OR ($4 AND state = 'spent')) RETURNING *),
+            acc AS (UPDATE credit_accounts a SET balance_cents = balance_cents - e.cents, updated_at = now() FROM e WHERE a.member_id = e.member_id RETURNING a.member_id),
+            t AS (UPDATE test_requests r SET refunded_at = coalesce(r.refunded_at, now()) FROM e WHERE e.for_kind = 'test' AND r.id = e.for_id RETURNING r.id),
+            c AS (UPDATE cost_checks k SET refunded_at = coalesce(k.refunded_at, now()), status = 'cancelled', updated_at = now() FROM e WHERE e.for_kind = 'costcheck' AND k.id = e.for_id RETURNING k.id)
+          INSERT INTO credit_entries (id, member_id, key, kind, cents, label, for_kind, for_id)
+          SELECT $1, acc.member_id, 'return:' || e.for_kind || ':' || e.for_id, 'return', -e.cents, e.label, e.for_kind, e.for_id FROM e JOIN acc ON acc.member_id = e.member_id RETURNING *`,
+      [id, kind, forId, Boolean(evenSpent)]),
+      // Money set aside whose outcome can now be read: the test's request is open at the grader, or the Cost Check is finished.
+      held: () => q(`SELECT e.*, r.request_url, r.send_attempts, r.agent_ref, c.status AS cost_status FROM credit_entries e
+          LEFT JOIN test_requests r ON e.for_kind = 'test' AND r.id = e.for_id
+          LEFT JOIN cost_checks c ON e.for_kind = 'costcheck' AND c.id = e.for_id
+          WHERE e.state = 'held' ORDER BY e.created_at LIMIT 200`),
+      entries: (memberId, limit = 50) => q('SELECT * FROM credit_entries WHERE member_id = $1 ORDER BY seq DESC LIMIT $2', [memberId, limit]),
+      topup: (paymentIntent) => one("SELECT * FROM credit_entries WHERE kind = 'topup' AND payment_intent = $1", [paymentIntent]),
+      refundedOf: async (paymentIntent) => -Number((await one("SELECT coalesce(sum(cents), 0)::int AS n FROM credit_entries WHERE kind IN ('refund', 'refund-undone') AND payment_intent = $1", [paymentIntent])).n),
+      // Top-ups that can still be refunded, newest first, with what is left of each.
+      refundable: (memberId, since) => q(`SELECT t.payment_intent, t.created_at, (t.cents + coalesce((SELECT sum(x.cents) FROM credit_entries x
+            WHERE x.payment_intent = t.payment_intent AND x.kind <> 'topup'), 0))::int AS left_cents
+          FROM credit_entries t WHERE t.kind = 'topup' AND t.member_id = $1 AND t.created_at >= $2 ORDER BY t.seq DESC`, [memberId, since]),
+      // This month so far: what tests cost (without the ones given back) and what automatic top-ups charged.
+      month: async (memberId, since) => one(`SELECT coalesce(-sum(cents) FILTER (WHERE kind = 'hold' AND state <> 'returned'), 0)::int AS spent,
+          coalesce(sum(cents) FILTER (WHERE kind = 'topup' AND auto), 0)::int AS charged FROM credit_entries WHERE member_id = $1 AND created_at >= $2`, [memberId, since]),
+      busy: async (memberId) => Number((await one(`SELECT count(*) AS n FROM (SELECT 1 FROM credit_accounts WHERE member_id = $1 AND balance_cents > 0
+          UNION ALL SELECT 1 FROM credit_entries WHERE member_id = $1 AND state = 'held') x`, [memberId])).n) > 0,
+      byRef: (ref) => one(`SELECT r.id, r.agent, r.paid_at, r.refunded_at, e.state, e.cents FROM test_requests r
+          JOIN credit_entries e ON e.kind = 'hold' AND e.for_kind = 'test' AND e.for_id = r.id WHERE r.credit_ref = $1`, [ref]),
+      accounts: () => q(`SELECT a.*, m.name, m.email, coalesce((SELECT sum(cents) FROM credit_entries e WHERE e.member_id = a.member_id), 0)::int AS ledger_cents
+          FROM credit_accounts a JOIN members m ON m.id = a.member_id ORDER BY a.refund_asked_at NULLS LAST, a.created_at DESC LIMIT 500`),
+      recent: () => q('SELECT e.*, m.name FROM credit_entries e LEFT JOIN members m ON m.id = e.member_id ORDER BY e.seq DESC LIMIT 100'),
+      // Owners whose automatic retest may be due.
+      autoRetests: (refs) => (refs.length ? q(`SELECT c.agent_ref, c.member_id, m.email, m.email_verified, m.first_name FROM claims c JOIN members m ON m.id = c.member_id
+          WHERE c.auto_retest AND c.agent_ref = ANY($1::text[])`, [refs]) : []),
+      // A retest of this agent that was paid since its grade, so a second one isn't started.
+      underWay: (ref, since) => one(`SELECT id FROM test_requests WHERE agent_ref = $1 AND refunded_at IS NULL AND (paid_at IS NOT NULL OR request_url IS NOT NULL)
+          AND coalesce(sent_at, paid_at, created_at) > $2 LIMIT 1`, [ref, since]),
+    },
+
+    // Emails that go out once. claim() is true for the first caller only; forget() lets a failed send be tried again.
+    once: {
+      claim: async (key) => Boolean(await one('INSERT INTO once_notices (key) VALUES ($1) ON CONFLICT (key) DO NOTHING RETURNING key', [key])),
+      has: async (key) => Boolean(await one('SELECT key FROM once_notices WHERE key = $1', [key])),
+      forget: (key) => q('DELETE FROM once_notices WHERE key = $1', [key]),
+    },
+
+    // Members who hold a claimed listing and have paid for a test, a retest or a Cost Check (src/paying-builders.js).
+    payingBuilders: () => q(`WITH paid AS (
+          SELECT member_id, lower(email) AS email, coalesce(paid_at, sent_at, created_at) AS at FROM test_requests WHERE refunded_at IS NULL
+            AND (paid_at IS NOT NULL OR (request_url IS NOT NULL AND (tx <> '' OR paid_by = 'card'))) AND coalesce(stripe_session, '') NOT LIKE 'cs_test_%'
+          UNION ALL
+          SELECT member_id, lower(contact_email), paid_at FROM cost_checks WHERE refunded_at IS NULL AND paid_at IS NOT NULL AND coalesce(stripe_session, '') NOT LIKE 'cs_test_%')
+        SELECT m.id, m.name, m.email, m.github_login, count(*)::int AS orders, min(p.at) AS first_paid,
+          (SELECT array_agg(c.agent_ref ORDER BY c.agent_ref) FROM claims c WHERE c.member_id = m.id) AS refs
+        FROM members m JOIN paid p ON p.member_id = m.id OR (p.member_id IS NULL AND m.email_verified AND p.email = lower(m.email))
+        WHERE EXISTS (SELECT 1 FROM claims c WHERE c.member_id = m.id) GROUP BY m.id ORDER BY min(p.at)`),
 
     // Polly Test requests sent from /request (see src/test-requests.js).
     testRequests: {
@@ -1444,7 +1619,7 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
                    WHERE id = $1 AND paid_at IS NULL AND request_url IS NULL RETURNING *`, [id, sessionId, paymentIntent, paidBy]),
       sendFailed: async (id, error) => Number((await one('UPDATE test_requests SET send_attempts = send_attempts + 1, send_error = $2 WHERE id = $1 RETURNING send_attempts', [id, error]))?.send_attempts ?? 0),
       paidNotSent: (maxAttempts) => q(`SELECT * FROM test_requests WHERE paid_at IS NOT NULL AND request_url IS NULL AND refunded_at IS NULL
-                   AND stripe_session IS NOT NULL AND send_attempts < $1 ORDER BY paid_at LIMIT 20`, [maxAttempts]),
+                   AND (stripe_session IS NOT NULL OR credit_ref IS NOT NULL) AND send_attempts < $1 ORDER BY paid_at LIMIT 20`, [maxAttempts]),
       refunded: (paymentIntent) => q('UPDATE test_requests SET refunded_at = coalesce(refunded_at, now()) WHERE payment_intent = $1 RETURNING *', [paymentIntent]),
       forAdmin: () => q(`SELECT r.*, m.name AS member_name,
                            (SELECT c.id FROM cost_checks c WHERE c.test_request_id = r.id ORDER BY c.created_at DESC LIMIT 1) AS cost_check_id

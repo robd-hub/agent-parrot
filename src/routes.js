@@ -70,7 +70,7 @@ import { reportNoticeFor } from './agent-report-views.js';
 import { claimRoutes, claimInfo, claimsForMember } from './claims.js';
 import { findingsRoutes } from './findings.js';
 import { claimTag, memberClaimsBlock } from './claim-views.js';
-import { testRequestRoutes, myRequestsBlock } from './test-requests.js';
+import { readIssue, prepareRetest, testRequestRoutes, myRequestsBlock } from './test-requests.js';
 import { jobRoutes, jobIndex } from './jobs.js';
 import { liteCheckRoutes, myLiteBlock, peekIsOpen, peekFitsTested } from './lite-checks.js';
 import { peekBadgeRoutes, peekedSection } from './peek-badges.js';
@@ -79,6 +79,10 @@ import { peekFeedRoutes } from './peek-feed.js';
 import { gradeBadgeRoutes, gradeBadgeBlock } from './grade-badges.js';
 import { costCheckRoutes, costCheckedSection, myCostChecksBlock } from './cost-checks.js';
 import { checkout as makeCheckout } from './checkout.js';
+import { makeCredits, creditRoutes, creditsOn } from './credits.js';
+import { creditsBlock } from './credit-views.js';
+import { sendRetestReminders, retestReminderRoutes } from './retest-reminders.js';
+import { tellAboutPayingBuilders, payingBuilderRoutes } from './paying-builders.js';
 import { sendToGrader } from './test-requests.js';
 import { cronGuard } from './cron-auth.js';
 import { serverTiming } from './timing.js';
@@ -163,7 +167,10 @@ export function createRoutes({
   });
   // Automatic card checkout (src/checkout.js). Stripe's webhook needs the raw body for its signature, so it comes
   // before the body parsers.
-  pay = makeCheckout({ db, config, fetchFn, sendEmail, onBrief: briefs.paid, sendToGrader: (body) => sendToGrader({ graderUrl: config.graderUrl, fetchFn, secret: config.parrotGraderSecret }, body) });
+  // Prepaid credits (src/credits.js), off until CREDITS_ON. They charge and refund through the checkout below.
+  const credits = makeCredits({ db, config, sendEmail, now, pay: () => pay, readRequest: (url) => readIssue(url, { fetchFn, githubToken: config.githubToken }),
+    prepareRetest: (o) => prepareRetest({ db, config, fetchFn }, o) });
+  pay = makeCheckout({ db, config, fetchFn, sendEmail, credits, onBrief: briefs.paid, sendToGrader: (body) => sendToGrader({ graderUrl: config.graderUrl, fetchFn, secret: config.parrotGraderSecret }, body) });
   app.post('/api/stripe/webhook', express.raw({ type: '*/*', limit: '200kb' }), async (req, res) => {
     res.set('Cache-Control', 'no-store');
     if (!config.stripeWebhookSecret) return res.status(503).json({ error: 'Card checkout is not switched on here.' });
@@ -448,9 +455,9 @@ export function createRoutes({
   app.get('/how-grades-are-used', (req, res) => res.send(gradesUsedPage({ baseUrl: config.baseUrl, testedCount: allAgents().length })));
   app.get('/about', (req, res) => res.send(views.aboutPage({ cheapFirst: agentById('cheap-first') })));
   app.get('/videos', (req, res) => res.send(videosPage()));
-  app.get('/privacy', (req, res) => res.send(views.privacyPage({ contactEmail: config.contactEmail, postalAddress: config.noticePostalAddress })));
-  app.get('/terms', (req, res) => res.send(termsPage({ contactEmail: config.contactEmail, postalAddress: config.noticePostalAddress })));
-  app.get('/refunds', (req, res) => res.send(refundsPage({ contactEmail: config.contactEmail })));
+  app.get('/privacy', (req, res) => res.send(views.privacyPage({ credits: creditsOn(config), contactEmail: config.contactEmail, postalAddress: config.noticePostalAddress })));
+  app.get('/terms', (req, res) => res.send(termsPage({ credits: creditsOn(config), contactEmail: config.contactEmail, postalAddress: config.noticePostalAddress })));
+  app.get('/refunds', (req, res) => res.send(refundsPage({ credits: creditsOn(config), contactEmail: config.contactEmail })));
 
   // ----- Signing in -----
 
@@ -600,10 +607,12 @@ export function createRoutes({
     res.set('Cache-Control', 'private, no-store');
     const peekOpen = await peekIsOpen(db, config);
     const builder = claims.mine.length ? '' : views.builderStartBlock({ peekOpen });
-    res.send(views.mePage({ member: req.member, inviteCode, invited, streak, claims: memberClaimsBlock(claims) + builder + myRequestsBlock(await db.testRequests.mine(req.member.id)) + myLiteBlock(await db.liteChecks.mine(req.member.id)) + myCostChecksBlock(await db.costChecks.mine(req.member.id)) }));
+    res.send(views.mePage({ member: req.member, inviteCode, invited, streak, claims: memberClaimsBlock(claims) + builder + (credits.on ? creditsBlock(await db.credits.account(req.member.id)) : '') + myRequestsBlock(await db.testRequests.mine(req.member.id)) + myLiteBlock(await db.liteChecks.mine(req.member.id)) + myCostChecksBlock(await db.costChecks.mine(req.member.id)) }));
   });
 
   app.post('/remove', signedIn, async (req, res) => {
+    // Unspent credits are the builder's money: they get them back before the account goes (src/credits.js).
+    if (await db.credits.busy(req.member.id)) return res.status(409).set('Cache-Control', 'private, no-store').send(views.messagePage({ title: 'You still have credits', text: `Ask for a refund of your unspent credits${config.contactEmail ? ` at ${config.contactEmail}` : ''}, or wait for the test you paid for to finish. Then you can remove your account.` }));
     await db.remove(req.member.id);
     clearSession(res);
     res.send(views.removedPage());
@@ -670,19 +679,27 @@ export function createRoutes({
   app.use(claimRoutes({ db, config, adminOnly, fetchFn, lookup, now }));
   app.use(findingsRoutes({ db, adminOnly }));
   app.use(digestRoutes({ db, config, adminOnly, now }));
-  app.use(testRequestRoutes({ db, config, adminOnly, fetchFn, now, checkout: pay }));
+  app.use(testRequestRoutes({ db, config, adminOnly, fetchFn, now, checkout: pay, credits }));
+  app.use(creditRoutes({ db, config, credits, adminOnly, pay, now }));
+  app.use(retestReminderRoutes({ db, config }));
+  app.use(payingBuilderRoutes({ db, config, adminOnly }));
   app.use(liteCheckRoutes({ db, config, adminOnly, fetchFn, now }));
   app.use(peekBadgeRoutes({ db, now }));
   app.use(watchRoutes({ db, now }));
   app.use(peekFeedRoutes({ db, config, now }));
   app.use(gradeBadgeRoutes());
   app.use(jobRoutes({ db, config }));
-  app.use(costCheckRoutes({ db, config, adminOnly, sendEmail, now, checkout: pay }));
+  app.use(costCheckRoutes({ db, config, adminOnly, sendEmail, now, checkout: pay, credits }));
   // Hourly: paid Polly Tests the grader couldn't take yet (src/checkout.js).
   app.get('/api/cron/payments', async (req, res) => {
     if (!cronGuard(config, req, res)) return;
     res.set('Cache-Control', 'no-store');
-    res.json(await pay.retry());
+    const out = await pay.retry();
+    // One part failing never stops the others.
+    const part = (name, job) => job().catch((err) => (console.error(`Payments cron, ${name}:`, err), { error: true }));
+    const extra = { credits: await part('credits', credits.hourly), reminders: await part('reminders', () => sendRetestReminders({ db, config, sendEmail, now: now() })),
+      builders: await part('paying builders', () => tellAboutPayingBuilders({ db, config, sendEmail })) };
+    res.json({ ...out, ...Object.fromEntries(Object.entries(extra).filter(([, v]) => v)) });
   });
 
   app.get('/admin', adminOnly, async (req, res) => {

@@ -81,6 +81,10 @@ const config = {
   stripeSecretKey: env.STRIPE_SECRET_KEY,
   stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET,
   parrotGraderSecret: env.PARROT_GRADER_SECRET,
+  // Prepaid credits (src/credits.js, docs/credits.md): on only with CREDITS_ON=1 and the three values above.
+  creditsOn: env.CREDITS_ON === '1',
+  // Retest reminder emails to builders who claimed a graded agent (src/retest-reminders.js): on only with 1.
+  retestRemindersOn: env.RETEST_REMINDERS_ON === '1',
   // Pay-per-call grade history over x402: the wallet that receives USDC on Base. Off until it is set.
   x402PayTo: env.X402_PAY_TO,
   x402Facilitator: (env.X402_FACILITATOR_URL || 'https://facilitator.payai.network').replace(/\/$/, ''),

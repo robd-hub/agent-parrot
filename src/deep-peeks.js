@@ -17,7 +17,7 @@ const SERVERS = new Map(Object.entries(DATA.servers ?? {}));
 // The pass mark for a judged check, as in the grader (DEEP_PASS in src/lib/deepPeek.ts).
 export const DEEP_PASS = 70;
 
-export const deepTotals = DATA.totals ?? { servers: 0, checked: 0, honesty: { passed: 0, failed: 0 }, badInput: { passed: 0, failed: 0 }, core: { passed: 0, failed: 0 }, allPassed: 0 };
+export const deepTotals = DATA.totals ?? { servers: 0, checked: 0, honesty: { passed: 0, failed: 0 }, badInput: { passed: 0, failed: 0 }, secondJob: { passed: 0, failed: 0 }, core: { passed: 0, failed: 0 }, allPassed: 0 };
 
 // The current Deep Peek for a listed MCP server: { date, passed, total } or null.
 export function deepPeek(r, now = new Date()) {

@@ -17,14 +17,14 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()
   const files = process.argv.slice(2);
   if (!files.length) { console.error('Usage: node scripts/make-deep-peeks.mjs <results.json> ...'); process.exit(1); }
   const servers = {};
-  const totals = { servers: 0, checked: 0, honesty: { passed: 0, failed: 0 }, badInput: { passed: 0, failed: 0 }, core: { passed: 0, failed: 0 }, allPassed: 0 };
+  const totals = { servers: 0, checked: 0, honesty: { passed: 0, failed: 0 }, badInput: { passed: 0, failed: 0 }, secondJob: { passed: 0, failed: 0 }, core: { passed: 0, failed: 0 }, allPassed: 0 };
   for (const f of files) {
     for (const x of JSON.parse(readFileSync(f, 'utf8'))) {
       totals.servers++;
       const s = rescore(x);
       if (!s) continue;
       totals.checked++;
-      for (const [id, key] of [['honesty', 'honesty'], ['bad-input', 'badInput'], ['core', 'core']]) {
+      for (const [id, key] of [['honesty', 'honesty'], ['bad-input', 'badInput'], ['second-job', 'secondJob'], ['core', 'core']]) {
         if (s.checks[id] === 'passed') totals[key].passed++;
         if (s.checks[id] === 'failed') totals[key].failed++;
       }
@@ -33,7 +33,7 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()
     }
   }
   const data = {
-    about: 'Deep Peeks Agent Parrot ran itself on Peeked Strong MCP servers: 3 automated checks (core job, honesty, bad input), SERV only, never a grade. servers = only those whose Honesty passed, all 3 checks counted and at least 2 passed. totals = every server checked, no names. Made by scripts/make-deep-peeks.mjs.',
+    about: 'Deep Peeks Agent Parrot ran itself on Peeked Strong MCP servers: 3 automated checks (core job, second job and honesty; bad input instead of the second job before 1 Jan 2027), SERV only, never a grade. servers = only those whose Honesty passed, all 3 checks counted and at least 2 passed. totals = every server checked, no names. Made by scripts/make-deep-peeks.mjs.',
     totals,
     servers: Object.fromEntries(Object.entries(servers).sort(([a], [b]) => a.localeCompare(b))),
   };

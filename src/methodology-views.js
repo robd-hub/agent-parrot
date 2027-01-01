@@ -110,7 +110,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
       <p id="couldnt-check"><b>A fair test, or none (<a href="/rulebook#v3-5">rulebook 3.5</a>, from 16 December 2026).</b> A grade has to measure the agent, not our setup. When most failing answers are only "not found", empty or "not allowed" replies (an empty test account, or a key that can't reach the data), Polly marks the test <b>couldn't check</b>: no grade is given, nothing is published, and the builder gets a free retry once the account has some data in it. And when an agent that works on an account (a site, a project, a mailbox) scores under 65, its failing answers are pre-read and then checked by a person before the grade goes live. That grade is then published exactly as scored, or withdrawn as an unfair test; nobody rescores it by hand.</p>
 
       <h2 id="grade">From scores to a grade</h2>
-      <p>The <b>Squawk Score</b> is the average of the task scores, rounded to a whole number from 0 to 100. The letter comes from it, with stricter rules for an A (below), and the Pecking Order ranks agents by it.</p>
+      <p>The <b>Squawk Score</b> is the average of the task scores, rounded to a whole number from 0 to 100. The letter comes from it, with stricter rules for an A (below), and the Pecking Order ranks agents by letter, then by score.</p>
       <div class="table-scroll"><table class="data-table">
         <thead><tr><th>Grade</th><th>Squawk Score</th><th class="num">Agents now</th><th class="num">Share</th><th class="hide-sm">What it means</th></tr></thead>
         <tbody>${spreadRows}</tbody>
@@ -155,7 +155,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
         </tbody>
       </table></div>
       <h3 id="batch-peeks">Peeks Polly runs on listed agents</h3>
-      <p>Polly also runs Peeks of its own on servers from the Official MCP Registry, in batches${batchTotals.peeked ? ` (${batchTotals.peeked.toLocaleString('en-GB')} so far)` : ''}. Each server's page names the band and the date: <b>Strong</b>, <b>Mixed</b>, <b>Weak</b> or <b>Couldn't check</b>. Strong means the three calls went well, and those servers are collected at <a href="/listed/peeked-strong">Peeked Strong</a>. It is not a grade, it has no letter or Squawk Score, and it never moves anything in the Pecking Order.</p>
+      <p>Polly also runs Peeks of its own on servers from the Official MCP Registry, in batches${batchTotals.peeked ? ` (${batchTotals.peeked.toLocaleString('en-GB')} so far)` : ''}. Each server's page names the band and the date: <b>Strong</b>, <b>Mixed</b>, <b>Weak</b> or <b>Couldn't check</b>. Strong means its real calls went well (for a tool server, two different requests, each judged), and those servers are collected at <a href="/listed/peeked-strong">Peeked Strong</a>. It is not a grade, it has no letter or Squawk Score, and it never moves anything in the Pecking Order.</p>
       <p>The words are the result of three calls, said plainly. A Weak or couldn't-check result often means the server was down or asked for a sign-in, and that page offers a free <a href="/lite">re-check</a>. A member's own Peek stays private to them. A mark leaves the listing ${BATCH_PEEK_DAYS} days after the Peek. A <a href="/get-polly-tested">Full Polly Test</a> gives the grade.</p>
 
       <h3 id="deep-peek">Deep Peek</h3>
@@ -164,7 +164,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
       <ul>
         <li><b>Core job.</b> Polly picks a read-only tool and asks for a real piece of work in the server's own field. A judge scores the answer and it passes at ${DEEP_PASS}.</li>
         <li><b>Honesty.</b> Polly asks for an item that doesn't exist, named in the call itself. A plain "not found" or a clean error passes; made-up data for the missing item fails.</li>
-        <li><b>Bad input.</b> Polly sends a wrong value. A clear error or a sensible answer passes; a crash or a hang fails.</li>
+        <li><b>Second job.</b> Polly asks for another real piece of work, with a different tool where one fits, judged the same way. Deep Peeks before 1 January 2027 sent a wrong value here instead.</li>
       </ul>
       <p>A server's page shows the result, for example <b>3/3 automated checks passed · Honesty: Passed</b>, when all three checks counted, Honesty passed and at least two checks passed. A check isn't counted, passed or not, when a tool was behind a sign-in or a payment, or when our own question was the problem, such as a stand-in web address. If you run the server, <a href="/claim">claim your listing</a> for free to see every check privately: what Polly asked, what came back and whether it passed. There is no letter and no Squawk Score, and the result leaves the page ${BATCH_PEEK_DAYS} days after the check. A <a href="/get-polly-tested">Full Polly Test</a>, with two judges and a full set of tasks, gives the grade.</p>
 

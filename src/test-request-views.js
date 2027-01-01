@@ -105,7 +105,7 @@ function nextSteps() {
 }
 
 // Step 2: the saved request, waiting for payment.
-export function requestPayPage({ row, tested = null, cardLink = false, ownCheckout = false, payAddress, costCheck = null, bundlePrice = BUNDLE_PRICE_USD, error, field: badField, payment = '', fallback = false }) {
+export function requestPayPage({ row, tested = null, cardLink = false, ownCheckout = false, payAddress, costCheck = null, bundlePrice = BUNDLE_PRICE_USD, error, field: badField, payment = '', fallback = false, creditBox = '' }) {
   const bundle = row.plan === 'bundle';
   const price = Number(row.price_usd) || (tested ? PRICE.retest : PRICE.test);
   const note = row.check_note ?? {};
@@ -124,8 +124,8 @@ export function requestPayPage({ row, tested = null, cardLink = false, ownChecko
   const errorBlock = error ? `<p class="error" role="alert">${esc(error)}${fallback ? ` You can also <a href="${esc(GITHUB_FORM)}" target="_blank" rel="noopener">send the request on GitHub</a>.` : ''}</p>` : '';
   let pay;
   if (row.paid_at) {
-    pay = `<section class="card section"><p class="eyebrow">Step 2 of 2 · Paid ✓</p><h2>${row.refunded_at ? 'Refunded' : 'Paid. Starting your test'}</h2>
-      <p>${row.refunded_at ? 'This payment was refunded, so Polly won\'t test it.' : `Your card payment went through${row.email ? ' and we emailed you a receipt link' : ''}. We're handing your agent to Polly now: this page turns into its status page as soon as the request is open, usually within a minute. If it takes longer, we're on it and will email you.`}</p></section>`;
+    pay = `<section class="card section"><p class="eyebrow">Step 2 of 2 · Paid ✓</p><h2>${row.refunded_at ? (row.credit_ref ? 'Back in your credits' : 'Refunded') : 'Paid. Starting your test'}</h2>
+      <p>${row.refunded_at ? (row.credit_ref ? 'This test couldn\'t be finished, so the money went back to your balance.' : 'This payment was refunded, so Polly won\'t test it.') : `${row.credit_ref ? 'Paid from your credits' : 'Your card payment went through'}${row.email && !row.credit_ref ? ' and we emailed you a receipt link' : ''}. We're handing your agent to Polly now: this page turns into its status page as soon as the request is open, usually within a minute. If it takes longer, we're on it and will email you.`}</p></section>`;
   } else if (bundle) {
     pay = costCheck
       ? `<section class="card section"><p class="eyebrow">Step 2 of 2 · Pay</p><h2>Your Cost Check order is in</h2>
@@ -138,7 +138,8 @@ export function requestPayPage({ row, tested = null, cardLink = false, ownChecko
     pay = `<section class="card section stack">
       <p class="eyebrow">Step 2 of 2 · Pay</p>
       <h2>Pay ${usd(price)} and Polly starts</h2>
-      <div class="rq-pay-grid${cardLink ? '' : ' one'}">
+      <div class="rq-pay-grid${cardLink || creditBox ? '' : ' one'}">
+      ${creditBox}
       ${cardLink ? `<div class="rq-pay-option">
         <h3>By card${ownCheckout ? ' <span class="tag tag-pass">Quickest</span>' : ''}</h3>
         ${ownCheckout ? `<p class="muted small">Stripe only asks for your card. Your agent's details are already saved, Polly starts as soon as it's paid, and you come straight back here.</p>

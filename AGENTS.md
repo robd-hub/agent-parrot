@@ -54,3 +54,6 @@ Then add one line here, in the same PR as the fix: what broke, the PR number, wh
 
 - A new check that names someone's server stays off the site until its findings on live servers have been read: the first
   round of the Security Check called a scanner of leaked keys "Risky" for naming `.env` (#257). Put each false alarm in the tests.
+- Security Check results went public while 12 of our 13 graded servers showed none (#270): they were never linked to their
+  listing, or have none. When something should show on every graded agent, test it over all of `allAgents()`, and open real
+  graded pages after the merge. Registry ids in `data/listed-on.json` are copied from the registry, never guessed.

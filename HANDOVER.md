@@ -86,6 +86,7 @@ Latest full audit of the site, grader and Cheap First (18 Dec 2026): https://cla
 | #40 | `/about`: how Agent Parrot, Agent Report Card and Cheap First fit together |
 | #41 | agentparrot.app as the main domain in docs and settings |
 | #253, #257, #261 | Polly Security Check (`src/security-check.js`): Clear, Look first or Risky beside the grade, from what a server tells an AI. A Risky result waits until it is read: the health check logs "Security check, to read" with the key to add to `REVIEWED` |
+| #270 | Graded servers show their Security Check: links to registry listings are put right at every health check, and a graded server in no registry is checked at its own address (`src/graded-health.js`, settings key `graded_health`). Registry badges come only from copied entries |
 
 ## Open
 

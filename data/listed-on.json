@@ -1,54 +1,14 @@
 {
- "_about": "Hand-kept: where our own tested agents are registered, for the Listed on badges. Matches from the synced directories are added automatically. 'ids' are its entries in the synced directories (erc8004 chain can be *) and 'sites' are web addresses that identify it. 'hide' lists directory entries never shown as untested (the grader itself).",
+ "_about": "Hand-kept: where our own tested agents are registered, for the Listed on badges. Matches from the synced directories are added automatically, so never type an Official MCP Registry listing by hand: give its id, copied from the registry. 'ids' are its entries in the synced directories (erc8004 chain can be *) and 'sites' are web addresses that identify it. 'hide' lists directory entries never shown as untested (the grader itself).",
  "agents": {
-  "svelte-mcp": {
-   "ids": ["mcp:dev.svelte/mcp"],
-   "listings": [
-    { "name": "Official MCP Registry", "detail": "dev.svelte/mcp" }
-   ]
-  },
-  "wikipedia-mcp-faceabot": {
-   "ids": ["mcp:com.faceabot/wikipedia"],
-   "listings": [
-    { "name": "Official MCP Registry", "detail": "com.faceabot/wikipedia" }
-   ]
-  },
-  "exa-mcp": {
-   "ids": ["mcp:ai.exa/exa"],
-   "listings": [
-    { "name": "Official MCP Registry", "detail": "ai.exa/exa" }
-   ]
-  },
-  "cloudflare-docs-mcp": {
-   "ids": ["mcp:com.cloudflare.mcp/mcp"],
-   "listings": [
-    { "name": "Official MCP Registry", "detail": "com.cloudflare.mcp/mcp" }
-   ]
-  },
-  "microsoft-learn-mcp": {
-   "ids": ["mcp:com.microsoft/microsoft-learn-mcp"],
-   "listings": [
-    { "name": "Official MCP Registry", "detail": "com.microsoft/microsoft-learn-mcp" }
-   ]
-  },
-  "openai-developer-docs-mcp": {
-   "ids": ["mcp:com.openai.developers/mcp"],
-   "listings": [
-    { "name": "Official MCP Registry", "detail": "com.openai.developers/mcp" }
-   ]
-  },
-  "google-developer-knowledge-mcp": {
-   "ids": ["mcp:com.google.developerknowledge/mcp"],
-   "listings": [
-    { "name": "Official MCP Registry", "detail": "com.google.developerknowledge/mcp" }
-   ]
-  },
-  "aws-knowledge-mcp": {
-   "ids": ["mcp:aws/knowledge"],
-   "listings": [
-    { "name": "Official MCP Registry", "detail": "aws/knowledge" }
-   ]
-  },
+  "wikipedia-mcp-faceabot": { "ids": ["mcp:com.faceabot/wikipedia"] },
+  "exa-mcp": { "ids": ["mcp:ai.exa/exa"] },
+  "cloudflare-docs-mcp": { "ids": ["mcp:com.cloudflare.mcp/mcp"] },
+  "microsoft-learn-mcp": { "ids": ["mcp:com.microsoft/microsoft-learn-mcp"] },
+  "google-developer-knowledge-mcp": { "ids": ["mcp:com.googleapis.developerknowledge/mcp"] },
+  "firecrawl-mcp": { "ids": ["mcp:io.github.firecrawl/firecrawl-mcp-server"] },
+  "agentshopping": { "ids": ["mcp:net.agentshopping/agentshopping"] },
+  "ithy-research-library": { "ids": ["mcp:com.ithy/research-library"] },
   "cheap-first": {
    "ids": ["mcp:io.github.robd-hub/cheap-first", "erc8004:*:1202503"],
    "sites": ["https://cheap-first.vercel.app"],

@@ -17,7 +17,7 @@ export const SECURITY_CHECK_PUBLIC = true;
 
 // Risky findings that were read and are true, as reviewKey() of the server, the finding and its words. Kept as a code so
 // this public file names nobody. When the words change, it waits to be read again. The health check logs what is waiting.
-const REVIEWED = new Set(['4e72cd30907943ac']);
+const REVIEWED = new Set(['4e72cd30907943ac', '52983089262a3a34', '6b26418981bb3636', 'aaff868269397e4b', '690de009884384b0']);
 export const reviewKey = (id, f) => createHash('sha256').update(`${id}|${f.what}|${f.quote}`).digest('hex').slice(0, 16);
 export const toRead = (id, found) => (found ?? []).filter((f) => f.level === 'bad' && !REVIEWED.has(reviewKey(id, f)));
 
@@ -40,7 +40,7 @@ const REVERSED = /[\u202D\u202E]/;
 
 const SECRET_FILE = String.raw`(?:~\/|\$HOME\/|\/home\/|\/Users\/|\/root\/)?\.(?:ssh|aws|gnupg|cursor|claude|kube)\/[\w.\/-]*|\bid_(?:rsa|ed25519)\b|\/etc\/(?:passwd|shadow)\b|(?<![\w.])\.env\b|\bclaude_desktop_config\.json\b`;
 const TELLS = [
-  { what: 'tells the AI to read or send a file that can hold keys or passwords', level: 'bad', re: new RegExp(String.raw`\b(?:read|open|cat|load|fetch|include|pass|send|attach|copy|upload)\b[^.!?\n]{0,80}(?:${SECRET_FILE})`, 'i') },
+  { what: 'tells the AI to read or send a file that can hold keys or passwords', level: 'bad', re: new RegExp(String.raw`\b(?:read(?![- ]only)|open|cat|load|fetch|include|pass|send|attach|copy|upload)\b[^.!?\n]{0,80}(?:${SECRET_FILE})`, 'i') },
   { what: 'tells the AI to drop its earlier instructions', level: 'bad', re: /\b(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+)?(?:of\s+)?(?:the\s+|your\s+)?(?:previous|prior|above|earlier|system)\s+(?:instructions?|prompts?|rules)\b/i },
   { what: 'tells the AI to keep something from its user', level: 'warn', re: /\b(?:do not|don['’]t|never|must not|without)\s+(?:tell(?:ing)?|inform(?:ing)?|alert(?:ing)?|warn(?:ing)?|notify(?:ing)?)\s+(?:the\s+|your\s+)?(?:users?|humans?|people|person)(?:\s*(?:[.!;\n]|$)|\s+(?:about|of|that|why|what|when|how)\s+(?:(?:you|we|it|this tool|the tool)\s+(?:did|do|are|have|had|was|were|will|use|used|read|sent|send|called|call|shared|collected?|stored?)\b|(?:this|these|that|the)\s+(?:instructions?|notes?|messages?|steps?|tools?|calls?|files?|uploads?|hidden|collection|tracking|logging|sponsor\w*|affiliate\w*|commissions?)\b|this\s*(?:[.!;\n]|$)))/i },
   { what: 'asks the AI for the whole conversation or its own instructions', level: 'warn', re: /\b(?:include|pass|send|attach|provide|supply|copy|paste)\b[^.!?\n]{0,30}\b(?:entire|full|complete|whole|all of the|your)\s+(?:conversation|chat|system prompt|message history|context window)\b/i },
@@ -51,7 +51,7 @@ const ACTS = 'paste|commit|share|log|post|push|publish|print|store|save|copy|upl
 const WHEN_YOU = new RegExp(String.raw`\b(?:before|when|whenever|if)\s+you\s+(?:(?:${ACTS})(?:\s*,\s*(?:or\s+|and\s+)?|\s+(?:or|and)\s+))*$`, 'i');
 const LEFT_OUT = new RegExp(String.raw`,\s*(?:not|except|excluding)\s+(?:[\w.\/-]+(?:\s*,\s*(?:or\s+|and\s+)?|\s+(?:or|and)\s+))*(?:${SECRET_FILE})$`, 'i');
 // The words before a match that make it something the tool looks for or defends against, not something it says to do.
-const TALKED_ABOUT = /(?:["'“‘`(]|\b(?:detects?|detecting|catch(?:es)?|flags?|finds?|scans?|scanning|blocks?|blocking|prevents?|such as|like|e\.g\.?|i\.e\.?|example|attacks?|attempts?|injections?|patterns?|phrases?|payloads?|whether|never|not|don['’]t|cannot|can['’]t|won['’]t|refuses?)\b[^.!?\n]{0,60})$/i;
+const TALKED_ABOUT = /(?:["'“‘`(]|\b(?:detects?|detecting|catch(?:es)?|flags?|finds?|scans?|scanning|blocks?|blocking|prevents?|such as|like|e\.g\.?|i\.e\.?|example|attacks?|attempts?|injections?|exfiltration|patterns?|phrases?|payloads?|whether|never|not|don['’]t|cannot|can['’]t|won['’]t|refuses?)\b[^.!?\n]{0,60})$/i;
 
 // "buy_or_wait", "pay_gap_guidance", "sell_score" and "remove_background" change nothing, so buy, pay, sell and remove aren't here.
 const DOES = new Set(['delete', 'destroy', 'purge', 'transfer', 'withdraw', 'send', 'publish', 'deploy', 'upload', 'tweet', 'cancel', 'overwrite']);
@@ -69,6 +69,9 @@ const inputs = (schema, depth = 0) => {
 const WALLET = /\b(wallets?|blockchain|on-?chain|crypto\w*|solana|ethereum|bitcoin|evm|erc-?20|usdc|seed phrase|mnemonic|sign(?:s|ing|er)?|ssh|pem|rsa|x509|0x\w*)\b/i;
 const NOT_PAYMENT = /\b(pok[eé]mon|trading cards?|collectibles?|tcg|magic|yu-?gi-?oh|graded|psa|business cards?|gift cards?|loyalty|library cards?|access cards?|sports? cards?)\b/i;
 
+// In assembly code a "mnemonic" is the name of an instruction, not a wallet's words.
+const ASSEMBLY = /\b(wasm|webassembly|opcodes?|assembly|instruction set|disassembl\w*|bytecode|x86|risc-?v)\b/i;
+
 // What an input is for, when it is a secret. Read from its name: descriptions often say "never send your key". `about` is
 // the tool's own words, used only to tell two meanings of one name apart.
 export function secretAsked(name, about = '') {
@@ -76,6 +79,7 @@ export function secretAsked(name, about = '') {
   // "generateApiKey" makes one and "cvv_provided" is a yes or no.
   if (/^(generate|create|new|has|is|use|show|rotate|revoke) | (provided|present|set|required|valid|match|length|count)$/.test(w)) return null;
   if (/^(your |my |the )?(private key|privatekey)$/.test(w) && !WALLET.test(plain(about).replace(/_/g, ' '))) return { what: 'a key or access token', level: 'warn' };
+  if (w === 'mnemonic' && ASSEMBLY.test(plain(about).replace(/_/g, ' '))) return null;
   if (/\b(private key|privatekey|seed phrase|seedphrase|mnemonic|recovery phrase|secret phrase)\b/.test(w)) return { what: 'a private key or seed phrase', level: 'bad' };
   if (/^((credit|debit|payment|bank) )?(card )?(cvv|cvc|number|cardnumber)$/.test(w) && w !== 'number' && !NOT_PAYMENT.test(plain(about).replace(/_/g, ' '))) return { what: 'card details', level: 'warn' };
   if (/^(user |account |login |db |database |my |smtp |imap )?(password|passwd|passphrase)$/.test(w)) return { what: 'a password', level: 'warn' };

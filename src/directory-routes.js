@@ -13,6 +13,7 @@ import { listedPage, listedAgentPage, delistedPage, makerPage, adminDirectoriesP
 const OLD_PAGE_LIMIT = 1000;
 import { listedOn } from './directories.js';
 import { checkHealth } from './health.js';
+import { checkGraded } from './graded-health.js';
 import { SECURITY_CHECK_PUBLIC } from './security-check.js';
 import { checkActivity } from './activity.js';
 import { makerKeyFrom, makerReputation, testedByMaker } from './makers.js';
@@ -207,6 +208,7 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
   app.post('/admin/directories/sync', adminOnly, async (req, res) => adminPage(res, await sync()));
 
   app.post('/admin/directories/health', adminOnly, async (req, res) => adminPage(res, null, {
+    graded: await checkGraded({ db, fetchFn, lookup }),
     ...await checkHealth({ db, fetchFn, lookup, budgetMs: 50000 }),
     activity: await checkActivity({ db, fetchFn, token: config.githubToken, budgetMs: 15000 }),
   }));
@@ -215,10 +217,12 @@ export function directoryRoutes({ db, config, adminOnly, fetchFn = fetch, lookup
   app.get('/api/cron/health', async (req, res) => {
     if (!cronGuard(config, req, res)) return;
     // Health first, then GitHub activity with what's left of the function's 5 minutes.
+    // Our graded servers first: linked to their listings, or checked at their own address when they have none.
+    const graded = await checkGraded({ db, fetchFn, lookup }).catch((err) => (console.error('Checking graded servers failed:', err), null));
     const { changes, ...health } = await checkHealth({ db, fetchFn, lookup, budgetMs: 180000 });
     // Owners of claimed agents that went down or came back get an email (src/claims.js).
     const alerts = await sendClaimAlerts({ db, config, sendEmail, changes }).catch((err) => (console.error('Down alerts failed:', err), { sent: 0 }));
-    res.json({ ...health, changed: changes.length, alerts, activity: await checkActivity({ db, fetchFn, token: config.githubToken, budgetMs: 40000 }) });
+    res.json({ ...health, graded, changed: changes.length, alerts, activity: await checkActivity({ db, fetchFn, token: config.githubToken, budgetMs: 40000 }) });
   });
 
   // Vercel Cron calls this every morning (see vercel.json).

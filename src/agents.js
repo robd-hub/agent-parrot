@@ -45,10 +45,12 @@ export const byPlace = (x, y) => Number(y.score) - Number(x.score)
   || String(x.name).localeCompare(String(y.name));
 
 // The same, except that a tool server graded on the easier test before rulebook 5.0 comes after every newer grade in the
-// same letter (Rob, 31 Dec 2026). The letter is the score's own, so a grade held at B keeps its place by score.
+// same letter (Rob, 31 Dec 2026). The letter is the one on show, so a grade held at B comes after every A. Going by the
+// score alone, the first held B under rulebook 5.0 (91) would have been number 1, above an A 100 from an earlier test.
 const BANDS = [90, 80, 70, 60, 0];
-const band = (score) => BANDS.findIndex((from) => Number(score) >= from);
-export const byLetterAndTest = (x, y) => band(x.score) - band(y.score) || Number(isEarlierTest(x)) - Number(isEarlierTest(y));
+const LETTERS = ['A', 'B', 'C', 'D', 'F'];
+const band = (a) => (LETTERS.includes(a.grade) ? LETTERS.indexOf(a.grade) : BANDS.findIndex((from) => Number(a.score) >= from));
+export const byLetterAndTest = (x, y) => band(x) - band(y) || Number(isEarlierTest(x)) - Number(isEarlierTest(y));
 export const byStanding = (x, y) => byLetterAndTest(x, y) || byPlace(x, y);
 
 const AGENTS = [...DATA.agents].sort(byPlace).map((a, i) => {

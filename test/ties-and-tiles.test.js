@@ -53,3 +53,10 @@ test('a listed agent page shows the initials tile, and a Peeked Strong line come
   const status = html.slice(html.indexOf('listed-status'));
   assert.ok(status.indexOf('Peeked Strong') < status.indexOf('The details below'));
 });
+
+test('a grade held at B comes after every A, whatever its score or test', () => {
+  const old = { id: 'o', name: 'Old', score: 95, grade: 'A', adapter: 'mcp', gradedAt: '2026-12-20T00:00:00Z', rulebook: '4.0', tasks: [] };
+  const held = { id: 'h', name: 'Held', score: 97, grade: 'B', adapter: 'mcp', gradedAt: '2027-01-01T00:00:00Z', rulebook: '5.0', tasks: [] };
+  const b = { id: 'b', name: 'Plain', score: 86, grade: 'B', adapter: 'mcp', gradedAt: '2027-01-01T00:00:00Z', rulebook: '5.0', tasks: [] };
+  assert.deepEqual(peckingOrder(null, [b, held, old]).map((a) => a.id), ['o', 'h', 'b']);
+});

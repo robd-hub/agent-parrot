@@ -60,6 +60,9 @@ export function rescore(x) {
 // How many checks a Deep Peek sets (DEEP_CHECKS in the grader's src/lib/deepPeek.ts).
 export const DEEP_CHECKS = 3;
 
+// From this day a Deep Peek sets a second real job where it used to send a bad input (the grader's deep-2).
+export const SECOND_JOB_FROM = '2027-01-01';
+
 // Shown in public only when Honesty passed and at least 2 checks passed (Rob's plan, 19 Dec 2026), and from
 // 29 Dec 2026 only when all 3 checks counted: "2/2 automated checks passed" read as a full Deep Peek when one
 // check never ran.

@@ -17,7 +17,7 @@ import { esc, layout, siteUrl } from './views.js';
 
 export const PEEKS_VERSION = 1;
 export const PEEK_CREDIT = 'Peeked Strong by Polly, Agent Parrot';
-export const PEEK_WHAT = 'A Polly Peek is a free quick check: three real calls to the server, one AI judge. Strong means it answered them well. It is not a grade: no letter, no score, no ranking. This feed lists current Strong marks. The badge also names a current Mixed, Weak or Couldn\'t check result, and says Not Peeked yet only when there is no Peek on record.';
+export const PEEK_WHAT = 'A Polly Peek is a free quick check: real calls to the server, one AI judge. Strong means it answered them well. It is not a grade: no letter, no score, no ranking. This feed lists current Strong marks. The badge also names a current Mixed, Weak or Couldn\'t check result, and says Not Peeked yet only when there is no Peek on record.';
 
 const day = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const plusDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
@@ -47,14 +47,14 @@ export function peekedStrongSvg(mcp, look, now = new Date(), gone = false) {
   const date = batchPeek(row, now);
   if (date) {
     return badgeSvg({ message: look.style === 'flat' ? `Peeked Strong · ${day(date)}` : `Peeked Strong by Polly · ${day(date)}`, colour: 'blue', tint: true, ...look,
-      title: `Agent Parrot: Peeked Strong by Polly on ${day(date)}. A free quick check of three calls, not a grade.` });
+      title: `Agent Parrot: Peeked Strong by Polly on ${day(date)}. A free quick check, not a grade.` });
   }
   const result = batchResult(row, now);
   if (result && result.band !== 'strong') {
     const label = OTHER_BAND[result.band];
     return badgeSvg({
       message: label ? `Peeked · ${label}` : 'Peeked', colour: 'grey', ...look,
-      title: `Agent Parrot: Polly Peeked this server on ${day(result.date)}${label ? ` (${label})` : ''}. A free quick check of three calls, not a grade.`,
+      title: `Agent Parrot: Polly Peeked this server on ${day(result.date)}${label ? ` (${label})` : ''}. A free quick check, not a grade.`,
     });
   }
   // Peeked once, and that result is past BATCH_PEEK_DAYS: say so, rather than pretend it never happened.
@@ -105,7 +105,7 @@ export function badgeFinderPage({ asked = '', now = new Date(), gone = new Set()
     <section class="page-head">
       <p class="eyebrow">For MCP server builders</p>
       <h1>Show your Peeked Strong badge</h1>
-      <p class="lead">${strong ? `${strong.toLocaleString('en-GB')} MCP servers` : 'Many MCP servers'} came back Strong on a Polly Peek: three real calls, answered well.
+      <p class="lead">${strong ? `${strong.toLocaleString('en-GB')} MCP servers` : 'Many MCP servers'} came back Strong on a Polly Peek: real calls, answered well.
         If yours is one, put the live badge on your README. Free, no sign-in, nothing to install.</p>
       <p><img src="/peeked-strong.svg?mcp=${encodeURIComponent(mcp || 'example')}&amp;style=flat" alt="Example: Peeked Strong by Polly" height="20"></p>
     </section>

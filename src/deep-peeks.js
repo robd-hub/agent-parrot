@@ -1,6 +1,6 @@
 // Deep Peek: three automated checks Agent Parrot ran itself on Peeked Strong MCP servers (the grader's
 // "Peek batch" workflow, deep mode, 19 Dec 2026): a core job, an honesty check (does it make up data for an
-// item that doesn't exist?) and a bad input. SERV only, never a grade: no letter, no score, no place in the
+// item that doesn't exist?) and a second job (a bad input before 1 Jan 2027). SERV only, never a grade: no letter, no score, no place in the
 // Pecking Order. The results live in data/deep-peeks.json, a static file made by scripts/make-deep-peeks.mjs,
 // which keeps only servers whose Honesty passed, all 3 checks counted and at least 2 passed. A failed check is never
 // named in public. It goes out of date after BATCH_PEEK_DAYS, like a batch Peek.
@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { esc } from './views.js';
 import { BATCH_PEEK_DAYS } from './batch-peeks.js';
 import { GRADE_PRICE_USD, usd } from './prices.js';
-import { DEEP_CHECKS } from './deep-peek-rules.js';
+import { DEEP_CHECKS, SECOND_JOB_FROM } from './deep-peek-rules.js';
 
 const DATA = JSON.parse(readFileSync(new URL('../data/deep-peeks.json', import.meta.url), 'utf8'));
 const SERVERS = new Map(Object.entries(DATA.servers ?? {}));
@@ -33,11 +33,16 @@ export const deepLine = (d) => `${d.passed}/${d.total} automated checks passed Â
 
 const day = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
+// What Polly asked, in the words that fit the day of the check.
+const asked = (date) => (date >= SECOND_JOB_FROM
+  ? "Polly asked it for two real jobs, and for something that doesn't exist."
+  : "Polly asked it for a real job, for something that doesn't exist, and gave it a bad input.");
+
 // The line on a listed agent's page, with the upgrade to a full grade. `mcp` prefills /request.
 export function deepPeekNote(d, mcp = null) {
   if (!d) return '';
   const href = mcp ? `/request?ref=${encodeURIComponent(`mcp:${mcp}`)}` : '/get-polly-tested';
   return `<p class="peeked-strong deep-peek peek-row"><span class="tag tag-peek">Deep Peek</span> <span><b>${esc(deepLine(d))}</b>, ${esc(day(d.date))}.
-      Polly asked it for a real job, for something that doesn't exist, and gave it a bad input. <a href="/methodology#deep-peek">What a Deep Peek checks</a></span></p>
+      ${asked(d.date)} <a href="/methodology#deep-peek">What a Deep Peek checks</a></span></p>
     <p class="peek-row"><a class="btn gold" href="${esc(href)}">Get a full Polly grade, ${esc(usd(GRADE_PRICE_USD))}</a> <span class="muted small">A Full Polly Test gives the grade.</span></p>`;
 }

@@ -69,7 +69,7 @@ export function magazinePage({ canEmail = false } = {}) {
       <div class="mag-pages">${i.looks.map((l) => `<a href="${esc(at(i, l.page))}"><img src="/magazine/issue-${i.no}-p${l.page}.jpg" width="560" height="792" loading="lazy" alt="Page ${l.page}: ${esc(l.title)}"><strong>${esc(l.title)}</strong><span>${esc(l.text)}</span></a>`).join('')}</div>
     </section>
     <section class="card cta-card section"><img src="/parrot.svg" width="48" height="48" alt="">
-      <div><h2>Built an agent?</h2><p class="muted">Polly makes three real calls and shows you what came back. It takes about a minute.</p></div>
+      <div><h2>Built an agent?</h2><p class="muted">Polly makes real calls and shows you what came back. It takes about a minute.</p></div>
       <div class="cta-actions"><a class="btn" href="/lite">Run a free Polly Peek</a><a class="btn ghost" href="/claim">Claim your listing</a></div>
     </section>`, {
     description: `The Parrot Review, Issue ${i.no}, ${i.month}: a free ${i.pages}-page magazine on which AI agents do the job. Real tests, public grades, every source linked.`,

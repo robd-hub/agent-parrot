@@ -283,7 +283,7 @@ export function listedPage({ rows, total, query, source, live = false, peeked = 
     <section class="page-head with-art"><div>
       <p class="eyebrow">All agents</p>
       ${peeked ? `<h1>${peekedCount ? `${peekedCount.toLocaleString('en-GB')} ` : ''}Peeked Strong MCP servers</h1>
-      <p class="lead">These MCP servers did well on Polly's quick check of three real calls. <a href="/methodology#batch-peeks">How a Peek works</a>. <a href="/mcp-servers">Browse them by category</a>.
+      <p class="lead">These MCP servers did well on Polly's quick check of real calls. <a href="/methodology#batch-peeks">How a Peek works</a>. <a href="/mcp-servers">Browse them by category</a>.
         Graded agents are ranked in the <a href="/agents">Pecking Order</a>.</p>
       <p><a class="btn ghost" href="/peeked-strong-badge">Built one of these? Get your free README badge</a></p>` : `<h1>${all ? `${all.toLocaleString('en-GB')} agents` : 'Agents'} from public registries</h1>
       <p class="lead">Find one, <a href="/compare">compare two side by side</a>, or <a href="/request">get yours graded</a>.
@@ -302,7 +302,7 @@ export function listedPage({ rows, total, query, source, live = false, peeked = 
       ${chip(link(1, ''), `All <span class="count">${all.toLocaleString('en-GB')}</span>`, !source)}
       ${Object.entries(SOURCES).map(([id, s]) => chip(link(1, id), `${esc(s.name)} <span class="count">${(counts.find((c) => c.source === id)?.untested ?? 0).toLocaleString('en-GB')}</span>`, source === id)).join('')}
       <span class="filter-gap" aria-hidden="true"></span>
-      ${peekedCount && source !== 'erc8004' ? toggle(link(1, source, live, null, !peeked), `Peeked Strong <span class="count">${peekedCount.toLocaleString('en-GB')}</span>`, peeked, "Did well on Polly's quick check of three real calls") : ''}
+      ${peekedCount && source !== 'erc8004' ? toggle(link(1, source, live, null, !peeked), `Peeked Strong <span class="count">${peekedCount.toLocaleString('en-GB')}</span>`, peeked, "Did well on Polly's quick check of real calls") : ''}
       ${toggle(link(1, source, !live), 'Up now', live, 'Answered its last health check')}
     </nav>
     <p class="listed-sort small">${filtered && total ? `<span>${total.toLocaleString('en-GB')} ${total === 1 ? 'agent' : 'agents'}${query ? ` matching "${esc(query)}"` : ''}</span>` : ''}
@@ -318,7 +318,7 @@ export function listedPage({ rows, total, query, source, live = false, peeked = 
         <p>Get it Polly Tested and it moves into the directory with a real grade, every answer and a place in the Pecking Order.</p>
         <a class="btn" href="/request">Request a Full Polly Test</a></div>
     </section>`, { description: peeked
-    ? `${peekedCount ? `${peekedCount.toLocaleString('en-GB')} MCP servers` : 'MCP servers'} from the Official MCP Registry that did well on Polly's quick check of three real calls, health-checked twice a day.`
+    ? `${peekedCount ? `${peekedCount.toLocaleString('en-GB')} MCP servers` : 'MCP servers'} from the Official MCP Registry that did well on Polly's quick check of real calls, health-checked twice a day.`
     : 'Search and compare AI agents from the Official MCP Registry and the on-chain ERC-8004 registry, health-checked twice a day.', ogImage: pageOgImage('listed'),
     // Search results stay out of search engines, so they get no list markup.
     jsonLd: () => (query ? null : [breadcrumbLd(peeked ? [['All agents', '/listed'], ['Peeked Strong', '/listed/peeked-strong']] : [['All agents', '/listed']]),

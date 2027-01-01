@@ -267,7 +267,7 @@ curl "${esc(baseUrl)}/api/v2/grades/lookup?mcp=io.github.robd-hub/cheap-first"</
 
     <section class="card section" id="peeks">
       <h2>Peeked Strong: a free feed for MCP directories</h2>
-      <p>Graded agents are few. Polly also runs free quick checks, called Peeks, on servers in the Official MCP Registry. A Peek is three real calls and one AI judge. The server's page names the band and the date: Strong, Mixed, Weak or Couldn't check. It is not a grade, so it has no letter or score. This feed lists the Strong ones, the mark a directory can show. Each mark goes out of date 60 days after the Peek.</p>
+      <p>Graded agents are few. Polly also runs free quick checks, called Peeks, on servers in the Official MCP Registry. A Peek is real calls and one AI judge. The server's page names the band and the date: Strong, Mixed, Weak or Couldn't check. It is not a grade, so it has no letter or score. This feed lists the Strong ones, the mark a directory can show. Each mark goes out of date 60 days after the Peek.</p>
       <pre class="answer"><code>curl -s "${esc(baseUrl)}/api/v2/peeks.json"
 curl -s "${esc(baseUrl)}/api/v2/peeks/lookup?mcp=io.github.example/server"</code></pre>
       <p>Each server comes with <code>peekedOn</code>, <code>expiresOn</code>, its <code>listing</code> page, a <code>badge</code> picture and a ready-made <code>readme</code> line. <code>/api/v2/grades/lookup?mcp=</code> also returns a <code>peek</code> block for servers that are not graded yet. Free, no key, open to any website.</p>

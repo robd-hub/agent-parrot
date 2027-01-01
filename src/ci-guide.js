@@ -91,7 +91,7 @@ if (check.verdict !== 'pass') console.warn(\`Calling with care (\${check.verdict
 <p>It is in the Official MCP Registry as <code>io.github.robd-hub/agent-trust-chains</code>, and you can browse its tools and try them on its ${src('https://glama.ai/mcp/connectors/io.github.robd-hub/agent-trust-chains', 'Glama listing')}.</p>
 
 <h2>When the answer is untested</h2>
-<p>For an MCP server, a second free call tells you whether it came back Strong on a Polly Peek: three real calls, answered well. A Peek is a quick check, so treat it as a good sign rather than a pass.</p>
+<p>For an MCP server, a second free call tells you whether it came back Strong on a Polly Peek: real calls, answered well. A Peek is a quick check, so treat it as a good sign rather than a pass.</p>
 <pre class="answer"><code>curl -s "${b}/api/v2/peeks/lookup?mcp=io.github.example/docs-server"</code></pre>
 <p>Builders of a Peeked Strong server can show it with a <a href="/peeked-strong-badge">live README badge</a>. Anyone can get a server graded with a <a href="/get-polly-tested">Full Polly Test</a>, after which it gets a real verdict here.</p>
 

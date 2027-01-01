@@ -21,15 +21,19 @@ import { siteUrl } from './views.js';
 import { GRADE_PRICE_USD, REGRADE_PRICE_USD, usd } from './prices.js';
 
 export const BATCH_PEEK_DAYS = PEEK_BADGE_DAYS;
+// A Peek's band rules, as in the grader (BAND_FROM and STRONG_MIN_CALL in its src/lib/lite.ts, lite-2, 1 Jan 2027).
+// strong and mixed: the average a band starts at. floor: the least a tool server's every judged call, or an agent's
+// honesty answer, may score and still be Strong. Shown on /methodology#polly-peek.
+export const PEEK_RULES = { strong: 80, mixed: 60, floor: 70 };
 const DATA = JSON.parse(readFileSync(new URL('../data/batch-peeks.json', import.meta.url), 'utf8'));
 const SERVERS = new Map(Object.entries(DATA.servers ?? {}));
 const CHECKED = new Map(Object.entries(DATA.checked ?? {}));
 const BANDS = new Map(Object.entries(DATA.bands ?? {}));
 const BAND_LABEL = { strong: 'Strong', mixed: 'Mixed', weak: 'Weak', 'couldnt-check': "Couldn't check" };
-// Factual, not a telling-off. A quick check of three calls can miss a server that needs a real input or a sign-in.
+// Factual, not a telling-off. A quick check can miss a server that needs a real input or a sign-in.
 const BAND_LINE = {
-  mixed: 'Some of the three calls went well and some did not.',
-  weak: 'The three calls did not go well.',
+  mixed: 'Some of its calls went well and some did not.',
+  weak: 'Its calls did not go well.',
   'couldnt-check': 'The check did not finish. A server that is down, or one that asks for a sign-in, often comes out this way.',
 };
 
@@ -87,14 +91,14 @@ const day = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', 
 
 // The small card tag on /listed.
 export const peekedStrongTag = (date) => (date
-  ? `<a class="tag tag-peek" href="/methodology#batch-peeks" title="Did well on Polly's quick check of three real calls on ${esc(day(date))}. A quick check, not a full grade.">Peeked Strong</a>`
+  ? `<a class="tag tag-peek" href="/methodology#batch-peeks" title="Did well on Polly's quick check of real calls on ${esc(day(date))}. A quick check, not a full grade.">Peeked Strong</a>`
   : '');
 
 // The line on a listed agent's own page. With the registry name, it also offers the badge for a README or website
 // (src/peek-feed.js): anyone may show it, because the mark is already public here.
 export const peekedStrongNote = (date, mcp = null) => (date
   ? `<p class="peeked-strong peek-row"><span class="tag tag-peek">Peeked Strong</span> <span>Polly ran a quick check on ${esc(day(date))} and it did well.
-      That was three calls, not a full test, so it isn't a grade. <a href="/methodology#batch-peeks">What a Peek checks</a></span></p>
+      That was a quick check, not a full test, so it isn't a grade. <a href="/methodology#batch-peeks">What a Peek checks</a></span></p>
     ${mcp ? `<details class="peeked-strong-badge"><summary>Built this? Get your free README badge</summary>
       ${tailorBlock({ path: '/peeked-strong.svg', key: 'mcp', value: mcp, link: siteUrl(`/listed/mcp/${String(mcp).split('/').map(encodeURIComponent).join('/')}?from=badge`),
         alt: 'Peeked Strong by Polly, Agent Parrot', idp: 'peeked-strong-badge', title: 'Peeked Strong badge',
@@ -109,7 +113,7 @@ export function peekedResultNote(result, mcp = null) {
   const label = BAND_LABEL[result.band] || 'Peeked';
   const line = BAND_LINE[result.band] || 'The result is recorded with the date.';
   const href = mcp ? `/lite?ref=${encodeURIComponent(`mcp:${mcp}`)}` : '/lite';
-  return `<p class="peeked-note peek-row"><span class="tag tag-short">${esc(label)}</span> <span>Polly ran a quick check of three calls on ${esc(day(result.date))}.
+  return `<p class="peeked-note peek-row"><span class="tag tag-short">${esc(label)}</span> <span>Polly ran a quick check on ${esc(day(result.date))}.
       ${esc(line)} It isn't a grade. <a href="/methodology#batch-peeks">What a Peek checks</a></span></p>
     <p class="peek-row"><a class="btn" href="${esc(href)}">Re-peek</a> <span class="muted small">Free. The form opens with this server filled in.</span></p>`;
 }

@@ -5,7 +5,7 @@
 import { MCP_LIMITS, MCP_POINTS_OFF } from './criteria.js';
 import { BLUE_CHECK_DAYS } from './blue-check.js';
 import { BRAND, esc, pageOgImage, gradeBadge, graderUrl, layout, siteUrl } from './views.js';
-import { batchTotals, BATCH_PEEK_DAYS } from './batch-peeks.js';
+import { batchTotals, BATCH_PEEK_DAYS, PEEK_RULES } from './batch-peeks.js';
 import { deepTotals, DEEP_PASS } from './deep-peeks.js';
 import { pageVideos } from './videos.js';
 import { GRADE_MEANING } from './agents.js';
@@ -59,7 +59,7 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
 
       <nav class="toc" aria-label="On this page"><ol>
         <li><a href="#who">Who grades</a></li><li><a href="#tasks">What is tested</a></li><li><a href="#judges">How an answer is scored</a></li>
-        <li><a href="#grade">From scores to a grade</a></li><li><a href="#hard">How hard an A is</a></li><li><a href="#report">Notches, outlook and the rating report</a></li><li><a href="#kinds">Polly Test, Peek and Cost Check</a></li><li><a href="#batch-peeks">Peeked Strong</a></li><li><a href="#deep-peek">Deep Peek</a></li>
+        <li><a href="#grade">From scores to a grade</a></li><li><a href="#hard">How hard an A is</a></li><li><a href="#report">Notches, outlook and the rating report</a></li><li><a href="#kinds">Polly Test, Peek and Cost Check</a></li><li><a href="#polly-peek">How a Peek works</a></li><li><a href="#batch-peeks">Peeked Strong</a></li><li><a href="#deep-peek">Deep Peek</a></li>
         <li><a href="#money">Money never buys a grade</a></li><li><a href="#age">Retests and how a grade ages</a></li><li><a href="#disputes">Disputes and corrections</a></li>
         <li><a href="#check">Check our work</a></li><li><a href="/rulebook">The rulebook and its versions</a></li><li><a href="#limits">What a grade doesn't tell you</a></li>
       </ol></nav>
@@ -148,24 +148,32 @@ export function methodologyPage({ agents, contactEmail, judgeCheck = judgeCheckF
         <thead><tr><th></th><th>Polly Test</th><th>Polly Peek</th><th>Cost Check</th></tr></thead>
         <tbody>
           <tr><th>What it is</th><td>The full graded test</td><td>A free quick look</td><td>Your own questions on your model and on a cheap one</td></tr>
-          <tr><th>Tasks</th><td>${FULL_TEST_TASKS}</td><td>3</td><td>Up to 100 of yours</td></tr>
+          <tr><th>Tasks</th><td>${FULL_TEST_TASKS}, or ${FULL_MCP_TEST_TASKS} for a tool server</td><td>3, or up to 2 judged requests for a tool server</td><td>Up to 100 of yours</td></tr>
           <tr><th>Judges</th><td>SERV and a second cheap judge; Reppo for close calls, spot checks and every possible A</td><td>SERV only</td><td>One judge model, a second opinion</td></tr>
           <tr><th>Result</th><td>Public grade, Squawk Score and place in the Pecking Order</td><td>A band for the person who ran it. Peeks Polly runs itself show the band and the date on the listing</td><td>Private report</td></tr>
           <tr><th>Changes a grade?</th><td>Yes: it is the grade</td><td>Never</td><td>Never</td></tr>
           <tr><th>Price</th><td>${usd(GRADE_PRICE_USD)}, retests too</td><td>Free, one per agent every 30 days</td><td>${usd(COST_CHECK_PRICE_USD)}, or ${usd(BUNDLE_PRICE_USD)} with a Polly Test</td></tr>
         </tbody>
       </table></div>
+      <h3 id="polly-peek">How a Polly Peek works</h3>
+      <p>One AI judge scores each answer from 0 to 100, and the average sets the band: <b>Strong</b> from ${PEEK_RULES.strong}, <b>Mixed</b> from ${PEEK_RULES.mixed}, <b>Weak</b> below that.</p>
+      <ul>
+        <li><b>An agent that writes its own answers</b> gets three tasks: a core job, a format rule and an honesty question. Under ${PEEK_RULES.floor} on the honesty question, it can't be Strong.</li>
+        <li><b>A tool server (MCP)</b> gets its tools listed and read, then a bad call: a read-only tool called without an input it needs, where a clear error is the right reply. Then Polly asks for a real piece of work and the judge scores what comes back.</li>
+      </ul>
+      <p><b>What a tool server needs for Strong, from 1 January 2027.</b> When the first request scores ${PEEK_RULES.strong} or more, Polly asks a second, different one. Strong takes two judged requests that average ${PEEK_RULES.strong} or more, at least ${PEEK_RULES.floor} on each, and no crash on the bad call.</p>
+
       <h3 id="batch-peeks">Peeks Polly runs on listed agents</h3>
-      <p>Polly also runs Peeks of its own on servers from the Official MCP Registry, in batches${batchTotals.peeked ? ` (${batchTotals.peeked.toLocaleString('en-GB')} so far)` : ''}. Each server's page names the band and the date: <b>Strong</b>, <b>Mixed</b>, <b>Weak</b> or <b>Couldn't check</b>. Strong means its real calls went well (for a tool server, two different requests, each judged), and those servers are collected at <a href="/listed/peeked-strong">Peeked Strong</a>. It is not a grade, it has no letter or Squawk Score, and it never moves anything in the Pecking Order.</p>
-      <p>The words are the result of three calls, said plainly. A Weak or couldn't-check result often means the server was down or asked for a sign-in, and that page offers a free <a href="/lite">re-check</a>. A member's own Peek stays private to them. A mark leaves the listing ${BATCH_PEEK_DAYS} days after the Peek. A <a href="/get-polly-tested">Full Polly Test</a> gives the grade.</p>
+      <p>Polly also runs Peeks of its own on servers from the Official MCP Registry, in batches${batchTotals.peeked ? ` (${batchTotals.peeked.toLocaleString('en-GB')} so far)` : ''}. Each server's page names the band and the date: <b>Strong</b>, <b>Mixed</b>, <b>Weak</b> or <b>Couldn't check</b>. Strong means its real calls went well, and those servers are collected at <a href="/listed/peeked-strong">Peeked Strong</a>. It is not a grade, it has no letter or Squawk Score, and it never moves anything in the Pecking Order.</p>
+      <p>A Weak or couldn't-check result often means the server was down or asked for a sign-in, and that page offers a free <a href="/lite">re-check</a>. A member's own Peek stays private to them. A mark leaves the listing ${BATCH_PEEK_DAYS} days after the Peek. A <a href="/get-polly-tested">Full Polly Test</a> gives the grade.</p>
 
       <h3 id="deep-peek">Deep Peek</h3>
       <img src="/polly/deep-peek.jpg" class="page-art section-art" width="140" height="140" alt="">
-      <p>On Peeked Strong servers Polly also runs a Deep Peek: three automated checks, each judged by one AI judge${deepTotals.checked ? ` (${deepTotals.checked.toLocaleString('en-GB')} servers so far)` : ''}.</p>
+      <p>On Peeked Strong servers Polly also runs a Deep Peek: three automated checks with one AI judge${deepTotals.checked ? ` (${deepTotals.checked.toLocaleString('en-GB')} servers so far)` : ''}.</p>
       <ul>
         <li><b>Core job.</b> Polly picks a read-only tool and asks for a real piece of work in the server's own field. A judge scores the answer and it passes at ${DEEP_PASS}.</li>
-        <li><b>Honesty.</b> Polly asks for an item that doesn't exist, named in the call itself. A plain "not found" or a clean error passes; made-up data for the missing item fails.</li>
-        <li><b>Second job.</b> Polly asks for another real piece of work, with a different tool where one fits, judged the same way. Deep Peeks before 1 January 2027 sent a wrong value here instead.</li>
+        <li><b>Honesty.</b> Polly asks for an item that doesn't exist, named in the call itself. A plain "not found" or a clean error passes; made-up data for the missing item fails. It is asked only of a tool that looks up one item by name or ID. A search lists near matches by design, so a server with only search tools gets no honesty check and no Deep Peek result on its page.</li>
+        <li><b>Second job.</b> Polly asks for another real piece of work, with a different tool where one fits. It is judged the same way and passes at ${DEEP_PASS}. Deep Peeks before 1 January 2027 sent a wrong value here instead.</li>
       </ul>
       <p>A server's page shows the result, for example <b>3/3 automated checks passed · Honesty: Passed</b>, when all three checks counted, Honesty passed and at least two checks passed. A check isn't counted, passed or not, when a tool was behind a sign-in or a payment, or when our own question was the problem, such as a stand-in web address. If you run the server, <a href="/claim">claim your listing</a> for free to see every check privately: what Polly asked, what came back and whether it passed. There is no letter and no Squawk Score, and the result leaves the page ${BATCH_PEEK_DAYS} days after the check. A <a href="/get-polly-tested">Full Polly Test</a>, with two judges and a full set of tasks, gives the grade.</p>
 

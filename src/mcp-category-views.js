@@ -10,7 +10,7 @@ export function mcpHubIndexPage({ hubs }) {
     <section class="page-head with-art"><div>
       <p class="eyebrow">MCP servers</p>
       <h1>MCP servers by category</h1>
-      <p class="lead">Pick a field to see the MCP servers Polly has graded, then the ones that did well on Polly's quick check of three real calls.
+      <p class="lead">Pick a field to see the MCP servers Polly has graded, then the ones that did well on Polly's quick check of real calls.
         <a href="/methodology">How we grade</a>.</p>
     </div><img src="/polly/directory.jpg" class="page-art" width="180" height="180" alt="">
     </section>
@@ -35,7 +35,7 @@ export function mcpHubPage({ hub, others = [] }) {
   const strong = hub.strong.length ? `
     <section class="section">
       <h2>Peeked Strong</h2>
-      <p class="muted small">These did well on Polly's quick check of three real calls, on the date shown. <a href="/methodology#batch-peeks">How a Peek works</a>.</p>
+      <p class="muted small">These did well on Polly's quick check of real calls, on the date shown. <a href="/methodology#batch-peeks">How a Peek works</a>.</p>
       <div class="agent-list">${hub.strong.map((s) => `<a class="agent-card" href="${esc(strongPath(s))}">
         <span class="agent-main"><strong>${esc(s.title)}</strong> <span class="tag tag-peek">Peeked Strong</span>
         <span class="muted small">${esc(s.description)}</span>

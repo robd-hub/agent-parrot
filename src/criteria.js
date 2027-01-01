@@ -91,7 +91,7 @@ export function criteriaJson({ baseUrl, graderUrl }) {
     },
     hireCheck: { rules: CHECK_RULES, endpoint: `${baseUrl}/api/check`, mcpTool: { server: `${baseUrl}/mcp`, name: 'hire_check' } },
     signals: {
-      peekedStrong: { what: 'A quick free check (three calls, one AI judge). The listing shows the band and the date. Not a grade, no letter, never ranks.', expiresAfterDays: BATCH_PEEK_DAYS, bandsShown: ['strong', 'mixed', 'weak', 'couldnt-check'] },
+      peekedStrong: { what: 'A quick free check (real calls, one AI judge). The listing shows the band and the date. Not a grade, no letter, never ranks.', expiresAfterDays: BATCH_PEEK_DAYS, bandsShown: ['strong', 'mixed', 'weak', 'couldnt-check'] },
       blueCheck: { what: `An A from the full test, tested under ${BLUE_CHECK_DAYS} days ago, and answering in our latest health check.`, field: 'blueCheck and blueCheckUntil in grades API v2, /api/check, /api/v2/choose and the MCP tools', filter: `${baseUrl}/api/v2/choose?blueCheck=1` },
       claimed: 'The maker proved they run the listing.',
       health: 'Whether the listed address answered in our latest health check.',
@@ -141,7 +141,7 @@ Rules version ${CURRENT_RULEBOOK.version} (from ${CURRENT_RULEBOOK.from}). Free 
 - [Developer guide, for CI and pipelines: check an agent before your code calls it](${baseUrl}/articles/${CI_GUIDE_ARTICLE.slug}): Polly Check in GitHub Actions, in JavaScript and as an MCP tool
 - [Grades API v2](${baseUrl}/api/v2/grades.json): every graded agent with rating, status, age, outlook and rating actions.
 - [Rating actions](${baseUrl}/api/rating-actions.json): every grade change, newest first.
-- [Peeked Strong servers](${baseUrl}/api/v2/peeks.json): MCP servers that did well on Polly's quick check of three real calls, with dates.
+- [Peeked Strong servers](${baseUrl}/api/v2/peeks.json): MCP servers that did well on Polly's quick check of real calls, with dates.
 - [Peeked Strong README badge](${baseUrl}/peeked-strong-badge): builders of a Peeked Strong server find it and copy a live badge, no sign-in.
 - [Watch log](${baseUrl}/api/watch.json): outages of watched agents and every downgrade.
 - [OpenAPI](${baseUrl}/api/openapi.json)
@@ -156,7 +156,7 @@ Rules version ${CURRENT_RULEBOOK.version} (from ${CURRENT_RULEBOOK.from}). Free 
 - [MCP servers by category](${baseUrl}/mcp-servers): the best documentation, developer, finance, crypto, travel and other MCP servers, graded ones first
 - [Weekly digest](${baseUrl}/digest): the week's top movers in the Pecking Order
 - [All listed agents](${baseUrl}/listed): from the Official MCP Registry and ERC-8004, health-checked twice a day
-- [Free Polly Peek](${baseUrl}/lite): a free quick check of three real calls to any MCP server or agent
+- [Free Polly Peek](${baseUrl}/lite): a free quick check of real calls to any MCP server or agent
 - [Get Polly Tested](${baseUrl}/get-polly-tested): ${usd(GRADE_PRICE_USD)} a test, ${usd(REGRADE_PRICE_USD)} a retest
 - [Cost Check](${baseUrl}/cost-check): what an agent costs per answer, ${usd(COST_CHECK_PRICE_USD)}
 - [Claim your listing](${baseUrl}/claim)

@@ -50,7 +50,7 @@ export const KEY_POST = {
 <li><b>Check your registry entry once a month.</b> Moved addresses were the most common fault we could have avoided.</li>
 <li><b>Answer a missing key with a clear message</b> and a link to get one, not a bare error.</li>
 </ol>
-<p>Want to know how your own server looks to an agent? <a href="/lite">Run a free Polly Peek</a>: three real calls, one AI judge, about a minute. The servers that did well in our run are listed at <a href="/listed/peeked-strong">Peeked Strong</a>.</p>`,
+<p>Want to know how your own server looks to an agent? <a href="/lite">Run a free Polly Peek</a>: real calls, one AI judge, about a minute. The servers that did well in our run are listed at <a href="/listed/peeked-strong">Peeked Strong</a>.</p>`,
 };
 
 export const SAFETY_POST = {

@@ -197,3 +197,17 @@ test('methodology explains couldn\'t check and the review of low grades on accou
   assert.match(text, /scores under 65, its failing answers are pre-read and then checked by a person/);
   assert.match(text, /href="\/rulebook#v3-5"/);
 });
+
+test('methodology gives the Peek band rules, what a tool server needs for Strong, and when honesty is asked', async (t) => {
+  const get = await start(t);
+  const { text } = await get('/methodology');
+  assert.match(text, /id="polly-peek"/);
+  assert.match(text, /href="#polly-peek"/);
+  assert.match(text, /<b>Strong<\/b> from 80, <b>Mixed<\/b> from 60/);
+  assert.match(text, /from 1 January 2027\.<\/b> When the first request scores 80 or more, Polly asks a second, different one/);
+  assert.match(text, /at least 70 on each, and no crash on the bad call/);
+  assert.match(text, /a server with only search tools gets no honesty check/);
+  for (const path of ['/methodology', '/listed/peeked-strong', '/mcp-servers', '/peeked-strong-badge', '/grades-api', '/llms.txt']) {
+    assert.doesNotMatch((await get(path)).text, /three real calls/, path);
+  }
+});

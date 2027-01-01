@@ -56,7 +56,7 @@ test('/listed marks Peeked Strong agents, filters to them, and says nothing abou
     const all = await s.req('/listed');
     assert.match(all, /Strong One[\s\S]*?Peeked Strong/);
     assert.equal((all.match(/class="tag tag-peek"/g) ?? []).length, 1, 'one mark, on the Strong one only');
-    assert.match(all, /title="Did well on Polly's quick check of three real calls on [^"]*A quick check, not a full grade\."/, 'explained once, on the badge');
+    assert.match(all, /title="Did well on Polly's quick check of real calls on [^"]*A quick check, not a full grade\."/, 'explained once, on the badge');
     assert.ok(all.indexOf('Strong One') < all.indexOf('Data Api') && all.indexOf('Strong One') < all.indexOf('Never Peeked'), 'best first: Peeked Strong leads');
     assert.match(all, /<b>Best first<\/b> · <a href="\/listed\?sort=new">Newest<\/a>/);
     assert.doesNotMatch(all, /grade-none|Test this agent/, 'calm cards: no "?" badge, owner link instead');
@@ -95,7 +95,7 @@ test('/listed marks Peeked Strong agents, filters to them, and says nothing abou
     assert.doesNotMatch(page, /\$\{usd\(/);
     const weak = await s.req(`/listed/mcp/${WEAK}`);
     assert.ok(!weak.includes('peeked-strong'));
-    assert.match(weak, /peeked-note[\s\S]*?>Weak<[\s\S]*?quick check of three calls on[\s\S]*?isn't a grade/);
+    assert.match(weak, /peeked-note[\s\S]*?>Weak<[\s\S]*?quick check on[\s\S]*?isn't a grade/);
     assert.match(weak, /href="\/lite\?ref=mcp%3A[^"]*">Re-peek</);
     assert.ok(!(await s.req('/listed/mcp/com.example/never-peeked')).includes('peeked-note'));
     assert.ok(!page.includes('peeked-note'), 'Strong gets the Strong line only');

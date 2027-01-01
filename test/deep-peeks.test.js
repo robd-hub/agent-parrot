@@ -145,3 +145,11 @@ test('a deep-2 result (core job, second job, honesty) counts all three and can s
   // Our own stand-in address on the second job isn't counted, as on the core job.
   assert.equal(rescore({ ran: true, checks: [{ id: 'core', status: 'passed' }, { id: 'second-job', status: 'failed', arguments: { url: 'https://example.com' } }] }).checks['second-job'], 'not-run');
 });
+
+test('the line says what was asked on the day: a bad input before 1 January 2027, a second job from then on', () => {
+  const on = (date) => deepPeekNote({ date, passed: 3, total: 3 });
+  assert.match(on('2026-12-22'), /gave it a bad input/);
+  assert.doesNotMatch(on('2026-12-22'), /two real jobs/);
+  assert.match(on('2027-01-01'), /two real jobs, and for something that doesn't exist/);
+  assert.doesNotMatch(on('2027-01-01'), /bad input/);
+});

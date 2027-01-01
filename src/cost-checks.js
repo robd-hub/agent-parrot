@@ -159,7 +159,7 @@ export function summaryFrom(body = {}) {
   return { summary: s };
 }
 
-export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now = () => new Date(), checkout = null }) {
+export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now = () => new Date(), checkout = null, credits = null }) {
   const app = express.Router();
   const member = async (req) => (req.session.uid && (await db.get(req.session.uid))) || null;
   const newId = () => randomBytes(9).toString('base64url');
@@ -320,8 +320,24 @@ export function costCheckRoutes({ db, config, adminOnly, sendEmail = null, now =
       row = await db.costChecks.get(row.id);
     }
     const from = row.agent_ref ? await claimable(db, row.agent_ref).catch(() => null) : null;
-    res.send(orderStatusPage({ row, from, pay: payFor(row), price: PRICE, statuses: STATUSES, limits: LIMITS, saved: req.query.saved, guest: !m }));
+    res.send(orderStatusPage({ row, from, pay: payFor(row), price: PRICE, statuses: STATUSES, limits: LIMITS, saved: req.query.saved, guest: !m, creditBox: credits?.on && row.status === 'new' && !row.paid_at ? await credits.payBox({ member: m, amountUsd: row.bundle ? PRICE.bundle : PRICE.single, action: `/cost-check/${encodeURIComponent(row.id)}/credits`, back: `/cost-check/${encodeURIComponent(row.id)}` }) : '' }));
   });
+
+  // Pay from the member's credits (src/credits.js). A bundle pays for its Full Polly Test in the same step.
+  if (credits?.on) {
+    app.post('/cost-check/:id/credits', async (req, res) => {
+      const own = await access(req);
+      if (!own) return res.status(404).send(pageNotFound());
+      const { row, m } = own;
+      const here = `/cost-check/${encodeURIComponent(row.id)}`;
+      if (!m?.consent_at) return res.redirect(303, `/signin?next=${encodeURIComponent(here)}`);
+      if (row.status !== 'new' || row.paid_at) return res.redirect(303, here);
+      const test = row.bundle && row.test_request_id ? await db.testRequests.get(row.test_request_id) : null;
+      if (row.bundle && !test) return res.redirect(303, here);
+      const out = await credits.payFor({ memberId: m.id, test, costCheck: row });
+      res.redirect(303, out.status === 'short' ? `/me/credits?saved=short&for=${encodeURIComponent(here)}` : here);
+    });
+  }
 
   // The builder's choice to show (or stop showing) the summary card on their agent's page.
   app.post('/cost-check/:id/share', async (req, res) => {

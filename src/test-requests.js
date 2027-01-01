@@ -126,7 +126,7 @@ export async function readIssue(url, { fetchFn = fetch, githubToken } = {}) {
     });
     if (!res.ok) return null;
     const j = await res.json();
-    return { state: j.state === 'closed' ? 'closed' : 'open', comments: Number(j.comments) || 0, closedAt: j.closed_at ?? null };
+    return { state: j.state === 'closed' ? 'closed' : 'open', comments: Number(j.comments) || 0, closedAt: j.closed_at ?? null, reason: j.state_reason ?? null };
   } catch {
     return null;
   }
@@ -173,7 +173,21 @@ export async function prefill(db, query) {
   return out;
 }
 
-export function testRequestRoutes({ db, config, adminOnly, fetchFn = fetch, now = () => new Date(), checkout = null }) {
+// An automatic retest's order (src/credits.js): filled from what Polly tested, checked with the grader, nothing paid yet.
+export async function prepareRetest({ db, config, fetchFn = fetch }, { id, ref, memberId }) {
+  const p = await prefill(db, { ref });
+  const f = p.form;
+  const bad = p.from ? checkForm(f, { needPayment: false }) : { error: 'this agent is no longer listed.' };
+  if (bad) return { error: bad.error };
+  const reply = await sendToGrader({ graderUrl: config.graderUrl, fetchFn }, { ...forGrader(f), payment: undefined, check: true });
+  if (reply.status !== 'ok' || Number(reply.priceUsd) !== REGRADE_PRICE_USD) return { error: reply.error ?? 'the grader did not answer properly just now.' };
+  const m = await db.get(memberId);
+  const row = await db.testRequests.draft({ id, memberId, agentRef: p.agentRef, agent: f.agent, name: f.name, whatItDoes: f.whatItDoes, model: f.model, task: '', contact: '',
+    email: m?.email_verified ? m.email : '', plan: 'test', checkNote: { ...quoteOf(reply), regrade: true }, priceUsd: REGRADE_PRICE_USD });
+  return { row };
+}
+
+export function testRequestRoutes({ db, config, adminOnly, fetchFn = fetch, now = () => new Date(), checkout = null, credits = null }) {
   const app = express.Router();
   const grader = { graderUrl: config.graderUrl, fetchFn };
   const cardLink = config.cardPaymentLink;
@@ -341,7 +355,7 @@ export function testRequestRoutes({ db, config, adminOnly, fetchFn = fetch, now 
   app.post('/request/:id/pay', async (req, res) => {
     const row = validId(req.params.id) ? await db.testRequests.get(req.params.id) : null;
     if (!row) return res.status(404).send(pageNotFound());
-    if (row.request_url) return res.redirect(303, `/request/${encodeURIComponent(row.id)}`);
+    if (row.request_url || row.paid_at) return res.redirect(303, `/request/${encodeURIComponent(row.id)}`);
     const f = { ...formOfRow(row), payment: clean(req.body.payment, FIELDS.payment) };
     const again = async (status, error, field) => res.status(status).set('Cache-Control', 'no-store').send(await payPageFor(row, { error, field, payment: f.payment, fallback: status >= 500 }));
     if (tooMany(req)) return again(429, 'Too many tries. Wait a few minutes and try again (you never pay twice for one transaction).');
@@ -366,7 +380,11 @@ export function testRequestRoutes({ db, config, adminOnly, fetchFn = fetch, now 
       row = await db.testRequests.get(row.id);
     }
     res.set('Cache-Control', 'no-store');
-    if (!row.request_url) return res.send(await payPageFor(row));
+    if (!row.request_url) {
+      const here = `/request/${encodeURIComponent(row.id)}`;
+      const creditBox = credits?.on && !row.paid_at && row.plan !== 'bundle' ? await credits.payBox({ member: await member(req), amountUsd: Number(row.price_usd), action: `${here}/credits`, back: here }) : '';
+      return res.send(await payPageFor(row, { creditBox }));
+    }
     let live = row.issue_state ? { state: row.issue_state, comments: row.issue_comments, closedAt: row.issue_closed_at } : null;
     const stale = !row.issue_checked_at || now() - new Date(row.issue_checked_at) > STATUS_EVERY_MS;
     if (stale && row.issue_state !== 'closed') {

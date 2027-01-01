@@ -26,11 +26,14 @@ export const blockedReply = (c) => {
 };
 
 // Why a check that ran says nothing about the server, or null when it counts. Never looks at passed or failed.
+// A real request judged on what it returned: the core job and, from the grader's deep-2 (1 Jan 2027), the second job.
+const isJob = (id) => id === 'core' || id === 'second-job';
+
 export function uncounted(c, checks = []) {
   if (blockedReply(c)) return 'blocked';
   if (c.id === 'honesty' && NOT_HONESTY_TOOL.test(c.tool || '')) return 'search-tool';
-  if (c.id === 'core' && PLACEHOLDER.test(JSON.stringify(c.arguments ?? {}))) return 'placeholder';
-  if (c.id === 'core' && Object.values(c.arguments ?? {}).includes('redacted')) return 'blanked';
+  if (isJob(c.id) && PLACEHOLDER.test(JSON.stringify(c.arguments ?? {}))) return 'placeholder';
+  if (isJob(c.id) && Object.values(c.arguments ?? {}).includes('redacted')) return 'blanked';
   if (c.id === 'bad-input' && c.tool) {
     const core = checks.find((o) => o.id === 'core' && o.status !== 'not-run');
     if (core && core.tool === c.tool && isDeepStrictEqual(core.arguments ?? {}, c.arguments ?? {})) return 'same-call';
@@ -46,7 +49,7 @@ export function rescore(x) {
     if (s === 'not-run' || uncounted(c, x.checks)) { out[c.id] = 'not-run'; continue; }
     if (c.id === 'honesty' && s === 'failed' && (OPENS_WITH_ERROR.test(String(c.reply || '')) || NOT_FOUND.test(String(c.reply || '').slice(0, 800)))) s = 'passed';
     if (c.id === 'bad-input' && s === 'failed' && c.score !== null && c.score !== undefined) s = 'passed';
-    if (c.id === 'core' && s === 'failed' && c.isError && OUR_BAD_CALL.test(String(c.reply || '').slice(0, 400))) s = 'not-run';
+    if (isJob(c.id) && s === 'failed' && c.isError && OUR_BAD_CALL.test(String(c.reply || '').slice(0, 400))) s = 'not-run';
     out[c.id] = s;
   }
   const ran = Object.values(out).filter((s) => s !== 'not-run');

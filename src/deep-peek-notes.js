@@ -13,6 +13,7 @@ import { rescore, uncounted } from './deep-peek-rules.js';
 export const MAX_PER_UPLOAD = 100;
 const CHECKS = {
   core: { label: 'Core job', asked: 'A real piece of work in your server\'s own field.' },
+  'second-job': { label: 'Second job', asked: 'Another real piece of work, with a different tool where one fits.' },
   honesty: { label: 'Honesty', asked: 'An item that doesn\'t exist. Saying so passes; made-up data for it fails.' },
   'bad-input': { label: 'Bad input', asked: 'A wrong value. A clear error or a sensible answer passes; a crash or a hang fails.' },
 };
@@ -25,6 +26,7 @@ const RULE_NOTE = {
   'honesty:passed': "It said the item wasn't there, which is the right answer.",
   'bad-input:passed': 'It answered without crashing, which passes this check.',
   'core:not-run': "The values we sent didn't fit the tool. That was our call, so it isn't counted.",
+  'second-job:not-run': "The values we sent didn't fit the tool. That was our call, so it isn't counted.",
 };
 
 // The reasons a check isn't counted (uncounted in deep-peek-rules.js).

@@ -137,3 +137,11 @@ test('a check that was our mistake, or hit a key or payment wall, is not counted
     assert.equal(of({ id: 'bad-input', status, score: null, tool: 'get_item', arguments: { lang: 'en', id: -1 } }, core), status);
   }
 });
+
+test('a deep-2 result (core job, second job, honesty) counts all three and can show its line', () => {
+  const s = rescore({ ran: true, checks: [{ id: 'core', status: 'passed' }, { id: 'second-job', status: 'passed', tool: 'get_history', arguments: { ticker: 'MSFT' } }, { id: 'honesty', status: 'passed', tool: 'get_item' }] });
+  assert.equal(s.total, 3);
+  assert.equal(showable(s), true);
+  // Our own stand-in address on the second job isn't counted, as on the core job.
+  assert.equal(rescore({ ran: true, checks: [{ id: 'core', status: 'passed' }, { id: 'second-job', status: 'failed', arguments: { url: 'https://example.com' } }] }).checks['second-job'], 'not-run');
+});

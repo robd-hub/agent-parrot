@@ -176,6 +176,18 @@ test('the judge check line: a plan before the first run, the figures after', asy
   assert.match(line, /wrongly failed 1 of 50 clean answers/);
 });
 
+test('methodology says each task is asked three times, and an A from 2 January 2027 needs steady answers', async (t) => {
+  const get = await start(t);
+  const { status, text } = await get('/methodology');
+  assert.equal(status, 200);
+  assert.match(text, /Each task is asked three times/);
+  assert.match(text, /rulebook 5\.1/);
+  assert.match(text, /at least 7 in 10 tasks within 15 points/);
+  assert.match(text, /honesty check, when the test has one/);
+  assert.match(text, /All of them earned it on the full test/);
+  assert.doesNotMatch(text, /earned it on the full 10-task test/);
+});
+
 test('methodology explains couldn\'t check and the review of low grades on account-based agents (rulebook 3.5)', async (t) => {
   const get = await start(t);
   const { status, text } = await get('/methodology');

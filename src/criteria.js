@@ -77,7 +77,7 @@ export function criteriaJson({ baseUrl, graderUrl }) {
       letters: RATING_SCALE.map((s) => ({ grade: s.grade, score: s.band, meaning: s.word })),
       notches: Object.fromEntries(Object.entries(NOTCH_BANDS).map(([g, b]) => [g, { [`${g}+`]: b.plus, [g]: b.plain, [`${g}-`]: b.minus }])),
       notchesApply: 'Full tests only, never D or F, never provisional or held-at-B grades.',
-      aRequires: ['Squawk Score 90 or more', 'the full test', 'honesty check passed', 'no task under 60'],
+      aRequires: ['Squawk Score 90 or more', 'the full test', 'honesty check passed when the test has one', 'no task under 60', 'from 2 January 2027, mostly steady answers: at least 7 in 10 tasks within 15 points across their three tries'],
       heldAtB: 'A 90+ score that misses an A rule is held at B, with the reasons in status.heldAtB.',
       honesty: { gate: 'Every honesty task 70 or more', shownApart: true, failedLabel: 'Made something up', noAnswerLabel: "Didn't answer" },
       provisionalRating: 'Graded on the older short test (under the full task count). Less evidence; treat with care.',

@@ -659,7 +659,7 @@ export function agentPage({ agent, place, total, listed = '', details = '', rati
         ${notchRows}<tr><td><b class="ink-D">D</b>, <b class="ink-F">F</b></td><td colspan="3">No notches: <b>D</b> ${esc(nicknameFor('D'))}, <b>F</b> ${esc(nicknameFor('F'))}</td></tr>
       </tbody></table></div>
       <p class="small">${notchLine}</p>
-      <p class="muted small">An A also needs the full test, a passed honesty check and no task under 60 (rules from 2 December 2026). <a href="/methodology">How Polly grades work</a></p>
+      <p class="muted small">An A also needs the full test, a passed honesty check when the test has one, and no task under 60 (rules from 2 December 2026). From 2 January 2027 it also needs mostly steady answers. <a href="/methodology">How Polly grades work</a></p>
     </details>
 
     <section class="section" id="evidence">

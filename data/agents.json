@@ -1,5 +1,5 @@
 {
- "syncedAt": "2027-01-01T03:07:27.178Z",
+ "syncedAt": "2027-01-01T20:33:48.217Z",
  "agents": [
   {
    "id": "compass",
@@ -245,7 +245,7 @@
     "runs": 3,
     "tasks": 8,
     "steady": 3,
-    "avgSpread": 45,
+    "avgSpread": 48,
     "label": "uneven"
    },
    "answerSize": {
@@ -1165,7 +1165,7 @@
     "runs": 3,
     "tasks": 8,
     "steady": 6,
-    "avgSpread": 11,
+    "avgSpread": 14,
     "label": "mostly steady"
    },
    "answerSize": {
@@ -1800,9 +1800,9 @@
    "consistency": {
     "runs": 3,
     "tasks": 8,
-    "steady": 8,
-    "avgSpread": 2,
-    "label": "steady"
+    "steady": 7,
+    "avgSpread": 5,
+    "label": "mostly steady"
    },
    "answerSize": {
     "tokens": 3522,
@@ -2012,8 +2012,8 @@
    "consistency": {
     "runs": 3,
     "tasks": 8,
-    "steady": 4,
-    "avgSpread": 28,
+    "steady": 3,
+    "avgSpread": 36,
     "label": "uneven"
    },
    "answerSize": {

@@ -211,6 +211,7 @@ export async function proofStillThere(claim, agent, { secret, fetchFn = fetch, l
 export async function claimUpkeep({ db, config, sendEmail = null, fetchFn = fetch, lookup = dnsLookup, budgetMs = 30000, limit = 40, everyDays = RECHECK_DAYS, now = () => new Date() }) {
   const started = Date.now();
   const moved = (await db.claims.moveToTested()).length;
+  await db.reviews.hideOwners();
   const report = { moved, checked: 0, missing: 0, lapsed: 0 };
   for (const c of await db.claims.dueForRecheck(limit, everyDays)) {
     if (Date.now() - started > budgetMs) break;
@@ -410,6 +411,7 @@ export function claimRoutes({ db, config, adminOnly, fetchFn = fetch, lookup = d
       if (!proof) return back(res, agent.ref, 'notfound');
     }
     const saved = await db.claims.save(agent.ref, req.member.id, proof.method, proof.proof);
+    await db.reviews.hideOwners(); // a maker's own review stops counting once they claim
     back(res, agent.ref, saved.member_id === req.member.id ? 'claimed' : 'taken');
   });
 

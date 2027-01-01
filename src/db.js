@@ -1341,6 +1341,9 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
            LEFT JOIN (SELECT review_id, count(*) AS n, string_agg(DISTINCT reason, ', ') AS reasons FROM review_reports GROUP BY review_id) x ON x.review_id = r.id
            ORDER BY COALESCE(x.n, 0) DESC, r.updated_at DESC LIMIT 200`),
       setHidden: (id, hidden) => q('UPDATE reviews SET hidden = $2 WHERE id = $1', [id, hidden]),
+      // Hides reviews written by the member who holds the claim on that agent: on claiming, and daily in claim upkeep.
+      hideOwners: () => q(`UPDATE reviews r SET hidden = true FROM claims c
+        WHERE c.agent_ref = r.agent_ref AND c.member_id = r.member_id AND NOT r.hidden RETURNING r.id`),
       clearReports: (id) => q('DELETE FROM review_reports WHERE review_id = $1', [id]),
       delete: (id) => q('DELETE FROM reviews WHERE id = $1', [id]),
       // When a listed agent turns out to be one of our tested agents, its reviews move to the tested agent's page.

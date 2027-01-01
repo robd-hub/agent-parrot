@@ -65,7 +65,7 @@ Latest full audit of the site, grader and Cheap First (18 Dec 2026): https://cla
 | #13 | Grade history chart and a Security section on agent pages |
 | #14 | Real x402 price per call (read, never paid), GitHub code activity, on-chain activity for ERC-8004 agents |
 | #15 | Compare two agents (`/compare`), Licence and Data privacy rows (`src/openness.js`) |
-| #16 | Member reviews and ratings: 1 to 5 stars, one per member per agent. Never changes grades, the Pecking Order or maker reputation. `/admin/reviews` |
+| #16 | Member reviews and ratings: 1 to 5 stars, one per member per agent. A maker (same GitHub login, or holds the claim) can't review their own agent, and a review they left before claiming is hidden. Never changes grades, the Pecking Order or maker reputation. `/admin/reviews` |
 | #17 | Weekly top-movers digest: `/digest`, `/digest/<monday>`, `/admin/digest` (text to copy; nothing is auto-posted) |
 | #18 | Report an agent: `/admin/reports` to confirm or dismiss; confirmed reports show as community flags. Agents are never hidden |
 | #19 | Claim your listing: `/claim?ref=<ref>`, "Claimed by its maker" tick, free basic check, badge `/badge.svg?ref=<ref>`, `/admin/claims` |

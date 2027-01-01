@@ -35,9 +35,11 @@ export async function resolveAgent(db, refText) {
   return { ref: listedRef(r), name: r.name, path: listedPath(r), makerKey: r.maker_key };
 }
 
-// Makers can't review their own agents. We can only tell for GitHub makers, from the login they signed in with.
-export const ownAgent = (member, makerKey) =>
-  Boolean(member?.github_login && makerKey && makerKey === `github:${String(member.github_login).toLowerCase()}`);
+// Makers can't review their own agents: the GitHub login they signed in with is the maker's, or they hold the claim on
+// it (`claim`, from db.claims.get), however they proved it. A review left before claiming is hidden (reviews.hideOwners).
+export const ownAgent = (member, makerKey, claim = null) =>
+  Boolean(member && ((member.github_login && makerKey && makerKey === `github:${String(member.github_login).toLowerCase()}`)
+    || (claim && claim.member_id === member.id)));
 
 // Tidy what was typed and check it. Returns { stars, body } or { error } (a code the page turns into words).
 export function cleanReview(input = {}) {
@@ -58,14 +60,15 @@ export function cleanReview(input = {}) {
 
 // Everything an agent page needs for its reviews section.
 export async function reviewSection(db, { agent, member, notice }) {
-  const [summaries, reviews, mine] = await Promise.all([
+  const [summaries, reviews, mine, claim] = await Promise.all([
     db.reviews.summaries([agent.ref]),
     db.reviews.list(agent.ref, member?.id, 20),
     member ? db.reviews.mine(agent.ref, member.id) : null,
+    member ? db.claims.get(agent.ref) : null,
   ]);
   return {
     ref: agent.ref, name: agent.name, summary: summaries[agent.ref] ?? { count: 0, avg: null }, reviews, mine,
-    signedIn: Boolean(member), joined: Boolean(member?.consent_at), own: ownAgent(member, agent.makerKey), notice,
+    signedIn: Boolean(member), joined: Boolean(member?.consent_at), own: ownAgent(member, agent.makerKey, claim), notice,
   };
 }
 
@@ -95,7 +98,7 @@ export function reviewRoutes({ db, adminOnly }) {
   app.post('/reviews', member, async (req, res) => {
     const agent = await resolveAgent(db, req.body.ref);
     if (!agent) return res.status(404).send(pageNotFound());
-    if (ownAgent(req.member, agent.makerKey)) return back(res, agent.path, 'own');
+    if (ownAgent(req.member, agent.makerKey, await db.claims.get(agent.ref))) return back(res, agent.path, 'own');
     const r = cleanReview(req.body);
     if (r.error) return back(res, agent.path, r.error);
     if ((await db.reviews.recentActions(req.member.id, 'save', 3600)) >= LIMITS.savesPerHour) return back(res, agent.path, 'slow');

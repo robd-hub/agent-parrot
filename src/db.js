@@ -1182,15 +1182,19 @@ export function openDb(client, { lazySchema = false, cacheMs = 0 } = {}) {
         return { rows, total: total?.n ?? null, more };
       },
       forTested: (id) => q('SELECT * FROM listed_agents WHERE tested_id = $1 ORDER BY source, source_id', [id]),
+      // Listings linked to a tested agent, and those that should be: `ids` as in data/listed-on.json (src/directories.js).
+      maybeTested: (ids) => q(`SELECT source, source_id, url, endpoint, tested_id FROM listed_agents
+        WHERE tested_id IS NOT NULL OR (source = 'mcp' AND source_id = ANY($1::text[]))`, [ids.filter((i) => i.startsWith('mcp:')).map((i) => i.slice(4))]),
+      setTested: (source, id, testedId) => q('UPDATE listed_agents SET tested_id = $3 WHERE source = $1 AND source_id = $2', [source, id, testedId]),
       // ERC-8004 listings matched to a tested agent (src/reputation.js).
       erc8004Tested: () => q(`SELECT source_id, tested_id, name FROM listed_agents WHERE source = 'erc8004' AND tested_id IS NOT NULL ORDER BY source_id LIMIT 500`),
       // Agents due a health check: Polly Tested and claimed agents first (there are tens of thousands of others),
-      // then never checked, then the longest ago. Each is checked at most once a day.
+      // then never checked, then the longest ago. Each is checked at most once a day, a Polly Tested one at every run.
       // was_up is the last result, so a run can tell when an agent goes down or comes back.
       // `watched` (MCP Registry names Peeked Strong, src/batch-peeks.js) go first too, for Polly's watch log.
       dueForCheck: (limit, watched = []) => q(`SELECT source, source_id, name, tested_id, endpoint, details, x402, up AS was_up,
           EXISTS (SELECT 1 FROM claims c WHERE c.agent_ref = l.source || ':' || l.source_id) AS claimed FROM listed_agents l
-        WHERE endpoint IS NOT NULL AND (checked_at IS NULL OR checked_at < now() - interval '20 hours')
+        WHERE endpoint IS NOT NULL AND (checked_at IS NULL OR checked_at < now() - CASE WHEN tested_id IS NULL THEN interval '20 hours' ELSE interval '10 hours' END)
         ORDER BY (tested_id IS NOT NULL OR EXISTS (SELECT 1 FROM claims c WHERE c.agent_ref = l.source || ':' || l.source_id)
           OR (source = 'mcp' AND source_id = ANY($2::text[]))) DESC,
           checked_at NULLS FIRST LIMIT $1`, [limit, watched]),

@@ -300,13 +300,22 @@ export function testedAgentFor(row) {
   return allAgents().find((a) => (ownFor(a.id).ids ?? []).some((p) => fits(row, p)) || (ownFor(a.id).sites ?? []).some((u) => hosts.includes(host(u)))) ?? null;
 }
 
+// Puts the links between our tested agents and their listings right. A sync only reads entries that changed, so an agent
+// tested after its listing was copied would otherwise never be linked to it (1 Jan 2027).
+export async function linkTested({ db }) {
+  const ids = Object.entries(OWN.agents ?? {}).flatMap(([, o]) => o.ids ?? []);
+  const changed = (await db.listed.maybeTested(ids)).map((r) => ({ ...r, now: testedAgentFor(r)?.id ?? null })).filter((r) => r.now !== r.tested_id);
+  for (const r of changed) await db.listed.setTested(r.source, r.source_id, r.now);
+  return changed.length;
+}
+
 // Every place a tested agent is listed: the hand-kept records plus matches from the synced directories.
 export function listedOn(agent, syncedRows = []) {
   const list = (ownFor(agent.id).listings ?? []).map((l) => ({ ...l }));
   for (const r of syncedRows) {
     const name = SOURCES[r.source]?.name;
     if (!name || list.some((l) => l.name === name)) continue;
-    list.push({ name, url: r.url || SOURCES[r.source].home, detail: r.source === 'erc8004' ? `#${r.source_id.split(':')[1]}${r.chain ? ` on ${r.chain}` : ''}` : null });
+    list.push({ name, url: r.url || SOURCES[r.source].home, detail: r.source === 'erc8004' ? `#${r.source_id.split(':')[1]}${r.chain ? ` on ${r.chain}` : ''}` : r.source_id });
   }
   return list;
 }

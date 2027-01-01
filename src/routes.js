@@ -58,6 +58,7 @@ import { frontDoor, frontDoorRoutes, frontDoorAdminRoutes } from './front-door.j
 import { workCheckApiRoutes, workRecordSection } from './work-check-api.js';
 import { apiKeyRoutes } from './api-keys.js';
 import { listedOn } from './directories.js';
+import { ownHealth } from './graded-health.js';
 import { listedOnBlock, listedPath, mainRow, testedDetailsBlock } from './directory-views.js';
 import { publicSecurity } from './security-check.js';
 import { reputationFor } from './directory-routes.js';
@@ -329,6 +330,7 @@ export function createRoutes({
     const [rows, member, claim, costCheck, peekOpen, peeked, workRecord] = await Promise.all([db.listed.forTested(agent.id), memberOf(req), claimInfo(db, agent.id), costCheckedSection(db, agent.id), peekIsOpen(db, config), peekedSection(db, agent.id, now()),
       workRecordSection(db, [agent.id, agent.url, agent.endpoint], now())]);
     const listed = listedOnBlock(listedOn(agent, rows));
+    const own = mainRow(rows) ? null : await ownHealth(db, agent);
     const d = testedDetails(agent, rows);
     const who = { ref: agent.id, name: agent.name, makerKey: d.makerKey };
     const [reviews, report, maker] = await Promise.all([
@@ -337,8 +339,8 @@ export function createRoutes({
       reputationFor(db, d.makerKey, { [agent.id]: rows }),
     ]);
     const makerRating = maker ? (await db.reviews.makerSummaries([d.makerKey], { [d.makerKey]: maker.tested.map((a) => a.id) }))[d.makerKey] : null;
-    const details = testedDetailsBlock(d, { gradedAt: agent.gradedAt, rows, rep: maker?.rep, report, makerRating, agentId: agent.id, endpoint: agent.adapter === 'mcp' ? agent.endpoint : '', hiddenReply: Boolean(agent.hiddenReply) });
-    const security = publicSecurity(mainRow(rows), { hiddenReply: Boolean(agent.hiddenReply) });
+    const details = testedDetailsBlock(d, { gradedAt: agent.gradedAt, rows, own, rep: maker?.rep, report, makerRating, agentId: agent.id, endpoint: agent.adapter === 'mcp' ? agent.endpoint : '', hiddenReply: Boolean(agent.hiddenReply) });
+    const security = publicSecurity(mainRow(rows) ?? own, { hiddenReply: Boolean(agent.hiddenReply) });
     // Signed-in members see their own review form, so their copy of the page is never cached for others.
     res.set('Cache-Control', req.session.uid ? 'private, no-store' : 'public, s-maxage=3600, stale-while-revalidate=86400');
     res.send(views.agentPage({ agent: security ? { ...agent, security } : agent, place: order.find((a) => a.id === agent.id).place, total: rankedCount(order), listed, details,

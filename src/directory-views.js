@@ -137,7 +137,7 @@ export function securityBlock(r, { intro = '', report = null, hiddenReply = fals
   const flags = [...(report?.flags ?? []), ...securityFlags(r)];
   return `<section class="card section" id="security"><h2>Security</h2>
     ${securityVerdict(publicSecurity(r, { hiddenReply }))}${intro}<ul class="flags">${flags.map(flagItem).join('')}</ul>
-    <p class="muted small">From the agent's address, its registry entry and the tools it listed at its last health check. Tool powers come from each tool's own safety notes where it gives them, otherwise from its name, so treat them as a guide, not a security audit.${report?.flags.length ? ' Community reports come from members and are shown only after Polly has checked them.' : ''}</p>
+    <p class="muted small">From the agent's address${r.source === 'graded' ? '' : ', its registry entry'} and the tools it listed at its last health check. Tool powers come from each tool's own safety notes where it gives them, otherwise from its name, so treat them as a guide, not a security audit.${report?.flags.length ? ' Community reports come from members and are shown only after Polly has checked them.' : ''}</p>
     ${reportBox(report)}</section>`;
 }
 
@@ -154,15 +154,16 @@ export function reputationBlock(rep, { compact = false, path } = {}) {
 
 // Key details for a tested agent (from src/makers.js testedDetails). Only rows with a fact show (Rob, 15 Dec 2026:
 // a list of "Not known yet" reads as a list of what's missing); the gaps become one invitation to the maker.
-export function testedDetailsBlock(d, { gradedAt, rep, rows = [], report = null, makerRating = null, agentId = '', endpoint = '', hiddenReply = false } = {}) {
+export function testedDetailsBlock(d, { gradedAt, rep, rows = [], own = null, report = null, makerRating = null, agentId = '', endpoint = '', hiddenReply = false } = {}) {
   const checked = mainRow(rows);
+  const seen = checked ?? own; // its health check: its listing's, or its own when it has no listing (src/graded-health.js)
   const openserv = Boolean(d.connection?.startsWith('OpenServ'));
   const licence = licenceInfo({ row: checked ?? rows.find((r) => r.details?.repo), facts: d.facts, openserv });
   const privacy = privacyInfo({ row: checked, facts: d.facts, openserv, x402: d.x402 });
   const missing = [];
   const fact = (label, value, ask) => { if (value) return row(label, value); if (ask) missing.push(ask); return ''; };
   const connect = d.connection ? esc(d.connection) : endpoint ? `MCP server at <code>${esc(endpoint)}</code>` : '';
-  const pricing = [esc(d.pricing ?? ''), checked ? priceText(checked) : ''].filter(Boolean).join('<br>') || (d.x402 ? 'Pay per call over x402' : '');
+  const pricing = [esc(d.pricing ?? ''), seen ? priceText(seen) : ''].filter(Boolean).join('<br>') || (d.x402 ? 'Pay per call over x402' : '');
   const openness = [licence.known ? row('Licence', licenceHtml(licence)) : '', privacy.policy ? row('Data privacy', privacyHtml(privacy)) : ''];
   const list = [
     fact('Made by', d.maker ? makerLink(d.maker.name, d.makerKey, d.maker.url) : '', 'the maker'),
@@ -175,7 +176,7 @@ export function testedDetailsBlock(d, { gradedAt, rep, rows = [], report = null,
     d.version ? row('Version', esc(d.version)) : '',
     d.chains?.length ? row('Chains', tags(d.chains)) : '',
     fact('Pricing', pricing, 'pricing'),
-    ...(checked ? [...healthRows(checked), ...activityRows(checked)] : []),
+    ...(seen ? [...healthRows(seen), ...activityRows(seen)] : []),
     ...openness,
   ];
   const ask = missing.length && agentId
@@ -186,7 +187,7 @@ export function testedDetailsBlock(d, { gradedAt, rep, rows = [], report = null,
     ${d.note ? `<p class="muted small">${esc(d.note)}</p>` : ''}
     ${rep ? reputationBlock(rep, { compact: true, path: makerPath(d.makerKey) }) + makerRatingLine(makerRating, makerPath(d.makerKey)) : ''}
   </section>
-  ${checked ? securityBlock(checked, { report, hiddenReply }) + toolsBlock(checked)
+  ${seen ? securityBlock(seen, { report, hiddenReply }) + toolsBlock(seen)
     : `<section class="card section" id="security"><h2>Security</h2>${report?.flags.length ? `<ul class="flags">${report.flags.map(flagItem).join('')}</ul>` : ''}${reportBox(report)}</section>`}`;
 }
 

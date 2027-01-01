@@ -7,6 +7,7 @@ import { agentById, allAgents, peckingOrder, rankedCount } from './agents.js';
 import { SOURCES, listedOn } from './directories.js';
 import { testedDetails } from './makers.js';
 import { reputationFor } from './directory-routes.js';
+import { ownHealth } from './graded-health.js';
 import { mainRow, listedPath, listedRef } from './directory-views.js';
 import { comparePage } from './compare-views.js';
 import { communityFlags } from './agent-reports.js';
@@ -40,7 +41,7 @@ async function loadBase(db, ref) {
     const order = peckingOrder();
     return {
       kind: 'tested', ref: agent.id, name: agent.name, description: agent.description, path: `/agents/${encodeURIComponent(agent.id)}`,
-      agent, details: d, row: mainRow(rows), rows, place: order.find((a) => a.id === agent.id)?.place, total: rankedCount(order),
+      agent, details: d, row: mainRow(rows) ?? await ownHealth(db, agent), rows, place: order.find((a) => a.id === agent.id)?.place, total: rankedCount(order),
       places: listedOn(agent, rows), rep: (await reputationFor(db, d.makerKey))?.rep ?? null,
       maker: d.maker ? { name: d.maker.name, key: d.makerKey } : null, makerNote: d.makerNote,
       openserv: Boolean(d.connection?.startsWith('OpenServ')),

@@ -259,6 +259,12 @@ export async function checkAgent(row, { fetchFn = fetch, lookup = dnsLookup, ret
   return result;
 }
 
+// Risky findings nobody has read yet, for the log: they aren't shown until then (REVIEWED in src/security-check.js).
+export function logToRead(id, found) {
+  const waiting = toRead(id, found);
+  if (waiting.length) console.log(`Security check, to read: ${safeJson({ id, found: waiting.map((f) => ({ key: reviewKey(id, f), ...f })) })}`);
+}
+
 // One health run: checks the agents that were checked longest ago (never-checked first), several at a time,
 // until the time budget runs out. Returns how many were checked, how many answered, and which went down or came back.
 export async function checkHealth({ db, fetchFn = fetch, lookup = dnsLookup, budgetMs = 200000, concurrency = 40, batch = 400, retryMs = RETRY_WAIT_MS }) {
@@ -296,13 +302,11 @@ export async function checkHealth({ db, fetchFn = fetch, lookup = dnsLookup, bud
       }
     }
     if (events.length && db.watch) await db.watch.record(events.splice(0));
-    // Risky findings nobody has read yet, for the log: they aren't shown until then (REVIEWED in src/security-check.js).
     for (const r of results) {
       if (r.security?.tools) read++;
       if (!r.security?.found.length) continue;
       flagged++;
-      const waiting = toRead(r.source_id, r.security.found);
-      if (waiting.length) console.log(`Security check, to read: ${safeJson({ id: r.source_id, found: waiting.map((f) => ({ key: reviewKey(r.source_id, f), ...f })) })}`);
+      logToRead(r.source_id, r.security.found);
     }
     checked += results.length;
     up += results.filter((r) => r.up).length;

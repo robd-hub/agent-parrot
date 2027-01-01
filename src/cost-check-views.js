@@ -176,7 +176,7 @@ export function costCheckedCard(row) {
   </section>`;
 }
 
-export function orderStatusPage({ row, from, pay, price, statuses, limits, saved, guest = false }) {
+export function orderStatusPage({ row, from, pay, price, statuses, limits, saved, guest = false, creditBox = '' }) {
   const amount = row.bundle ? price.bundle : price.single;
   const waiting = row.status === 'new';
   const payBlock = waiting
@@ -184,7 +184,7 @@ export function orderStatusPage({ row, from, pay, price, statuses, limits, saved
         ${pay ? `<p>Pay by card through Stripe. Your order number goes with the payment, so we can match them up.</p>
           <p><a class="btn" href="${esc(pay)}" rel="noopener">Pay $${Number(amount)} by card</a></p>
           <p class="muted small">${pay.startsWith('/') ? 'Stripe asks only for your card. Once it\'s paid, this page says so straight away and your order joins the queue.' : 'Already paid? We\'ll mark it here once we see it, usually within a few hours.'}</p>`
-          : '<p>We\'ll email you a payment link within a day. Nothing to do until then.</p>'}</section>`
+          : '<p>We\'ll email you a payment link within a day. Nothing to do until then.</p>'}${creditBox}</section>`
     : '';
   const s = row.summary;
   const share = row.agent_ref

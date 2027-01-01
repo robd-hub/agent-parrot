@@ -20,6 +20,8 @@ Latest full audit of the site, grader and Cheap First (18 Dec 2026): https://cla
   `COST_CHECK_BUNDLE_LINK` still point at the old $19/$25 Stripe links (only a fallback when automatic checkout is off).
 - Prices (29 Dec 2026): Polly Peek free, Full Polly Test $5 (retests the same), Cost Check $5, both
   $10 (`src/prices.js`, must match the grader's `src/lib/links.ts`).
+- Prepaid credits and retest reminder emails (1 Jan 2027) are built and switched off (`CREDITS_ON`, `RETEST_REMINDERS_ON`).
+  Steps to switch them on: `docs/credits.md`. Rob gets one email when five live builders have paid (`/admin/builders`).
 - Crons (`vercel.json`, UTC): `/api/cron/health` 01:00 and 13:00, `/api/cron/directories` 05:00, `/api/cron/webhooks`
   05:30, `/api/cron/hallucination` 06:00, `/api/cron/digest` Mondays 07:00, `/api/cron/payments` at :15 every hour.
   On Vercel they need `CRON_SECRET`; without it they refuse to run (503).

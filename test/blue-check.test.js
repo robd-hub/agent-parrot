@@ -6,7 +6,7 @@ import { chooseAgents } from '../src/choose.js';
 import { feedAgentV2 } from '../src/feed.js';
 import { badgeFor } from '../src/claims.js';
 import { badgeSvg } from '../src/claim-views.js';
-import { agentTable, agentCard, blueCheck } from '../src/views.js';
+import { agentTable, agentCard, blueCheck, directoryPage } from '../src/views.js';
 
 const urls = { baseUrl: 'https://x.test', graderUrl: 'https://g.test' };
 const NOW = Date.parse('2026-12-30T00:00:00Z');
@@ -75,4 +75,11 @@ test('it shows beside the name and on every badge look, and the Claimed badge is
     assert.doesNotMatch(badgeSvg({ ...badgeFor({ tested: old }), style }), /Blue check|#1d7ff0/, style);
   }
   assert.equal(badgeFor({ row: null }).colour, 'grey');
+});
+
+test('the key on the Pecking Order explains each mark, and names bars only where they show', () => {
+  const key = (view) => directoryPage({ agents: [good], rows: [good], view, listings: [] }).match(/<p class="pk-key"[\s\S]*?<\/p>/)[0];
+  assert.match(key('table'), /holds a current A[\s\S]*Prime Nut[\s\S]*Squawk Score, 0 to 100[\s\S]*a bar per task, height = score: green 80\+, amber 50\+, red under 50[\s\S]*href="\/methodology#grade">How to read this/);
+  assert.match(key('cards'), /holds a current A[\s\S]*Prime Nut[\s\S]*Squawk Score, 0 to 100/);
+  assert.doesNotMatch(key('cards'), /bar/);
 });

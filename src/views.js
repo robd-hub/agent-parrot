@@ -1,5 +1,5 @@
 // Page HTML, built from template strings. Escape everything that isn't written here by hand with esc().
-import { hasBlueCheck } from './blue-check.js';
+import { hasBlueCheck, BLUE_CHECK_DAYS } from './blue-check.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { agentById, allAgents, CATEGORIES, categoryName, CHEAP_FIRST_URL, GRADE_MEANING, verdict, stats as gradeStats } from './agents.js';
 import { ratingTag, makerRatingTag } from './review-views.js';
@@ -715,7 +715,7 @@ export function notOnTheList() {
 function peckingKey({ cards }) {
   const hide = cards ? '' : ' class="hide-sm"';
   return `<p class="pk-key" role="note" aria-label="Key">
-      <span><span class="blue-check">${CHECK_SVG}</span> <b>Blue check</b> holds a current A</span>
+      <span><span class="blue-check">${CHECK_SVG}</span> <b>Blue check</b> holds an A from a full test in the last ${BLUE_CHECK_DAYS} days</span>
       <span>${gradeBadge('A', { size: 'sm', label: 'A+' })} <span>grade<span${hide}>, <i>${esc(NICKNAMES['A+'])}</i> is its name</span></span></span>
       <span><b>100</b> Squawk Score, 0 to 100</span>
       ${cards ? '' : `<span class="hide-sm"><span class="task-bars" aria-hidden="true"><span class="bar hi" style="height:100%"></span><span class="bar mid" style="height:65%"></span><span class="bar lo" style="height:30%"></span></span> <span>a bar per task, height = score: green ${BAR_GREEN}+, amber ${BAR_AMBER}+, red under ${BAR_AMBER}</span></span>`}

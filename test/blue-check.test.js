@@ -79,7 +79,7 @@ test('it shows beside the name and on every badge look, and the Claimed badge is
 
 test('the key on the Pecking Order explains each mark, and names bars only where they show', () => {
   const key = (view) => directoryPage({ agents: [good], rows: [good], view, listings: [] }).match(/<p class="pk-key"[\s\S]*?<\/p>/)[0];
-  assert.match(key('table'), /holds a current A[\s\S]*Prime Nut[\s\S]*Squawk Score, 0 to 100[\s\S]*a bar per task, height = score: green 80\+, amber 50\+, red under 50[\s\S]*href="\/methodology#grade">How to read this/);
-  assert.match(key('cards'), /holds a current A[\s\S]*Prime Nut[\s\S]*Squawk Score, 0 to 100/);
+  assert.match(key('table'), /holds an A from a full test in the last 90 days[\s\S]*Prime Nut[\s\S]*Squawk Score, 0 to 100[\s\S]*a bar per task, height = score: green 80\+, amber 50\+, red under 50[\s\S]*href="\/methodology#grade">How to read this/);
+  assert.match(key('cards'), /holds an A from a full test in the last 90 days[\s\S]*Prime Nut[\s\S]*Squawk Score, 0 to 100/);
   assert.doesNotMatch(key('cards'), /bar/);
 });

@@ -1,6 +1,6 @@
 // The Parrot Review, the quarterly magazine: /review. The page is built from ISSUES (newest first); the PDF and the page
 // pictures sit in public/magazine/. For a new issue, add its files and put a new entry first. Issue 1's PDF was checked
-// against data/agents.json and data/rulebook.json on 31 December 2026. An issue is dated: its figures stay as printed when a grade changes.
+// against data/agents.json and data/rulebook.json on 31 December 2026; page 39 (the security check) was added on 2 January 2027. An issue is dated: its figures stay as printed when a grade changes.
 import { esc, layout, pageOgImage, siteUrl, xShareUrl, breadcrumbLd } from './views.js';
 
 const pdf = '/magazine/the-parrot-review-issue-1.pdf';
@@ -8,10 +8,10 @@ export const ISSUES = [{
   no: 1,
   month: 'January 2027',
   published: '2027-01-05',
-  pages: 40,
+  pages: 41,
   pdf,
   cover: '/magazine/issue-1-p1.jpg',
-  lead: 'Independent ratings for AI agents. The facts, the figures and the oddities, in 40 free pages.',
+  lead: 'Independent ratings for AI agents. The facts, the figures and the oddities, in 41 free pages.',
   next: 'Issue 2 is planned for February 2027.',
   figures: [
     { n: '4,638', text: 'AI tool servers called', page: 4 },

@@ -137,7 +137,7 @@ export function securityBlock(r, { intro = '', report = null, hiddenReply = fals
   const flags = [...(report?.flags ?? []), ...securityFlags(r)];
   return `<section class="card section" id="security"><h2>Security</h2>
     ${securityVerdict(publicSecurity(r, { hiddenReply }))}${intro}<ul class="flags">${flags.map(flagItem).join('')}</ul>
-    <p class="muted small">From the agent's address${r.source === 'graded' ? '' : ', its registry entry'} and the tools it listed at its last health check. Tool powers come from each tool's own safety notes where it gives them, otherwise from its name, so treat them as a guide, not a security audit.${report?.flags.length ? ' Community reports come from members and are shown only after Polly has checked them.' : ''}</p>
+    <p class="muted small">From the agent's address${r.source === 'graded' ? '' : ', its registry entry'} and the tools it listed at its last health check. Tool powers come from each tool's own safety notes where it gives them, otherwise from its name.${report?.flags.length ? ' Community reports come from members and are shown only after Polly has checked them.' : ''}</p>
     ${reportBox(report)}</section>`;
 }
 
